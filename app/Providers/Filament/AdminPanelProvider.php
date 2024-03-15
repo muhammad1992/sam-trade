@@ -54,7 +54,8 @@ class AdminPanelProvider extends PanelProvider
                 \Hasnayeen\Themes\Http\Middleware\SetTheme::class,
             ])
             ->plugins([
-                \Hasnayeen\Themes\ThemesPlugin::make()->canViewThemesPage(fn () => auth()->user()?->username === 'admin'),
+                \BezhanSalleh\FilamentShield\FilamentShieldPlugin::make(),
+                \Hasnayeen\Themes\ThemesPlugin::make()->canViewThemesPage(fn () => auth()->user()->hasAnyRole(['super_admin'])),
             ])
             ->authMiddleware([
                 Authenticate::class,
