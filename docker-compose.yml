@@ -1,0 +1,192 @@
+version: '3'
+services:
+  #PHP Service
+  app:
+    build:
+      context: .
+      dockerfile: ./infrastructure/docker/phpfpm.Dockerfile
+      args:
+        - DA_DEBUG=true
+        - USER_ID=${USER_ID-1000}
+    image: cargo/php8.2
+    restart: unless-stopped
+    tty: true
+    working_dir: /var/www
+    user: 1000:1000
+    volumes:
+      - ./:/var/www
+      #      - ./infrastructure/docker/php/local.ini:/usr/local/etc/php/conf.d/local.ini
+      - ./infrastructure/docker/phpfpm/php.ini:/usr/local/etc/php/custom.d/php.ini
+      - ./infrastructure/docker/phpfpm/conf.d/opcache.ini:/usr/local/etc/php/conf.d/opcache.ini
+    environment:
+      SERVICE_NAME: app
+      SERVICE_TAGS: dev
+      PHP_OPCACHE_ENABLE: ${PHP_OPCACHE_ENABLE}
+
+      #      XDEBUG_MODE: "${XDEBUG_MODE}"
+      #      DA_DEBUG: "true"
+      #      GIT_SSL_NO_VERIFY: "true"
+      #      PHP_IDE_CONFIG: ${PHP_IDE_CONFIG}
+      PHP_INI_SCAN_DIR: "/usr/local/etc/php/custom.d:/usr/local/etc/php/conf.d"
+    #      XDEBUG_CONFIG: "client_host=${XDEBUG_REMOTE_HOST} client_port=9005 start_with_request=yes"
+    networks:
+      cargo:
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.2'
+    depends_on:
+      - pgsql
+
+  #Nginx Service
+  webserver:
+    image: nginx:alpine
+    restart: unless-stopped
+    tty: true
+    ports:
+      - "${APP_PORT:-80}:80"
+    #      - "444:443"
+    volumes:
+      - ./:/var/www
+      - ./infrastructure/docker/nginx/conf.d/:/etc/nginx/conf.d/
+    networks:
+      cargo:
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.3'
+
+  #Node service
+  node:
+    image: node:18-alpine
+    restart: unless-stopped
+    tty: true
+    working_dir: /var/www
+    ports:
+      - '${DOCKER_NODE_PORT:-3034}:3000'
+    volumes:
+      - ./:/var/www
+    networks:
+      cargo:
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.7'
+
+  #  mysql:
+  #    image: mysql/mysql-server:5.7.34
+  #    restart: unless-stopped
+  #    ports:
+  #      - '${DOCKER_DB_PORT:-3306}:3306'
+  #    environment:
+  #      MYSQL_ROOT_PASSWORD: '${DB_PASSWORD}'
+  #      MYSQL_ROOT_HOST: "%"
+  #      MYSQL_DATABASE: '${DB_DATABASE}'
+  #      MYSQL_USER: '${DB_USERNAME}'
+  #      MYSQL_PASSWORD: '${DB_PASSWORD}'
+  #    volumes:
+  #      - 'cargo-mysql:/var/lib/mysql'
+  #    networks:
+  #      cargo:
+  #        ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.4'
+  #    healthcheck:
+  #      test: [ "CMD", "mysqladmin", "ping", "-p${DB_PASSWORD}" ]
+  #      retries: 3
+  #      timeout: 5s
+
+  pgsql:
+    image: postgres:15.3
+    restart: unless-stopped
+    ports:
+      - '${DOCKER_PGSQL_PORT:-5432}:5432'
+    environment:
+      PGPASSWORD: '${DB_PASSWORD:-secret}'
+      POSTGRES_DB: '${DB_DATABASE}'
+      POSTGRES_USER: '${DB_USERNAME}'
+      POSTGRES_PASSWORD: '${DB_PASSWORD}'
+    volumes:
+      - 'cargo-pgsql:/var/lib/postgresql/data'
+      - ./storage/backups:/backups
+    #      - './vendor/laravel/sail/database/pgsql/create-testing-database.sql:/docker-entrypoint-initdb.d/10-create-testing-database.sql'
+    networks:
+      cargo:
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.4'
+    healthcheck:
+      test: [ "CMD", "pg_isready", "-q", "-d", "${DB_DATABASE}", "-U", "${DB_USERNAME}" ]
+      retries: 3
+      timeout: 5s
+
+  pgadmin:
+    image: dpage/pgadmin4:7.4
+    restart: unless-stopped
+    links:
+      - pgsql:pgsql
+    ports:
+      - '${DOCKER_PGADMIN_PORT:-8314}:80'
+    environment:
+      PGADMIN_DEFAULT_EMAIL: "admin@cargo.uz"
+      PGADMIN_DEFAULT_PASSWORD: "4680"
+    networks:
+      cargo:
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.5'
+    depends_on:
+      - pgsql
+
+  minio:
+    image: 'minio/minio:latest'
+    restart: unless-stopped
+    ports:
+      - '${DOCKER_MINIO_PORT:-9001}:9000'
+      - '${DOCKER_MINIO_CONSOLE_PORT:-8900}:8900'
+    environment:
+      MINIO_ROOT_USER: 'cargouser'
+      MINIO_ROOT_PASSWORD: 'password'
+    volumes:
+      - 'cargo-minio:/data/minio'
+    networks:
+      cargo:
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.8'
+    command: minio server /data/minio --console-address ":8900"
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:9000/minio/health/live" ]
+      retries: 3
+      timeout: 5s
+
+  redis:
+    image: 'redis:alpine'
+    restart: unless-stopped
+    ports:
+      - '${DOCKER_REDIS_PORT:-6379}:6379'
+    volumes:
+      - 'cargo-redis:/data'
+    networks:
+      cargo:
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.9'
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      retries: 3
+      timeout: 5s
+
+  portainer:
+    restart: unless-stopped
+    image: portainer/portainer-ce:latest
+    volumes:
+      #      - ./portainer/conf:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      #      - 8000:8000
+      #      - 9443:9443
+      - '${DOCKER_PORTAINER_PORT:-9035}:9000'
+    networks:
+      cargo:
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.6'
+
+networks:
+  cargo:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: '${DOCKER_IP_BEGIN:-172.134.0}.0/24'
+    driver_opts:
+      com.docker.network.bridge.name: '${DOCKER_BRIDGE_NAME:-br_cargo}'
+
+volumes:
+  #  cargo-mysql:
+  #    driver: local
+  cargo-pgsql:
+    driver: local
+  cargo-minio:
+    driver: local
+  cargo-redis:
+    driver: local
