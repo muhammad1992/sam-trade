@@ -21,6 +21,10 @@ return [
 
     'form' => [
 
+        'username' => [
+            'label' => 'Логин',
+        ],
+
         'email' => [
             'label' => 'Elektron pochta manzili',
         ],
