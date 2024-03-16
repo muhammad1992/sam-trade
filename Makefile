@@ -262,7 +262,7 @@ fresh-dev:
 	@$(FPM_SU) chmod -R o+rw bootstrap/cache storage
 
 deploy:
-#	@git reset --hard
+	@git reset --hard
 #	@git clean -fd
 	@git pull
 	@/usr/bin/php8.3 composer.phar install --prefer-dist --no-dev --no-interaction
