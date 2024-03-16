@@ -22,7 +22,7 @@ return [
     'form' => [
 
         'username' => [
-            'label' => 'Логин',
+            'label' => 'Login',
         ],
 
         'email' => [
