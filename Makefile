@@ -280,7 +280,7 @@ deploy:
 
 
 deploy-dev:
-#	@git reset --hard
+	@git reset --hard
 #	@git clean -fd
 	@git pull
 	@/usr/bin/php8.3 composer.phar install --prefer-dist --no-interaction
