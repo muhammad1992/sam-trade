@@ -56,7 +56,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->plugins([
                 \BezhanSalleh\FilamentShield\FilamentShieldPlugin::make(),
-                \Hasnayeen\Themes\ThemesPlugin::make()->canViewThemesPage(fn () => auth()->user()->hasAnyRole(['super_admin'])),
+                \Hasnayeen\Themes\ThemesPlugin::make()->canViewThemesPage(fn () => (auth()->user() && auth()->user()->hasAnyRole(['super_admin']))),
             ])
             ->authMiddleware([
                 Authenticate::class,

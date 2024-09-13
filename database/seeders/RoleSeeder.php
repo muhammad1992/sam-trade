@@ -30,20 +30,6 @@ class RoleSeeder extends Seeder
                 'guard_name' => 'web',
             ]);
 
-            Role::updateOrCreate([
-                'id' => 3,
-                'name' => 'director',
-            ], [
-                'guard_name' => 'web',
-            ]);
-
-            Role::updateOrCreate([
-                'id' => 4,
-                'name' => 'comparator',
-            ], [
-                'guard_name' => 'web',
-            ]);
-
         } else {
             Role::firstOrCreate([
                 'id' => 1,
@@ -55,20 +41,6 @@ class RoleSeeder extends Seeder
             Role::firstOrCreate([
                 'id' => 2,
                 'name' => 'admin',
-            ], [
-                'guard_name' => 'web',
-            ]);
-
-            Role::firstOrCreate([
-                'id' => 3,
-                'name' => 'director',
-            ], [
-                'guard_name' => 'web',
-            ]);
-
-            Role::firstOrCreate([
-                'id' => 4,
-                'name' => 'comparator',
             ], [
                 'guard_name' => 'web',
             ]);

@@ -33,22 +33,6 @@ class UserSeeder extends Seeder
             ]);
             $user->assignRole('admin');
 
-            $user = User::updateOrCreate([
-                'username' => 'director',
-            ], [
-                'name' => 'Director',
-                'password' => Hash::make('123'),
-            ]);
-            $user->assignRole('director');
-
-            $user = User::updateOrCreate([
-                'username' => 'comparator',
-            ], [
-                'name' => 'Comparator',
-                'password' => Hash::make('123'),
-            ]);
-            $user->assignRole('comparator');
-
         } else {
             $user = User::firstOrCreate([
                 'username' => 'superadmin',
@@ -66,21 +50,6 @@ class UserSeeder extends Seeder
             ]);
             $user->assignRole('admin');
 
-            $user = User::firstOrCreate([
-                'username' => 'director',
-            ], [
-                'name' => 'Director',
-                'password' => Hash::make('123'),
-            ]);
-            $user->assignRole('director');
-
-            $user = User::firstOrCreate([
-                'username' => 'comparator',
-            ], [
-                'name' => 'Comparator',
-                'password' => Hash::make('123'),
-            ]);
-            $user->assignRole('comparator');
         }
     }
 }
