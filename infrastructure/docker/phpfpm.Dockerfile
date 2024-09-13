@@ -1,4 +1,4 @@
-FROM php:8.3.6-fpm
+FROM php:8.3.11-fpm
 
 ARG USER_ID
 
@@ -30,11 +30,17 @@ RUN apt-get update && apt-get install -y \
 
 #RUN apt-get install -y cron
 
-RUN apt-get install -y --no-install-recommends --quiet \
-    libmagickwand-dev
+#RUN apt-get install -y --no-install-recommends --quiet \
+#    libmagickwand-dev
+#
+#RUN pecl install imagick \
+# && docker-php-ext-enable imagick
 
-RUN pecl install imagick \
- && docker-php-ext-enable imagick
+ADD --chmod=0755 https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
+
+RUN set -eux; \
+	install-php-extensions \
+		Imagick/imagick@28f27044e435a2b203e32675e942eb8de620ee58
 
 RUN pecl install redis && docker-php-ext-enable redis
 
