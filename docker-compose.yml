@@ -7,7 +7,7 @@ services:
       args:
         - DA_DEBUG=true
         - USER_ID=${USER_ID-1000}
-    image: cargo/php8.2
+    image: lartemp/php8.3
     restart: unless-stopped
     tty: true
     working_dir: /var/www
@@ -29,7 +29,7 @@ services:
       PHP_INI_SCAN_DIR: "/usr/local/etc/php/custom.d:/usr/local/etc/php/conf.d"
     #      XDEBUG_CONFIG: "client_host=${XDEBUG_REMOTE_HOST} client_port=9005 start_with_request=yes"
     networks:
-      cargo:
+      lartemp:
         ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.2'
     depends_on:
       - pgsql
@@ -46,12 +46,12 @@ services:
       - ./:/var/www
       - ./infrastructure/docker/nginx/conf.d/:/etc/nginx/conf.d/
     networks:
-      cargo:
+      lartemp:
         ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.3'
 
   #Node service
   node:
-    image: node:18-alpine
+    image: node:20-alpine
     restart: unless-stopped
     tty: true
     working_dir: /var/www
@@ -60,7 +60,7 @@ services:
     volumes:
       - ./:/var/www
     networks:
-      cargo:
+      lartemp:
         ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.7'
 
   #  mysql:
@@ -75,9 +75,9 @@ services:
   #      MYSQL_USER: '${DB_USERNAME}'
   #      MYSQL_PASSWORD: '${DB_PASSWORD}'
   #    volumes:
-  #      - 'cargo-mysql:/var/lib/mysql'
+  #      - 'lartemp-mysql:/var/lib/mysql'
   #    networks:
-  #      cargo:
+  #      lartemp:
   #        ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.4'
   #    healthcheck:
   #      test: [ "CMD", "mysqladmin", "ping", "-p${DB_PASSWORD}" ]
@@ -85,7 +85,7 @@ services:
   #      timeout: 5s
 
   pgsql:
-    image: postgres:15.3
+    image: postgres:16.4
     restart: unless-stopped
     ports:
       - '${DOCKER_PGSQL_PORT:-5432}:5432'
@@ -95,11 +95,11 @@ services:
       POSTGRES_USER: '${DB_USERNAME}'
       POSTGRES_PASSWORD: '${DB_PASSWORD}'
     volumes:
-      - 'cargo-pgsql:/var/lib/postgresql/data'
+      - 'lartemp-pgsql:/var/lib/postgresql/data'
       - ./storage/backups:/backups
     #      - './vendor/laravel/sail/database/pgsql/create-testing-database.sql:/docker-entrypoint-initdb.d/10-create-testing-database.sql'
     networks:
-      cargo:
+      lartemp:
         ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.4'
     healthcheck:
       test: [ "CMD", "pg_isready", "-q", "-d", "${DB_DATABASE}", "-U", "${DB_USERNAME}" ]
@@ -107,17 +107,17 @@ services:
       timeout: 5s
 
   pgadmin:
-    image: dpage/pgadmin4:7.4
+    image: dpage/pgadmin4:7.8
     restart: unless-stopped
     links:
       - pgsql:pgsql
     ports:
       - '${DOCKER_PGADMIN_PORT:-8314}:80'
     environment:
-      PGADMIN_DEFAULT_EMAIL: "admin@cargo.uz"
+      PGADMIN_DEFAULT_EMAIL: "admin@lartemp.uz"
       PGADMIN_DEFAULT_PASSWORD: "4680"
     networks:
-      cargo:
+      lartemp:
         ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.5'
     depends_on:
       - pgsql
@@ -129,12 +129,12 @@ services:
       - '${DOCKER_MINIO_PORT:-9001}:9000'
       - '${DOCKER_MINIO_CONSOLE_PORT:-8900}:8900'
     environment:
-      MINIO_ROOT_USER: 'cargouser'
+      MINIO_ROOT_USER: 'lartempuser'
       MINIO_ROOT_PASSWORD: 'password'
     volumes:
-      - 'cargo-minio:/data/minio'
+      - 'lartemp-minio:/data/minio'
     networks:
-      cargo:
+      lartemp:
         ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.8'
     command: minio server /data/minio --console-address ":8900"
     healthcheck:
@@ -148,9 +148,9 @@ services:
     ports:
       - '${DOCKER_REDIS_PORT:-6379}:6379'
     volumes:
-      - 'cargo-redis:/data'
+      - 'lartemp-redis:/data'
     networks:
-      cargo:
+      lartemp:
         ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.9'
     healthcheck:
       test: [ "CMD", "redis-cli", "ping" ]
@@ -168,24 +168,24 @@ services:
       #      - 9443:9443
       - '${DOCKER_PORTAINER_PORT:-9035}:9000'
     networks:
-      cargo:
+      lartemp:
         ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.6'
 
 networks:
-  cargo:
+  lartemp:
     driver: bridge
     ipam:
       config:
         - subnet: '${DOCKER_IP_BEGIN:-172.134.0}.0/24'
     driver_opts:
-      com.docker.network.bridge.name: '${DOCKER_BRIDGE_NAME:-br_cargo}'
+      com.docker.network.bridge.name: '${DOCKER_BRIDGE_NAME:-br_lartemp}'
 
 volumes:
-  #  cargo-mysql:
+  #  lartemp-mysql:
   #    driver: local
-  cargo-pgsql:
+  lartemp-pgsql:
     driver: local
-  cargo-minio:
+  lartemp-minio:
     driver: local
-  cargo-redis:
+  lartemp-redis:
     driver: local
