@@ -1,4 +1,4 @@
-FROM php:8.3.4-fpm
+FROM php:8.3.11-fpm
 
 ARG USER_ID
 
