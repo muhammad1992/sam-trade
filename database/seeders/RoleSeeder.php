@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\RolesEnum;
 use App\Models\Role;
 use Illuminate\Database\Seeder;
 
@@ -14,33 +15,11 @@ class RoleSeeder extends Seeder
      */
     public function run()
     {
-        if (app()->environment('local')) {
+        $roles = RolesEnum::getAllAsOptions();
 
-            Role::updateOrCreate([
-                'id' => 1,
-                'name' => 'super_admin',
-            ], [
-                'guard_name' => 'web',
-            ]);
-
-            Role::updateOrCreate([
-                'id' => 2,
-                'name' => 'admin',
-            ], [
-                'guard_name' => 'web',
-            ]);
-
-        } else {
+        foreach ($roles as $role => $roleLabel) {
             Role::firstOrCreate([
-                'id' => 1,
-                'name' => 'super_admin',
-            ], [
-                'guard_name' => 'web',
-            ]);
-
-            Role::firstOrCreate([
-                'id' => 2,
-                'name' => 'admin',
+                'name' => $role,
             ], [
                 'guard_name' => 'web',
             ]);

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\RolesEnum;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -15,41 +16,35 @@ class UserSeeder extends Seeder
      */
     public function run()
     {
+        $roles = RolesEnum::getAllAsOptions();
+
         if (app()->environment('local')) {
 
-            $user = User::updateOrCreate([
-                'username' => 'superadmin',
-            ], [
-                'name' => 'Super Admin',
-                'password' => Hash::make('123'),
-            ]);
-            $user->assignRole('super_admin');
+            foreach ($roles as $role => $roleLabel) {
 
-            $user = User::updateOrCreate([
-                'username' => 'admin',
-            ], [
-                'name' => 'Admin',
-                'password' => Hash::make('123'),
-            ]);
-            $user->assignRole('admin');
+                $user = User::updateOrCreate([
+                    'username' => $role,
+                ], [
+                    'name' => $roleLabel,
+                    'password' => Hash::make('123'),
+                ]);
+
+                $user->assignRole($role);
+            }
 
         } else {
-            $user = User::firstOrCreate([
-                'username' => 'superadmin',
-            ], [
-                'name' => 'Super Admin',
-                'password' => Hash::make('123'),
-            ]);
-            $user->assignRole('super_admin');
 
-            $user = User::firstOrCreate([
-                'username' => 'admin',
-            ], [
-                'name' => 'Admin',
-                'password' => Hash::make('123'),
-            ]);
-            $user->assignRole('admin');
+            foreach ($roles as $role => $roleLabel) {
 
+                $user = User::firstOrCreate([
+                    'username' => $role,
+                ], [
+                    'name' => $roleLabel,
+                    'password' => Hash::make('123'),
+                ]);
+
+                $user->assignRole($role);
+            }
         }
     }
 }
