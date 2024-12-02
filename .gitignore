@@ -6,6 +6,7 @@
 /storage/*.key
 /vendor
 /composer.phar
+/_ide_helper_models.php
 .env
 .env.backup
 .env.production
