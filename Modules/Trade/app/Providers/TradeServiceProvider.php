@@ -11,7 +11,7 @@ class TradeServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->register(TradePanelProvider::class);
     }
 
     /**
