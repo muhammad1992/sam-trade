@@ -9,6 +9,7 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -18,6 +19,9 @@ class User extends Authenticatable implements FilamentUser
 {
     use HasFactory, Notifiable, HasRoles;
 
+    const int STATUS_ACTIVE = 1;
+    const int STATUS_INACTIVE = 0;
+
     /**
      * The attributes that are mass assignable.
      *
@@ -25,8 +29,10 @@ class User extends Authenticatable implements FilamentUser
      */
     protected $fillable = [
         'name',
+        'username',
         'email',
         'password',
+        'status',
     ];
 
     /**
@@ -49,11 +55,30 @@ class User extends Authenticatable implements FilamentUser
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'status' => 'integer',
         ];
     }
 
     public function canAccessPanel(Panel $panel): bool
     {
+        return true;
         return $this->hasAnyRole([RolesEnum::ADMIN->value]);
+    }
+
+    public static function boot()
+    {
+        parent::boot();
+
+        self::creating(function ($model) {
+            if (Hash::needsRehash($model->password)) {
+                $model->password = Hash::make($model->password);
+            }
+        });
+
+        self::updating(function ($model) {
+            if (Hash::needsRehash($model->password)) {
+                $model->password = Hash::make($model->password);
+            }
+        });
     }
 }

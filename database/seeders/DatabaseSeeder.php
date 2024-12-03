@@ -16,7 +16,7 @@ class DatabaseSeeder extends Seeder
         // User::factory(10)->create();
 
         $this->call(\Database\Seeders\RoleSeeder::class);
-//        $this->call(\Database\Seeders\UserSeeder::class);
+        $this->call(\Database\Seeders\UserSeeder::class);
 
 //        User::factory()->create([
 //            'name' => 'Test User',

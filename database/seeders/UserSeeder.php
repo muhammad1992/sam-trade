@@ -16,9 +16,26 @@ class UserSeeder extends Seeder
      */
     public function run()
     {
-        $roles = RolesEnum::getAllAsOptions();
+        if (app()->environment('production')) {
 
-        if (app()->environment('local')) {
+            $roles = [
+                RolesEnum::ADMIN->value => RolesEnum::ADMIN->label()
+            ];
+
+            foreach ($roles as $role => $roleLabel) {
+
+                $user = User::firstOrCreate([
+                    'username' => $role,
+                ], [
+                    'name' => $roleLabel,
+                    'password' => Hash::make('123'),
+                ]);
+
+                $user->assignRole($role);
+            }
+
+        } else {
+            $roles = RolesEnum::getAllAsOptions();
 
             foreach ($roles as $role => $roleLabel) {
 
@@ -32,19 +49,6 @@ class UserSeeder extends Seeder
                 $user->assignRole($role);
             }
 
-        } else {
-
-            foreach ($roles as $role => $roleLabel) {
-
-                $user = User::firstOrCreate([
-                    'username' => $role,
-                ], [
-                    'name' => $roleLabel,
-                    'password' => Hash::make('123'),
-                ]);
-
-                $user->assignRole($role);
-            }
         }
     }
 }
