@@ -23,6 +23,12 @@ class CompanyResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
+    protected static ?string $label = 'Компания';
+    protected static ?string $pluralLabel = 'Компании';
+
+    protected static ?string $navigationGroup = 'Карточка';
+    protected static ?int $navigationSort = 3;
+
     public static function form(Form $form): Form
     {
         return $form

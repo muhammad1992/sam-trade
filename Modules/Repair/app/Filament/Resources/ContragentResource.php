@@ -21,6 +21,12 @@ class ContragentResource extends Resource
 
     protected static ?string $slug = 'contragents';
 
+    protected static ?string $label = 'Контрагент';
+    protected static ?string $pluralLabel = 'Контрагенты';
+
+    protected static ?string $navigationGroup = 'Карточка';
+    protected static ?int $navigationSort = 2;
+
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     public static function form(Form $form): Form

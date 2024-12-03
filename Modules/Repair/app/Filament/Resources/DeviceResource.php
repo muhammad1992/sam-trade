@@ -21,6 +21,12 @@ class DeviceResource extends Resource
 
     protected static ?string $slug = 'devices';
 
+    protected static ?string $label = 'Счетчик';
+    protected static ?string $pluralLabel = 'Счетчики';
+
+    protected static ?string $navigationGroup = 'Карточка';
+    protected static ?int $navigationSort = 1;
+
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     public static function form(Form $form): Form

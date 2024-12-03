@@ -4,10 +4,16 @@ namespace Modules\Repair\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Repair\Database\Factories\DeviceFactory;
 
 class Device extends Model
 {
     use HasFactory;
+
+    protected static function newFactory(): DeviceFactory
+    {
+        return DeviceFactory::new();
+    }
 
     protected $fillable = [
         'factory_number',

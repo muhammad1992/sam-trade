@@ -1,0 +1,193 @@
+<?php
+
+namespace Modules\Repair\Filament\Resources;
+
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Form;
+use Filament\Resources\Resource;
+use Filament\Tables\Actions\BulkActionGroup;
+use Filament\Tables\Actions\DeleteAction;
+use Filament\Tables\Actions\DeleteBulkAction;
+use Filament\Tables\Actions\EditAction;
+use Filament\Tables\Actions\ForceDeleteAction;
+use Filament\Tables\Actions\ForceDeleteBulkAction;
+use Filament\Tables\Actions\RestoreAction;
+use Filament\Tables\Actions\RestoreBulkAction;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TrashedFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Modules\Repair\Filament\Resources\ContractResource\Pages;
+use Modules\Repair\Models\Company;
+use Modules\Repair\Models\Contract;
+use Modules\Repair\Models\Contragent;
+use Modules\Repair\Models\Device;
+
+class ContractResource extends Resource
+{
+    protected static ?string $model = Contract::class;
+
+    protected static ?string $slug = 'contracts';
+
+    protected static ?string $label = 'Договор';
+    protected static ?string $pluralLabel = 'Договоры';
+
+
+    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+
+    public static function form(Form $form): Form
+    {
+        return $form
+            ->schema([
+                TextInput::make('number')
+                    ->label('Номер договора')
+                    ->required(),
+
+                DatePicker::make('date')
+                    ->label('Дата')
+                    ->default(date('Y-m-d')),
+
+                Select::make('contragent_id')
+                    ->label('Контрагент')
+                    ->searchable()
+                    ->optionsLimit(200)
+                    ->relationship('contragent', 'name')
+                    ->createOptionForm([
+                        TextInput::make('name')
+                            ->label('Имя')
+                            ->required(),
+                        TextInput::make('phone')
+                            ->label('Телефон'),
+                        Textarea::make('address')
+                            ->label('Адрес')
+                    ])
+                    ->options(Contragent::all()->pluck('name', 'id'))
+                    ->searchable()
+                    ->required(),
+
+                Select::make('device_id')
+                    ->relationship('device', 'factory_number')
+                    ->searchable()
+                    ->createOptionForm([
+                        TextInput::make('factory_number')
+                            ->label('Заводской номер')
+                            ->required(),
+                        TextInput::make('model')
+                            ->label('Модель')
+                            ->required(),
+                    ])
+                    ->options(Device::all()->pluck('factory_number', 'id'))
+                    ->label('Счетчик')
+                    ->required(),
+
+                TextInput::make('defect')
+                    ->label('Дефект')
+                    ->required(),
+
+                Select::make('company_id')
+                    ->label('Наша компания')
+                    ->default(1)
+                    ->relationship('company', 'name')
+                    ->options(Company::all()->pluck('name', 'id'))
+                    ->searchable()
+                    ->required(),
+
+                Placeholder::make('created_at')
+                    ->hidden(fn($operation) => $operation === 'create')
+                    ->label('Created Date')
+                    ->content(fn(?Contract $record): string => $record?->created_at?->diffForHumans() ?? '-'),
+
+                Placeholder::make('updated_at')
+                    ->hidden(fn($operation) => $operation === 'create')
+                    ->label('Last Modified Date')
+                    ->content(fn(?Contract $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
+            ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('number'),
+
+                TextColumn::make('date')
+                    ->date(),
+
+                TextColumn::make('contragent.name')
+                    ->searchable()
+                    ->sortable(),
+
+                TextColumn::make('device_id'),
+
+                TextColumn::make('defect'),
+
+                TextColumn::make('company.name')
+                    ->searchable()
+                    ->sortable(),
+            ])
+            ->filters([
+                TrashedFilter::make(),
+            ])
+            ->actions([
+                EditAction::make(),
+                DeleteAction::make(),
+                RestoreAction::make(),
+                ForceDeleteAction::make(),
+            ])
+            ->bulkActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                    RestoreBulkAction::make(),
+                    ForceDeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListContracts::route('/'),
+            'create' => Pages\CreateContract::route('/create'),
+            'edit' => Pages\EditContract::route('/{record}/edit'),
+        ];
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->withoutGlobalScopes([
+                SoftDeletingScope::class,
+            ]);
+    }
+
+    public static function getGlobalSearchEloquentQuery(): Builder
+    {
+        return parent::getGlobalSearchEloquentQuery()->with(['contragent', 'company']);
+    }
+
+    public static function getGloballySearchableAttributes(): array
+    {
+        return ['contragent.name', 'company.name'];
+    }
+
+    public static function getGlobalSearchResultDetails(Model $record): array
+    {
+        $details = [];
+
+        if ($record->contragent) {
+            $details['Contragent'] = $record->contragent->name;
+        }
+
+        if ($record->company) {
+            $details['Company'] = $record->company->name;
+        }
+
+        return $details;
+    }
+}

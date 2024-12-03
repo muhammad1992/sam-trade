@@ -10,6 +10,9 @@ return new class extends Migration {
         Schema::create('contracts', function (Blueprint $table) {
             $table->id();
 
+            //number
+            $table->string('number');
+
             //date
             $table->date('date');
 
