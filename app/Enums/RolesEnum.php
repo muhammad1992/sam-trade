@@ -5,18 +5,23 @@ namespace App\Enums;
 enum RolesEnum: string
 {
     case ADMIN = 'admin';
+    case DIRECTOR = 'director';
     case OPERATOR = 'operator';
+    case REPAIRMAN = 'repairman';
+    case CERTIFIER = 'certifier';
     case SELLER = 'seller';
-    case CONTRACT_CREATOR = 'contract-creator';
 
     // extra helper to allow for greater customization of displayed values, without disclosing the name/value data directly
     public function label(): string
     {
         return match ($this) {
             static::ADMIN => 'Админ',
+            static::DIRECTOR => 'Директор',
             static::OPERATOR => 'Оператор',
+            static::REPAIRMAN => 'Ремонтник',
+            static::CERTIFIER => 'сертификатор',
+
             static::SELLER => 'Продавец',
-            static::CONTRACT_CREATOR => 'Создатель договора',
         };
     }
 

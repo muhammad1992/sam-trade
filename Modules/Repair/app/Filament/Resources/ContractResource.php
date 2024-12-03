@@ -75,10 +75,19 @@ class ContractResource extends Resource
                     ->relationship('device', 'factory_number')
                     ->searchable()
                     ->createOptionForm([
+                        //todo: char counter, max 12 characters
                         TextInput::make('factory_number')
                             ->label('Заводской номер')
                             ->required(),
-                        TextInput::make('model')
+                        //todo o'zi qo'sha olsin
+                        Select::make('model')
+                            ->options([
+                                'МА110Р' => 'МА110Р',
+                                'МА110U' => 'МА110U',
+                                'МА309Р' => 'МА309Р',
+                                'МА309U' => 'МА309U',
+                                'МА310U' => 'МА310U',
+                            ])
                             ->label('Модель')
                             ->required(),
                     ])
@@ -86,17 +95,31 @@ class ContractResource extends Resource
                     ->label('Счетчик')
                     ->required(),
 
-                TextInput::make('defect')
-                    ->label('Дефект')
+                //todo o'zi qo'sha olsin
+                Select::make('defect')
+                    ->searchable()
+                    ->options([
+                        'Счетчик не включаеться',
+                        'Реле не работает',
+                    ])
+                    ->label('Неисправности и деффекты')
                     ->required(),
 
                 Select::make('company_id')
-                    ->label('Наша компания')
+                    ->label('Исполнитель')
                     ->default(1)
                     ->relationship('company', 'name')
                     ->options(Company::all()->pluck('name', 'id'))
                     ->searchable()
                     ->required(),
+
+                Select::make('esp')
+                    ->label('ESP')
+                    ->searchable()
+                    ->options([
+                        1 => 'Chelak',
+                        2 => 'Bulungur'
+                    ]),
 
                 Placeholder::make('created_at')
                     ->hidden(fn($operation) => $operation === 'create')
