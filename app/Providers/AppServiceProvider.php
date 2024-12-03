@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use Filament\Http\Responses\Auth\LogoutResponse;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Gate;
 
