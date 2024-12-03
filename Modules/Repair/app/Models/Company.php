@@ -10,6 +10,9 @@ class Company extends Model
 {
     use HasFactory;
 
+    const STATUS_ACTIVE = 1;
+    const STATUS_INACTIVE = 0;
+
     protected static function newFactory(): CompanyFactory
     {
         return CompanyFactory::new();

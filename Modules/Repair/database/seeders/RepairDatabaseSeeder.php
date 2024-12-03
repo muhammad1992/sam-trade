@@ -9,8 +9,18 @@ class RepairDatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call([
-            SeedFakeCompaniesSeeder::class
-        ]);
+        if (app()->environment('production')) {
+
+            $this->call([
+                CompanyAndAccountNumberSeeder::class,
+            ]);
+
+        } else {
+            $this->call([
+                CompanyAndAccountNumberSeeder::class,
+                SeedFakeCompaniesSeeder::class,
+                SeedFakeAccountNumbersSeeder::class,
+            ]);
+        }
     }
 }
