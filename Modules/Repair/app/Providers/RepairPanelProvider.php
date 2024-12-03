@@ -1,0 +1,69 @@
+<?php
+
+namespace Modules\Repair\Providers;
+
+use Coolsam\Modules\ModulesPlugin;
+use Filament\Enums\ThemeMode;
+use Filament\Http\Middleware\Authenticate;
+use Filament\Http\Middleware\DisableBladeIconComponents;
+use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Pages;
+use Filament\Panel;
+use Filament\PanelProvider;
+use Filament\Support\Colors\Color;
+use Filament\Support\Enums\MaxWidth;
+use Filament\Widgets;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\Middleware\AuthenticateSession;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Modules\Repair\Filament\RepairPlugin;
+
+class RepairPanelProvider extends PanelProvider
+{
+    public function panel(Panel $panel): Panel
+    {
+        return $panel
+            ->brandName('Ремонт')
+            ->id('repair')
+            ->path('repair')
+            ->colors([
+                'primary' => Color::Amber,
+            ])
+            ->defaultThemeMode(ThemeMode::Light)
+//            ->darkMode(false)
+            ->maxContentWidth(MaxWidth::Full)
+            ->sidebarCollapsibleOnDesktop()
+//            ->discoverResources(in: app_path('Filament/Repair/Resources'), for: 'App\\Filament\\Repair\\Resources')
+//            ->discoverPages(in: app_path('Filament/Repair/Pages'), for: 'App\\Filament\\Repair\\Pages')
+//            ->discoverWidgets(in: app_path('Filament/Repair/Widgets'), for: 'App\\Filament\\Repair\\Widgets')
+            ->pages([
+                Pages\Dashboard::class,
+            ])
+            ->widgets([
+                Widgets\AccountWidget::class,
+//                Widgets\FilamentInfoWidget::class,
+            ])
+            ->middleware([
+                EncryptCookies::class,
+                AddQueuedCookiesToResponse::class,
+                StartSession::class,
+                AuthenticateSession::class,
+                ShareErrorsFromSession::class,
+                VerifyCsrfToken::class,
+                SubstituteBindings::class,
+                DisableBladeIconComponents::class,
+                DispatchServingFilamentEvent::class,
+            ])
+            ->authMiddleware([
+                Authenticate::class,
+            ])
+            ->plugins([
+//                ModulesPlugin::make(),
+                RepairPlugin::make(),
+            ]);
+    }
+}

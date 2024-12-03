@@ -10,6 +10,14 @@ class DashboardController extends Controller
             return redirect('/admin');
         }
 
+        if (auth()->user()->hasRole('contract-creator')) {
+            return redirect('/repair');
+        }
+
+        if (auth()->user()->hasRole('seller')) {
+            return redirect('/trade');
+        }
+
         return view('dashboard');
     }
 }
