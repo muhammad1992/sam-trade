@@ -7,6 +7,7 @@ enum RolesEnum: string
     case ADMIN = 'admin';
     case OPERATOR = 'operator';
     case SELLER = 'seller';
+    case DIRECTOR = 'director';
     case CONTRACT_CREATOR = 'contract-creator';
 
     // extra helper to allow for greater customization of displayed values, without disclosing the name/value data directly
@@ -16,6 +17,7 @@ enum RolesEnum: string
             static::ADMIN => 'Админ',
             static::OPERATOR => 'Оператор',
             static::SELLER => 'Продавец',
+            static::DIRECTOR => 'Дирестор',
             static::CONTRACT_CREATOR => 'Создатель договора',
         };
     }

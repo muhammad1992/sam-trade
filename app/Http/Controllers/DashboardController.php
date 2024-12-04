@@ -10,7 +10,8 @@ class DashboardController extends Controller
             return redirect('/admin');
         }
 
-        if (auth()->user()->hasRole('contract-creator')) {
+        if (auth()->user()->hasRole('certifier') || auth()->user()->hasRole('repairman') ||
+            auth()->user()->hasRole('operator') || auth()->user()->hasRole('contract-creator')) {
             return redirect('/repair');
         }
 
