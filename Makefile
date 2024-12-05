@@ -265,7 +265,7 @@ deploy:
 	@git reset --hard
 #	@git clean -fd
 	@git pull
-	@/usr/bin/php8.3 composer.phar install --prefer-dist --no-dev --no-interaction
+	@/usr/bin/php8.3 composer install --prefer-dist --no-dev --no-interaction
 	@/usr/bin/php8.3 artisan migrate --step --force
 	@#/usr/bin/php8.3 artisan db:seed --force
 	@/usr/bin/php8.3 artisan optimize
