@@ -20,7 +20,6 @@ enum RolesEnum: string
             static::OPERATOR => 'Оператор',
             static::REPAIRMAN => 'Ремонтник',
             static::CERTIFIER => 'Сертификатор',
-
             static::SELLER => 'Продавец',
         };
     }

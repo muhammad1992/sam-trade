@@ -30,7 +30,7 @@ services:
     #      XDEBUG_CONFIG: "client_host=${XDEBUG_REMOTE_HOST} client_port=9005 start_with_request=yes"
     networks:
       lartemp:
-        ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.2'
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.131.0}.2'
     depends_on:
       - pgsql
 
@@ -47,7 +47,7 @@ services:
       - ./infrastructure/docker/nginx/conf.d/:/etc/nginx/conf.d/
     networks:
       lartemp:
-        ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.3'
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.131.0}.3'
 
   #Node service
   node:
@@ -61,7 +61,7 @@ services:
       - ./:/var/www
     networks:
       lartemp:
-        ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.7'
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.131.0}.7'
 
   #  mysql:
   #    image: mysql/mysql-server:5.7.34
@@ -78,7 +78,7 @@ services:
   #      - 'lartemp-mysql:/var/lib/mysql'
   #    networks:
   #      lartemp:
-  #        ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.4'
+  #        ipv4_address: '${DOCKER_IP_BEGIN:-172.131.0}.4'
   #    healthcheck:
   #      test: [ "CMD", "mysqladmin", "ping", "-p${DB_PASSWORD}" ]
   #      retries: 3
@@ -100,7 +100,7 @@ services:
     #      - './vendor/laravel/sail/database/pgsql/create-testing-database.sql:/docker-entrypoint-initdb.d/10-create-testing-database.sql'
     networks:
       lartemp:
-        ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.4'
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.131.0}.4'
     healthcheck:
       test: [ "CMD", "pg_isready", "-q", "-d", "${DB_DATABASE}", "-U", "${DB_USERNAME}" ]
       retries: 3
@@ -118,7 +118,7 @@ services:
       PGADMIN_DEFAULT_PASSWORD: "4680"
     networks:
       lartemp:
-        ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.5'
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.131.0}.5'
     depends_on:
       - pgsql
 
@@ -135,7 +135,7 @@ services:
       - 'lartemp-minio:/data/minio'
     networks:
       lartemp:
-        ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.8'
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.131.0}.8'
     command: minio server /data/minio --console-address ":8900"
     healthcheck:
       test: [ "CMD", "curl", "-f", "http://localhost:9000/minio/health/live" ]
@@ -151,7 +151,7 @@ services:
       - 'lartemp-redis:/data'
     networks:
       lartemp:
-        ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.9'
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.131.0}.9'
     healthcheck:
       test: [ "CMD", "redis-cli", "ping" ]
       retries: 3
@@ -169,14 +169,14 @@ services:
       - '${DOCKER_PORTAINER_PORT:-9035}:9000'
     networks:
       lartemp:
-        ipv4_address: '${DOCKER_IP_BEGIN:-172.134.0}.6'
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.131.0}.6'
 
 networks:
   lartemp:
     driver: bridge
     ipam:
       config:
-        - subnet: '${DOCKER_IP_BEGIN:-172.134.0}.0/24'
+        - subnet: '${DOCKER_IP_BEGIN:-172.131.0}.0/24'
     driver_opts:
       com.docker.network.bridge.name: '${DOCKER_BRIDGE_NAME:-br_lartemp}'
 

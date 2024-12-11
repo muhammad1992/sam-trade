@@ -265,18 +265,18 @@ deploy:
 	@git reset --hard
 #	@git clean -fd
 	@git pull
-	@/usr/bin/php8.3 composer.phar install --prefer-dist --no-dev --no-interaction
+	@composer install --prefer-dist --no-dev --no-interaction
 	@/usr/bin/php8.3 artisan migrate --step --force
-	@/usr/bin/php8.3 artisan db:seed --force
+#	@/usr/bin/php8.3 artisan db:seed --force
 	@/usr/bin/php8.3 artisan optimize
 	@/usr/bin/php8.3 artisan view:cache
 	@/usr/bin/php8.3 artisan event:cache
 	@#/usr/bin/php8.3 artisan lighthouse:cache
 #	@/usr/bin/php8.3 artisan horizon:terminate
-	@npm install
-	@npm run build
-	@chmod -R o+rw bootstrap/cache storage
-	@sudo service php8.3-fpm restart
+#	@npm install
+#	@npm run build
+#	@chmod -R o+rw bootstrap/cache storage
+#	@sudo service php8.3-fpm restart
 
 
 deploy-dev:
