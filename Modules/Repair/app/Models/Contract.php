@@ -20,6 +20,7 @@ class Contract extends Model
     protected $fillable = [
         'number',
         'date',
+        'account_number_id',
         'contragent_id',
         'device_id',
         'defect',
@@ -29,6 +30,11 @@ class Contract extends Model
     public function contragent(): BelongsTo
     {
         return $this->belongsTo(Contragent::class);
+    }
+
+    public function repair(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Repair::class);
     }
 
     public function device(): BelongsTo
@@ -46,5 +52,10 @@ class Contract extends Model
         return [
             'date' => 'date',
         ];
+    }
+
+    public function account_number(): BelongsTo
+    {
+        return $this->belongsTo(AccountNumber::class);
     }
 }

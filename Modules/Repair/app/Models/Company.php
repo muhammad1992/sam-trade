@@ -24,4 +24,9 @@ class Company extends Model
         'address',
         'status',
     ];
+
+    public function account_numbers()
+    {
+        return $this->hasMany(AccountNumber::class);
+    }
 }

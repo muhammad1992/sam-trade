@@ -24,4 +24,7 @@ Route::view('profile', 'profile')
     ->middleware(['auth'])
     ->name('profile');
 
+Route::get('repair/contract/{contract}/print/{lang?}', [\App\Http\Controllers\Contract\ContractController::class, 'print'])
+    ->name('repair.contract.print');
+
 require __DIR__ . '/auth.php';
