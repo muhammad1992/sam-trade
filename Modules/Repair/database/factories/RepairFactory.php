@@ -1,0 +1,42 @@
+<?php
+
+namespace Modules\Repair\Database\Factories;
+
+use App\Models\Province;
+use App\Models\Region;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Carbon;
+use Modules\Repair\Models\Contract;
+use Modules\Repair\Models\Device;
+use Modules\Repair\Models\Repair;
+
+class RepairFactory extends Factory
+{
+    protected $model = Repair::class;
+
+    public function definition(): array
+    {
+        return [
+            'receipt_date' => Carbon::now(),
+            'defect' => $this->faker->word(),
+            'result' => $this->faker->word(),
+            'counter_from' => $this->faker->word(),
+            'status' => $this->faker->randomNumber(),
+            'verification_date' => Carbon::now(),
+            'seal_number' => $this->faker->word(),
+            'gost_payment' => $this->faker->randomNumber(),
+            'comment' => $this->faker->word(),
+            'submitted' => $this->faker->boolean(),
+            'submitted_date' => Carbon::now(),
+            'created_at' => Carbon::now(),
+            'updated_at' => Carbon::now(),
+
+            'contract_id' => Contract::factory(),
+            'province_id' => Province::factory(),
+            'region_id' => Region::factory(),
+            'device_id' => Device::factory(),
+            'repaired_by' => User::factory(),
+        ];
+    }
+}
