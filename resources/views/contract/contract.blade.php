@@ -331,19 +331,19 @@
     <div style="width: 100%; margin: 0 auto; padding: 20px;">
         <div style="width: 48%; float: left; margin: 0 1%; box-sizing: border-box;">
             <h4 style="text-align: center; margin-bottom: 15px;">Mijoz</h4>
-            <div>F.I.SH: {{ $contract->contragent->name }}</div>
+            <div>F.I.SH: {{ $contract->contragent?->name }}</div>
             <br>
-            <div>Manzil: {{ $contract->contragent->address }}</div>
+            <div>Manzil: {{ $contract->contragent?->address }}</div>
             <br>
             <div>Imzo: _______________________________</div>
             <br>
-            <div>Telefon raqami: {{ $contract->contragent->phone }}</div>
+            <div>Telefon raqami: {{ $contract->contragent?->phone }}</div>
             <br>
             <div>Elektr hisoblagichining seriya raqami: {{ $contract->repair->device->factory_number }}</div>
             <br>
             <div>Model: {{ $contract->repair->device->model }}</div>
             <br>
-            <div>Kamchiliklar: {{ $contract->repair->defect }}</div>
+            <div>Kamchiliklar: {{ $contract->repair?->defect }}</div>
         </div>
         <div style="width: 48%; float: left; margin: 0 1%; box-sizing: border-box;">
             <h4 style="text-align: center; margin-bottom: 15px;">Ijrochi</h4>
@@ -351,19 +351,19 @@
             <br>
             <div>Manzil: {{ $contract->company->address }}</div>
             <br>
-            <div>Hisob: {{ $contract->account_number->account_number }}</div>
+            <div>Hisob: {{ $contract->account_number?->account_number }}</div>
             <br>
-            <div>Bank: {{ $contract->account_number->bank_name  }}</div>
+            <div>Bank: {{ $contract->account_number?->bank_name  }}</div>
             <br>
-            <div>MFO: {{ $contract->account_number->mfo }}</div>
+            <div>MFO: {{ $contract->account_number?->mfo }}</div>
             <br>
-            <div>INN: {{ $contract->account_number->director_tin }}</div>
+            <div>INN: {{ $contract->account_number?->director_tin }}</div>
             <br>
-            <div>OKED: {{ $contract->account_number->oked }}</div>
+            <div>OKED: {{ $contract->account_number?->oked }}</div>
             <br>
-            <div>Telefon raqami: {{ $contract->account_number->phone }}</div>
+            <div>Telefon raqami: {{ $contract->account_number?->phone }}</div>
             <br>
-            <div>Direktor: {{ $contract->account_number->director_name }}</div>
+            <div>Direktor: {{ $contract->account_number?->director_name }}</div>
         </div>
         <div style="clear: both;"></div>
     </div>

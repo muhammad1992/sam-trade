@@ -332,19 +332,19 @@
     <div style="width: 100%; margin: 0 auto; padding: 20px;">
         <div style="width: 48%; float: left; margin: 0 1%; box-sizing: border-box;">
             <h4 style="text-align: center; margin-bottom: 15px;">Заказчик</h4>
-            <div>Ф.И.О {{ $contract->contragent->name }}</div>
+            <div>Ф.И.О {{ $contract->contragent?->name }}</div>
             <br>
-            <div>Адрес: {{ $contract->contragent->address }}</div>
+            <div>Адрес: {{ $contract->contragent?->address }}</div>
             <br>
             <div>Подпись _______________________________</div>
             <br>
-            <div>Номер тел: {{ $contract->contragent->phone }}</div>
+            <div>Номер тел: {{ $contract->contragent?->phone }}</div>
             <br>
             <div>Заводской номер электросчетчика: {{ $contract->repair->device->factory_number }}</div>
             <br>
             <div>Модель: {{ $contract->repair->device->model }}</div>
             <br>
-            <div>Дефект: {{ $contract->repair->defect }}</div>
+            <div>Дефект: {{ $contract->repair?->defect }}</div>
         </div>
         <div style="width: 48%; float: left; margin: 0 1%; box-sizing: border-box;">
             <h4 style="text-align: center; margin-bottom: 15px;">Исполнитель</h4>
@@ -352,19 +352,19 @@
             <br>
             <div>Адрес: {{ $contract->company->address }}</div>
             <br>
-            <div>Р/с: {{ $contract->account_number->account_number }}</div>
+            <div>Р/с: {{ $contract->account_number?->account_number }}</div>
             <br>
-            <div>Банк: {{ $contract->account_number->bank_name  }}</div>
+            <div>Банк: {{ $contract->account_number?->bank_name  }}</div>
             <br>
-            <div>МФО: {{ $contract->account_number->mfo }}</div>
+            <div>МФО: {{ $contract->account_number?->mfo }}</div>
             <br>
-            <div>ИНН: {{ $contract->account_number->director_tin }}</div>
+            <div>ИНН: {{ $contract->account_number?->director_tin }}</div>
             <br>
-            <div>ОКЭД: {{ $contract->account_number->oked }}</div>
+            <div>ОКЭД: {{ $contract->account_number?->oked }}</div>
             <br>
-            <div>Номер тел: {{ $contract->account_number->phone }}</div>
+            <div>Номер тел: {{ $contract->account_number?->phone }}</div>
             <br>
-            <div>Директор {{ $contract->account_number->director_name }}</div>
+            <div>Директор {{ $contract->account_number?->director_name }}</div>
         </div>
         <div style="clear: both;"></div>
     </div>

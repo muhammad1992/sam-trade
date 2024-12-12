@@ -67,6 +67,7 @@ class ContractResource extends Resource
                                         ->required(),
                                     Toggle::make('status')
                                         ->label('Статус')
+                                        ->default(1)
                                         ->required(),
                                 ])
                                 ->afterStateUpdated(function (Set $set) {
@@ -100,6 +101,7 @@ class ContractResource extends Resource
                                         ->label('Имя')
                                         ->required(),
                                     Toggle::make('status')
+                                        ->default(1)
                                         ->label('Статус')
                                         ->required(),
                                 ])
