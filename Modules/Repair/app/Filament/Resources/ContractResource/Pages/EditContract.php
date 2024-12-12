@@ -73,7 +73,7 @@ class EditContract extends EditRecord
             'region_id' => $data['repair']['region_id'],
             'province_id' => $data['repair']['province_id'],
             'comment' => $data['repair']['comment'],
-            'defect' => $data['defect'],
+            'defect' => $data['repair']['defect'],
         ];
 
         Repair::find($record->repair->id)->update($repairData);
