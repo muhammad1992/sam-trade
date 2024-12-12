@@ -66,7 +66,7 @@ class ContractResource extends Resource
                                         ->label('Имя')
                                         ->required(),
                                     Toggle::make('status')
-                                        ->label('Статус')
+                                        ->label('Актив')
                                         ->default(1)
                                         ->required(),
                                 ])
@@ -102,7 +102,7 @@ class ContractResource extends Resource
                                         ->required(),
                                     Toggle::make('status')
                                         ->default(1)
-                                        ->label('Статус')
+                                        ->label('Актив')
                                         ->required(),
                                 ])
                                 ->label('Регион / ЭСП')
