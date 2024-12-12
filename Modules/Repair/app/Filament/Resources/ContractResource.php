@@ -59,7 +59,6 @@ class ContractResource extends Resource
                     Grid::make()
                         ->schema([
                             Select::make('repair.province_id')
-                                ->default(1)
                                 ->optionsLimit(200)
                                 ->relationship('repair.province', 'name')
                                 ->createOptionForm([
@@ -71,20 +70,29 @@ class ContractResource extends Resource
                                         ->required(),
                                 ])
                                 ->label('Область')
-                                ->required(),
+                                ->required()
+                                ->reactive(),
 
                             Select::make('repair.region_id')
                                 ->relationship('repair.region', 'name')
-                                ->default(1)
-                                ->optionsLimit(200)
+                                ->options(function ($get) {
+                                    $provinceId = $get('repair.province_id');
+
+                                    if ($provinceId) {
+                                        return \App\Models\Region::where('province_id', $provinceId)
+                                            ->pluck('name', 'id')
+                                            ->toArray();
+                                    }
+
+                                    return [];
+                                })
                                 ->createOptionForm([
                                     Select::make('province_id')
                                         ->relationship('province', 'name')
-                                        ->searchable()
-                                        ->optionsLimit(200)
                                         ->default(1)
                                         ->label('Область')
-                                        ->required(),
+                                        ->required()
+                                        ->reactive(),
                                     TextInput::make('name')
                                         ->label('Имя')
                                         ->required(),
@@ -92,11 +100,11 @@ class ContractResource extends Resource
                                         ->label('Статус')
                                         ->required(),
                                 ])
-                                ->searchable()
                                 ->label('Регион / ЭСП')
-                                ->required(),
-                        ])->columnSpan(1)
-
+                                ->required()
+                                ->reactive(),
+                        ])
+                        ->columnSpan(1)
                 ])
                     ->columns(2),
 
