@@ -20,4 +20,30 @@ class EditContract extends EditRecord
             RestoreAction::make(),
         ];
     }
+
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $contract = $this->record;
+
+        $data['repair'] = [
+            'province_id' => $contract->repair->province_id,
+            'region_id' => $contract->repair->region_id,
+            'comment' => $contract->repair->comment,
+        ];
+
+        $data['contragent'] = [
+            'name' => $contract->contragent->name,
+            'phone' => $contract->contragent->phone,
+            'address' => $contract->contragent->address,
+        ];
+
+        $data['device'] = [
+            'factory_number' => $contract->repair->device->factory_number,
+            'model' => $contract->repair->device->model,
+        ];
+
+        $data['defect'] = $contract->repair->defect;
+
+        return parent::mutateFormDataBeforeFill($data);
+    }
 }
