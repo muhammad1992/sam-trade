@@ -10,6 +10,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Split;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables\Actions\Action;
@@ -58,12 +59,41 @@ class ContractResource extends Resource
                     Grid::make()
                         ->schema([
                             Select::make('repair.province_id')
+                                ->default(1)
+                                ->searchable()
+                                ->optionsLimit(200)
                                 ->relationship('repair.province', 'name')
+                                ->createOptionForm([
+                                    TextInput::make('name')
+                                        ->label('Имя')
+                                        ->required(),
+                                    Toggle::make('status')
+                                        ->label('Статус')
+                                        ->required(),
+                                ])
                                 ->label('Область')
                                 ->required(),
 
                             Select::make('repair.region_id')
                                 ->relationship('repair.region', 'name')
+                                ->default(1)
+                                ->optionsLimit(200)
+                                ->createOptionForm([
+                                    Select::make('province_id')
+                                        ->relationship('province', 'name')
+                                        ->searchable()
+                                        ->optionsLimit(200)
+                                        ->default(1)
+                                        ->label('Область')
+                                        ->required(),
+                                    TextInput::make('name')
+                                        ->label('Имя')
+                                        ->required(),
+                                    Toggle::make('status')
+                                        ->label('Статус')
+                                        ->required(),
+                                ])
+                                ->searchable()
                                 ->label('Регион / ЭСП')
                                 ->required(),
                         ])->columnSpan(1)
@@ -131,6 +161,7 @@ class ContractResource extends Resource
 
                     Select::make('company_id')
                         ->label('Исполнитель')
+                        ->optionsLimit(200)
                         ->default(1)
                         ->relationship('company', 'name')
                         ->options(Company::all()->pluck('name', 'id'))
