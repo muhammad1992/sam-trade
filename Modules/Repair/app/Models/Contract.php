@@ -22,8 +22,6 @@ class Contract extends Model
         'date',
         'account_number_id',
         'contragent_id',
-        'device_id',
-        'defect',
         'company_id',
     ];
 

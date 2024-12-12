@@ -26,6 +26,7 @@ class ContractController extends Controller
         $pdf_content = view($getViewPath, [
             'contract' => $contract,
         ])->render();
+
         $mpdf = new Mpdf([
             'format' => 'A4',
             'mode' => 'utf-8',

@@ -20,12 +20,10 @@ class ContractFactory extends Factory
         return [
             'number' => $this->faker->numerify('###'),
             'date' => $this->faker->date(),
-            'defect' => $this->faker->word(),
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
 
             'contragent_id' => Contragent::factory(),
-            'device_id' => Device::factory(),
             'company_id' => $company_id,
         ];
     }

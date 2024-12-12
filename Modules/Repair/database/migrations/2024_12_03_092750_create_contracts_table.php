@@ -19,12 +19,6 @@ return new class extends Migration {
             //contragent_id
             $table->foreignId('contragent_id')->constrained('contragents');
 
-            //device_id
-            $table->foreignId('device_id')->constrained('devices');
-
-            //defect
-            $table->text('defect');
-
             //company_id
             $table->foreignId('company_id')->constrained('companies');
 
