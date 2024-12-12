@@ -32,7 +32,7 @@ class Contract extends Model
 
     public function repair(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
-        return $this->hasOne(Repair::class);
+        return $this->hasOne(Repair::class, 'contract_id', 'id');
     }
 
     public function device(): BelongsTo

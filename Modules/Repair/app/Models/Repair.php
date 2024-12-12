@@ -40,7 +40,7 @@ class Repair extends Model
 
     public function contract(): BelongsTo
     {
-        return $this->belongsTo(Contract::class);
+        return $this->belongsTo(Contract::class, 'contract_id', 'id');
     }
 
     public function province(): BelongsTo
