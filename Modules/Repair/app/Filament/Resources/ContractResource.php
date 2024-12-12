@@ -7,11 +7,11 @@ use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Split;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
+use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Tables\Actions\Action;
 use Filament\Tables\Actions\BulkActionGroup;
@@ -69,6 +69,9 @@ class ContractResource extends Resource
                                         ->label('Статус')
                                         ->required(),
                                 ])
+                                ->afterStateUpdated(function (Set $set) {
+                                    $set('repair.region_id', null);
+                                })
                                 ->label('Область')
                                 ->required()
                                 ->reactive(),
