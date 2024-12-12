@@ -4,8 +4,11 @@ namespace Modules\Repair\Filament\Resources;
 
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Fieldset;
+use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Split;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -44,59 +47,16 @@ class ContractResource extends Resource
     {
         return $form
             ->schema([
-//                Section::make([
-//                    TextInput::make('number')
-//                        ->label('Номер договора')
-//                        ->required(),
-//
-//                    TextInput::make('factory_number')
-//                        ->label('Имя клиента')
-//                        ->required(),
-//                    TextInput::make('factory_number')
-//                        ->label('Адрес клента')
-//                        ->required(),
-//
-//                    TextInput::make('factory_number')
-//                        ->label('Телефон клента')
-//                        ->required(),
-//                ])->columns(4),
-//
-//                Section::make('Счетчик')
-//                    ->schema([
-//                        TextInput::make('factory_number')
-//                            ->label('Заводской номер')
-//                            ->required(),
-//
-//                        TextInput::make('model')
-//                            ->label('Модель')
-//                            ->required(),
-//
-//                        TextInput::make('defect')
-//                            ->label('Неисправность')
-//                            ->columnSpan(2)
-//                            ->required(),
-//                    ])->columns(4)->compact(),
-//
-//                Section::make([
-//
-//                    TextInput::make('region')
-//                        ->label('Регион')
-//                        ->required(),
-//
-//                    TextInput::make('esp_name')
-//                        ->label('Имя ЭСП')
-//                        ->required(),
-//
-//                ])->columns(4),
-
                 Section::make([
-
-                    Fieldset::make('Основной')
+                    Grid::make()
                         ->schema([
                             TextInput::make('number')
                                 ->label('Номер договора')
                                 ->required(),
+                        ])->columnSpan(1),
 
+                    Grid::make()
+                        ->schema([
                             Select::make('repair.province_id')
                                 ->relationship('repair.province', 'name')
                                 ->label('Область')
@@ -106,71 +66,81 @@ class ContractResource extends Resource
                                 ->relationship('repair.region', 'name')
                                 ->label('Регион / ЭСП')
                                 ->required(),
-                        ])->columns(4),
+                        ])->columnSpan(1)
 
-                    Fieldset::make('Клиент')
-                        ->schema([
-                            TextInput::make('contragent.name')
-                                ->label('Имя клиента')
-                                ->required(),
-
-                            TextInput::make('contragent.phone')
-                                ->label('Телефон клента')
-                                ->required(),
-
-                            TextInput::make('contragent.address')
-                                ->label('Адрес клента')
-                                ->required(),
-                        ])->columns(3),
-
-                    Fieldset::make('Счетчик')
-                        ->columns(4)
-                        ->schema([
-                            TextInput::make('device.factory_number')
-                                ->label('Заводской номер')
-                                ->required(),
-
-                            TextInput::make('device.model')
-                                ->label('Модель')
-                                ->datalist([
-                                    'МА110Р',
-                                    'МА110U',
-                                    'МА309Р',
-                                    'МА309U',
-                                    'МА310U',
-                                ])
-                                ->required(),
-
-                            TextInput::make('defect')
-                                ->label('Неисправность')
-                                ->datalist([
-                                    'Счетчик не включаеться',
-                                    'Реле не работает',
-                                ])
-                                ->columnSpan(2)
-                                ->required(),
-                        ]),
-
-                    Fieldset::make('Дополнительно')
-                        ->schema([
-                            DatePicker::make('date')
-                                ->native(false)
-                                ->label('Дата')
-                                ->required(),
-
-                            Select::make('company_id')
-                                ->label('Исполнитель')
-                                ->default(1)
-                                ->relationship('company', 'name')
-                                ->options(Company::all()->pluck('name', 'id'))
-                                ->searchable()
-                                ->required(),
-
-                            TextInput::make('repair.comment')
-                                ->label('Примечание')
-                                ->required(),
-                        ])->columns(3),
                 ])
+                    ->columns(2),
+
+                Fieldset::make('Контрагент')
+                    ->schema([
+                        TextInput::make('contragent.name')
+                            ->label('Имя')
+                            ->required(),
+
+                        TextInput::make('contragent.phone')
+                            ->label('Телефон')
+                            ->required(),
+
+                        Textarea::make('contragent.address')
+                            ->label('Адрес')
+                            ->columnSpan(2)
+                            ->required(),
+                    ])
+                    ->extraAttributes([
+                        'class' => 'bg-white dark:bg-gray-900',
+                    ])
+                    ->columns(4),
+
+                Fieldset::make('Счетчик')
+                    ->columns(4)
+                    ->schema([
+                        TextInput::make('device.factory_number')
+                            ->label('Заводской номер')
+                            ->required(),
+
+                        TextInput::make('device.model')
+                            ->label('Модель')
+                            ->datalist([
+                                'МА110Р',
+                                'МА110U',
+                                'МА309Р',
+                                'МА309U',
+                                'МА310U',
+                            ])
+                            ->required(),
+
+                        TextInput::make('defect')
+                            ->label('Неисправность')
+                            ->datalist([
+                                'Счетчик не включаеться',
+                                'Реле не работает',
+                            ])
+                            ->columnSpan(2)
+                            ->required(),
+                    ])
+                    ->extraAttributes([
+                        'class' => 'bg-white dark:bg-gray-900',
+                    ]),
+
+                Section::make([
+                    DatePicker::make('date')
+                        ->native(false)
+                        ->label('Дата')
+                        ->default(date('Y-m-d'))
+                        ->required(),
+
+                    Select::make('company_id')
+                        ->label('Исполнитель')
+                        ->default(1)
+                        ->relationship('company', 'name')
+                        ->options(Company::all()->pluck('name', 'id'))
+                        ->searchable()
+                        ->required(),
+
+                    Textarea::make('repair.comment')
+                        ->label('Примечание')
+                        ->columnSpan(2),
+                ])->columns(4)->collapsed(),
             ]);
 //                DatePicker::make('date')
 //                    ->label('Дата')
