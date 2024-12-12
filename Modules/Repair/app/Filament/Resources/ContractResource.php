@@ -4,6 +4,7 @@ namespace Modules\Repair\Filament\Resources;
 
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -46,91 +47,166 @@ class ContractResource extends Resource
     {
         return $form
             ->schema([
-                TextInput::make('number')
-                    ->label('Номер договора')
-                    ->required(),
+                Section::make([
+                    TextInput::make('number')
+                        ->label('Номер договора')
+                        ->required(),
 
-                DatePicker::make('date')
-                    ->label('Дата')
-                    ->default(date('Y-m-d')),
+                    TextInput::make('factory_number')
+                        ->label('Имя клиента')
+                        ->required(),
 
-                Select::make('contragent_id')
-                    ->label('Контрагент')
-                    ->searchable()
-                    ->optionsLimit(200)
-                    ->relationship('contragent', 'name')
-                    ->createOptionForm([
-                        TextInput::make('name')
-                            ->label('Имя')
-                            ->required(),
-                        TextInput::make('phone')
-                            ->label('Телефон'),
-                        Textarea::make('address')
-                            ->label('Адрес')
-                    ])
-                    ->options(Contragent::all()->pluck('name', 'id'))
-                    ->searchable()
-                    ->required(),
+                    TextInput::make('factory_number')
+                        ->label('Телефон клента')
+                        ->required(),
 
-                Select::make('device_id')
-                    ->relationship('device', 'factory_number')
-                    ->searchable()
-                    ->createOptionForm([
-                        //todo: char counter, max 12 characters
-                        TextInput::make('factory_number')
-                            ->label('Заводской номер')
-                            ->required(),
-                        //todo o'zi qo'sha olsin
-                        Select::make('model')
-                            ->options([
-                                'МА110Р' => 'МА110Р',
-                                'МА110U' => 'МА110U',
-                                'МА309Р' => 'МА309Р',
-                                'МА309U' => 'МА309U',
-                                'МА310U' => 'МА310U',
-                            ])
-                            ->label('Модель')
-                            ->required(),
-                    ])
-                    ->options(Device::all()->pluck('factory_number', 'id'))
-                    ->label('Счетчик')
-                    ->required(),
+                    TextInput::make('factory_number')
+                        ->label('Заводской номер')
+                        ->required(),
 
-                //todo o'zi qo'sha olsin
-                Select::make('defect')
-                    ->searchable()
-                    ->options([
-                        'Счетчик не включаеться',
-                        'Реле не работает',
-                    ])
-                    ->label('Неисправности и деффекты')
-                    ->required(),
+                    TextInput::make('factory_number')
+                        ->label('Модель')
+                        ->required(),
 
-                Select::make('company_id')
-                    ->label('Исполнитель')
-                    ->default(1)
-                    ->relationship('company', 'name')
-                    ->options(Company::all()->pluck('name', 'id'))
-                    ->searchable()
-                    ->required(),
+                    TextInput::make('factory_number')
+                        ->label('Адрес клента')
+                        ->required(),
 
-                Select::make('esp')
-                    ->label('ESP')
-                    ->searchable()
-                    ->options([
-                        1 => 'Chelak',
-                        2 => 'Bulungur'
-                    ]),
+                    TextInput::make('factory_number')
+                        ->label('Имя ЭСП')
+                        ->required(),
 
-                Placeholder::make('created_at')
-                    ->hidden(fn($operation) => $operation === 'create')
-                    ->label('Created Date')
-                    ->content(fn(?Contract $record): string => $record?->created_at?->diffForHumans() ?? '-'),
+                    TextInput::make('factory_number')
+                        ->label('Регион')
+                        ->required(),
 
-                Placeholder::make('updated_at')
-                    ->hidden(fn($operation) => $operation === 'create')
-                    ->label('Last Modified Date')
-                    ->content(fn(?Contract $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
+                    Textarea::make('factory_number')
+                        ->label('неисправности и деффекти')
+                        ->required(),
+                ])->columns(3),
+//                DatePicker::make('date')
+//                    ->label('Дата')
+//                    ->default(date('Y-m-d')),
+//
+//                Select::make('contragent_id')
+//                    ->label('Контрагент')
+//                    ->searchable()
+//                    ->optionsLimit(200)
+//                    ->relationship('contragent', 'name')
+//                    ->createOptionForm([
+//                        TextInput::make('name')
+//                            ->label('Имя')
+//                            ->required(),
+//                        TextInput::make('phone')
+//                            ->label('Телефон'),
+//                        Textarea::make('address')
+//                            ->label('Адрес')
+//                    ])
+//                    ->options(Contragent::all()->pluck('name', 'id'))
+//                    ->searchable()
+//                    ->required(),
+//
+//                Select::make('repair.device_id')
+//                    ->relationship('device', 'factory_number')
+//                    ->searchable()
+//                    ->createOptionForm([
+////                        TextInput::make('factory_number')
+////                            ->label('Заводской номер')
+////                            ->required(),
+//                        TextInput::make('factory_number')
+//                            ->label('Заводской номер')
+//                            ->required()
+//                            ->maxlength(12)
+//                            ->hint('Максимум 12 символов')
+//                            ->reactive()
+//                            ->afterStateUpdated(function (string $state, callable $set) {
+//                                $set('char_count', strlen($state));
+//                            }),
+//                        TextInput::make('char_count')
+//                            ->label('Символов использовано')
+//                            ->disabled(),
+////                        Select::make('model')
+////                            ->options([
+////                                'МА110Р' => 'МА110Р',
+////                                'МА110U' => 'МА110U',
+////                                'МА309Р' => 'МА309Р',
+////                                'МА309U' => 'МА309U',
+////                                'МА310U' => 'МА310U',
+////                            ])
+////                            ->label('Модель')
+////                            ->required(),
+//                        Select::make('model')
+//                            ->options([
+//                                'МА110Р' => 'МА110Р',
+//                                'МА110U' => 'МА110U',
+//                                'МА309Р' => 'МА309Р',
+//                                'МА309U' => 'МА309U',
+//                                'МА310U' => 'МА310U',
+//                                'other' => 'Другая модель', // "Other" option
+//                            ])
+//                            ->reactive()
+//                            ->label('Модель')
+//                            ->required(),
+//
+//                        TextInput::make('custom_model')
+//                            ->label('Своя модель')
+//                            ->visible(fn(callable $get) => $get('model') === 'other')
+//                            ->required(fn(callable $get) => $get('model') === 'other')
+//                    ])
+//                    ->options(Device::all()->pluck('factory_number', 'id'))
+//                    ->label('Счетчик')
+//                    ->required(),
+//
+////                Select::make('defect')
+////                    ->searchable()
+////                    ->options([
+////                        'Счетчик не включаеться',
+////                        'Реле не работает',
+////                    ])
+////                    ->label('Неисправности и деффекты')
+////                    ->required(),
+//
+//                Select::make('defect_type')
+//                    ->options([
+//                        'Счетчик не включаеться' => 'Счетчик не включаеться',
+//                        'Реле не работает' => 'Реле не работает',
+//                        'other' => 'Другая неисправность',
+//                    ])
+//                    ->searchable()
+//                    ->reactive()
+//                    ->label('Неисправности и деффекты')
+//                    ->required(),
+//
+//                TextInput::make('custom_defect')
+//                    ->label('Укажите свою неисправность')
+//                    ->visible(fn(callable $get) => $get('defect_type') === 'other')
+//                    ->required(fn(callable $get) => $get('defect_type') === 'other'),
+//
+//                Select::make('company_id')
+//                    ->label('Исполнитель')
+//                    ->default(1)
+//                    ->relationship('company', 'name')
+//                    ->options(Company::all()->pluck('name', 'id'))
+//                    ->searchable()
+//                    ->required(),
+//
+//                Select::make('esp')
+//                    ->label('ESP')
+//                    ->searchable()
+//                    ->options([
+//                        1 => 'Chelak',
+//                        2 => 'Bulungur'
+//                    ]),
+//
+//                Placeholder::make('created_at')
+//                    ->hidden(fn($operation) => $operation === 'create')
+//                    ->label('Created Date')
+//                    ->content(fn(?Contract $record): string => $record?->created_at?->diffForHumans() ?? '-'),
+//
+//                Placeholder::make('updated_at')
+//                    ->hidden(fn($operation) => $operation === 'create')
+//                    ->label('Last Modified Date')
+//                    ->content(fn(?Contract $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
     }
 
