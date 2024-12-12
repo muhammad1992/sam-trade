@@ -4,6 +4,7 @@ namespace Modules\Repair\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Repair\Database\Factories\CompanyFactory;
 
 class Company extends Model
@@ -25,7 +26,7 @@ class Company extends Model
         'status',
     ];
 
-    public function account_numbers()
+    public function accountNumbers(): HasMany
     {
         return $this->hasMany(AccountNumber::class);
     }

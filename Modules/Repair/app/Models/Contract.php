@@ -5,6 +5,7 @@ namespace Modules\Repair\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Repair\Database\Factories\ContractFactory;
 
@@ -20,9 +21,8 @@ class Contract extends Model
     protected $fillable = [
         'number',
         'date',
-        'account_number_id',
         'contragent_id',
-        'company_id',
+        'account_number_id',
     ];
 
     public function contragent(): BelongsTo
@@ -30,19 +30,14 @@ class Contract extends Model
         return $this->belongsTo(Contragent::class);
     }
 
-    public function repair(): \Illuminate\Database\Eloquent\Relations\HasOne
+    public function accountNumber(): BelongsTo
+    {
+        return $this->belongsTo(AccountNumber::class);
+    }
+
+    public function repair(): HasOne
     {
         return $this->hasOne(Repair::class, 'contract_id', 'id');
-    }
-
-    public function device(): BelongsTo
-    {
-        return $this->belongsTo(Device::class);
-    }
-
-    public function company(): BelongsTo
-    {
-        return $this->belongsTo(Company::class);
     }
 
     protected function casts(): array
@@ -50,10 +45,5 @@ class Contract extends Model
         return [
             'date' => 'date',
         ];
-    }
-
-    public function account_number(): BelongsTo
-    {
-        return $this->belongsTo(AccountNumber::class);
     }
 }

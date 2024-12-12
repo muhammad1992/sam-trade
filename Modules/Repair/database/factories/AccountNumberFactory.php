@@ -13,7 +13,11 @@ class AccountNumberFactory extends Factory
 
     public function definition(): array
     {
-        $company_ids= Company::pluck('id')->toArray();
+        if (Company::count()) {
+            $company_id = Company::orderBy('id')->inRandomOrder()->value('id');
+        } else {
+            $company_id = Company::factory();
+        }
 
         return [
             'account_number' => $this->faker->numerify('####################'),
@@ -26,7 +30,7 @@ class AccountNumberFactory extends Factory
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
 
-            'company_id' => $this->faker->randomElement($company_ids),
+            'company_id' => $company_id,
         ];
     }
 }

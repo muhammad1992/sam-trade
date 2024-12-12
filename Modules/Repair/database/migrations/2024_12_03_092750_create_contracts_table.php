@@ -20,7 +20,7 @@ return new class extends Migration {
             $table->foreignId('contragent_id')->constrained('contragents');
 
             //company_id
-            $table->foreignId('company_id')->constrained('companies');
+            $table->foreignId('account_number_id')->constrained('account_numbers');
 
             $table->timestamps();
 
