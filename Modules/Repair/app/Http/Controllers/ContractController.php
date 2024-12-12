@@ -1,10 +1,9 @@
 <?php
 
-namespace App\Http\Controllers\Contract;
+namespace Modules\Repair\Http\Controllers;
 
 use App\Helpers\Mpdf;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use Modules\Repair\Models\Contract;
 
 class ContractController extends Controller

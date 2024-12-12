@@ -37,6 +37,7 @@ class RepairServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->register(RepairPanelProvider::class);
+        $this->app->register(RouteServiceProvider::class);
 
 //        $this->app->singleton(Factory::class, function () {
 //            return Factory::construct(__DIR__ . '/database/factories');

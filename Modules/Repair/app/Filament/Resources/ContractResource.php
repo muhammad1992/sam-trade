@@ -328,6 +328,13 @@ class ContractResource extends Resource
                 RestoreAction::make(),
                 ForceDeleteAction::make(),
 
+                //print
+                Action::make('print')
+                    ->label('Печать')
+                    ->icon('heroicon-o-printer')
+                    ->url(fn(Model $record) => route('repair.contract.print', $record->id))
+                    ->color('info'),
+
                 Action::make('payment')
                     ->color('info')
                     ->label('Оплата')
