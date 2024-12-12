@@ -3,6 +3,7 @@
 namespace Modules\Repair\Filament\Resources;
 
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
@@ -47,43 +48,52 @@ class ContractResource extends Resource
     {
         return $form
             ->schema([
-                Section::make([
-                    TextInput::make('number')
-                        ->label('Номер договора')
-                        ->required(),
+                Grid::make(2)
+                    ->schema([
+                        Section::make([
+                            TextInput::make('number')
+                                ->label('Номер договора')
+                                ->required(),
 
-                    TextInput::make('factory_number')
-                        ->label('Имя клиента')
-                        ->required(),
+                            TextInput::make('factory_number')
+                                ->label('Имя клиента')
+                                ->required(),
 
-                    TextInput::make('factory_number')
-                        ->label('Телефон клента')
-                        ->required(),
+                            TextInput::make('factory_number')
+                                ->label('Заводской номер')
+                                ->required(),
 
-                    TextInput::make('factory_number')
-                        ->label('Заводской номер')
-                        ->required(),
+                            TextInput::make('factory_number')
+                                ->label('Модель')
+                                ->required(),
 
-                    TextInput::make('factory_number')
-                        ->label('Модель')
-                        ->required(),
+                            TextInput::make('region')
+                                ->label('Регион')
+                                ->required(),
 
-                    TextInput::make('factory_number')
-                        ->label('Адрес клента')
-                        ->required(),
+                            TextInput::make('esp_name')
+                                ->label('Имя ЭСП')
+                                ->required(),
+                        ])->columns(2)->columnSpan(1), // Birinchi section uchun kenglik
 
-                    TextInput::make('factory_number')
-                        ->label('Имя ЭСП')
-                        ->required(),
+                        Section::make([
+                            Grid::make(2)
+                                ->schema([
+                                    TextInput::make('factory_number')
+                                        ->label('Адрес клента')
+                                        ->required(),
 
-                    TextInput::make('factory_number')
-                        ->label('Регион')
-                        ->required(),
+                                    TextInput::make('factory_number')
+                                        ->label('Телефон клента')
+                                        ->required(),
+                                ]),
 
-                    Textarea::make('factory_number')
-                        ->label('неисправности и деффекти')
-                        ->required(),
-                ])->columns(3),
+                            Textarea::make('issues')
+                                ->label('неисправности и деффекти')
+                                ->required()
+                                ->rows(5),
+                        ])->columnSpan(1), // Ikkinchi section uchun kenglik
+                    ]),
 //                DatePicker::make('date')
 //                    ->label('Дата')
 //                    ->default(date('Y-m-d')),
