@@ -3,11 +3,8 @@
 namespace Modules\Repair\Filament\Resources;
 
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Grid;
-use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\Section;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -27,10 +24,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Modules\Repair\Filament\Resources\ContractResource\Pages;
-use Modules\Repair\Models\Company;
 use Modules\Repair\Models\Contract;
-use Modules\Repair\Models\Contragent;
-use Modules\Repair\Models\Device;
 
 class ContractResource extends Resource
 {
@@ -48,52 +42,89 @@ class ContractResource extends Resource
     {
         return $form
             ->schema([
-                Grid::make(2)
-                    ->schema([
-                        Section::make([
-                            TextInput::make('number')
-                                ->label('Номер договора')
-                                ->required(),
+//                Section::make([
+//                    TextInput::make('number')
+//                        ->label('Номер договора')
+//                        ->required(),
+//
+//                    TextInput::make('factory_number')
+//                        ->label('Имя клиента')
+//                        ->required(),
+//                    TextInput::make('factory_number')
+//                        ->label('Адрес клента')
+//                        ->required(),
+//
+//                    TextInput::make('factory_number')
+//                        ->label('Телефон клента')
+//                        ->required(),
+//                ])->columns(4),
+//
+//                Section::make('Счетчик')
+//                    ->schema([
+//                        TextInput::make('factory_number')
+//                            ->label('Заводской номер')
+//                            ->required(),
+//
+//                        TextInput::make('model')
+//                            ->label('Модель')
+//                            ->required(),
+//
+//                        TextInput::make('defect')
+//                            ->label('Неисправность')
+//                            ->columnSpan(2)
+//                            ->required(),
+//                    ])->columns(4)->compact(),
+//
+//                Section::make([
+//
+//                    TextInput::make('region')
+//                        ->label('Регион')
+//                        ->required(),
+//
+//                    TextInput::make('esp_name')
+//                        ->label('Имя ЭСП')
+//                        ->required(),
+//
+//                ])->columns(4),
 
-                            TextInput::make('factory_number')
-                                ->label('Имя клиента')
-                                ->required(),
+                Section::make([
 
-                            TextInput::make('factory_number')
-                                ->label('Заводской номер')
-                                ->required(),
+                    Fieldset::make('Клиент')
+                        ->schema([
+                        TextInput::make('number')
+                            ->label('Номер договора')
+                            ->required(),
 
-                            TextInput::make('factory_number')
-                                ->label('Модель')
-                                ->required(),
+                        TextInput::make('factory_number')
+                            ->label('Имя клиента')
+                            ->required(),
+                        TextInput::make('factory_number')
+                            ->label('Адрес клента')
+                            ->required(),
 
-                            TextInput::make('region')
-                                ->label('Регион')
-                                ->required(),
+                        TextInput::make('factory_number')
+                            ->label('Телефон клента')
+                            ->required(),
+                    ])->columns(4),
 
-                            TextInput::make('esp_name')
-                                ->label('Имя ЭСП')
-                                ->required(),
-                        ])->columns(2)->columnSpan(1), // Birinchi section uchun kenglik
+                    Fieldset::make('Счетчик')
+                        ->columns(4)
+                        ->schema([
+                            TextInput::make('device.factory_number')
+                            ->label('Заводской номер')
+                            ->required(),
 
-                        Section::make([
-                            Grid::make(2)
-                                ->schema([
-                                    TextInput::make('factory_number')
-                                        ->label('Адрес клента')
-                                        ->required(),
+                        TextInput::make('device.model')
+                            ->label('Модель')
+                            ->required(),
 
-                                    TextInput::make('factory_number')
-                                        ->label('Телефон клента')
-                                        ->required(),
-                                ]),
-
-                            Textarea::make('issues')
-                                ->label('неисправности и деффекти')
-                                ->required()
-                                ->rows(5),
-                        ])->columnSpan(1), // Ikkinchi section uchun kenglik
-                    ]),
+                        TextInput::make('defect')
+                            ->label('Неисправность')
+                            ->columnSpan(2)
+                            ->required(),
+                        ])
+                ])
+            ]);
 //                DatePicker::make('date')
 //                    ->label('Дата')
 //                    ->default(date('Y-m-d')),
@@ -217,7 +248,6 @@ class ContractResource extends Resource
 //                    ->hidden(fn($operation) => $operation === 'create')
 //                    ->label('Last Modified Date')
 //                    ->content(fn(?Contract $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
-            ]);
     }
 
     public static function table(Table $table): Table

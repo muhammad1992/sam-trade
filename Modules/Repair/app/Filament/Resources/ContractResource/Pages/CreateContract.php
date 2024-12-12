@@ -4,6 +4,8 @@ namespace Modules\Repair\Filament\Resources\ContractResource\Pages;
 
 use Filament\Resources\Pages\CreateRecord;
 use Modules\Repair\Filament\Resources\ContractResource;
+use Illuminate\Database\Eloquent\Model;
+
 
 class CreateContract extends CreateRecord
 {
@@ -14,5 +16,10 @@ class CreateContract extends CreateRecord
         return [
 
         ];
+    }
+
+    protected function handleRecordCreation(array $data): Model
+    {
+        return static::getModel()::create($data);
     }
 }
