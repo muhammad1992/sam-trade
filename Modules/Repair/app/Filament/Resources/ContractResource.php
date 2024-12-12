@@ -11,6 +11,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
 use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Tables\Actions\Action;
@@ -29,6 +30,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Modules\Repair\Filament\Resources\ContractResource\Pages;
+use Modules\Repair\Models\AccountNumber;
 use Modules\Repair\Models\Company;
 use Modules\Repair\Models\Contract;
 
@@ -53,6 +55,12 @@ class ContractResource extends Resource
                         ->schema([
                             TextInput::make('number')
                                 ->label('Номер договора')
+                                ->required(),
+
+                            DatePicker::make('date')
+                                ->native(false)
+                                ->label('Дата')
+                                ->default(date('Y-m-d'))
                                 ->required(),
                         ])->columnSpan(1),
 
@@ -151,7 +159,7 @@ class ContractResource extends Resource
                             ])
                             ->required(),
 
-                        TextInput::make('defect')
+                        TextInput::make('repair.defect')
                             ->label('Неисправность')
                             ->datalist([
                                 'Счетчик не включаеться',
@@ -165,20 +173,47 @@ class ContractResource extends Resource
                     ]),
 
                 Section::make([
-                    DatePicker::make('date')
-                        ->native(false)
-                        ->label('Дата')
-                        ->default(date('Y-m-d'))
-                        ->required(),
 
-                    Select::make('company_id')
+                    Select::make('accountNumber.company_id')
                         ->label('Исполнитель')
                         ->optionsLimit(200)
+                        ->reactive()
                         ->default(1)
-                        ->relationship('company', 'name')
                         ->options(Company::all()->pluck('name', 'id'))
+                        ->afterStateUpdated(function (Set $set, $state) {
+                            $account_number_id = AccountNumber::where('company_id', $state)
+                                ->orderBy('id')
+                                ->value('id');
+
+                            //todo: bu joy ishlaymayapti, ishlating
+                            $set('account_number_id', $account_number_id);
+                        })
                         ->searchable()
                         ->required(),
+
+                    Select::make('account_number_id')
+                        ->label('Счет')
+                        ->required()
+                        ->relationship('accountNumber', 'account_number')
+                        ->options(function (Get $get) {
+                            $company_id = $get('accountNumber.company_id');
+                            if ($company_id) {
+                                return AccountNumber::where('company_id', $company_id)
+                                    ->pluck('account_number', 'id')
+                                    ->toArray();
+                            }
+                            return [];
+                        })
+                        ->reactive()
+                        ->hint(function ($state) {
+                            if ($state) {
+                                $account_number = AccountNumber::find($state);
+                                return "МФО: {$account_number->mfo}";
+                            } else {
+                                return '';
+                            }
+                        })
+                        ->default(1),
 
                     Textarea::make('repair.comment')
                         ->label('Примечание')

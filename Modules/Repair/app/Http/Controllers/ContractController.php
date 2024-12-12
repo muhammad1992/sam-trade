@@ -17,9 +17,9 @@ class ContractController extends Controller
         }
 
         if ($lang == 'ru') {
-            $getViewPath = 'contract.contract_ru';
+            $getViewPath = 'repair::contract.contract_ru';
         } else {
-            $getViewPath = 'contract.contract';
+            $getViewPath = 'repair::contract.contract_uz';
         }
 
         $pdf_content = view($getViewPath, [

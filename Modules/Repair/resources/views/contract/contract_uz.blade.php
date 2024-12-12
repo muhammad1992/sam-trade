@@ -347,23 +347,23 @@
         </div>
         <div style="width: 48%; float: left; margin: 0 1%; box-sizing: border-box;">
             <h4 style="text-align: center; margin-bottom: 15px;">Ijrochi</h4>
-            <div>{{ $contract->company->name }}</div>
+            <div>{{ $contract->accountNumber->company->name }}</div>
             <br>
-            <div>Manzil: {{ $contract->company->address }}</div>
+            <div>Manzil: {{ $contract->accountNumber->company->address }}</div>
             <br>
-            <div>Hisob: {{ $contract->account_number?->account_number }}</div>
+            <div>Hisob: {{ $contract->accountNumber?->account_number }}</div>
             <br>
-            <div>Bank: {{ $contract->account_number?->bank_name  }}</div>
+            <div>Bank: {{ $contract->accountNumber?->bank_name  }}</div>
             <br>
-            <div>MFO: {{ $contract->account_number?->mfo }}</div>
+            <div>MFO: {{ $contract->accountNumber?->mfo }}</div>
             <br>
-            <div>INN: {{ $contract->account_number?->director_tin }}</div>
+            <div>INN: {{ $contract->accountNumber?->director_tin }}</div>
             <br>
-            <div>OKED: {{ $contract->account_number?->oked }}</div>
+            <div>OKED: {{ $contract->accountNumber?->oked }}</div>
             <br>
-            <div>Telefon raqami: {{ $contract->account_number?->phone }}</div>
+            <div>Telefon raqami: {{ $contract->accountNumber?->phone }}</div>
             <br>
-            <div>Direktor: {{ $contract->account_number?->director_name }}</div>
+            <div>Direktor: {{ $contract->accountNumber?->director_name }}</div>
         </div>
         <div style="clear: both;"></div>
     </div>

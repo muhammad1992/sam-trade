@@ -348,23 +348,23 @@
         </div>
         <div style="width: 48%; float: left; margin: 0 1%; box-sizing: border-box;">
             <h4 style="text-align: center; margin-bottom: 15px;">Исполнитель</h4>
-            <div>{{ $contract->company->name }}</div>
+            <div>{{ $contract->accountNumber->company->name }}</div>
             <br>
             <div>Адрес: {{ $contract->company->address }}</div>
             <br>
-            <div>Р/с: {{ $contract->account_number?->account_number }}</div>
+            <div>Р/с: {{ $contract->accountNumber?->account_number }}</div>
             <br>
-            <div>Банк: {{ $contract->account_number?->bank_name  }}</div>
+            <div>Банк: {{ $contract->accountNumber?->bank_name  }}</div>
             <br>
-            <div>МФО: {{ $contract->account_number?->mfo }}</div>
+            <div>МФО: {{ $contract->accountNumber?->mfo }}</div>
             <br>
-            <div>ИНН: {{ $contract->account_number?->director_tin }}</div>
+            <div>ИНН: {{ $contract->accountNumber?->director_tin }}</div>
             <br>
-            <div>ОКЭД: {{ $contract->account_number?->oked }}</div>
+            <div>ОКЭД: {{ $contract->accountNumber?->oked }}</div>
             <br>
-            <div>Номер тел: {{ $contract->account_number?->phone }}</div>
+            <div>Номер тел: {{ $contract->accountNumber?->phone }}</div>
             <br>
-            <div>Директор {{ $contract->account_number?->director_name }}</div>
+            <div>Директор {{ $contract->accountNumber?->director_name }}</div>
         </div>
         <div style="clear: both;"></div>
     </div>

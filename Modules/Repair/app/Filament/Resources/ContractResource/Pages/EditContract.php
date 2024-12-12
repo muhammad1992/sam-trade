@@ -29,6 +29,7 @@ class EditContract extends EditRecord
             'province_id' => $contract->repair->province_id,
             'region_id' => $contract->repair->region_id,
             'comment' => $contract->repair->comment,
+            'defect' => $contract->repair->defect
         ];
 
         $data['contragent'] = [
@@ -42,7 +43,7 @@ class EditContract extends EditRecord
             'model' => $contract->repair->device->model,
         ];
 
-        $data['defect'] = $contract->repair->defect;
+        $data['accountNumber']['company_id'] = $contract->accountNumber->company_id;
 
         return parent::mutateFormDataBeforeFill($data);
     }
