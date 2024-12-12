@@ -6,7 +6,11 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Database\Eloquent\Model;
 use Modules\Repair\Filament\Resources\ContractResource;
+use Modules\Repair\Models\Contragent;
+use Modules\Repair\Models\Device;
+use Modules\Repair\Models\Repair;
 
 class EditContract extends EditRecord
 {
@@ -46,5 +50,34 @@ class EditContract extends EditRecord
         $data['accountNumber']['company_id'] = $contract->accountNumber->company_id;
 
         return parent::mutateFormDataBeforeFill($data);
+    }
+
+    protected function handleRecordUpdate(Model $record, array $data): Model
+    {
+        $deviceData = [
+            'factory_number' => $data['device']['factory_number'],
+            'model' => $data['device']['model'],
+        ];
+
+        Device::find($record->repair->device->id)->update($deviceData);
+
+        $contragentData = [
+            'address' => $data['contragent']['address'],
+            'name' => $data['contragent']['name'],
+            'phone' => $data['contragent']['phone'],
+        ];
+
+        Contragent::find($record->contragent->id)->update($contragentData);
+
+        $repairData = [
+            'region_id' => $data['repair']['region_id'],
+            'province_id' => $data['repair']['province_id'],
+            'comment' => $data['repair']['comment'],
+            'defect' => $data['defect'],
+        ];
+
+        Repair::find($record->repair->id)->update($repairData);
+
+        return parent::handleRecordUpdate($record, $data);
     }
 }
