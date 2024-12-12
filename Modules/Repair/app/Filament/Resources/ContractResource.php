@@ -60,7 +60,6 @@ class ContractResource extends Resource
                         ->schema([
                             Select::make('repair.province_id')
                                 ->default(1)
-                                ->searchable()
                                 ->optionsLimit(200)
                                 ->relationship('repair.province', 'name')
                                 ->createOptionForm([
