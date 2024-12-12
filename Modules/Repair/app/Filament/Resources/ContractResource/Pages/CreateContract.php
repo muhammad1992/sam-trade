@@ -38,6 +38,9 @@ class CreateContract extends CreateRecord
 
         $contragent = Contragent::create($contragentData);
 
+        $data['contragent_id'] = $contragent->id;
+        $contact =static::getModel()::create($data);
+
         $repairData = [
             'region_id' => $data['repair']['region_id'],
             'seal_name' => $data['repair']['seal_name'],
@@ -45,12 +48,12 @@ class CreateContract extends CreateRecord
             'comment' => $data['repair']['comment'],
             'defect' => $data['defect'],
             'device_id' => $device->id,
+            'contract_id' => $contact->id,
         ];
 
         $repair = Repair::create($repairData);
 
-        $data['contragent_id'] = $contragent->id;
 
-        return static::getModel()::create($data);
+        return $contact;
     }
 }

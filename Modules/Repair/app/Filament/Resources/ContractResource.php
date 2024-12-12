@@ -104,11 +104,7 @@ class ContractResource extends Resource
 
                             Select::make('repair.region_id')
                                 ->relationship('repair.region', 'name')
-                                ->label('Регион')
-                                ->required(),
-
-                            TextInput::make('repair.seal_name')
-                                ->label('Имя ЭСП')
+                                ->label('Регион / ЭСП')
                                 ->required(),
                         ])->columns(4),
 

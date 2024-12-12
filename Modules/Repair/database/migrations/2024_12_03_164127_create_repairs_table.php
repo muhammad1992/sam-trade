@@ -24,7 +24,7 @@ return new class extends Migration {
             $table->string('counter_from')->nullable();
             $table->tinyInteger('status')->default(0);
             $table->date('verification_date')->nullable();
-            $table->string('seal_number')->nullable();
+            $table->string('seal_number')->nullable(); //№ пломбы
             $table->integer('gost_payment')->nullable();
             $table->text('comment')->nullable();
             $table->boolean('submitted')->default(false);
