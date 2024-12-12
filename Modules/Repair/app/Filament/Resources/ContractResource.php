@@ -381,6 +381,7 @@ class ContractResource extends Resource
                     ->label('Печать')
                     ->icon('heroicon-o-printer')
                     ->url(fn(Model $record) => route('repair.contract.print', $record->id))
+                    ->openUrlInNewTab()
                     ->color('info'),
 
                 Action::make('payment')
