@@ -71,7 +71,7 @@ class ContractResource extends Resource
                                 ->relationship('repair.province', 'name')
                                 ->createOptionForm([
                                     TextInput::make('name')
-                                        ->label('Имя')
+                                        ->label('Область')
                                         ->required(),
                                     Toggle::make('status')
                                         ->label('Актив')
@@ -106,7 +106,7 @@ class ContractResource extends Resource
                                         ->required()
                                         ->reactive(),
                                     TextInput::make('name')
-                                        ->label('Имя')
+                                        ->label('Регион / ЭСП')
                                         ->required(),
                                     Toggle::make('status')
                                         ->default(1)
