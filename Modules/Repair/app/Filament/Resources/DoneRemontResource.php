@@ -3,6 +3,7 @@
 namespace Modules\Repair\Filament\Resources;
 
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -79,12 +80,12 @@ class DoneRemontResource extends Resource
                         TextInput::make('number')
                             ->label('Результат')
                             ->required(),
-                        TextInput::make('number')
+                        Select::make('number')
                             ->label('Статус')
-                            ->datalist([
-                                'Изправлено',
-                                'Неисправимо',
-                                'Проверно',
+                            ->options([
+                                1 => 'Изправлено',
+                                2 => 'Неисправимо',
+                                3 => 'Проверно',
                             ])
                             ->required(),
                         DatePicker::make('date')
