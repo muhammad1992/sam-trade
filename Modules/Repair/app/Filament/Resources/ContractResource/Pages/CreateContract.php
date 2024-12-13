@@ -47,7 +47,7 @@ class CreateContract extends CreateRecord
             'region_id' => $data['repair']['region_id'],
             'province_id' => $data['repair']['province_id'],
             'comment' => $data['repair']['comment'],
-            'defect' => $data['defect'],
+            'defect' => $data['repair']['defect'],
             'device_id' => $device->id,
             'contract_id' => $contact->id,
         ];
