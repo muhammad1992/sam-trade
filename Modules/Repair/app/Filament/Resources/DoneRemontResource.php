@@ -69,7 +69,7 @@ class DoneRemontResource extends Resource
             ])
             ->actions([
                 Action::make('sumbit')
-                    ->icon('heroicon-o-wrench-screwdriver')
+                    ->icon('heroicon-o-pencil')
                     ->color('info')
                     ->label('Изменять')
                     ->form([

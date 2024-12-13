@@ -70,7 +70,7 @@ class CertificateDoneRemontResource extends Resource
             ])
             ->actions([
                 Action::make('sumbit')
-                    ->icon('heroicon-o-adjustments-horizontal')
+                    ->icon('heroicon-o-pencil')
                     ->color('info')
                     ->label('Изменять')
                     ->url(CertificatePage::getUrl()),
