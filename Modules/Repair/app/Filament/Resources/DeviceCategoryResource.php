@@ -52,10 +52,9 @@ class DeviceCategoryResource extends Resource
                 TextInput::make('description_ru')
                     ->label('Описание ру'),
 
-                TextInput::make('status')
+                Toggle::make('status')
                     ->required()
-                    ->label('Статус')
-                    ->integer(),
+                    ->label('Статус'),
 
                 Placeholder::make('created_at')
                     ->label('Дата создания')
