@@ -10,6 +10,8 @@ class ListDeviceCategories extends ListRecords
 {
     protected static string $resource = DeviceCategoryResource::class;
 
+    protected static ?string $title = 'Категории устройств';
+
     protected function getHeaderActions(): array
     {
         return [

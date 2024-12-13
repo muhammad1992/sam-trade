@@ -10,6 +10,8 @@ class ListServices extends ListRecords
 {
     protected static string $resource = ServiceResource::class;
 
+    protected static ?string $title = 'Услуги';
+
     protected function getHeaderActions(): array
     {
         return [

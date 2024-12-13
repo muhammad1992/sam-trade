@@ -3,13 +3,16 @@
 namespace Modules\Repair\Filament\Resources;
 
 use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables\Actions\BulkActionGroup;
 use Filament\Tables\Actions\DeleteAction;
 use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Tables\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Modules\Repair\Filament\Resources\ServiceResource\Pages;
@@ -34,23 +37,30 @@ class ServiceResource extends Resource
     {
         return $form
             ->schema([
-                TextInput::make('category_id')
-                    ->integer(),
-
-                TextInput::make('name')
+                Select::make('category_id')
+                    ->label('Категория')
+                    ->relationship('category', 'name')
                     ->required(),
 
-                TextInput::make('title_uz'),
+                TextInput::make('name')
+                    ->label('Имя')
+                    ->required(),
 
-                TextInput::make('title_ru'),
+                TextInput::make('title_uz')
+                    ->label('Название уз'),
 
-                TextInput::make('description_uz'),
+                TextInput::make('title_ru')
+                    ->label('Название ру'),
 
-                TextInput::make('description_ru'),
+                TextInput::make('description_uz')
+                    ->label('Описание уз'),
 
-                TextInput::make('status')
-                    ->required()
-                    ->integer(),
+                TextInput::make('description_ru')
+                    ->label('Описание ру'),
+
+                Toggle::make('status')
+                    ->label('Статус')
+                    ->required(),
 
                 Placeholder::make('created_at')
                     ->label('Created Date')
@@ -66,21 +76,39 @@ class ServiceResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('category_id'),
+                TextColumn::make('category.name')
+                    ->wrap()
+                    ->label('Категория'),
 
                 TextColumn::make('name')
+                    ->wrap()
+                    ->label('Имя')
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('title_uz'),
+                TextColumn::make('title_uz')
+                    ->searchable()
+                    ->wrap()
+                    ->label('Название уз'),
 
-                TextColumn::make('title_ru'),
+                TextColumn::make('title_ru')
+                    ->searchable()
+                    ->wrap()
+                    ->label('Название ру'),
 
-                TextColumn::make('description_uz'),
+                TextColumn::make('description_uz')
+                    ->searchable()
+                    ->wrap()
+                    ->label('Описание уз'),
 
-                TextColumn::make('description_ru'),
+                TextColumn::make('description_ru')
+                    ->searchable()
+                    ->wrap()
+                    ->label('Описание ру'),
 
-                TextColumn::make('status'),
+                IconColumn::make('status')
+                    ->boolean()
+                    ->label('Статус'),
             ])
             ->filters([
                 //
@@ -100,8 +128,6 @@ class ServiceResource extends Resource
     {
         return [
             'index' => Pages\ListServices::route('/'),
-            'create' => Pages\CreateService::route('/create'),
-            'edit' => Pages\EditService::route('/{record}/edit'),
         ];
     }
 

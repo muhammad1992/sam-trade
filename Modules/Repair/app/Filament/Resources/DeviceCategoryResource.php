@@ -5,12 +5,14 @@ namespace Modules\Repair\Filament\Resources;
 use App\Filament\Resources\DeviceCategoryResource\Pages;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables\Actions\BulkActionGroup;
 use Filament\Tables\Actions\DeleteAction;
 use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Tables\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Modules\Repair\Models\DeviceCategory;
@@ -35,26 +37,32 @@ class DeviceCategoryResource extends Resource
         return $form
             ->schema([
                 TextInput::make('name')
+                    ->label('Имя')
                     ->required(),
 
-                TextInput::make('title_uz'),
+                TextInput::make('title_uz')
+                    ->label('Название уз'),
 
-                TextInput::make('title_ru'),
+                TextInput::make('title_ru')
+                    ->label('Название ru'),
 
-                TextInput::make('description_uz'),
+                TextInput::make('description_uz')
+                    ->label('Описание уз'),
 
-                TextInput::make('description_ru'),
+                TextInput::make('description_ru')
+                    ->label('Описание ру'),
 
                 TextInput::make('status')
                     ->required()
+                    ->label('Статус')
                     ->integer(),
 
                 Placeholder::make('created_at')
-                    ->label('Created Date')
+                    ->label('Дата создания')
                     ->content(fn(?DeviceCategory $record): string => $record?->created_at?->diffForHumans() ?? '-'),
 
                 Placeholder::make('updated_at')
-                    ->label('Last Modified Date')
+                    ->label('Дата последнего изменения')
                     ->content(fn(?DeviceCategory $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
     }
@@ -64,18 +72,34 @@ class DeviceCategoryResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->wrap()
+                    ->label('Имя')
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('title_uz'),
+                TextColumn::make('title_uz')
+                    ->searchable()
+                    ->wrap()
+                    ->label('Название уз'),
 
-                TextColumn::make('title_ru'),
+                TextColumn::make('title_ru')
+                    ->searchable()
+                    ->wrap()
+                    ->label('Название ру'),
 
-                TextColumn::make('description_uz'),
+                TextColumn::make('description_uz')
+                    ->searchable()
+                    ->wrap()
+                    ->label('Описание уз'),
 
-                TextColumn::make('description_ru'),
+                TextColumn::make('description_ru')
+                    ->searchable()
+                    ->wrap()
+                    ->label('Описание ру'),
 
-                TextColumn::make('status'),
+                IconColumn::make('status')
+                    ->boolean()
+                    ->label('Статус'),
             ])
             ->filters([
                 //
@@ -95,8 +119,8 @@ class DeviceCategoryResource extends Resource
     {
         return [
             'index' => \Modules\Repair\Filament\Resources\DeviceCategoryResource\Pages\ListDeviceCategories::route('/'),
-            'create' => \Modules\Repair\Filament\Resources\DeviceCategoryResource\Pages\CreateDeviceCategory::route('/create'),
-            'edit' => \Modules\Repair\Filament\Resources\DeviceCategoryResource\Pages\EditDeviceCategory::route('/{record}/edit'),
+//            'create' => \Modules\Repair\Filament\Resources\DeviceCategoryResource\Pages\CreateDeviceCategory::route('/create'),
+//            'edit' => \Modules\Repair\Filament\Resources\DeviceCategoryResource\Pages\EditDeviceCategory::route('/{record}/edit'),
         ];
     }
 
