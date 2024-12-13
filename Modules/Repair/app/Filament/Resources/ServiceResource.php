@@ -63,11 +63,11 @@ class ServiceResource extends Resource
                     ->required(),
 
                 Placeholder::make('created_at')
-                    ->label('Created Date')
+                    ->label('Дата создания')
                     ->content(fn(?Service $record): string => $record?->created_at?->diffForHumans() ?? '-'),
 
                 Placeholder::make('updated_at')
-                    ->label('Last Modified Date')
+                    ->label('Дата последнего изменения')
                     ->content(fn(?Service $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
     }

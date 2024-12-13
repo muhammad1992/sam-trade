@@ -10,6 +10,8 @@ class ListWarehouses extends ListRecords
 {
     protected static string $resource = WarehouseResource::class;
 
+    protected static ?string $title = 'Склад';
+
     protected function getHeaderActions(): array
     {
         return [
