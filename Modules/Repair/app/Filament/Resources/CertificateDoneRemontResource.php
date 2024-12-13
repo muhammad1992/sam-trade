@@ -29,8 +29,8 @@ class CertificateDoneRemontResource extends Resource
 
     protected static ?int $navigationSort = 5;
 
-    protected static ?string $label = 'Sertificate Сделанные';
-    protected static ?string $pluralLabel = 'Sertificate Сделанные';
+    protected static ?string $label = 'Certificate Сделанные';
+    protected static ?string $pluralLabel = 'Certificate Сделанные';
 
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';

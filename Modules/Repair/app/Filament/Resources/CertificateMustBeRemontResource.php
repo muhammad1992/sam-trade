@@ -16,14 +16,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Modules\Repair\Filament\Pages\CertificatePage;
-use Modules\Repair\Filament\Resources\MustBeRemontResource\Pages;
+use Modules\Repair\Filament\Resources\CertificateMustBeRemontResource\Pages;
 use Modules\Repair\Models\Contract;
 
 class CertificateMustBeRemontResource extends Resource
 {
     protected static ?string $model = Contract::class;
 
-    protected static ?string $slug = 'must-be-remont';
+    protected static ?string $slug = 'certificate-must-be-remont';
 
     protected static ?int $navigationSort = 4;
 
@@ -85,7 +85,7 @@ class CertificateMustBeRemontResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListMustBeRemont::route('/'),
+            'index' => Pages\ListCertificateMustBeRemont::route('/'),
         ];
     }
 

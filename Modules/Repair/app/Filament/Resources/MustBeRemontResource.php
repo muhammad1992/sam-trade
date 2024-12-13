@@ -17,7 +17,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use Modules\Repair\Filament\Resources\CertificateMustBeRemontResource\Pages;
+use Modules\Repair\Filament\Resources\MustBeRemontResource\Pages;
 use Modules\Repair\Models\Contract;
 
 class MustBeRemontResource extends Resource
@@ -105,7 +105,7 @@ class MustBeRemontResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListCertificateMustBeRemont::route('/'),
+            'index' => Pages\ListMustBeRemont::route('/'),
         ];
     }
 
