@@ -29,9 +29,9 @@ return new class extends Migration {
             $table->text('note')->nullable();
 
             //fk
-            $table->foreign('from_warehouse_id')->references('id')->on('warehouses')->onDelete('cascade');
-            $table->foreign('to_warehouse_id')->references('id')->on('warehouses')->onDelete('cascade');
-            $table->foreign('item_id')->references('id')->on('device_parts')->onDelete('cascade');
+            $table->foreign('from_warehouse_id')->references('id')->on('warehouses');
+            $table->foreign('to_warehouse_id')->references('id')->on('warehouses');
+            $table->foreign('item_id')->references('id')->on('device_parts');
 
             $table->timestamps();
 
