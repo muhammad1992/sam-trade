@@ -2,8 +2,6 @@
 
 namespace Modules\Repair\Filament\Resources;
 
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables\Actions\Action;
@@ -18,17 +16,19 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Modules\Repair\Filament\Pages\CertificatePage;
-use Modules\Repair\Filament\Resources\MustBeRemontResource\Pages;
+use Modules\Repair\Filament\Resources\CertificateMustBeRemontResource\Pages;
 use Modules\Repair\Models\Contract;
 
 class CertificateMustBeRemontResource extends Resource
 {
     protected static ?string $model = Contract::class;
 
-    protected static ?string $slug = 'must-be-remont';
+    protected static ?string $slug = 'certificate-must-be-remont';
 
-    protected static ?string $label = 'Надо Сделать';
-    protected static ?string $pluralLabel = 'Надо Сделать';
+    protected static ?int $navigationSort = 4;
+
+    protected static ?string $label = 'Certificate Надо Сделать';
+    protected static ?string $pluralLabel = 'Certificate Надо Сделать';
 
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
@@ -85,7 +85,7 @@ class CertificateMustBeRemontResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListMustBeRemont::route('/'),
+            'index' => Pages\ListCertificateMustBeRemont::route('/'),
         ];
     }
 

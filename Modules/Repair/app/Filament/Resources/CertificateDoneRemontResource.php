@@ -27,8 +27,10 @@ class CertificateDoneRemontResource extends Resource
 
     protected static ?string $slug = 'certificate-done-remont';
 
-    protected static ?string $label = 'Sertificate Сделанные';
-    protected static ?string $pluralLabel = 'Sertificate Сделанные';
+    protected static ?int $navigationSort = 5;
+
+    protected static ?string $label = 'Certificate Сделанные';
+    protected static ?string $pluralLabel = 'Certificate Сделанные';
 
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
@@ -68,7 +70,7 @@ class CertificateDoneRemontResource extends Resource
             ])
             ->actions([
                 Action::make('sumbit')
-                    ->icon('heroicon-o-adjustments-horizontal')
+                    ->icon('heroicon-o-pencil')
                     ->color('info')
                     ->label('Изменять')
                     ->url(CertificatePage::getUrl()),

@@ -3,6 +3,7 @@
 namespace Modules\Repair\Filament\Resources;
 
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -25,6 +26,8 @@ class DoneRemontResource extends Resource
     protected static ?string $model = Contract::class;
 
     protected static ?string $slug = 'done-remont';
+
+    protected static ?int $navigationSort = 3;
 
     protected static ?string $label = 'Сделанные';
     protected static ?string $pluralLabel = 'Сделанные';
@@ -67,7 +70,7 @@ class DoneRemontResource extends Resource
             ])
             ->actions([
                 Action::make('sumbit')
-                    ->icon('heroicon-o-wrench-screwdriver')
+                    ->icon('heroicon-o-pencil')
                     ->color('info')
                     ->label('Изменять')
                     ->form([
@@ -77,12 +80,12 @@ class DoneRemontResource extends Resource
                         TextInput::make('number')
                             ->label('Результат')
                             ->required(),
-                        TextInput::make('number')
+                        Select::make('number')
                             ->label('Статус')
-                            ->datalist([
-                                'Изправлено',
-                                'Неисправимо',
-                                'Проверно',
+                            ->options([
+                                1 => 'Изправлено',
+                                2 => 'Неисправимо',
+                                3 => 'Проверно',
                             ])
                             ->required(),
                         DatePicker::make('date')

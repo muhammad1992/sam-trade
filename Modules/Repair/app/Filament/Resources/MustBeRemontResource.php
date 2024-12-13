@@ -3,6 +3,7 @@
 namespace Modules\Repair\Filament\Resources;
 
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -17,17 +18,19 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use Modules\Repair\Filament\Resources\CertificateMustBeRemontResource\Pages;
+use Modules\Repair\Filament\Resources\MustBeRemontResource\Pages;
 use Modules\Repair\Models\Contract;
 
 class MustBeRemontResource extends Resource
 {
     protected static ?string $model = Contract::class;
 
-    protected static ?string $slug = 'certificate-must-be-remont';
+    protected static ?string $slug = 'must-be-remont';
 
-    protected static ?string $label = 'Certificate Надо Сделать';
-    protected static ?string $pluralLabel = 'Certificate Надо Сделать';
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $label = 'Надо Сделать';
+    protected static ?string $pluralLabel = 'Надо Сделать';
 
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
@@ -77,12 +80,12 @@ class MustBeRemontResource extends Resource
                         TextInput::make('number')
                             ->label('Результат')
                             ->required(),
-                        TextInput::make('number')
+                        Select::make('number')
                             ->label('Статус')
-                            ->datalist([
-                                'Изправлено',
-                                'Неисправимо',
-                                'Проверно',
+                            ->options([
+                                1 => 'Изправлено',
+                                2 => 'Неисправимо',
+                                3 => 'Проверно',
                             ])
                             ->required(),
                         DatePicker::make('date')
@@ -103,7 +106,7 @@ class MustBeRemontResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListCertificateMustBeRemont::route('/'),
+            'index' => Pages\ListMustBeRemont::route('/'),
         ];
     }
 
