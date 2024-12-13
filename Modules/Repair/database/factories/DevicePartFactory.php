@@ -4,7 +4,7 @@ namespace Modules\Repair\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
-use Modules\Repair\Models\DeviceCategory;
+use Modules\Repair\Models\DeviceType;
 use Modules\Repair\Models\DevicePart;
 
 class DevicePartFactory extends Factory
@@ -23,7 +23,7 @@ class DevicePartFactory extends Factory
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
 
-            'category_id' => DeviceCategory::factory(),
+            'type_id' => DeviceType::factory(),
         ];
     }
 }

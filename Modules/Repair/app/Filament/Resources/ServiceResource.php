@@ -37,9 +37,9 @@ class ServiceResource extends Resource
     {
         return $form
             ->schema([
-                Select::make('category_id')
+                Select::make('type_id')
                     ->label('Категория')
-                    ->relationship('category', 'name')
+                    ->relationship('type', 'name')
                     ->required(),
 
                 TextInput::make('name')
@@ -76,7 +76,7 @@ class ServiceResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('category.name')
+                TextColumn::make('type.name')
                     ->wrap()
                     ->label('Категория'),
 

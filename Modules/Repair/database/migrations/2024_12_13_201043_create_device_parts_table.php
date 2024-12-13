@@ -10,8 +10,8 @@ return new class extends Migration {
         Schema::create('device_parts', function (Blueprint $table) {
             $table->id();
 
-            //category_id
-            $table->unsignedBigInteger('category_id')->nullable();
+            //type_id
+            $table->unsignedBigInteger('type_id')->nullable();
 
             //name
             $table->string('name')->unique();
@@ -31,7 +31,7 @@ return new class extends Migration {
             //status
             $table->tinyInteger('status')->default(1);
 
-            $table->foreign('category_id')->references('id')->on('device_categories');
+            $table->foreign('type_id')->references('id')->on('device_types');
 
             $table->timestamps();
         });

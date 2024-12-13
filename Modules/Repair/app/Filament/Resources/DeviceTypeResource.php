@@ -2,7 +2,7 @@
 
 namespace Modules\Repair\Filament\Resources;
 
-use App\Filament\Resources\DeviceCategoryResource\Pages;
+use Modules\Repair\Filament\Resources\DeviceTypeResource\Pages;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -15,13 +15,13 @@ use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Modules\Repair\Models\DeviceCategory;
+use Modules\Repair\Models\DeviceType;
 
-class DeviceCategoryResource extends Resource
+class DeviceTypeResource extends Resource
 {
-    protected static ?string $model = DeviceCategory::class;
+    protected static ?string $model = DeviceType::class;
 
-    protected static ?string $slug = 'device-categories';
+    protected static ?string $slug = 'device-types';
 
     protected static ?string $navigationGroup = 'Карточка';
 
@@ -58,11 +58,11 @@ class DeviceCategoryResource extends Resource
 
                 Placeholder::make('created_at')
                     ->label('Дата создания')
-                    ->content(fn(?DeviceCategory $record): string => $record?->created_at?->diffForHumans() ?? '-'),
+                    ->content(fn(?DeviceType $record): string => $record?->created_at?->diffForHumans() ?? '-'),
 
                 Placeholder::make('updated_at')
                     ->label('Дата последнего изменения')
-                    ->content(fn(?DeviceCategory $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
+                    ->content(fn(?DeviceType $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
     }
 
@@ -117,9 +117,9 @@ class DeviceCategoryResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => \Modules\Repair\Filament\Resources\DeviceCategoryResource\Pages\ListDeviceCategories::route('/'),
-//            'create' => \Modules\Repair\Filament\Resources\DeviceCategoryResource\Pages\CreateDeviceCategory::route('/create'),
-//            'edit' => \Modules\Repair\Filament\Resources\DeviceCategoryResource\Pages\EditDeviceCategory::route('/{record}/edit'),
+            'index' => Pages\ListDeviceTypes::route('/'),
+//            'create' => Pages\CreateDeviceType::route('/create'),
+//            'edit' => Pages\EditDeviceType::route('/{record}/edit'),
         ];
     }
 

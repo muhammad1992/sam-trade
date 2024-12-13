@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        Schema::create('device_categories', function (Blueprint $table) {
+        Schema::create('device_types', function (Blueprint $table) {
             $table->id();
 
             //name
@@ -34,6 +34,6 @@ return new class extends Migration {
 
     public function down(): void
     {
-        Schema::dropIfExists('device_categories');
+        Schema::dropIfExists('device_types');
     }
 };

@@ -17,7 +17,7 @@ class Service extends Model
     }
 
     protected $fillable = [
-        'category_id',
+        'type_id',
         'name',
         'title_uz',
         'title_ru',
@@ -26,8 +26,8 @@ class Service extends Model
         'status',
     ];
 
-    public function category(): BelongsTo
+    public function type(): BelongsTo
     {
-        return $this->belongsTo(DeviceCategory::class);
+        return $this->belongsTo(DeviceType::class);
     }
 }

@@ -39,9 +39,9 @@ class DevicePartResource extends Resource
     {
         return $form
             ->schema([
-                Select::make('category_id')
+                Select::make('type_id')
                     ->label('Категория')
-                    ->relationship('category', 'name')
+                    ->relationship('type', 'name')
                     ->required(),
 
                 TextInput::make('name')
@@ -78,7 +78,7 @@ class DevicePartResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('category.name')
+                TextColumn::make('type.name')
                     ->wrap()
                     ->searchable()
                     ->label('Категория')
@@ -134,20 +134,20 @@ class DevicePartResource extends Resource
 
     public static function getGlobalSearchEloquentQuery(): Builder
     {
-        return parent::getGlobalSearchEloquentQuery()->with(['category']);
+        return parent::getGlobalSearchEloquentQuery()->with(['type']);
     }
 
     public static function getGloballySearchableAttributes(): array
     {
-        return ['name', 'category.name'];
+        return ['name', 'type.name'];
     }
 
     public static function getGlobalSearchResultDetails(Model $record): array
     {
         $details = [];
 
-        if ($record->category) {
-            $details['Category'] = $record->category->name;
+        if ($record->type) {
+            $details['Type'] = $record->type->name;
         }
 
         return $details;

@@ -11,7 +11,7 @@ class DevicePart extends Model
     use HasFactory;
 
     protected $fillable = [
-        'category_id',
+        'type_id',
         'name',
         'title_uz',
         'title_ru',
@@ -20,8 +20,8 @@ class DevicePart extends Model
         'status',
     ];
 
-    public function category(): BelongsTo
+    public function type(): BelongsTo
     {
-        return $this->belongsTo(DeviceCategory::class, 'category_id');
+        return $this->belongsTo(DeviceType::class, 'type_id');
     }
 }

@@ -1,14 +1,14 @@
 <?php
 
-namespace Modules\Repair\Filament\Resources\DeviceCategoryResource\Pages;
+namespace Modules\Repair\Filament\Resources\DeviceTypeResource\Pages;
 
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
-use Modules\Repair\Filament\Resources\DeviceCategoryResource;
+use Modules\Repair\Filament\Resources\DeviceTypeResource;
 
-class ListDeviceCategories extends ListRecords
+class ListDeviceTypes extends ListRecords
 {
-    protected static string $resource = DeviceCategoryResource::class;
+    protected static string $resource = DeviceTypeResource::class;
 
     protected static ?string $title = 'Категории устройств';
 

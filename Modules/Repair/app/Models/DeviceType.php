@@ -5,15 +5,15 @@ namespace Modules\Repair\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Modules\Repair\Database\Factories\DeviceCategoryFactory;
+use Modules\Repair\Database\Factories\DeviceTypeFactory;
 
-class DeviceCategory extends Model
+class DeviceType extends Model
 {
     use HasFactory;
 
-    protected static function newFactory(): DeviceCategoryFactory
+    protected static function newFactory(): DeviceTypeFactory
     {
-        return DeviceCategoryFactory::new();
+        return DeviceTypeFactory::new();
     }
 
     protected $fillable = [

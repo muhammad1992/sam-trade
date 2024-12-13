@@ -4,11 +4,11 @@ namespace Modules\Repair\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
-use Modules\Repair\Models\DeviceCategory;
+use Modules\Repair\Models\DeviceType;
 
-class DeviceCategoryFactory extends Factory
+class DeviceTypeFactory extends Factory
 {
-    protected $model = DeviceCategory::class;
+    protected $model = DeviceType::class;
 
     public function definition(): array
     {
