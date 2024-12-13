@@ -24,10 +24,12 @@ class MustBeRemontResource extends Resource
 {
     protected static ?string $model = Contract::class;
 
-    protected static ?string $slug = 'certificate-must-be-remont';
+    protected static ?string $slug = 'must-be-remont';
 
-    protected static ?string $label = 'Certificate Надо Сделать';
-    protected static ?string $pluralLabel = 'Certificate Надо Сделать';
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $label = 'Надо Сделать';
+    protected static ?string $pluralLabel = 'Надо Сделать';
 
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';

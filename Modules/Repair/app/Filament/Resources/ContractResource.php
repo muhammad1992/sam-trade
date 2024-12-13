@@ -40,6 +40,8 @@ class ContractResource extends Resource
 
     protected static ?string $slug = 'contracts';
 
+    protected static ?int $navigationSort = 2;
+
     protected static ?string $label = 'Договор';
     protected static ?string $pluralLabel = 'Договоры';
 

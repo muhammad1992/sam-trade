@@ -27,6 +27,8 @@ class CertificateDoneRemontResource extends Resource
 
     protected static ?string $slug = 'certificate-done-remont';
 
+    protected static ?int $navigationSort = 5;
+
     protected static ?string $label = 'Sertificate Сделанные';
     protected static ?string $pluralLabel = 'Sertificate Сделанные';
 

@@ -26,6 +26,8 @@ class DoneRemontResource extends Resource
 
     protected static ?string $slug = 'done-remont';
 
+    protected static ?int $navigationSort = 3;
+
     protected static ?string $label = 'Сделанные';
     protected static ?string $pluralLabel = 'Сделанные';
 

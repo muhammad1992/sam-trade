@@ -2,8 +2,6 @@
 
 namespace Modules\Repair\Filament\Resources;
 
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables\Actions\Action;
@@ -27,8 +25,10 @@ class CertificateMustBeRemontResource extends Resource
 
     protected static ?string $slug = 'must-be-remont';
 
-    protected static ?string $label = 'Надо Сделать';
-    protected static ?string $pluralLabel = 'Надо Сделать';
+    protected static ?int $navigationSort = 4;
+
+    protected static ?string $label = 'Certificate Надо Сделать';
+    protected static ?string $pluralLabel = 'Certificate Надо Сделать';
 
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
