@@ -10,7 +10,7 @@ class ListDeviceParts extends ListRecords
 {
     protected static string $resource = DevicePartResource::class;
 
-    protected static ?string $title = 'Части устройства';
+    protected static ?string $title = 'Запчасти';
 
     protected function getHeaderActions(): array
     {
