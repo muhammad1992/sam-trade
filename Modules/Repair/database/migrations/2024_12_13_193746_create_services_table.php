@@ -31,6 +31,8 @@ return new class extends Migration {
             //status
             $table->tinyInteger('status')->default(1);
 
+            $table->foreign('category_id')->references('id')->on('device_categories')->onDelete('cascade');
+
             $table->timestamps();
         });
     }
