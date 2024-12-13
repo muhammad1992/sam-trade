@@ -17,6 +17,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Modules\Repair\Filament\Pages\CertificatePage;
 use Modules\Repair\Filament\Resources\CertificateDoneRemontResource\Pages;
 use Modules\Repair\Models\Contract;
 
@@ -70,26 +71,7 @@ class CertificateDoneRemontResource extends Resource
                     ->icon('heroicon-o-adjustments-horizontal')
                     ->color('info')
                     ->label('Изменять')
-                    ->form([
-                        TextInput::make('number')
-                            ->label('показание счётчика')
-                            ->required(),
-                        TextInput::make('number')
-                            ->label('Результат')
-                            ->required(),
-                        TextInput::make('number')
-                            ->label('Статус')
-                            ->datalist([
-                                'Изправлено',
-                                'Неисправимо',
-                                'Проверно',
-                            ])
-                            ->required(),
-                        DatePicker::make('date')
-                            ->native(false)
-                            ->label('Дата проверки')
-                            ->required(),
-                    ]),
+                    ->url(CertificatePage::getUrl()),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
