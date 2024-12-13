@@ -4,12 +4,14 @@ namespace Modules\Repair\Filament\Resources;
 
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables\Actions\BulkActionGroup;
 use Filament\Tables\Actions\DeleteAction;
 use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Tables\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Modules\Repair\Filament\Resources\WarehouseResource\Pages;
@@ -21,6 +23,13 @@ class WarehouseResource extends Resource
 
     protected static ?string $slug = 'warehouses';
 
+    protected static ?string $navigationGroup = 'Карточка';
+
+    protected static ?int $navigationSort = 9;
+
+    protected static ?string $navigationLabel = 'Склад';
+    protected static ?string $label = 'Склад';
+
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     public static function form(Form $form): Form
@@ -28,18 +37,19 @@ class WarehouseResource extends Resource
         return $form
             ->schema([
                 TextInput::make('name')
+                    ->label('Имя')
                     ->required(),
 
-                TextInput::make('status')
-                    ->required()
-                    ->integer(),
+                Toggle::make('status')
+                    ->label('Статус')
+                    ->required(),
 
                 Placeholder::make('created_at')
-                    ->label('Created Date')
+                    ->label('Дата создания')
                     ->content(fn(?Warehouse $record): string => $record?->created_at?->diffForHumans() ?? '-'),
 
                 Placeholder::make('updated_at')
-                    ->label('Last Modified Date')
+                    ->label('Дата последнего изменения')
                     ->content(fn(?Warehouse $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
     }
@@ -49,10 +59,14 @@ class WarehouseResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label('Имя')
+                    ->wrap()
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('status'),
+                IconColumn::make('status')
+                    ->boolean()
+                    ->label('Статус'),
             ])
             ->filters([
                 //
@@ -72,8 +86,6 @@ class WarehouseResource extends Resource
     {
         return [
             'index' => Pages\ListWarehouses::route('/'),
-            'create' => Pages\CreateWarehouse::route('/create'),
-            'edit' => Pages\EditWarehouse::route('/{record}/edit'),
         ];
     }
 

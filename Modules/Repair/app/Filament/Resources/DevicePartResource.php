@@ -6,12 +6,14 @@ use App\Filament\Resources\DevicePartResource\Pages;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables\Actions\BulkActionGroup;
 use Filament\Tables\Actions\DeleteAction;
 use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Tables\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,6 +26,13 @@ class DevicePartResource extends Resource
 
     protected static ?string $slug = 'device-parts';
 
+    protected static ?string $navigationGroup = 'Карточка';
+
+    protected static ?int $navigationSort = 8;
+
+    protected static ?string $navigationLabel = 'Части устройства';
+    protected static ?string $label = 'Часть устройства';
+
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     public static function form(Form $form): Form
@@ -31,30 +40,36 @@ class DevicePartResource extends Resource
         return $form
             ->schema([
                 Select::make('category_id')
+                    ->label('Категория')
                     ->relationship('category', 'name')
-                    ->searchable(),
-
-                TextInput::make('name')
                     ->required(),
 
-                TextInput::make('title_uz'),
+                TextInput::make('name')
+                    ->label('Имя')
+                    ->required(),
 
-                TextInput::make('title_ru'),
+                TextInput::make('title_uz')
+                    ->label('Название уз'),
 
-                TextInput::make('description_uz'),
+                TextInput::make('title_ru')
+                    ->label('Название ру'),
 
-                TextInput::make('description_ru'),
+                TextInput::make('description_uz')
+                    ->label('Описание уз'),
 
-                TextInput::make('status')
-                    ->required()
-                    ->integer(),
+                TextInput::make('description_ru')
+                    ->label('Описание ру'),
+
+                Toggle::make('status')
+                    ->label('Статус')
+                    ->required(),
 
                 Placeholder::make('created_at')
-                    ->label('Created Date')
+                    ->label('Дата создания')
                     ->content(fn(?DevicePart $record): string => $record?->created_at?->diffForHumans() ?? '-'),
 
                 Placeholder::make('updated_at')
-                    ->label('Last Modified Date')
+                    ->label('Дата последнего изменения')
                     ->content(fn(?DevicePart $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
     }
@@ -64,22 +79,37 @@ class DevicePartResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('category.name')
+                    ->wrap()
                     ->searchable()
+                    ->label('Категория')
                     ->sortable(),
 
                 TextColumn::make('name')
+                    ->wrap()
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('title_uz'),
+                TextColumn::make('title_uz')
+                    ->searchable()
+                    ->label('Название уз')
+                    ->wrap(),
 
-                TextColumn::make('title_ru'),
+                TextColumn::make('title_ru')
+                    ->label('Название ру')
+                    ->searchable()
+                    ->wrap(),
 
-                TextColumn::make('description_uz'),
+                TextColumn::make('description_uz')
+                    ->label('Описание уз')
+                    ->searchable(),
 
-                TextColumn::make('description_ru'),
+                TextColumn::make('description_ru')
+                    ->label('Описание ру')
+                    ->searchable(),
 
-                TextColumn::make('status'),
+                IconColumn::make('status')
+                    ->boolean()
+                    ->label('Статус'),
             ])
             ->filters([
                 //
@@ -99,8 +129,6 @@ class DevicePartResource extends Resource
     {
         return [
             'index' => \Modules\Repair\Filament\Resources\DevicePartResource\Pages\ListDeviceParts::route('/'),
-            'create' => \Modules\Repair\Filament\Resources\DevicePartResource\Pages\CreateDevicePart::route('/create'),
-            'edit' => \Modules\Repair\Filament\Resources\DevicePartResource\Pages\EditDevicePart::route('/{record}/edit'),
         ];
     }
 
