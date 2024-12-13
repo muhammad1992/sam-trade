@@ -40,7 +40,7 @@ class DevicePartResource extends Resource
         return $form
             ->schema([
                 Select::make('type_id')
-                    ->label('Категория')
+                    ->label('Тип')
                     ->relationship('type', 'name')
                     ->required(),
 
@@ -81,7 +81,7 @@ class DevicePartResource extends Resource
                 TextColumn::make('type.name')
                     ->wrap()
                     ->searchable()
-                    ->label('Категория')
+                    ->label('Тип')
                     ->sortable(),
 
                 TextColumn::make('name')

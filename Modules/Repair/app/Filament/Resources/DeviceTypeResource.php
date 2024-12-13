@@ -27,8 +27,8 @@ class DeviceTypeResource extends Resource
 
     protected static ?int $navigationSort = 8;
 
-    protected static ?string $navigationLabel = 'Категории устройств';
-    protected static ?string $label = 'Категория устройства';
+    protected static ?string $navigationLabel = 'Типы устройств';
+    protected static ?string $label = 'Тип устройства';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
