@@ -21,6 +21,13 @@ class ServiceResource extends Resource
 
     protected static ?string $slug = 'services';
 
+    protected static ?string $navigationGroup = 'Карточка';
+
+    protected static ?int $navigationSort = 7;
+
+    protected static ?string $navigationLabel = 'Услуги';
+    protected static ?string $label = 'Услуга';
+
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     public static function form(Form $form): Form
