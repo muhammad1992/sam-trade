@@ -27,7 +27,7 @@ class WarehouseResource extends Resource
 
     protected static ?int $navigationSort = 9;
 
-    protected static ?string $navigationLabel = 'Склад';
+    protected static ?string $navigationLabel = 'Склады';
     protected static ?string $label = 'Склад';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
