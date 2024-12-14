@@ -33,6 +33,8 @@ use Modules\Repair\Filament\Resources\ContractResource\Pages;
 use Modules\Repair\Models\AccountNumber;
 use Modules\Repair\Models\Company;
 use Modules\Repair\Models\Contract;
+use Modules\Repair\Models\DeviceModel;
+use Modules\Repair\Models\DeviceType;
 
 class ContractResource extends Resource
 {
@@ -150,15 +152,34 @@ class ContractResource extends Resource
                             ->label('Заводской номер')
                             ->required(),
 
-                        TextInput::make('device.model')
+                        Select::make('device.model_id')
+                            ->options(DeviceModel::query()->orderBy('name')->pluck('name', 'id'))
                             ->label('Модель')
-                            ->datalist([
-                                'МА110Р',
-                                'МА110U',
-                                'МА309Р',
-                                'МА309U',
-                                'МА310U',
-                            ])
+                            //todo: bu joy ishlaymayapti, ishlating
+                            ->createOptionForm(function () {
+                                return [
+                                    TextInput::make('name')
+                                        ->label('Модель')
+                                        ->required(),
+
+                                    Select::make('type_id')
+                                        ->options(DeviceType::query()->orderBy('name')->pluck('name', 'id'))
+                                    //todo: qo'shgandan keyin options da chiqmayapti
+//                                        ->createOptionForm(function () {
+//                                            return [
+//                                                TextInput::make('name')
+//                                                    ->label('Тип')
+//                                                    ->required(),
+//                                            ];
+//                                        })
+//                                        ->createOptionUsing(function ($data) {
+//                                            return DeviceType::create($data)->getKey();
+//                                        })
+                                ];
+                            })
+                            ->createOptionUsing(function ($data) {
+                                return DeviceModel::create($data)->getKey();
+                            })
                             ->required(),
 
                         TextInput::make('repair.defect')

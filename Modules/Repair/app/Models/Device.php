@@ -17,6 +17,6 @@ class Device extends Model
 
     protected $fillable = [
         'factory_number',
-        'model',
+        'model_id',
     ];
 }

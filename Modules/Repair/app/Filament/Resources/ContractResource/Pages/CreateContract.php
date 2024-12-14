@@ -26,7 +26,7 @@ class CreateContract extends CreateRecord
 //        dd($data);
         $deviceData = [
             'factory_number' => $data['device']['factory_number'],
-            'model' => $data['device']['model'],
+            'model_id' => $data['device']['model_id'],
         ];
 
         $device = Device::create($deviceData);

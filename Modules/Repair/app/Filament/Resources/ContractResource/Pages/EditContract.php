@@ -44,7 +44,7 @@ class EditContract extends EditRecord
 
         $data['device'] = [
             'factory_number' => $contract->repair->device->factory_number,
-            'model' => $contract->repair->device->model,
+            'model_id' => $contract->repair->device->model_id,
         ];
 
         $data['accountNumber']['company_id'] = $contract->accountNumber->company_id;
@@ -56,7 +56,7 @@ class EditContract extends EditRecord
     {
         $deviceData = [
             'factory_number' => $data['device']['factory_number'],
-            'model' => $data['device']['model'],
+            'model_id' => $data['device']['model_id'],
         ];
 
         Device::find($record->repair->device->id)->update($deviceData);
