@@ -25,7 +25,7 @@ class ContragentResource extends Resource
     protected static ?string $pluralLabel = 'Контрагенты';
 
     protected static ?string $navigationGroup = 'Карточка';
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 11;
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
@@ -34,19 +34,22 @@ class ContragentResource extends Resource
         return $form
             ->schema([
                 TextInput::make('name')
+                    ->label('Имя')
                     ->required(),
 
-                TextInput::make('phone'),
+                TextInput::make('phone')
+                    ->label('Телефон'),
 
-                TextInput::make('address'),
+                TextInput::make('address')
+                    ->label('Адрес'),
 
                 Placeholder::make('created_at')
-                    ->label('Created Date')
+                    ->label('Дата создания')
                     ->hidden(fn($operation) => $operation === 'create')
                     ->content(fn(?Contragent $record): string => $record?->created_at?->diffForHumans() ?? '-'),
 
                 Placeholder::make('updated_at')
-                    ->label('Last Modified Date')
+                    ->label('Дата последнего изменения')
                     ->hidden(fn($operation) => $operation === 'create')
                     ->content(fn(?Contragent $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
@@ -57,12 +60,17 @@ class ContragentResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label('Имя')
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('phone'),
+                TextColumn::make('phone')
+                    ->label('Телефон')
+                    ->searchable(),
 
-                TextColumn::make('address'),
+                TextColumn::make('address')
+                    ->label('Адрес')
+                    ->searchable(),
             ])
             ->filters([
                 //
@@ -82,8 +90,6 @@ class ContragentResource extends Resource
     {
         return [
             'index' => Pages\ListContragents::route('/'),
-            'create' => Pages\CreateContragent::route('/create'),
-            'edit' => Pages\EditContragent::route('/{record}/edit'),
         ];
     }
 

@@ -25,7 +25,7 @@ class DeviceResource extends Resource
     protected static ?string $pluralLabel = 'Счетчики';
 
     protected static ?string $navigationGroup = 'Карточка';
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 10;
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
@@ -34,18 +34,20 @@ class DeviceResource extends Resource
         return $form
             ->schema([
                 TextInput::make('factory_number')
+                    ->label('Заводской номер')
                     ->required(),
 
                 TextInput::make('model')
+                    ->label('Модель')
                     ->required(),
 
                 Placeholder::make('created_at')
-                    ->label('Created Date')
+                    ->label('Дата создания')
                     ->hidden(fn($operation) => $operation === 'create')
                     ->content(fn(?Device $record): string => $record?->created_at?->diffForHumans() ?? '-'),
 
                 Placeholder::make('updated_at')
-                    ->label('Last Modified Date')
+                    ->label('Дата последнего изменения')
                     ->hidden(fn($operation) => $operation === 'create')
                     ->content(fn(?Device $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
@@ -55,9 +57,13 @@ class DeviceResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('factory_number'),
+                TextColumn::make('factory_number')
+                    ->label('Заводской номер')
+                    ->searchable(),
 
-                TextColumn::make('model'),
+                TextColumn::make('model')
+                    ->label('Модель')
+                    ->searchable(),
             ])
             ->filters([
                 //
@@ -77,8 +83,6 @@ class DeviceResource extends Resource
     {
         return [
             'index' => Pages\ListDevices::route('/'),
-            'create' => Pages\CreateDevice::route('/create'),
-            'edit' => Pages\EditDevice::route('/{record}/edit'),
         ];
     }
 
