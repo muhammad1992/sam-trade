@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Filament\Resources\DeviceModelResource\Pages;
+namespace Modules\Repair\Filament\Resources\DeviceModelResource\Pages;
 
-use App\Filament\Resources\DeviceModelResource;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use Modules\Repair\Filament\Resources\DeviceModelResource;
 
 class ListDeviceModels extends ListRecords
 {

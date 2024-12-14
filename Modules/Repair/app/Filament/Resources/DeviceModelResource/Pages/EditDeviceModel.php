@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Filament\Resources\DeviceModelResource\Pages;
+namespace Modules\Repair\Filament\Resources\DeviceModelResource\Pages;
 
-use App\Filament\Resources\DeviceModelResource;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
+use Modules\Repair\Filament\Resources\DeviceModelResource;
 
 class EditDeviceModel extends EditRecord
 {

@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Filament\Resources;
+namespace Modules\Repair\Filament\Resources;
 
-use App\Filament\Resources\DeviceModelResource\Pages;
+use Modules\Repair\Filament\Resources\DeviceModelResource\Pages;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
