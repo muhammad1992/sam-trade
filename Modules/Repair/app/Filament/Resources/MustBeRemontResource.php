@@ -140,7 +140,7 @@ class MustBeRemontResource extends Resource
     {
         return parent::getEloquentQuery()
             ->where('result', '')
-            ->Orwhere('result', null)
+            ->orWhere('result', null)
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
             ]);
