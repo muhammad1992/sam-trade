@@ -17,11 +17,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Modules\Repair\Filament\Pages\CertificatePage;
 use Modules\Repair\Filament\Resources\CertificateMustBeRemontResource\Pages;
-use Modules\Repair\Models\Contract;
+use Modules\Repair\Models\Repair;
 
 class CertificateMustBeRemontResource extends Resource
 {
-    protected static ?string $model = Contract::class;
+    protected static ?string $model = Repair::class;
 
     protected static ?string $slug = 'certificate-must-be-remont';
 
@@ -45,23 +45,28 @@ class CertificateMustBeRemontResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('number')->searchable(),
-
-                TextColumn::make('date')
-                    ->date(),
-
-                TextColumn::make('contragent.name')
-                    ->searchable()
-                    ->sortable(),
-
-                TextColumn::make('device_id')
+                TextColumn::make('contract.number')
+                    ->label('Договор')
                     ->searchable(),
 
-                TextColumn::make('defect'),
+                TextColumn::make('receipt_date')
+                    ->label('Дата приема')
+                    ->date(),
 
-                TextColumn::make('company.name')
+                TextColumn::make('contract.contragent.name')
+                    ->label('Mijoz')
                     ->searchable()
                     ->sortable(),
+
+                TextColumn::make('device.factory_number')
+                    ->label('Счетчик')
+                    ->description(function ($record) {
+                        return $record->device->model->name;
+                    })
+                    ->searchable(),
+
+                TextColumn::make('defect')
+                    ->label('Неисправности и деффекты'),
             ])
             ->filters([
                 TrashedFilter::make(),
@@ -71,7 +76,7 @@ class CertificateMustBeRemontResource extends Resource
                     ->icon('heroicon-o-adjustments-horizontal')
                     ->color('info')
                     ->label('Сертификат')
-                    ->url(CertificatePage::getUrl()),
+                    ->url(fn($record) => CertificatePage::getUrl(['repair_id' => $record->id])),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
