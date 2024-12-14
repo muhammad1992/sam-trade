@@ -18,12 +18,15 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Carbon;
+use Modules\Repair\Enums\RepairStatusesEnum;
 use Modules\Repair\Filament\Resources\MustBeRemontResource\Pages;
 use Modules\Repair\Models\Contract;
+use Modules\Repair\Models\Repair;
 
 class MustBeRemontResource extends Resource
 {
-    protected static ?string $model = Contract::class;
+    protected static ?string $model = Repair::class;
 
     protected static ?string $slug = 'must-be-remont';
 
@@ -47,23 +50,29 @@ class MustBeRemontResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('number')->searchable(),
-
-                TextColumn::make('date')
-                    ->date(),
-
-                TextColumn::make('contragent.name')
-                    ->searchable()
-                    ->sortable(),
-
-                TextColumn::make('device_id')
+                TextColumn::make('contract.number')
+                    ->label('Договор')
                     ->searchable(),
 
-                TextColumn::make('defect'),
+                TextColumn::make('receipt_date')
+                    ->label('Дата приема')
+                    ->date(),
 
-                TextColumn::make('company.name')
+                TextColumn::make('contract.contragent.name')
+                    ->label('Mijoz')
                     ->searchable()
                     ->sortable(),
+
+                TextColumn::make('device.factory_number')
+                    ->label('Счетчик')
+                    ->description(function ($record) {
+                        return $record->device->model->name;
+                    })
+                    ->searchable(),
+
+                TextColumn::make('defect')
+                ->label('Неисправности и деффекты'),
+
             ])
             ->filters([
                 TrashedFilter::make(),
@@ -74,22 +83,22 @@ class MustBeRemontResource extends Resource
                     ->color('info')
                     ->label('Ремонт')
                     ->form([
-                        TextInput::make('number')
-                            ->label('показание счётчика')
+                        TextInput::make('counter_from')
+                            ->label('Показание счётчика')
                             ->required(),
-                        TextInput::make('number')
+
+                        TextInput::make('result')
                             ->label('Результат')
                             ->required(),
-                        Select::make('number')
+
+                        Select::make('status')
                             ->label('Статус')
-                            ->options([
-                                1 => 'Изправлено',
-                                2 => 'Неисправимо',
-                                3 => 'Проверно',
-                            ])
+                            ->options(RepairStatusesEnum::getAllAsOptions())
                             ->required(),
-                        DatePicker::make('date')
+
+                        DatePicker::make('verification_date')
                             ->native(false)
+                            ->default(Carbon::today())
                             ->label('Дата проверки')
                             ->required(),
                     ]),

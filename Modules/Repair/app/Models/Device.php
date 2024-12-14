@@ -4,6 +4,7 @@ namespace Modules\Repair\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Repair\Database\Factories\DeviceFactory;
 
 class Device extends Model
@@ -19,4 +20,9 @@ class Device extends Model
         'factory_number',
         'model_id',
     ];
+
+    public function model(): BelongsTo
+    {
+        return $this->belongsTo(DeviceModel::class);
+    }
 }
