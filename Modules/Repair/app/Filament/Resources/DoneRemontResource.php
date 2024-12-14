@@ -6,6 +6,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables\Actions\Action;
 use Filament\Tables\Actions\BulkActionGroup;
@@ -18,12 +19,14 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Carbon;
+use Modules\Repair\Enums\RepairStatusesEnum;
+use Modules\Repair\Models\Repair;
 use Modules\Repair\Filament\Resources\DoneRemontResource\Pages;
-use Modules\Repair\Models\Contract;
 
 class DoneRemontResource extends Resource
 {
-    protected static ?string $model = Contract::class;
+    protected static ?string $model = Repair::class;
 
     protected static ?string $slug = 'done-remont';
 
@@ -72,27 +75,43 @@ class DoneRemontResource extends Resource
                 Action::make('sumbit')
                     ->icon('heroicon-o-pencil')
                     ->color('info')
-                    ->label('Изменять')
+                    ->label('')
                     ->form([
-                        TextInput::make('number')
-                            ->label('показание счётчика')
+                        TextInput::make('counter_from')
+                            ->default(fn($record) => $record->counter_from)
+                            ->label('Показание счётчика')
                             ->required(),
-                        TextInput::make('number')
+
+                        TextInput::make('result')
+                            ->default(fn($record) => $record->result)
                             ->label('Результат')
                             ->required(),
-                        Select::make('number')
+
+                        Select::make('status')
+                            ->default(fn($record) => $record->status)
                             ->label('Статус')
-                            ->options([
-                                1 => 'Изправлено',
-                                2 => 'Неисправимо',
-                                3 => 'Проверно',
-                            ])
+                            ->options(RepairStatusesEnum::getAllAsOptions())
                             ->required(),
-                        DatePicker::make('date')
+
+                        DatePicker::make('verification_date')
+                            ->default(fn($record) => $record->verification_date)
                             ->native(false)
+                            ->default(Carbon::today())
                             ->label('Дата проверки')
                             ->required(),
-                    ]),
+                    ])
+                    ->action(function (array $data, $record) {
+                        $record->update([
+                            'counter_from' => data_get($data, 'counter_from'),
+                            'result' => data_get($data, 'result'),
+                            'status' => data_get($data, 'status'),
+                            'verification_date' => data_get($data, 'verification_date'),
+                        ]);
+                        Notification::make()
+                            ->title('Data saved successfully!')
+                            ->success()
+                            ->send();
+                    }),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
@@ -113,6 +132,8 @@ class DoneRemontResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
+            ->where('result', '!=', '')
+            ->where('result', '!=',null)
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
             ]);

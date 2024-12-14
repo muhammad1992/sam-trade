@@ -158,12 +158,9 @@ class ContractResource extends Resource
                             //todo: bu joy ishlaymayapti, ishlating
                             ->createOptionForm(function () {
                                 return [
-                                    TextInput::make('name')
-                                        ->label('Модель')
-                                        ->required(),
-
                                     Select::make('type_id')
-                                        ->options(DeviceType::query()->orderBy('name')->pluck('name', 'id'))
+                                        ->label('Тип')
+                                        ->options(DeviceType::query()->orderBy('name')->pluck('name', 'id')),
                                     //todo: qo'shgandan keyin options da chiqmayapti
 //                                        ->createOptionForm(function () {
 //                                            return [
@@ -175,6 +172,9 @@ class ContractResource extends Resource
 //                                        ->createOptionUsing(function ($data) {
 //                                            return DeviceType::create($data)->getKey();
 //                                        })
+                                TextInput::make('name')
+                                    ->label('Модель')
+                                    ->required(),
                                 ];
                             })
                             ->createOptionUsing(function ($data) {
