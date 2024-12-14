@@ -19,12 +19,15 @@ return new class extends Migration {
             //amount
             $table->integer('amount')->default(1);
 
+            //price
+            $table->decimal('price', 10, 2);
+
             //fk
             $table->foreign('repair_id')->references('id')->on('repairs');
             $table->foreign('part_id')->references('id')->on('device_parts');
 
-            $table->softDeletes();
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

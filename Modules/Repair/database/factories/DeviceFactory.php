@@ -5,6 +5,7 @@ namespace Modules\Repair\Database\Factories;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
 use Modules\Repair\Models\Device;
+use Modules\Repair\Models\DeviceModel;
 
 class DeviceFactory extends Factory
 {
@@ -14,7 +15,7 @@ class DeviceFactory extends Factory
     {
         return [
             'factory_number' => $this->faker->unique()->randomNumber(8),
-            'model' => $this->faker->citySuffix(),
+            'model_id' => DeviceModel::factory(),
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
         ];

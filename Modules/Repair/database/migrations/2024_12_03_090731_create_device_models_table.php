@@ -10,11 +10,11 @@ return new class extends Migration {
         Schema::create('device_models', function (Blueprint $table) {
             $table->id();
 
-            //name
-            $table->string('name')->unique();
-
             //type_id
             $table->unsignedBigInteger('type_id');
+
+            //name
+            $table->string('name')->unique();
 
             //fk
             $table->foreign('type_id')->references('id')->on('device_types');

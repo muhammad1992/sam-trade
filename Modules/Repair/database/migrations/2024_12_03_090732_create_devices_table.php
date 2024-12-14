@@ -13,8 +13,11 @@ return new class extends Migration {
             //factory_number
             $table->string('factory_number');
 
-            //model
-            $table->string('model');
+            //model_id
+            $table->unsignedBigInteger('model_id');
+
+            //fk
+            $table->foreign('model_id')->references('id')->on('device_models');
 
             $table->timestamps();
         });

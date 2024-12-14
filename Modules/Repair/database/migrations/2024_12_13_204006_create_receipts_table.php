@@ -33,6 +33,7 @@ return new class extends Migration {
             $table->foreign('item_id')->references('id')->on('device_parts');
 
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 
