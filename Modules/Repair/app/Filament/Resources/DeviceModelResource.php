@@ -2,6 +2,7 @@
 
 namespace Modules\Repair\Filament\Resources;
 
+use Filament\Forms\Components\Select;
 use Modules\Repair\Filament\Resources\DeviceModelResource\Pages;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
@@ -21,25 +22,33 @@ class DeviceModelResource extends Resource
 
     protected static ?string $slug = 'device-models';
 
+    protected static ?string $label = 'Модель устройства';
+    protected static ?string $pluralLabel = 'Модели устройств';
+
+    protected static ?string $navigationGroup = 'Карточка';
+    protected static ?int $navigationSort = 12;
+
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
-                TextInput::make('type_id')
-                    ->required()
-                    ->integer(),
+                Select::make('type_id')
+                    ->relationship('type', 'name')
+                    ->label('Тип')
+                    ->required(),
 
                 TextInput::make('name')
+                    ->label('Имя')
                     ->required(),
 
                 Placeholder::make('created_at')
-                    ->label('Created Date')
+                    ->label('Дата создания')
                     ->content(fn(?DeviceModel $record): string => $record?->created_at?->diffForHumans() ?? '-'),
 
                 Placeholder::make('updated_at')
-                    ->label('Last Modified Date')
+                    ->label('Дата последнего изменения')
                     ->content(fn(?DeviceModel $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
     }
@@ -48,9 +57,11 @@ class DeviceModelResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('type_id'),
+                TextColumn::make('type.name')
+                    ->label('Тип'),
 
                 TextColumn::make('name')
+                    ->label('Имя')
                     ->searchable()
                     ->sortable(),
             ])
@@ -72,8 +83,6 @@ class DeviceModelResource extends Resource
     {
         return [
             'index' => Pages\ListDeviceModels::route('/'),
-            'create' => Pages\CreateDeviceModel::route('/create'),
-            'edit' => Pages\EditDeviceModel::route('/{record}/edit'),
         ];
     }
 
