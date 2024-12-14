@@ -62,14 +62,16 @@ class OutFlowResource extends Resource
                                 return DevicePart::where('type_id', $typeId)->pluck('name', 'id');
                             })
                             ->default(fn ($record) => $record?->item_id),
+                        Grid::make(2)
+                            ->schema([
+                                Forms\Components\TextInput::make('amount')
+                                    ->label('amount')
+                                    ->required(),
 
-                        Forms\Components\TextInput::make('amount')
-                            ->label('amount')
-                            ->required(),
-
-                        DatePicker::make('date')
-                            ->label('Дата создания')
-                            ->default(now()),
+                                DatePicker::make('date')
+                                    ->label('Дата создания')
+                                    ->default(now()),
+                        ]),
 
                         Grid::make(1)
                             ->columnSpan(3)
