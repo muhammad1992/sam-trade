@@ -19,6 +19,9 @@ return new class extends Migration {
             //title_uz
             $table->string('title_uz')->nullable();
 
+            // price
+            $table->float('price')->nullable();
+
             //title_ru
             $table->string('title_ru')->nullable();
 
