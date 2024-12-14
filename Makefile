@@ -271,6 +271,8 @@ deploy:
 	@/usr/bin/php8.3 artisan optimize
 	@/usr/bin/php8.3 artisan view:cache
 	@/usr/bin/php8.3 artisan event:cache
+	@/usr/bin/php8.3 artisan filament:optimize
+	@/usr/bin/php8.3 artisan shield:generate --all --panel=repair
 	@#/usr/bin/php8.3 artisan lighthouse:cache
 #	@/usr/bin/php8.3 artisan horizon:terminate
 #	@npm install
@@ -287,6 +289,8 @@ deploy-dev:
 	@/usr/bin/php8.3 artisan migrate --step --force
 	@/usr/bin/php8.3 artisan db:seed --force
 	@/usr/bin/php8.3 artisan optimize:clear
+	@/usr/bin/php8.3 artisan filament:optimize-clear
+	@/usr/bin/php8.3 artisan shield:generate --all --panel=repair
 #	@/usr/bin/php8.3 artisan horizon:terminate
 	@npm install
 	@npm run build
