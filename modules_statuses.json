@@ -1,5 +1,7 @@
 {
     "Repair": true,
     "Trade": true,
-    "Blog": true
+    "Blog": true,
+    "MyModule": true,
+    "Inventory": true
 }

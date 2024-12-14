@@ -1,9 +1,9 @@
 <?php
 
-namespace Modules\Repair\Filament\Resources\WarehouseResource\Pages;
+namespace Modules\Inventory\Filament\Resources\WarehouseResource\Pages;
 
 use Filament\Resources\Pages\CreateRecord;
-use Modules\Repair\Filament\Resources\WarehouseResource;
+use Modules\Inventory\Filament\Resources\WarehouseResource;
 
 class CreateWarehouse extends CreateRecord
 {

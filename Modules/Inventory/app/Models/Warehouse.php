@@ -1,10 +1,10 @@
 <?php
 
-namespace Modules\Repair\Models;
+namespace Modules\Inventory\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Repair\Database\Factories\WarehouseFactory;
+use Modules\Inventory\database\factories\WarehouseFactory;
 
 class Warehouse extends Model
 {

@@ -48,7 +48,9 @@
             "Modules\\Repair\\Database\\Seeders\\": "Modules/Repair/database/seeders/",
             "Modules\\Trade\\": "Modules/Trade/app",
             "Modules\\Trade\\Database\\Factories\\": "Modules/Trade/database/factories/",
-            "Modules\\Trade\\Database\\Seeders\\": "Modules/Trade/database/seeders/"
+            "Modules\\Trade\\Database\\Seeders\\": "Modules/Trade/database/seeders/",
+            "Modules\\Inventory\\": "Modules/Inventory/app",
+            "Modules\\Inventory\\Database\\Seeders\\": "Modules/Inventory/database/seeders"
         }
     },
     "autoload-dev": {

@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Modules\Inventory\Database\Seeders\InventoryDatabaseSeeder;
 use Modules\Repair\Database\Seeders\RepairDatabaseSeeder;
 
 class DatabaseSeeder extends Seeder
@@ -20,6 +21,7 @@ class DatabaseSeeder extends Seeder
         $this->call(\Database\Seeders\UserSeeder::class);
 
         $this->call(RepairDatabaseSeeder::class);
+        $this->call(InventoryDatabaseSeeder::class);
 
 //        User::factory()->create([
 //            'name' => 'Test User',

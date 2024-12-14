@@ -1,7 +1,9 @@
 <?php
 
-namespace Modules\Repair\Filament\Resources;
+namespace Modules\Inventory\Filament\Resources;
 
+use Carbon\Carbon;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -13,9 +15,14 @@ use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use Modules\Repair\Filament\Resources\WarehouseResource\Pages;
-use Modules\Repair\Models\Warehouse;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Modules\Inventory\Filament\Resources\WarehouseResource\Pages;
+use Modules\Inventory\Models\Warehouse;
 
 class WarehouseResource extends Resource
 {
@@ -44,13 +51,10 @@ class WarehouseResource extends Resource
                     ->label('Статус')
                     ->required(),
 
-                Placeholder::make('created_at')
+                DatePicker::make('created_at')
                     ->label('Дата создания')
-                    ->content(fn(?Warehouse $record): string => $record?->created_at?->diffForHumans() ?? '-'),
+                    ->default(now()),
 
-                Placeholder::make('updated_at')
-                    ->label('Дата последнего изменения')
-                    ->content(fn(?Warehouse $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
     }
 
@@ -67,10 +71,42 @@ class WarehouseResource extends Resource
                 IconColumn::make('status')
                     ->boolean()
                     ->label('Статус'),
+
+                TextColumn::make('created_at')->label('date')->date('d.m.Y')
             ])
             ->filters([
-                //
-            ])
+//                Filter::make('date')
+//                    ->form([
+//                        DatePicker::make('date')->default(Carbon::today())->locale('uz'),
+//                    ])->query(function ($query, array $data) {
+//                        return $query->where('created_at', $data);
+//                    }),
+                Filter::make('name')
+                    ->form([
+                        TextInput::make('value')->label('name'),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query
+                            ->when(
+                                $data['value'],
+                                fn(Builder $query, $value): Builder => $query->where('name', 'like', '%' . $value . '%')
+                            );
+                    }),
+
+                SelectFilter::make('status')
+                    ->options(options: [
+                        1 => 'Active',
+                        2 => 'Not active',
+                    ])
+                    ->label('Status')
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query
+                            ->when(
+                                $data['value'],
+                                fn(Builder $query, $value): Builder => $query->where('status', $value == 2 ? 0 : 1)
+                            );
+                    }),
+            ],FiltersLayout::AboveContent)
             ->actions([
                 EditAction::make(),
                 DeleteAction::make(),

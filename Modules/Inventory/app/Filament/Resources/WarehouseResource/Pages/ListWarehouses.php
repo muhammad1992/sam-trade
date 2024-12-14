@@ -1,10 +1,10 @@
 <?php
 
-namespace Modules\Repair\Filament\Resources\WarehouseResource\Pages;
+namespace Modules\Inventory\Filament\Resources\WarehouseResource\Pages;
 
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
-use Modules\Repair\Filament\Resources\WarehouseResource;
+use Modules\Inventory\Filament\Resources\WarehouseResource;
 
 class ListWarehouses extends ListRecords
 {
