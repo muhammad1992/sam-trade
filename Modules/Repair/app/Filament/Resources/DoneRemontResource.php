@@ -50,23 +50,28 @@ class DoneRemontResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('number')->searchable(),
-
-                TextColumn::make('date')
-                    ->date(),
-
-                TextColumn::make('contragent.name')
-                    ->searchable()
-                    ->sortable(),
-
-                TextColumn::make('device_id')
+                TextColumn::make('contract.number')
+                    ->label('Договор')
                     ->searchable(),
 
-                TextColumn::make('defect'),
+                TextColumn::make('receipt_date')
+                    ->label('Дата приема')
+                    ->date(),
 
-                TextColumn::make('company.name')
+                TextColumn::make('contract.contragent.name')
+                    ->label('Mijoz')
                     ->searchable()
                     ->sortable(),
+
+                TextColumn::make('device.factory_number')
+                    ->label('Счетчик')
+                    ->description(function ($record) {
+                        return $record->device->model->name;
+                    })
+                    ->searchable(),
+
+                TextColumn::make('defect')
+                    ->label('Неисправности и деффекты'),
             ])
             ->filters([
                 TrashedFilter::make(),
