@@ -2,99 +2,87 @@
 
 namespace Modules\Repair\Filament\Pages;
 
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Concerns\InteractsWithForms;
-use Filament\Forms\Contracts\HasForms;
-use Filament\Forms\Form;
 use Filament\Pages\Page;
-use Filament\Tables\Concerns\InteractsWithTable;
-use Filament\Tables\Contracts\HasTable;
-use Illuminate\Database\Eloquent\Builder;
+use Modules\Repair\Models\DeviceModel;
+use Modules\Repair\Models\DevicePart;
 use Modules\Repair\Models\Repair;
+use Modules\Repair\Models\Service;
 
-class CertificatePage extends Page implements HasForms, HasTable
+class CertificatePage extends Page
 {
-    use InteractsWithForms, InteractsWithTable;
-
     protected static ?string $navigationIcon = 'heroicon-o-document-text';
-
     protected static string $view = 'repair::livewire.certificate.certificate-component';
-
     protected static bool $shouldRegisterNavigation = false;
-
     protected static ?string $title = 'Hisob faktura yaratish';
 
     public $repair_id;
     public Repair|null $repair;
-    public $repairItems = [];
-    public $summary = [];
+    public $type_id;
+    public $services;
+    public $device_parts;
+    public $device_models;
+
+    public $total_cost = 0;
+    public $diagnostic_cost = 5000; // Fixed diagnostic cost in sums
+    public $final_sum = 0;
+
+    public $selected_items = []; // Array to track selected items and their quantities
 
     public function mount()
     {
         $this->repair_id = request()->get('repair_id');
-
-        $this->repair = Repair::with([
-//            'items',
-//            'services',
-        ])->find($this->repair_id);
+        $this->repair = Repair::find($this->repair_id);
 
         if (!$this->repair) {
             abort(404, 'Repair not found.');
         }
 
-//        $this->prepareRepairItems();
-//        $this->prepareSummary();
+        $this->type_id = $this->repair->device->model->type_id;
+
+        $this->device_parts = DevicePart::where('type_id', $this->type_id)->get();
+        $this->services = Service::where('type_id', $this->type_id)->get();
+        $this->device_models = DeviceModel::where('type_id', $this->type_id)->get();
+
+        $this->calculateSummary();
     }
 
-//    protected function prepareRepairItems()
-//    {
-//        $this->repairItems = $this->contract->items->map(function ($item) {
-//            return [
-//                'name' => $item->name,
-//                'quantity' => $item->quantity,
-//                'price' => $item->price,
-//                'selected' => $item->selected,
-//            ];
-//        })->toArray();
-//    }
-
-//    protected function prepareSummary()
-//    {
-//        $totalDollars = $this->repairItems
-//            ? collect($this->repairItems)->sum(function ($item) {
-//                return $item['quantity'] * $item['price'];
-//            })
-//            : 0;
-//
-//        $diagnosticFee = 5000;
-//        $localCurrencyRate = 11000;
-//
-//        $this->summary = [
-//            'total_dollars' => $totalDollars,
-//            'diagnostic_fee' => $diagnosticFee,
-//            'total_sum' => $totalDollars * $localCurrencyRate + $diagnosticFee,
-//        ];
-//    }
-
-    public function form(Form $form): Form
+    public function toggleItem($id, $type, $quantity)
     {
-        return $form
-            ->schema([
-                TextInput::make('tin')
-                    ->label('Пломбы')
-                    ->required(),
-            ]);
+        $item = $this->findItem($id, $type);
+
+        if ($item) {
+            $this->selected_items[$id] = [
+                'type' => $type,
+                'quantity' => $quantity,
+                'price' => $item->price,
+            ];
+        } else {
+            unset($this->selected_items[$id]);
+        }
+
+        $this->calculateSummary();
     }
 
-    protected function getTableQuery(): Builder
+    public function calculateSummary()
     {
-        $query = Repair::query()
-            ->with('appeal.contract');
+        $this->total_cost = collect($this->selected_items)->sum(function ($item) {
+            return $item['price'] * $item['quantity'];
+        });
 
-        $query->select([
-            'appeal_devices.*',
-        ]);
+        $this->final_sum = $this->total_cost + $this->diagnostic_cost;
+    }
 
-        return $query;
+    private function findItem($id, $type)
+    {
+        switch ($type) {
+            case 'model':
+                return $this->device_models->firstWhere('id', $id);
+            case 'part':
+                return $this->device_parts->firstWhere('id', $id);
+            case 'service':
+                return $this->services->firstWhere('id', $id);
+            default:
+                return null;
+        }
     }
 }
