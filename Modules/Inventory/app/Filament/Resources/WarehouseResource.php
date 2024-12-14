@@ -79,7 +79,7 @@ class WarehouseResource extends Resource
 //                    ->form([
 //                        DatePicker::make('date')->default(Carbon::today())->locale('uz'),
 //                    ])->query(function ($query, array $data) {
-//                        return $query->where('created_at', $data);
+//                        return $query->where('created_at', $data['date']);
 //                    }),
                 Filter::make('name')
                     ->form([
