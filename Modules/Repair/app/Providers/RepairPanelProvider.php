@@ -2,6 +2,7 @@
 
 namespace Modules\Repair\Providers;
 
+use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Coolsam\Modules\ModulesPlugin;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
@@ -63,6 +64,7 @@ class RepairPanelProvider extends PanelProvider
                 Authenticate::class,
             ])
             ->plugins([
+                FilamentShieldPlugin::make(),
 //                ModulesPlugin::make(),
                 RepairPlugin::make(),
                 InventoryPlugin::make(),
