@@ -92,16 +92,16 @@ class OutFlowResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-//            ->defaultGroup('date')
-//            ->groupingDirectionSettingHidden()
-//            ->groups([
-//                Group::make('date')
-//                    ->label('Дата')
-//                    ->date('d.m.Y')
-//                    ->orderQueryUsing(function ($query, $direction) {
-//                        $query->orderBy('date', 'desc');
-//                    }),
-//            ])
+            ->defaultGroup('date')
+            ->groupingDirectionSettingHidden()
+            ->groups([
+                Group::make('date')
+                    ->label('Дата')
+                    ->date('d.m.Y')
+                    ->orderQueryUsing(function ($query, $direction) {
+                        $query->orderBy('date', 'desc');
+                    }),
+            ])
             ->columns([
                 TextColumn::make('date')->label('date')->date('d.m.Y'),
                 TextColumn::make('warehouse.name')
