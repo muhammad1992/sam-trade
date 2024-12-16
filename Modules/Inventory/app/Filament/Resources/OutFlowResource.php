@@ -10,6 +10,7 @@ use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
+use Filament\Tables\Grouping\Group;
 use Modules\Inventory\Filament\Resources\OutFlowResource\Pages;
 use Modules\Inventory\Filament\Resources\OutFlowResource\RelationManagers;
 use Modules\Inventory\Models\OutFlow;
@@ -27,6 +28,8 @@ use Modules\Repair\Models\DeviceType;
 class OutFlowResource extends Resource
 {
     protected static ?string $model = OutFlow::class;
+
+    protected static ?string $navigationLabel = "Rasxod";
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
@@ -87,6 +90,16 @@ class OutFlowResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->defaultGroup('date')
+            ->groupingDirectionSettingHidden()
+            ->groups([
+                Group::make('date')
+                    ->label('Дата')
+                    ->date('d.m.Y')
+                    ->orderQueryUsing(function ($query, $direction) {
+                        $query->orderBy('date', 'desc');
+                    }),
+            ])
             ->columns([
                 TextColumn::make('date')->label('date')->date('d.m.Y'),
                 TextColumn::make('warehouse.name')
@@ -109,7 +122,7 @@ class OutFlowResource extends Resource
                 TextColumn::make('amount')
                     ->label('amount')
                     ->wrap()
-                    ->summarize(Sum::make()->label('Jami')->numeric())
+//                    ->summarize(Sum::make()->label('Jami')->numeric())
                     ->sortable(),
 
                 TextColumn::make('note')
@@ -150,14 +163,16 @@ class OutFlowResource extends Resource
                             $query->where('item_id', $data['item_id']);
                         }
                     }),
-                Filter::make('date')
-                    ->form([
-                        DatePicker::make('date')->default(Carbon::today())->locale('uz'),
-                    ])->query(function ($query, array $data) {
-                        return $query->where('date', $data);
-                    })->columns(2),
+//                Filter::make('date')
+//                    ->form([
+//                        DatePicker::make('date')
+//                            ->default(Carbon::today())
+//                            ->locale('uz'),
+//                    ])->query(function ($query, array $data) {
+//                        return $query->where('date', $data);
+//                    })->columns(2),
             ],FiltersLayout::AboveContent)
-            ->filtersFormColumns(3)
+            ->filtersFormColumns(2)
             ->actions([
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),
@@ -183,5 +198,16 @@ class OutFlowResource extends Resource
 //            'create' => Pages\CreateOutFlow::route('/create'),
 //            'edit' => Pages\EditOutFlow::route('/{record}/edit'),
         ];
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        // ModelA va ModelB dan yozuvlarni birlashtirish
+        return ModelA::query()
+            ->select(['id', 'name', 'field_a', DB::raw("'ModelA' as type"), 'created_at'])
+            ->unionAll(
+                ModelB::query()
+                    ->select(['id', DB::raw("null as name"), DB::raw("null as field_a"), 'title', 'field_b', DB::raw("'ModelB' as type"), 'created_at'])
+            );
     }
 }
