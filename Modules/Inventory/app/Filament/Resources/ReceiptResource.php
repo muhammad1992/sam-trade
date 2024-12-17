@@ -196,7 +196,11 @@ class ReceiptResource extends Resource
             ],FiltersLayout::AboveContent)
             ->filtersFormColumns(2)
             ->actions([
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->mutateRecordDataUsing(function (array $data): array {
+                    $data['type_id'] = DevicePart::whereId($data['item_id'])->first()->type_id;
+                    return $data;
+                }),
                 Tables\Actions\DeleteAction::make(),
             ])
             ->bulkActions([
