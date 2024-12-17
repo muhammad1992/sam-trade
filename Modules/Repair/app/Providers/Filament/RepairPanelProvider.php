@@ -1,9 +1,8 @@
 <?php
 
-namespace Modules\Repair\Providers;
+namespace Modules\Repair\Providers\Filament;
 
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
-use Coolsam\Modules\ModulesPlugin;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;

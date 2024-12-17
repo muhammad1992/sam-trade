@@ -302,3 +302,9 @@ schedule-run:
 
 horizon:
 	@$(ARTISAN) horizon
+
+repairman:
+	@php artisan db:wipe
+	@php artisan migrate --seed
+	@php artisan shield:generate --all --panel=repair
+	@php artisan give-permissions-to-repairman-role
