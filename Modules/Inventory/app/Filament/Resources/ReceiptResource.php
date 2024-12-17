@@ -15,6 +15,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Grouping\Group;
 use Modules\Inventory\Filament\Resources\ReceiptResource\Pages;
 use Modules\Inventory\Filament\Resources\ReceiptResource\RelationManagers;
 use Modules\Inventory\Models\Receipt;
@@ -31,6 +32,8 @@ use Modules\Repair\Models\DeviceType;
 class ReceiptResource extends Resource
 {
     protected static ?string $model = Receipt::class;
+
+    protected static ?string $navigationLabel = "Prixod";
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
@@ -94,6 +97,16 @@ class ReceiptResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->defaultGroup('date')
+            ->groupingDirectionSettingHidden()
+            ->groups([
+                Group::make('date')
+                    ->label('Дата')
+                    ->date('d.m.Y')
+                    ->orderQueryUsing(function ($query, $direction) {
+                        $query->orderBy('date', 'desc');
+                    }),
+            ])
             ->columns([
                 TextColumn::make('date')->label('date')->date('d.m.Y'),
                 TextColumn::make('warehouse.name')
@@ -174,14 +187,14 @@ class ReceiptResource extends Resource
                             $query->where('item_id', $data['item_id']);
                         }
                     }),
-//                Filter::make('date')
-//                    ->form([
-//                        DatePicker::make('date')->default(Carbon::today())->locale('uz'),
-//                    ])->query(function ($query, array $data) {
-//                        return $query->where('date', $data);
-//                    })->columns(2),
+                Filter::make('date')
+                    ->form([
+                        DatePicker::make('date')->default(Carbon::today())->locale('uz'),
+                    ])->query(function ($query, array $data) {
+                        return $query->where('date', $data);
+                    })->columns(2),
             ],FiltersLayout::AboveContent)
-            ->filtersFormColumns(3)
+            ->filtersFormColumns(2)
             ->actions([
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),

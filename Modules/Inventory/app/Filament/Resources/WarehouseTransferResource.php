@@ -54,6 +54,7 @@ class WarehouseTransferResource extends Resource
                                 Forms\Components\Textarea::make('note')
                                     ->columnSpanFull(),
                             ]),
+
                         Forms\Components\Repeater::make('items')
                             ->label('Add Items')
                             ->schema([
@@ -62,9 +63,11 @@ class WarehouseTransferResource extends Resource
                                         Forms\Components\Select::make('item_id')
                                             ->relationship('item', 'name')
                                             ->required(),
+
                                         Forms\Components\DatePicker::make('date')
                                             ->required()
                                             ->default(now()),
+
                                         Forms\Components\TextInput::make('amount')
                                             ->required()
                                             ->numeric(),
@@ -78,19 +81,6 @@ class WarehouseTransferResource extends Resource
                             ->columnSpanFull() // Ekranni to'liq qoplaydi
                             ->createItemButtonLabel('Add New Item') // Tugma nomi
                             ->required(),
-//                        Grid::make(3)
-//                            ->schema([
-//                                Forms\Components\Select::make('item_id')
-//                                    ->relationship('item', 'name')
-//                                    ->required(),
-//                                Forms\Components\DatePicker::make('date')
-//                                    ->required()
-//                                    ->default(now()),
-//                                Forms\Components\TextInput::make('amount')
-//                                    ->required()
-//                                    ->numeric()
-//                                ]),
-
                     ])
             ]);
     }
@@ -177,8 +167,9 @@ class WarehouseTransferResource extends Resource
     {
         return [
             'index' => Pages\ListWarehouseTransfers::route('/'),
-//            'create' => Pages\CreateWarehouseTransfer::route('/create'),
+            'create' => Pages\CreateWarehouseTransfer::route('/create'),
 //            'edit' => Pages\EditWarehouseTransfer::route('/{record}/edit'),
         ];
     }
+
 }

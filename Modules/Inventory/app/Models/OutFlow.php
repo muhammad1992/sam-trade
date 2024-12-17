@@ -4,6 +4,7 @@ namespace Modules\Inventory\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 use Modules\Repair\Models\DevicePart;
 
 class OutFlow extends Model
@@ -27,4 +28,6 @@ class OutFlow extends Model
     {
         return $this->belongsTo(DevicePart::class,'item_id','id');
     }
+//
+
 }

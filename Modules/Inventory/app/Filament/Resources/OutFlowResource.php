@@ -10,6 +10,8 @@ use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
+use Filament\Tables\Grouping\Group;
+use Illuminate\Support\Facades\DB;
 use Modules\Inventory\Filament\Resources\OutFlowResource\Pages;
 use Modules\Inventory\Filament\Resources\OutFlowResource\RelationManagers;
 use Modules\Inventory\Models\OutFlow;
@@ -18,15 +20,18 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Modules\Inventory\Models\Receipt;
+use Modules\Inventory\Models\RepairUsedPart;
+use Modules\Inventory\Repositories\OutflowRepair;
 use Modules\Repair\Models\DevicePart;
 use Modules\Repair\Models\DeviceType;
 
 class OutFlowResource extends Resource
 {
     protected static ?string $model = OutFlow::class;
+
+    protected static ?string $navigationLabel = "Rasxod";
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
@@ -87,6 +92,16 @@ class OutFlowResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->defaultGroup('date')
+            ->groupingDirectionSettingHidden()
+            ->groups([
+                Group::make('date')
+                    ->label('Дата')
+                    ->date('d.m.Y')
+                    ->orderQueryUsing(function ($query, $direction) {
+                        $query->orderBy('date', 'desc');
+                    }),
+            ])
             ->columns([
                 TextColumn::make('date')->label('date')->date('d.m.Y'),
                 TextColumn::make('warehouse.name')
@@ -109,11 +124,16 @@ class OutFlowResource extends Resource
                 TextColumn::make('amount')
                     ->label('amount')
                     ->wrap()
-                    ->summarize(Sum::make()->label('Jami')->numeric())
+//                    ->summarize(Sum::make()->label('Jami')->numeric())
                     ->sortable(),
 
                 TextColumn::make('note')
                     ->label('note')
+                    ->wrap()
+                    ->sortable(),
+
+                TextColumn::make('cost')
+                    ->label('price')
                     ->wrap()
                     ->sortable(),
 
@@ -150,14 +170,16 @@ class OutFlowResource extends Resource
                             $query->where('item_id', $data['item_id']);
                         }
                     }),
-                Filter::make('date')
-                    ->form([
-                        DatePicker::make('date')->default(Carbon::today())->locale('uz'),
-                    ])->query(function ($query, array $data) {
-                        return $query->where('date', $data);
-                    })->columns(2),
+//                Filter::make('date')
+//                    ->form([
+//                        DatePicker::make('date')
+//                            ->default(Carbon::today())
+//                            ->locale('uz'),
+//                    ])->query(function ($query, array $data) {
+//                        return $query->where('date', $data);
+//                    })->columns(2),
             ],FiltersLayout::AboveContent)
-            ->filtersFormColumns(3)
+            ->filtersFormColumns(2)
             ->actions([
                 Tables\Actions\EditAction::make(),
                 Tables\Actions\DeleteAction::make(),
@@ -184,4 +206,27 @@ class OutFlowResource extends Resource
 //            'edit' => Pages\EditOutFlow::route('/{record}/edit'),
         ];
     }
+
+//    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+//    {
+//        $modelAQuery = OutFlow::query()->select([
+////            'date',
+//            'warehouse_id as warehouse_id',
+//            'item_id as item_id',
+//            'amount',
+//            'note as note',
+//            DB::raw('CAST(NULL AS TEXT) as cost'),
+//        ]);
+//
+//        $modelBQuery = RepairUsedPart::query()->select([
+//            'repair_id as warehouse_id',
+//            'part_id as item_id',
+//            'amount',
+//            DB::raw('CAST(price AS TEXT) as cost'),
+////            DB::raw('NULL::DATE as date'),
+//            DB::raw('NULL as note'),
+//        ]);
+//
+//        return $modelAQuery->unionAll($modelBQuery);
+//    }
 }

@@ -4,6 +4,7 @@ namespace Modules\Inventory\Filament\Resources;
 
 use Carbon\Carbon;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -43,17 +44,16 @@ class WarehouseResource extends Resource
     {
         return $form
             ->schema([
-                TextInput::make('name')
-                    ->label('Имя')
-                    ->required(),
+                Grid::make(1)
+                    ->schema([
+                        TextInput::make('name')
+                            ->label('Имя')
+                            ->required(),
 
-                Toggle::make('status')
-                    ->label('Статус')
-                    ->required(),
-
-                DatePicker::make('created_at')
-                    ->label('Дата создания')
-                    ->default(now()),
+                        Toggle::make('status')
+                            ->label('Статус')
+                            ->required(),
+                    ])
 
             ]);
     }
@@ -75,12 +75,6 @@ class WarehouseResource extends Resource
                 TextColumn::make('created_at')->label('date')->date('d.m.Y')
             ])
             ->filters([
-//                Filter::make('date')
-//                    ->form([
-//                        DatePicker::make('date')->default(Carbon::today())->locale('uz'),
-//                    ])->query(function ($query, array $data) {
-//                        return $query->where('created_at', $data['date']);
-//                    }),
                 Filter::make('name')
                     ->form([
                         TextInput::make('value')->label('name'),
