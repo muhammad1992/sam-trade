@@ -2,26 +2,21 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
-use Carbon\Carbon;
+use Filament\Forms;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Select;
-use Filament\Tables\Columns\Summarizers\Sum;
+use Filament\Forms\Form;
+use Filament\Resources\Resource;
+use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
-use Filament\Tables\Grouping\Group;
+use Filament\Tables\Table;
 use Illuminate\Support\Facades\DB;
 use Modules\Inventory\Filament\Resources\OutFlowResource\Pages;
 use Modules\Inventory\Filament\Resources\OutFlowResource\RelationManagers;
 use Modules\Inventory\Models\OutFlow;
-use Filament\Forms;
-use Filament\Forms\Form;
-use Filament\Resources\Resource;
-use Filament\Tables;
-use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
-use Modules\Inventory\Models\Receipt;
 use Modules\Inventory\Models\RepairUsedPart;
 use Modules\Inventory\Repositories\OutflowRepair;
 use Modules\Repair\Models\DevicePart;
@@ -52,7 +47,7 @@ class OutFlowResource extends Resource
                             ->reactive()
                             ->options(DeviceType::all()->pluck('name', 'id'))
                             ->afterStateUpdated(fn(callable $set) => $set('item_id', null))
-                            ->default(fn ($record) => $record?->item?->type_id)
+                            ->default(fn($record) => $record?->item?->type_id)
                             ->required(),
 
                         Forms\Components\Select::make('item_id')
@@ -66,7 +61,7 @@ class OutFlowResource extends Resource
                                 }
                                 return DevicePart::where('type_id', $typeId)->pluck('name', 'id');
                             })
-                            ->default(fn ($record) => $record?->item_id),
+                            ->default(fn($record) => $record?->item_id),
                         Grid::make(2)
                             ->schema([
                                 Forms\Components\TextInput::make('amount')
@@ -76,7 +71,7 @@ class OutFlowResource extends Resource
                                 DatePicker::make('date')
                                     ->label('Дата создания')
                                     ->default(now()),
-                        ]),
+                            ]),
 
                         Grid::make(1)
                             ->columnSpan(3)
@@ -178,7 +173,8 @@ class OutFlowResource extends Resource
 //                    ])->query(function ($query, array $data) {
 //                        return $query->where('date', $data);
 //                    })->columns(2),
-            ],FiltersLayout::AboveContent)
+            ], FiltersLayout::AboveContent)
+            ->persistSortInSession(false)
             ->filtersFormColumns(2)
             ->actions([
                 Tables\Actions\EditAction::make()
@@ -188,6 +184,7 @@ class OutFlowResource extends Resource
                     }),
                 Tables\Actions\DeleteAction::make(),
             ])
+            ->defaultSort('date', 'desc')
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
@@ -214,22 +211,27 @@ class OutFlowResource extends Resource
     public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
     {
         $modelAQuery = OutFlow::query()->select([
-//            'date',
+            DB::raw('"outflow"."id"::TEXT as id'),
+            'date',
             'warehouse_id as warehouse_id',
             'item_id as item_id',
             'amount',
-            'note as note',
             DB::raw('CAST(NULL AS TEXT) as cost'),
+            'note as note',
         ]);
 
-        $modelBQuery = RepairUsedPart::query()->select([
-            'repair_id as warehouse_id',
-            'part_id as item_id',
-            'amount',
-            DB::raw('CAST(price AS TEXT) as cost'),
-//            DB::raw('NULL::DATE as date'),
-            DB::raw('NULL as note'),
-        ]);
+        $modelBQuery = RepairUsedPart::query()
+            ->joinRelationship('repair')
+            ->whereNotNull('repairs.verification_date')
+            ->select([
+                DB::raw('("repairs"."id" || \'r\') as id'),
+                DB::raw('repairs.verification_date as date'),
+                'repair_id as warehouse_id',
+                'part_id as item_id',
+                'amount',
+                DB::raw('CAST(price AS TEXT) as cost'),
+                DB::raw('NULL as note'),
+            ]);
 
         return $modelAQuery->unionAll($modelBQuery);
     }
