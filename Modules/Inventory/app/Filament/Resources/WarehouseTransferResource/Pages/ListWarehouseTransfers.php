@@ -15,10 +15,22 @@ class ListWarehouseTransfers extends ListRecords
     {
         return [
             Actions\CreateAction::make()
-//                ->using(function (array $data, string $model): Model {
-//                    dd($data);
-//                    return $model::create($data);
-//                })
+                ->using(function (array $data, string $model): Model {
+                    [$from, $to] = explode('-', $data['warehouse_transfer']);
+                    $note = $data['note'] ?? '';
+                    $date = $data['date'] ?? '';
+                    foreach ($data['items'] as $item) {
+                        $data['from_warehouse_id'] = $from;
+                        $data['to_warehouse_id'] = $to;
+                        $data['note'] = $note;
+                        $data['date'] = $date;
+                        $data['item_id'] = $item['item_id'];
+                        $data['amount'] = $item['amount'];
+                        $res = $model::create($data);
+                    }
+                    return $res;
+
+                })
         ];
     }
 }
