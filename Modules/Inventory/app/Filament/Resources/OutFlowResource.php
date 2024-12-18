@@ -6,9 +6,11 @@ use Filament\Forms;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
+use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
@@ -100,11 +102,6 @@ class OutFlowResource extends Resource
             ])
             ->columns([
                 TextColumn::make('date')->label('date')->date('d.m.Y'),
-                TextColumn::make('warehouse.name')
-                    ->label('warehouse')
-                    ->wrap()
-                    ->searchable()
-                    ->sortable(),
                 TextColumn::make('item.type.name')
                     ->label('type')
                     ->wrap()
@@ -120,19 +117,13 @@ class OutFlowResource extends Resource
                 TextColumn::make('amount')
                     ->label('amount')
                     ->wrap()
-//                    ->summarize(Sum::make()->label('Jami')->numeric())
+                    ->summarize(Sum::make()->label('Jami')->numeric())
                     ->sortable(),
 
                 TextColumn::make('note')
                     ->label('note')
                     ->wrap()
                     ->sortable(),
-
-                TextColumn::make('cost')
-                    ->label('price')
-                    ->wrap()
-                    ->sortable(),
-
             ])
             ->filters([
                 Filter::make('type_item')
@@ -157,15 +148,35 @@ class OutFlowResource extends Resource
                             })
                     ])->columns(2)
                     ->query(function ($query, $data) {
-                        if ($data['type_id']) {
+////                        dd($query->get());
+//                        dd($query->toSql(), $query->getBindings());
+                        if ($data['type_id'] && !$data['item_id']) {
                             $query->whereHas('item', function ($q) use ($data) {
                                 $q->where('type_id', $data['type_id']);
                             });
                         }
-                        if ($data['type_id'] && $data['item_id']) {
-                            $query->where('item_id', $data['item_id']);
+                        if ($data['item_id']) {
+                            $query->where('item_id', $data['item_id'])
+                                ->whereHas('item', function ($q) use ($data) {
+                                    $q->where('type_id', $data['type_id']);
+                                });
                         }
                     }),
+                Filter::make('type')
+                    ->form([
+                        Toggle::make('type')
+                            ->label('Remont')
+                            ->reactive()
+                            ->afterStateUpdated(function ($state, callable $set) {
+                                if ($state) {
+                                    $set('type', true); // Agar o‘chirib qo‘yilsa, qiymatni tozalang
+                                }
+                            }),
+                        ])->query(function ($query, $data) {
+                            if ($data['type']) {
+                                $query->whereNull('note');
+                            }
+                    })
 //                Filter::make('date')
 //                    ->form([
 //                        DatePicker::make('date')
@@ -182,8 +193,20 @@ class OutFlowResource extends Resource
                     ->mutateRecordDataUsing(function (array $data): array {
                         $data['type_id'] = DevicePart::whereId($data['item_id'])->first()->type_id;
                         return $data;
+                    })->visible(function ($record){
+                        return $record->type == 'outflow';
                     }),
-                Tables\Actions\DeleteAction::make(),
+                Tables\Actions\DeleteAction::make()
+                    ->visible(function ($record){
+                        return $record->type == 'outflow';
+                }),
+
+                Tables\Actions\Action::make('remont')
+                ->visible(function ($record){
+                    return $record->type == 'repair';
+                })
+
+
             ])
             ->defaultSort('date', 'desc')
             ->bulkActions([
@@ -214,11 +237,10 @@ class OutFlowResource extends Resource
         $modelAQuery = OutFlow::query()->select([
             DB::raw('"outflow"."id"::TEXT as id'),
             'date',
-            'warehouse_id as warehouse_id',
             'item_id as item_id',
             'amount',
-            DB::raw('CAST(NULL AS TEXT) as cost'),
             'note as note',
+            DB::raw("'outflow' as type"),
         ]);
 
         $modelBQuery = RepairUsedPart::query()
@@ -227,13 +249,13 @@ class OutFlowResource extends Resource
             ->select([
                 DB::raw('("repairs"."id" || \'r\') as id'),
                 DB::raw('repairs.verification_date as date'),
-                'repair_id as warehouse_id',
                 'part_id as item_id',
                 'amount',
-                DB::raw('CAST(price AS TEXT) as cost'),
-                DB::raw('NULL as note'),
+                DB::raw('repairs.seal_number as note'),
+                DB::raw("'repair' as type"),
             ]);
-
-        return $modelAQuery->unionAll($modelBQuery);
+        $unionQuery = $modelAQuery->unionAll($modelBQuery);
+//        return OutFlow::query()->fromSub($unionQuery, 'combined');
+        return $unionQuery;
     }
 }

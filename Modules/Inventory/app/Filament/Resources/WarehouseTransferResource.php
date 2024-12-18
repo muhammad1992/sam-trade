@@ -92,9 +92,51 @@ class WarehouseTransferResource extends Resource
                                             ->numeric(),
                                     ])
                             ])
+                            ->visible(function ($operation) {
+                                if ($operation == 'create') {
+                                    return true;
+                                } else {
+                                    return false;
+                                }
+                            })
                             ->columnSpanFull() // Ekranni to'liq qoplaydi
                             ->createItemButtonLabel('Add New Item') // Tugma nomi
                             ->required(),
+
+                            Grid::make(3)
+                                ->schema([
+                                    Select::make('type_id')
+                                        ->label('type')
+                                        ->searchable()
+                                        ->reactive()
+                                        ->options(DeviceType::all()->pluck('name', 'id'))
+                                        ->afterStateUpdated(fn(callable $set) => $set('item_id', null))
+                                        ->default(fn ($record) => $record?->item?->type_id)
+                                        ->required(),
+
+                                    Forms\Components\Select::make('item_id')
+                                        ->label('zapchast')
+                                        ->reactive()
+                                        ->searchable()
+                                        ->options(function (callable $get) {
+                                            $typeId = $get('type_id'); // Type ID ni oladi
+                                            if (!$typeId) {
+                                                return []; // Agar type tanlanmagan bo‘lsa, bo‘sh array
+                                            }
+                                            return DevicePart::where('type_id', $typeId)->pluck('name', 'id');
+                                        })
+                                        ->default(fn ($record) => $record?->item_id),
+
+                                    Forms\Components\TextInput::make('amount')
+                                        ->required()
+                                        ->numeric(),
+                                ])->visible(function ($operation) {
+                                    if ($operation == 'edit') {
+                                        return true;
+                                    } else {
+                                        return false;
+                                    }
+                                })
                     ])
             ]);
     }
@@ -202,9 +244,7 @@ class WarehouseTransferResource extends Resource
                     ->mutateRecordDataUsing(function (array $data): array {
 //                        dd($data);
                         $data['warehouse_transfer'] = $data['from_warehouse_id'].'-'.$data['to_warehouse_id'];
-                        $data['items'][0]['type_id'] = DevicePart::whereId($data['item_id'])->first()->type_id;
-                        $data['items'][0]['item_id'] = $data['item_id'];
-                        $data['items'][0]['amount'] = $data['amount'];
+                        $data['type_id'] = DevicePart::whereId($data['item_id'])->first()->type_id;
                         return $data;
                     }),
                 Tables\Actions\DeleteAction::make(),
