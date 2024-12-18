@@ -13,8 +13,11 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
 use Filament\Tables;
+use Illuminate\Support\Facades\DB;
 use Modules\Inventory\Models\OutFlow;
 use Filament\Forms;
+use Modules\Inventory\Models\Receipt;
+use Modules\Inventory\Models\RepairUsedPart;
 use Modules\Repair\Models\DevicePart;
 use Modules\Repair\Models\DeviceType;
 
@@ -30,11 +33,61 @@ class Remainder extends Page implements HasTable
 
     protected static ?string $title = 'Ostatok';
 
-    protected function getTableQuery(): \Illuminate\Database\Eloquent\Builder
-    {
-        $query = OutFlow::query();
-        return $query;
-    }
+//    protected function getTableQuery(): \Illuminate\Database\Eloquent\Builder
+//    {
+//        $modelAQuery = Receipt::query()->select([
+//            DB::raw('"outflow"."id"::TEXT as id'),
+//            'date',
+//            'item_id as item_id',
+//            'amount',
+//            'note as note',
+//            DB::raw("'outflow' as type"),
+//        ]);
+//
+//        $modelBQuery = RepairUsedPart::query()
+//            ->joinRelationship('repair')
+//            ->whereNotNull('repairs.verification_date')
+//            ->select([
+//                DB::raw('("repairs"."id" || \'r\') as id'),
+//                DB::raw('repairs.verification_date as date'),
+//                'part_id as item_id',
+//                'amount',
+//                DB::raw('repairs.seal_number as note'),
+//                DB::raw("'repair' as type"),
+//            ]);
+//
+//        $modelCQuery = OutFlow::query()->select([
+//            DB::raw('"outflow"."id"::TEXT as id'),
+//            'date',
+//            'item_id as item_id',
+//            'amount',
+//            'note as note',
+//            DB::raw("'outflow' as type"),
+//        ]);
+//        $unionQuery = $modelAQuery->unionAll($modelBQuery);
+////        $warehouseId = 1; // Ombor ID
+////        $ostatka = DB::table('receipts')
+////            ->select('receipts.item_id')
+////            ->selectRaw('SUM(receipts.amount) as total_received')
+////            ->leftJoin('outflow', function ($join) use ($warehouseId) {
+////                $join->on('receipts.item_id', '=', 'outflow.item_id')
+////                    ->where('outflow.warehouse_id', $warehouseId);
+////            })
+////            ->leftJoin('repair_used_parts', function ($join) {
+////                $join->on('receipts.item_id', '=', 'repair_used_parts.part_id')
+////                    ->join('repairs', 'repair_used_parts.repair_id', '=', 'repairs.id')
+////                    ->whereNotNull('repairs.verification_date');
+////            })
+////            ->where('receipts.warehouse_id', $warehouseId)
+////            ->groupBy('receipts.item_id')
+////            ->selectRaw('COALESCE(SUM(receipts.amount), 0)
+////                 - COALESCE(SUM(outflow.amount), 0)
+////                 - COALESCE(SUM(repair_used_parts.amount), 0) as ostatka')
+////            ->get();
+//
+////        $query = OutFlow::query();
+//        return $ostatka;
+//    }
 
     protected function getTableColumns(): array
     {
@@ -64,15 +117,6 @@ class Remainder extends Page implements HasTable
 //                    ->summarize(Sum::make()->label('Jami')->numeric())
                 ->sortable(),
 
-            TextColumn::make('note')
-                ->label('note')
-                ->wrap()
-                ->sortable(),
-
-            TextColumn::make('cost')
-                ->label('price')
-                ->wrap()
-                ->sortable(),
         ];
     }
     public function getTableFilters(): array
