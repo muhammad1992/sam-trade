@@ -20,6 +20,9 @@ class RemainderResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
+    protected static ?string $navigationLabel = "Ostatok yangi";
+    protected static ?string $title = 'Ostatok yangi';
+
     public static function form(Form $form): Form
     {
         return $form
