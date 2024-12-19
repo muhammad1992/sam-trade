@@ -21,7 +21,7 @@ class RepairDatabaseSeeder extends Seeder
                 SeedFakeCompaniesSeeder::class,
                 SeedFakeAccountNumbersSeeder::class,
                 SeedFakeDeviceTypeSeeder::class,
-                SeedFakeServicesSeeder::class,
+                ServicesSeeder::class,
                 SeedFakeRepairSeeder::class,
             ]);
         }
