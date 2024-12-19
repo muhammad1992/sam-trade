@@ -38,6 +38,16 @@ class DeviceTypeSeeder extends Seeder
 
                 'description_uz' => null,
                 'description_ru' => null,
+            ],
+            [
+                'name' => 'DCU',
+                'status' => 1,
+
+                'title_uz' => null,
+                'title_ru' => null,
+
+                'description_uz' => null,
+                'description_ru' => null,
             ]
         ]);
     }
