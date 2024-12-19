@@ -202,6 +202,9 @@ class OutFlowResource extends Resource
                 }),
 
                 Tables\Actions\Action::make('remont')
+                    ->label('Remont')
+                    ->url(fn($record) => url('repair/certificate-page?repair_id='.$record->id))
+                    ->openUrlInNewTab()
                 ->visible(function ($record){
                     return $record->type == 'repair';
                 })
