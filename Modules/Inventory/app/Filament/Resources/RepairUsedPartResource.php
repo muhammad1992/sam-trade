@@ -44,7 +44,8 @@ class RepairUsedPartResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('repair.id')
+                Tables\Columns\TextColumn::make('repair.device_id')
+                    ->label('device')
                     ->numeric()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('part.name')

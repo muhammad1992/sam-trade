@@ -8,6 +8,7 @@ use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Select;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
+use Filament\Tables\Grouping\Group;
 use Modules\Inventory\Filament\Resources\WarehouseTransferResource\Pages;
 use Modules\Inventory\Filament\Resources\WarehouseTransferResource\RelationManagers;
 use Modules\Inventory\Models\Warehouse;
@@ -51,8 +52,12 @@ class WarehouseTransferResource extends Resource
                             ->required(),
                         Grid::make(3)
                             ->schema([
+                                Forms\Components\DatePicker::make('date')
+                                    ->required()
+                                    ->default(now()),
                                 Forms\Components\Textarea::make('note')
                                     ->columnSpanFull(),
+
                             ]),
 
                         Forms\Components\Repeater::make('items')
@@ -60,27 +65,78 @@ class WarehouseTransferResource extends Resource
                             ->schema([
                                 Grid::make(3)
                                     ->schema([
-                                        Forms\Components\Select::make('item_id')
-                                            ->relationship('item', 'name')
+                                        Select::make('type_id')
+                                            ->label('type')
+                                            ->searchable()
+                                            ->reactive()
+                                            ->options(DeviceType::all()->pluck('name', 'id'))
+                                            ->afterStateUpdated(fn(callable $set) => $set('item_id', null))
+                                            ->default(fn ($record) => $record?->item?->type_id)
                                             ->required(),
 
-                                        Forms\Components\DatePicker::make('date')
-                                            ->required()
-                                            ->default(now()),
+                                        Forms\Components\Select::make('item_id')
+                                            ->label('zapchast')
+                                            ->reactive()
+                                            ->searchable()
+                                            ->options(function (callable $get) {
+                                                $typeId = $get('type_id'); // Type ID ni oladi
+                                                if (!$typeId) {
+                                                    return []; // Agar type tanlanmagan bo‘lsa, bo‘sh array
+                                                }
+                                                return DevicePart::where('type_id', $typeId)->pluck('name', 'id');
+                                            })
+                                            ->default(fn ($record) => $record?->item_id),
 
                                         Forms\Components\TextInput::make('amount')
                                             ->required()
                                             ->numeric(),
-                                        // Radio va note qiymatlari ham har bir obyektga tushadi
-                                        Forms\Components\Hidden::make('warehouse_transfer')
-                                            ->default(fn ($get) => $get('warehouse_transfer')),
-                                        Forms\Components\Hidden::make('note')
-                                            ->default(fn ($get) => $get('note')),
                                     ])
                             ])
+                            ->visible(function ($operation) {
+                                if ($operation == 'create') {
+                                    return true;
+                                } else {
+                                    return false;
+                                }
+                            })
                             ->columnSpanFull() // Ekranni to'liq qoplaydi
                             ->createItemButtonLabel('Add New Item') // Tugma nomi
                             ->required(),
+
+                            Grid::make(3)
+                                ->schema([
+                                    Select::make('type_id')
+                                        ->label('type')
+                                        ->searchable()
+                                        ->reactive()
+                                        ->options(DeviceType::all()->pluck('name', 'id'))
+                                        ->afterStateUpdated(fn(callable $set) => $set('item_id', null))
+                                        ->default(fn ($record) => $record?->item?->type_id)
+                                        ->required(),
+
+                                    Forms\Components\Select::make('item_id')
+                                        ->label('zapchast')
+                                        ->reactive()
+                                        ->searchable()
+                                        ->options(function (callable $get) {
+                                            $typeId = $get('type_id'); // Type ID ni oladi
+                                            if (!$typeId) {
+                                                return []; // Agar type tanlanmagan bo‘lsa, bo‘sh array
+                                            }
+                                            return DevicePart::where('type_id', $typeId)->pluck('name', 'id');
+                                        })
+                                        ->default(fn ($record) => $record?->item_id),
+
+                                    Forms\Components\TextInput::make('amount')
+                                        ->required()
+                                        ->numeric(),
+                                ])->visible(function ($operation) {
+                                    if ($operation == 'edit') {
+                                        return true;
+                                    } else {
+                                        return false;
+                                    }
+                                })
                     ])
             ]);
     }
@@ -88,14 +144,28 @@ class WarehouseTransferResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->defaultGroup('date')
+            ->groupingDirectionSettingHidden()
+            ->groups([
+                Group::make('date')
+                    ->label('Дата')
+                    ->date('d.m.Y')
+                    ->orderQueryUsing(function ($query, $direction) {
+                        $query->orderBy('date', 'desc');
+                    }),
+            ])
             ->columns([
                 Tables\Columns\TextColumn::make('date')
                     ->date()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('fromWarehouse.name')
+                Tables\Columns\TextColumn::make('warehouse_transfer')
+                    ->getStateUsing(function ($record) {
+                        return '<span style="color: red;">' . $record->fromWarehouse->name . '</span>'.' -> '.'<span style="color: green;">' . $record->toWarehouse->name . '</span>';
+                    })
+                    ->html()
                     ->numeric()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('toWarehouse.name')
+                Tables\Columns\TextColumn::make('item.type.name')
                     ->numeric()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('item.name')
@@ -106,6 +176,30 @@ class WarehouseTransferResource extends Resource
                     ->sortable(),
             ])
             ->filters([
+                Tables\Filters\SelectFilter::make('warehouse_transfer')
+                    ->label('Warehouse')
+                    ->options(function () {
+                        $warehouses = Warehouse::all();
+                        $options = [];
+
+                        foreach ($warehouses as $from) {
+                            foreach ($warehouses as $to) {
+                                if ($from->id !== $to->id) { // O'zidan o'ziga yo'nalishni chiqarib tashlash
+                                    $options["{$from->id}-{$to->id}"] = "{$from->name} -> {$to->name}";
+                                }
+                            }
+                        }
+                        return $options;
+                    })->query(function ($query, $data) {
+                        if ($data['value']) {
+                            [$from, $to] = explode('-', $data['value']);
+                            $query->where(function ($subQuery) use ($data,$to,$from) {
+                                $subQuery->where('from_warehouse_id', $from)
+                                    ->where('to_warehouse_id', $to);
+                            });
+                        }
+                    })
+                    ->preload(),
                 Filter::make('type_item')
                     ->form([
                         Select::make('type_id')
@@ -137,16 +231,22 @@ class WarehouseTransferResource extends Resource
                             $query->where('item_id', $data['item_id']);
                         }
                     }),
-                Filter::make('date')
-                    ->form([
-                        DatePicker::make('date')->default(Carbon::today())->locale('uz'),
-                    ])->query(function ($query, array $data) {
-                        return $query->where('date', $data);
-                    })->columns(2),
+//                Filter::make('date')
+//                    ->form([
+//                        DatePicker::make('date')->default(Carbon::today())->locale('uz'),
+//                    ])->query(function ($query, array $data) {
+//                        return $query->where('date', $data);
+//                    })->columns(2),
             ],FiltersLayout::AboveContent)
             ->filtersFormColumns(3)
             ->actions([
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->mutateRecordDataUsing(function (array $data): array {
+//                        dd($data);
+                        $data['warehouse_transfer'] = $data['from_warehouse_id'].'-'.$data['to_warehouse_id'];
+                        $data['type_id'] = DevicePart::whereId($data['item_id'])->first()->type_id;
+                        return $data;
+                    }),
                 Tables\Actions\DeleteAction::make(),
             ])
             ->bulkActions([
@@ -167,7 +267,7 @@ class WarehouseTransferResource extends Resource
     {
         return [
             'index' => Pages\ListWarehouseTransfers::route('/'),
-            'create' => Pages\CreateWarehouseTransfer::route('/create'),
+//            'create' => Pages\CreateWarehouseTransfer::route('/create'),
 //            'edit' => Pages\EditWarehouseTransfer::route('/{record}/edit'),
         ];
     }
