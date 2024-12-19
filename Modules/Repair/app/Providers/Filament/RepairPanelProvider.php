@@ -22,6 +22,8 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Modules\Inventory\Filament\InventoryPlugin;
 use Modules\Repair\Filament\RepairPlugin;
+use Modules\Repair\Filament\Settings\Settings;
+use Outerweb\FilamentSettings\Filament\Plugins\FilamentSettingsPlugin;
 
 class RepairPanelProvider extends PanelProvider
 {
@@ -63,6 +65,10 @@ class RepairPanelProvider extends PanelProvider
                 Authenticate::class,
             ])
             ->plugins([
+                FilamentSettingsPlugin::make()
+                    ->pages([
+                        Settings::class
+                    ]),
                 FilamentShieldPlugin::make(),
 //                ModulesPlugin::make(),
                 RepairPlugin::make(),

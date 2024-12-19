@@ -1,9 +1,8 @@
 <div class="py-8">
+    <h1 class="fi-header-heading text-2xl font-bold tracking-tight text-gray-950 dark:text-white sm:text-3xl">
+        Remont</h1>
 
-    <h1 class="fi-header-heading text-2xl font-bold tracking-tight text-gray-950 dark:text-white sm:text-3xl">Remont</h1>
-
-    <div class="container"
-         style="display: flex; gap: 20px; font-family: 'Segoe UI', Arial, sans-serif; color: #333;">
+    <div class="container" style="display: flex; gap: 20px; font-family: 'Segoe UI', Arial, sans-serif; color: #333;">
 
         <!-- Sidebar -->
         <div style="width: 25%; background-color: #f9fafb; padding: 20px; border-radius: 10px;">
@@ -31,18 +30,21 @@
                 Расходы
             </h3>
 
-            <!-- Device Models -->
+            <!-- Main Services -->
             <h4 style="color: #3744db; margin-bottom: 10px;">Failure Analysis</h4>
-            @foreach ($device_models as $model)
+            @foreach ($main_services as $service)
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <label style="display: flex; align-items: center; gap: 10px;">
-                        <input type="checkbox" wire:change="toggleItem({{ $model->id }}, 'model', $event.target.value)">
-                        {{ $model->name }}
+                        <input type="checkbox"
+                               wire:change="toggleMainServiceSelection({{ $service->id }}, $event.target.checked)">
+                        {{ $service->name }}
                     </label>
                     <div>
-                        <input type="number" value="0" min="0" style="width: 60px; padding: 5px; border-radius: 5px;"
-                               wire:input="toggleItem({{ $model->id }}, 'model', $event.target.value)">
-                        <span style="font-weight: bold; margin-left: 10px;">{{ $model->price ?? '4567' }} sum</span>
+                        <input type="number" value="1" min="1" style="width: 60px; padding: 5px; border-radius: 5px;"
+                               wire:input="updateMainServiceQuantity({{ $service->id }}, $event.target.value)">
+                        <span style="font-weight: bold; margin-left: 10px;">
+                {{ $service->price }} sum
+            </span>
                     </div>
                 </div>
             @endforeach
@@ -55,16 +57,48 @@
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <label style="display: flex; align-items: center; gap: 10px;">
                         <input type="checkbox"
-                               wire:change="toggleItem({{ $service->id }}, 'service', $event.target.value)">
+                               wire:change="toggleServiceSelection({{ $service->id }}, $event.target.checked)">
                         {{ $service->name }}
                     </label>
                     <div>
-                        <input type="number" value="0" min="0" style="width: 60px; padding: 5px; border-radius: 5px;"
-                               wire:input="toggleItem({{ $service->id }}, 'service', $event.target.value)">
-                        <span style="font-weight: bold; margin-left: 10px;">{{ $service->price }} sum</span>
+                        <input type="number" value="1" min="1" style="width: 60px; padding: 5px; border-radius: 5px;"
+                               wire:input="updateServiceQuantity({{ $service->id }}, $event.target.value)">
+                        <span style="font-weight: bold; margin-left: 10px;">
+                {{ $service->price }} sum
+            </span>
                     </div>
                 </div>
             @endforeach
+            @foreach ($device_parts as $part)
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <label style="display: flex; align-items: center; gap: 10px;">
+                        <input type="checkbox"
+                               wire:change="toggleDevicePartSelection({{ $part->id }}, $event.target.checked)">
+                        {{ $part->name }}
+                    </label>
+                    <div>
+                        <input type="number" value="1" min="1" style="width: 60px; padding: 5px; border-radius: 5px;"
+                               wire:input="updateDevicePartQuantity({{ $part->id }}, $event.target.value)">
+                        <span style="font-weight: bold; margin-left: 10px;">
+                {{ $part->price }} sum
+            </span>
+                    </div>
+                </div>
+            @endforeach
+
+            <hr>
+
+            {{--  Gost Standart  --}}
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <label style="display: flex; align-items: center; gap: 10px;">
+                    <input type="checkbox"
+                           wire:change="ToggleGostStandart($event.target.checked)">
+                    GOST Standart
+                </label>
+                <div>
+                    <span style="font-weight: bold; margin-left: 10px;">{{ $gost_standart }} sum</span>
+                </div>
+            </div>
 
             <!-- Summary -->
             <div style="margin-top: 20px; font-size: 16px; color: #555;">
@@ -81,8 +115,14 @@
         </div>
     </div>
 
-    <x-filament::button>
+    <x-filament::button wire:click="saveSelectedItems">
         Soxranit
     </x-filament::button>
+
+    @if (session()->has('message'))
+        <div style="color: green; margin-top: 10px;">
+            {{ session('message') }}
+        </div>
+    @endif
 
 </div>
