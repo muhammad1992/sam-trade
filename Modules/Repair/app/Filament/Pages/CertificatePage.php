@@ -86,9 +86,7 @@ class CertificatePage extends Page
             return;
         }
 
-        $quantity = (int)$quantity;
-        $quantity = $quantity > 0 ? $quantity : 1;
-
+        $quantity = (int)$quantity > 0 ? (int)$quantity : 1;
         $this->selected_items[$key]['quantity'] = $quantity;
         $this->calculateSummary();
     }
@@ -119,9 +117,7 @@ class CertificatePage extends Page
             return;
         }
 
-        $quantity = (int)$quantity;
-        $quantity = $quantity > 0 ? $quantity : 1;
-
+        $quantity = (int)$quantity > 0 ? (int)$quantity : 1;
         $this->selected_items[$key]['quantity'] = $quantity;
         $this->calculateSummary();
     }
@@ -152,9 +148,7 @@ class CertificatePage extends Page
             return;
         }
 
-        $quantity = (int)$quantity;
-        $quantity = $quantity > 0 ? $quantity : 1;
-
+        $quantity = (int)$quantity > 0 ? (int)$quantity : 1;
         $this->selected_items[$key]['quantity'] = $quantity;
         $this->calculateSummary();
     }
@@ -170,13 +164,10 @@ class CertificatePage extends Page
         $normal_services_sum = 0;
         $main_services_sum = 0;
 
-        foreach ($this->selected_items as $key => $item) {
+        foreach ($this->selected_items as $item) {
             if ($item['type'] === 'main') {
                 $main_services_sum += $item['price'] * $item['quantity'];
-            } else if ($item['type'] === 'service') {
-                $normal_services_sum += $item['price'] * $item['quantity'];
-            } else if ($item['type'] === 'part') {
-                // parts summasi normal services umumiy summasiga ketaveradi
+            } else if ($item['type'] === 'service' || $item['type'] === 'part') {
                 $normal_services_sum += $item['price'] * $item['quantity'];
             }
         }

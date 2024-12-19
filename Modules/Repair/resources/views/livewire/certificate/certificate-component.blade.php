@@ -1,6 +1,7 @@
 <div class="py-8">
     <h1 class="fi-header-heading text-2xl font-bold tracking-tight text-gray-950 dark:text-white sm:text-3xl">
-        Remont</h1>
+        Remont
+    </h1>
 
     <div class="container" style="display: flex; gap: 20px; font-family: 'Segoe UI', Arial, sans-serif; color: #333;">
 
@@ -33,18 +34,26 @@
             <!-- Main Services -->
             <h4 style="color: #3744db; margin-bottom: 10px;">Failure Analysis</h4>
             @foreach ($main_services as $service)
+                @php
+                    $itemKey = "main-{$service->id}";
+                    $quantity = $selected_items[$itemKey]['quantity'] ?? 1;
+                    $checked = isset($selected_items[$itemKey]);
+                @endphp
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <label style="display: flex; align-items: center; gap: 10px;">
                         <input type="checkbox"
-                               wire:change="toggleMainServiceSelection({{ $service->id }}, $event.target.checked)">
+                               wire:change="toggleMainServiceSelection({{ $service->id }}, $event.target.checked)"
+                               @if($checked) checked @endif>
                         {{ $service->name }}
                     </label>
                     <div>
-                        <input type="number" value="1" min="1" style="width: 60px; padding: 5px; border-radius: 5px;"
+                        <input type="number" min="1" style="width: 60px; padding: 5px; border-radius: 5px;"
+                               value="{{ $quantity }}"
+                               @if(!$checked) disabled @endif
                                wire:input="updateMainServiceQuantity({{ $service->id }}, $event.target.value)">
                         <span style="font-weight: bold; margin-left: 10px;">
-                {{ $service->price }} sum
-            </span>
+                            {{ $service->price }} sum
+                        </span>
                     </div>
                 </div>
             @endforeach
@@ -54,34 +63,51 @@
             <!-- Services -->
             <h4 style="color: #3744db; margin-bottom: 10px;">Услуги</h4>
             @foreach ($services as $service)
+                @php
+                    $itemKey = "service-{$service->id}";
+                    $quantity = $selected_items[$itemKey]['quantity'] ?? 1;
+                    $checked = isset($selected_items[$itemKey]);
+                @endphp
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <label style="display: flex; align-items: center; gap: 10px;">
                         <input type="checkbox"
-                               wire:change="toggleServiceSelection({{ $service->id }}, $event.target.checked)">
+                               wire:change="toggleServiceSelection({{ $service->id }}, $event.target.checked)"
+                               @if($checked) checked @endif>
                         {{ $service->name }}
                     </label>
                     <div>
-                        <input type="number" value="1" min="1" style="width: 60px; padding: 5px; border-radius: 5px;"
+                        <input type="number" min="1" style="width: 60px; padding: 5px; border-radius: 5px;"
+                               value="{{ $quantity }}"
+                               @if(!$checked) disabled @endif
                                wire:input="updateServiceQuantity({{ $service->id }}, $event.target.value)">
                         <span style="font-weight: bold; margin-left: 10px;">
-                {{ $service->price }} sum
-            </span>
+                            {{ $service->price }} sum
+                        </span>
                     </div>
                 </div>
             @endforeach
+
             @foreach ($device_parts as $part)
+                @php
+                    $itemKey = "part-{$part->id}";
+                    $quantity = $selected_items[$itemKey]['quantity'] ?? 1;
+                    $checked = isset($selected_items[$itemKey]);
+                @endphp
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <label style="display: flex; align-items: center; gap: 10px;">
                         <input type="checkbox"
-                               wire:change="toggleDevicePartSelection({{ $part->id }}, $event.target.checked)">
+                               wire:change="toggleDevicePartSelection({{ $part->id }}, $event.target.checked)"
+                               @if($checked) checked @endif>
                         {{ $part->name }}
                     </label>
                     <div>
-                        <input type="number" value="1" min="1" style="width: 60px; padding: 5px; border-radius: 5px;"
+                        <input type="number" min="1" style="width: 60px; padding: 5px; border-radius: 5px;"
+                               value="{{ $quantity }}"
+                               @if(!$checked) disabled @endif
                                wire:input="updateDevicePartQuantity({{ $part->id }}, $event.target.value)">
                         <span style="font-weight: bold; margin-left: 10px;">
-                {{ $part->price }} sum
-            </span>
+                            {{ $part->price }} sum
+                        </span>
                     </div>
                 </div>
             @endforeach
@@ -116,7 +142,7 @@
     </div>
 
     <x-filament::button wire:click="saveSelectedItems">
-        Soxranit
+        Сохранить
     </x-filament::button>
 
     @if (session()->has('message'))
@@ -124,5 +150,4 @@
             {{ session('message') }}
         </div>
     @endif
-
 </div>
