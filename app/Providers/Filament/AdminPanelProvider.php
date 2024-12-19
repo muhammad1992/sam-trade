@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Login;
+use Coolsam\Modules\ModulesPlugin;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -68,6 +69,7 @@ class AdminPanelProvider extends PanelProvider
                 \Hasnayeen\Themes\Http\Middleware\SetTheme::class,
             ])
             ->plugins([
+                ModulesPlugin::make(),
                 \BezhanSalleh\FilamentShield\FilamentShieldPlugin::make(),
 //                \Hasnayeen\Themes\ThemesPlugin::make()->canViewThemesPage(fn() => (auth()->user() && auth()->user()->hasAnyRole(['super_admin']))),
             ])
