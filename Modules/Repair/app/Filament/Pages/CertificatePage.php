@@ -2,6 +2,7 @@
 
 namespace Modules\Repair\Filament\Pages;
 
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Modules\Inventory\Models\RepairUsedPart;
 use Modules\Inventory\Models\RepairUsedService;
@@ -237,6 +238,8 @@ class CertificatePage extends Page
             ]);
         }
 
-        session()->flash('message', 'Selected items have been saved successfully!');
+        Notification::make('created')
+            ->title('Muvaffaqiyatli yaratildi!')
+            ->success()->send();
     }
 }
