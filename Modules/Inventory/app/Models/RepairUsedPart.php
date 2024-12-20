@@ -12,6 +12,7 @@ class RepairUsedPart extends Model
     protected $table = 'repair_used_parts';
 
     protected $fillable = [
+        'warehouse_id',
         'repair_id',
         'part_id',
         'amount',
@@ -22,6 +23,11 @@ class RepairUsedPart extends Model
     public function repair(): BelongsTo
     {
         return $this->belongsTo(Repair::class,'repair_id','id');
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class,'warehouse_id','id');
     }
     public function part(): BelongsTo
     {

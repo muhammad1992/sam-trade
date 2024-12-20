@@ -102,6 +102,11 @@ class OutFlowResource extends Resource
             ])
             ->columns([
                 TextColumn::make('date')->label('date')->date('d.m.Y'),
+                TextColumn::make('warehouse.name')
+                    ->label('warehouse')
+                    ->wrap()
+                    ->searchable()
+                    ->sortable(),
                 TextColumn::make('item.type.name')
                     ->label('type')
                     ->wrap()

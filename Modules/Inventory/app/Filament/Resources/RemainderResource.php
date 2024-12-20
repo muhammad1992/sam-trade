@@ -2,6 +2,11 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
+use Filament\Forms\Components\Select;
+use Filament\Tables\Columns\Summarizers\Sum;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Support\Facades\DB;
 use Modules\Inventory\Filament\Resources\RemainderResource\Pages;
 use Modules\Inventory\Filament\Resources\RemainderResource\RelationManagers;
@@ -13,6 +18,8 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Modules\Inventory\Models\Warehouse;
+use Modules\Repair\Models\DeviceType;
 
 class RemainderResource extends Resource
 {
@@ -20,8 +27,8 @@ class RemainderResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static ?string $navigationLabel = "Ostatok yangi";
-    protected static ?string $title = 'Ostatok yangi';
+    protected static ?string $navigationLabel = "Ostatok";
+    protected static ?string $label = 'Ostatok';
 
     public static function form(Form $form): Form
     {
@@ -38,27 +45,72 @@ class RemainderResource extends Resource
 //
 //            })
             ->columns([
+                Tables\Columns\TextColumn::make('warehouse_name')
+                    ->label('Filial Nomi'),
+                Tables\Columns\TextColumn::make('type_name')
+                    ->label('Type'),
                 Tables\Columns\TextColumn::make('item_name')
-                    ->label('Item Nomi'),
+                    ->label('Zapchast'),
                 Tables\Columns\TextColumn::make('prixod')
-                    ->label('prixod'),
-                Tables\Columns\TextColumn::make('sotilgan')
-                    ->label('sotilgan'),
-                Tables\Columns\TextColumn::make('filialga_yuborilgan')
-                    ->label('filialga_yuborilgan'),
-                Tables\Columns\TextColumn::make('sklad_qolgani')
-                    ->label('Sklad Qolgani'),
-                Tables\Columns\TextColumn::make('remont')
-                    ->label('remont'),
-                Tables\Columns\TextColumn::make('ofis_qolgani')
-                    ->label('Ofis Qolgani'),
-                Tables\Columns\TextColumn::make('jami_qolgani')
-                    ->label('Jami Qolgani'),
+                    ->label('Prixod')
+                    ->summarize(Sum::make()->label('Jami')),
+                Tables\Columns\TextColumn::make('olib_kelindi')
+                    ->label('Olib kelindi')
+                    ->summarize(Sum::make()->label('Jami')),
+                Tables\Columns\TextColumn::make('olib_ketildi')
+                    ->label('Olib ketildi')
+                    ->summarize(Sum::make()->label('Jami')),
+                Tables\Columns\TextColumn::make('sotildi')
+                    ->label('Sotilgan')
+                    ->summarize(Sum::make()->label('Jami')),
+                Tables\Columns\TextColumn::make('remont_tugagan')
+                    ->label('Remont qilingan')
+                    ->summarize(Sum::make()->label('Jami')),
+                Tables\Columns\TextColumn::make('ostatka')
+                    ->label('Ostatkasi')
+                    ->summarize(Sum::make()->label('Jami')),
             ])
-            ->defaultSort('item_name')
+            ->defaultSort('id')
             ->filters([
-                //
-            ])
+                SelectFilter::make('id')
+                    ->options(Warehouse::all()->pluck('name', 'id'))
+                    ->label('Sklad yo office')
+                    ->query(function ($query, $data) {
+                        if ($data['value']) {
+                            $query->where('id', $data['value']);
+                        }
+                    }),
+                Filter::make('type_item')
+                    ->form([
+                        Select::make('type_id')
+                            ->label('type')
+                            ->searchable()
+                            ->options(DeviceType::all()->pluck('name', 'id'))
+                            ->reactive()
+                            ->afterStateUpdated(fn($state, callable $set) => $set('item_id', null)),
+
+                        Select::make('item_id')
+                            ->label('zapchast')
+                            ->searchable()
+                            ->optionsLimit(200)
+                            ->options(function (Forms\Get $get) {
+                                $typeId = $get('type_id');
+                                if ($typeId) {
+                                    return \Modules\Repair\Models\DevicePart::where('type_id', $typeId)->pluck('name', 'id');
+                                }
+                                return [];
+                            })
+                    ])->columns(2)
+                    ->query(function ($query, $data) {
+                        if ($data['type_id'] && !$data['item_id']) {
+                            $query->where('type_id', $data['type_id']);
+                        }
+                        if ($data['item_id']) {
+                            $query->where('type_id', $data['type_id'])->where('item_id', $data['item_id']);
+                        }
+                    })], FiltersLayout::AboveContent)
+            ->persistSortInSession(false)
+            ->filtersFormColumns(2)
             ->actions([
                 //
             ])
@@ -85,109 +137,71 @@ class RemainderResource extends Resource
 
     public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
     {
+        $receiptsTotal = DB::table('receipts')
+            ->select('warehouse_id', 'item_id', DB::raw('SUM(amount) as total_received'))
+            ->groupBy('warehouse_id', 'item_id');
 
-        $ostatkaQuery = DB::table('device_parts')
-            ->select([
-               'device_parts.id as id',
-               'device_parts.name as item_name',
-                DB::raw('(SELECT COALESCE(SUM(receipts.amount), 0)
-                          FROM receipts
-                          WHERE receipts.item_id = device_parts.id)
-                          as prixod'),
-                DB::raw('(SELECT COALESCE(SUM(outflow.amount), 0)
-                          FROM outflow
-                          WHERE outflow.item_id = device_parts.id)
-                          as sotilgan'),
-                DB::raw('(SELECT COALESCE(SUM(warehouse_transfers.amount), 0)
-                          FROM warehouse_transfers
-                          WHERE warehouse_transfers.item_id = device_parts.id)
-                          as filialga_yuborilgan'),
-                DB::raw('(SELECT COALESCE(SUM(receipts.amount), 0)
-                          FROM receipts
-                          WHERE receipts.item_id = device_parts.id)
-                          -
-                          (SELECT COALESCE(SUM(warehouse_transfers.amount), 0)
-                          FROM warehouse_transfers
-                          WHERE warehouse_transfers.item_id = device_parts.id)
-                          -
-                          (SELECT COALESCE(SUM(outflow.amount), 0)
-                          FROM outflow
-                          WHERE outflow.item_id = device_parts.id)
-                          as sklad_qolgani'),
-                DB::raw('(SELECT COALESCE(SUM(warehouse_transfers.amount), 0)
-                          FROM warehouse_transfers
-                          WHERE warehouse_transfers.item_id = device_parts.id)
-                          as remont'),
-                DB::raw('(SELECT COALESCE(SUM(warehouse_transfers.amount), 0)
-                          FROM warehouse_transfers
-                          WHERE warehouse_transfers.item_id = device_parts.id)
-                          -
-                          (SELECT COALESCE(SUM(outflow.amount), 0)
-                          FROM outflow
-                          WHERE outflow.item_id = device_parts.id)
-                          -
-                          (SELECT COALESCE(SUM(repair_used_parts.amount), 0)
-                          FROM repair_used_parts
-                          JOIN repairs ON repair_used_parts.repair_id = repairs.id
-                          WHERE repair_used_parts.part_id = device_parts.id and repairs.verification_date is not null)
-                          as ofis_qolgani'),
-            ]);
-//        $ostatkaQuery = DB::table('device_parts')
-//            ->select([
-//                'device_parts.id as item_id',
-//                'device_parts.name as item_name',
-//                DB::raw('(SELECT COALESCE(SUM(receipts.amount), 0)
-//                          FROM receipts
-//                          WHERE receipts.item_id = device_parts.id)
-//                          -
-//                          (SELECT COALESCE(SUM(warehouse_transfers.amount), 0)
-//                          FROM warehouse_transfers
-//                          WHERE warehouse_transfers.item_id = device_parts.id)
-//                          -
-//                          (SELECT COALESCE(SUM(outflow.amount), 0)
-//                          FROM outflow
-//                          WHERE outflow.item_id = device_parts.id)
-//                          as sklad_qolgani'),
-//                DB::raw('(SELECT COALESCE(SUM(warehouse_transfers.amount), 0)
-//                          FROM warehouse_transfers
-//                          WHERE warehouse_transfers.item_id = device_parts.id)
-//                          -
-//                          (SELECT COALESCE(SUM(outflow.amount), 0)
-//                          FROM outflow
-//                          WHERE outflow.item_id = device_parts.id)
-//                          -
-//                          (SELECT COALESCE(SUM(repair_used_parts.amount), 0)
-//                          FROM repair_used_parts
-//                          JOIN repairs ON repair_used_parts.repair_id = repairs.id
-//                          WHERE repair_used_parts.part_id = device_parts.id and repairs.verification_date is not null)
-//                          as ofis_qolgani'),
-//                DB::raw('((SELECT COALESCE(SUM(receipts.amount), 0)
-//                          FROM receipts
-//                          WHERE receipts.item_id = device_parts.id)
-//                          -
-//                          (SELECT COALESCE(SUM(warehouse_transfers.amount), 0)
-//                          FROM warehouse_transfers
-//                          WHERE warehouse_transfers.item_id = device_parts.id)
-//                          -
-//                          (SELECT COALESCE(SUM(outflow.amount), 0)
-//                          FROM outflow
-//                          WHERE outflow.item_id = device_parts.id))
-//                          +
-//                          ((SELECT COALESCE(SUM(warehouse_transfers.amount), 0)
-//                          FROM warehouse_transfers
-//                          WHERE warehouse_transfers.item_id = device_parts.id)
-//                          -
-//                          (SELECT COALESCE(SUM(outflow.amount), 0)
-//                          FROM outflow
-//                          WHERE outflow.item_id = device_parts.id)
-//                          -
-//                          (SELECT COALESCE(SUM(repair_used_parts.amount), 0)
-//                          FROM repair_used_parts
-//                          JOIN repairs ON repair_used_parts.repair_id = repairs.id
-//                          WHERE repair_used_parts.part_id = device_parts.id and repairs.verification_date is not null))
-//                          as jami_qolgani')
-//            ])
-//            ->groupBy('device_parts.id', 'device_parts.name');
-        return DevicePart::query()->fromSub($ostatkaQuery, 'ostatka');
+        $transfersInTotal = DB::table('warehouse_transfers')
+            ->select('to_warehouse_id as warehouse_id', 'item_id', DB::raw('SUM(amount) as total_transferred_in'))
+            ->groupBy('to_warehouse_id', 'item_id');
+
+        $transfersOutTotal = DB::table('warehouse_transfers')
+            ->select('from_warehouse_id as warehouse_id', 'item_id', DB::raw('SUM(amount) as total_transferred_out'))
+            ->groupBy('from_warehouse_id', 'item_id');
+
+        $outflowTotal = DB::table('outflow')
+            ->select('warehouse_id', 'item_id', DB::raw('SUM(amount) as total_outflow'))
+            ->groupBy('warehouse_id', 'item_id');
+
+        $repairUsedTotal = DB::table('repair_used_parts')
+            ->select('warehouse_id', 'part_id as item_id', DB::raw('SUM(amount) as total_used'))
+            ->join('repairs as rp', 'rp.id','=','repair_used_parts.repair_id')
+            ->whereNotNull('rp.verification_date')
+            ->groupBy('warehouse_id', 'part_id');
+
+        $ostatkaQuery = DB::table('warehouses as w')
+            ->join('device_parts as i', DB::raw('1'), '=', DB::raw('1'))
+            ->join('device_types as dt', 'dt.id','=','i.type_id')
+            ->leftJoinSub($receiptsTotal, 'rt', function ($join) {
+                $join->on('w.id', '=', 'rt.warehouse_id')
+                    ->on('i.id', '=', 'rt.item_id');
+            })
+            ->leftJoinSub($transfersInTotal, 'ti', function ($join) {
+                $join->on('w.id', '=', 'ti.warehouse_id')
+                    ->on('i.id', '=', 'ti.item_id');
+            })
+            ->leftJoinSub($transfersOutTotal, 'tout', function ($join) {
+                $join->on('w.id', '=', 'tout.warehouse_id')
+                    ->on('i.id', '=', 'tout.item_id');
+            })
+            ->leftJoinSub($outflowTotal, 'ot', function ($join) {
+                $join->on('w.id', '=', 'ot.warehouse_id')
+                    ->on('i.id', '=', 'ot.item_id');
+            })
+            ->leftJoinSub($repairUsedTotal, 'rut', function ($join) {
+                $join->on('w.id', '=', 'rut.warehouse_id')
+                    ->on('i.id', '=', 'rut.item_id');
+            })
+            ->select(
+                'w.id',
+                'w.name as warehouse_name',
+                'dt.id as type_id',
+                'dt.name as type_name',
+                'i.name as item_name',
+                'i.id as item_id',
+                DB::raw('COALESCE(rt.total_received, 0) as prixod'),
+                DB::raw('COALESCE(ti.total_transferred_in, 0) as olib_kelindi'),
+                DB::raw('COALESCE(tout.total_transferred_out, 0) as olib_ketildi'),
+                DB::raw('COALESCE(ot.total_outflow, 0) as sotildi'),
+                DB::raw('COALESCE(rut.total_used, 0) as remont_tugagan'),
+                DB::raw('
+                        COALESCE(rt.total_received, 0) +
+                        COALESCE(ti.total_transferred_in, 0) -
+                        COALESCE(tout.total_transferred_out, 0) -
+                        COALESCE(ot.total_outflow, 0) -
+                        COALESCE(rut.total_used, 0) as ostatka
+                    ')
+            )->where('i.status', 1);
+        return Warehouse::query()->fromSub($ostatkaQuery, 'ostatka');
     }
 }
