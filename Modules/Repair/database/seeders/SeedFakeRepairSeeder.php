@@ -10,5 +10,10 @@ class SeedFakeRepairSeeder extends Seeder
     public function run(): void
     {
         Repair::factory()->count(10)->create();
+
+        //usedParts
+
+
+        //usedServices
     }
 }

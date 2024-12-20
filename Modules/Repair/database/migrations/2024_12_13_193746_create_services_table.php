@@ -14,7 +14,7 @@ return new class extends Migration {
             $table->unsignedBigInteger('type_id')->nullable();
 
             //name
-            $table->string('name')->unique();
+            $table->string('name');
 
             //title_uz
             $table->string('title_uz')->nullable();
@@ -34,6 +34,10 @@ return new class extends Migration {
             //status
             $table->tinyInteger('status')->default(1);
 
+            //unique
+            $table->unique(['type_id', 'name']);
+
+            //fk
             $table->foreign('type_id')->references('id')->on('device_types');
 
             $table->timestamps();

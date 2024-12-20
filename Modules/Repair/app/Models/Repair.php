@@ -8,7 +8,10 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\Inventory\Models\RepairUsedPart;
+use Modules\Inventory\Models\RepairUsedService;
 use Modules\Repair\Database\Factories\RepairFactory;
 
 class Repair extends Model
@@ -62,6 +65,16 @@ class Repair extends Model
     public function repairedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'repaired_by');
+    }
+
+    public function usedParts(): HasMany
+    {
+        return $this->hasMany(RepairUsedPart::class);
+    }
+
+    public function usedServices(): HasMany
+    {
+        return $this->hasMany(RepairUsedService::class);
     }
 
     protected function casts(): array

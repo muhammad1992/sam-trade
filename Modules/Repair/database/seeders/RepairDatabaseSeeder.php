@@ -13,6 +13,9 @@ class RepairDatabaseSeeder extends Seeder
 
             $this->call([
                 CompanyAndAccountNumberSeeder::class,
+                DeviceTypeSeeder::class,
+                ServicesSeeder::class,
+                DevicePartsSeeder::class,
             ]);
 
         } else {
@@ -20,8 +23,9 @@ class RepairDatabaseSeeder extends Seeder
                 CompanyAndAccountNumberSeeder::class,
                 SeedFakeCompaniesSeeder::class,
                 SeedFakeAccountNumbersSeeder::class,
-                SeedFakeDeviceTypeSeeder::class,
-                SeedFakeServicesSeeder::class,
+                DeviceTypeSeeder::class,
+                ServicesSeeder::class,
+                DevicePartsSeeder::class,
                 SeedFakeRepairSeeder::class,
             ]);
         }

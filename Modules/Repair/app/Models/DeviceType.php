@@ -25,8 +25,20 @@ class DeviceType extends Model
         'status',
     ];
 
+    public function models(): HasMany
+    {
+        return $this->hasMany(DeviceModel::class);
+    }
+
     public function services(): HasMany
     {
-        return $this->hasMany(Service::class);
+        return $this->hasMany(Service::class, 'type_id')
+            ->orderBy('name');
+    }
+
+    public function parts(): HasMany
+    {
+        return $this->hasMany(DevicePart::class, 'type_id')
+            ->orderBy('name');
     }
 }
