@@ -19,11 +19,11 @@ class RepairUsedService extends Model
         'price',
     ];
 
-
     public function repair(): BelongsTo
     {
         return $this->belongsTo(Repair::class,'repair_id','id');
     }
+
     public function service(): BelongsTo
     {
         return $this->belongsTo(Service::class,'service_id','id');

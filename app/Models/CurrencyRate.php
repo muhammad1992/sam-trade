@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class CurrencyRate extends Model
+{
+    use HasFactory;
+
+    public $table = 'currency_rates';
+
+    public $fillable = [
+        'currency_id',
+        'date',
+        'rate'
+    ];
+
+    protected $casts = [
+        'date' => 'date',
+        'rate' => 'decimal:2'
+    ];
+
+    public static array $rules = [
+        'currency_id' => 'required',
+        'date' => 'required',
+        'rate' => 'required|numeric',
+        'created_at' => 'nullable',
+        'updated_at' => 'nullable'
+    ];
+
+    public function currency(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Currency::class, 'currency_id');
+    }
+
+    //get rate by currency id and date
+    public static function getRate($date, $currency_id = null)
+    {
+        if ($currency_id === null)
+            $currency_id = Currency::UZS_ID;
+
+        $rate = CurrencyRate::where('currency_id', $currency_id)
+            ->where('date', '<=', $date)
+            ->orderBy('date', 'desc')
+            ->limit(1)
+            ->value('rate');
+        return $rate;
+    }
+}

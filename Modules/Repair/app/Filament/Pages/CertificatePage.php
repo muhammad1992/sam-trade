@@ -2,14 +2,15 @@
 
 namespace Modules\Repair\Filament\Pages;
 
+use App\Models\CurrencyInnerRate;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Modules\Inventory\Models\RepairUsedPart;
 use Modules\Inventory\Models\RepairUsedService;
 use Modules\Repair\Models\DevicePart;
+use Modules\Repair\Models\DeviceType;
 use Modules\Repair\Models\Repair;
 use Modules\Repair\Models\Service;
-use Modules\Repair\Models\DeviceModel;
 use Modules\Repair\Models\Settings;
 
 class CertificatePage extends Page
@@ -17,26 +18,28 @@ class CertificatePage extends Page
     protected static ?string $navigationIcon = 'heroicon-o-document-text';
     protected static string $view = 'repair::livewire.certificate.certificate-component';
     protected static bool $shouldRegisterNavigation = false;
-    protected static ?string $title = 'Hisob faktura yaratish';
+    protected static ?string $title = 'Sertifikat';
 
     public $repair_id;
     public ?Repair $repair = null;
     public $type_id;
-    public $services;
-    public $main_services;
-    public $device_parts;
-    public $device_models;
 
-    public $total_cost = 0;
     public $diagnostic_cost = 0;
-    public $gost_standart = 0;
+
+    public $used_items = [];
+    public $items = [];
+
+    public $gost_payment = 0;
     public $gost_selected = false;
+
+    public $repair_total = 0;
     public $final_sum = 0;
 
-    public $selected_items = [];
+    public $items_total = 0;
 
-    public $selected_services = [];
-    public $selected_parts = [];
+    public $currency_rate = null;
+
+    public DeviceType|null $type = null;
 
     public function mount()
     {
@@ -49,111 +52,155 @@ class CertificatePage extends Page
 
         $this->type_id = $this->repair->device->model->type_id;
 
-        $this->gost_standart = (int)preg_replace('/\D/', '', Settings::where('key', 'gost_standart')->value('value'));
-        $this->diagnostic_cost = (int)preg_replace('/\D/', '', Settings::where('key', 'diagnostika')->value('value'));
+        $this->type = $this->repair->device->model->type;
 
-        $this->device_parts = DevicePart::where('type_id', $this->type_id)->get();
-        $this->main_services = Service::whereNull('type_id')->get();
-        $this->services = Service::where('type_id', $this->type_id)->get();
-        $this->device_models = DeviceModel::where('type_id', $this->type_id)->get();
+        $this->gost_payment = (int)(Settings::where('key', 'gost_payment')
+            ->value('value'));
 
-        $this->calculateSummary();
-    }
-
-    public function toggleMainServiceSelection($id, $checked)
-    {
-        $service = $this->main_services->firstWhere('id', $id);
-
-        if ($checked) {
-            if ($service && !isset($this->selected_items["main-$id"])) {
-                $this->selected_items["main-$id"] = [
-                    'type' => 'main',
-                    'quantity' => 1,
-                    'price' => $service->price,
-                ];
-            }
-        } else {
-            unset($this->selected_items["main-$id"]);
+        if ($this->repair->gost_payment > 0) {
+            $this->gost_selected = true;
+            $this->gost_payment = $this->repair->gost_payment;
         }
 
+        $this->currency_rate = (int)CurrencyInnerRate::getRate($this->repair->verification_date);
+
+        $this->makeUsedItems();
+        $this->makeItems();
+
         $this->calculateSummary();
     }
 
-    public function updateMainServiceQuantity($id, $quantity)
+    public function makeUsedItems()
     {
-        $key = "main-$id";
-        if (!isset($this->selected_items[$key])) {
-            return;
+        $items = [
+            'services' => [],
+            'parts' => [],
+        ];
+
+        $this->repair->usedServices->each(function (RepairUsedService $service) use (&$items) {
+            $type = $service->service->type_id ? 'services' : 'top_services';
+
+            $items[$type][$service->service_id] = [
+                'amount' => $service->amount,
+                'price' => $service->price,
+            ];
+        });
+
+        $this->repair->usedParts->each(function (RepairUsedPart $part) use (&$items) {
+            $items['parts'][$part->part_id] = [
+                'amount' => $part->amount,
+                'price' => $part->price,
+            ];
+        });
+
+        $this->used_items = $items;
+    }
+
+    public function makeItems(): void
+    {
+        $items = collect();
+
+        // Top services
+        Service::whereNull('type_id')->each(function (Service $service) use (&$items) {
+            $amount = $this->used_items['top_services'][$service->id]['amount'] ?? 0;
+            $price = $this->used_items['top_services'][$service->id]['price'] ?? $service->price;
+
+            $items->add((object)[
+                'type' => 'top_service',
+                'id' => $service->id,
+                'name' => $service->name,
+                'amount' => $amount,
+                'price' => $price,
+            ]);
+        });
+
+        // Services
+        $this->type->services->each(function (Service $service) use (&$items) {
+
+            $amount = $this->used_items['services'][$service->id]['amount'] ?? 0;
+            $price = $this->used_items['services'][$service->id]['price'] ?? $service->price;
+
+            $items->add((object)[
+                'type' => 'service',
+                'id' => $service->id,
+                'name' => $service->name,
+                'amount' => $amount,
+                'price' => $price,
+            ]);
+        });
+
+        // Parts
+        $this->type->parts->each(function (DevicePart $part) use (&$items) {
+
+            $amount = $this->used_items['parts'][$part->id]['amount'] ?? 0;
+            $price = $this->used_items['parts'][$part->id]['price'] ?? $part->price;
+
+            $items->add((object)[
+                'type' => 'part',
+                'id' => $part->id,
+                'name' => $part->name,
+                'amount' => $amount,
+                'price' => $price,
+            ]);
+        });
+
+        $this->items = $items;
+
+        $this->calculateItemsTotal();
+    }
+
+    public function toggleItem($type, $item_id, $checked)
+    {
+        if ($type === 'top_service') {
+            $this->used_items['top_services'][$item_id] = [
+                'amount' => $checked ? 1 : 0,
+            ];
+        } elseif ($type === 'service') {
+            $this->used_items['services'][$item_id] = [
+                'amount' => $checked ? 1 : 0,
+            ];
+        } elseif ($type === 'part') {
+            $this->used_items['parts'][$item_id] = [
+                'amount' => $checked ? 1 : 0,
+            ];
         }
 
-        $quantity = (int)$quantity > 0 ? (int)$quantity : 1;
-        $this->selected_items[$key]['quantity'] = $quantity;
-        $this->calculateSummary();
+        $this->makeItems();
     }
 
-    public function toggleServiceSelection($id, $checked)
+    public function updateItemAmount($type, $item_id, $amount)
     {
-        $service = $this->services->firstWhere('id', $id);
-
-        if ($checked) {
-            if ($service && !isset($this->selected_items["service-$id"])) {
-                $this->selected_items["service-$id"] = [
-                    'type' => 'service',
-                    'quantity' => 1,
-                    'price' => $service->price,
-                ];
-            }
-        } else {
-            unset($this->selected_items["service-$id"]);
+        if ($type === 'top_service') {
+            $this->used_items['top_services'][$item_id] = [
+                'amount' => $amount,
+            ];
+        } elseif ($type === 'service') {
+            $this->used_items['services'][$item_id] = [
+                'amount' => $amount,
+            ];
+        } elseif ($type === 'part') {
+            $this->used_items['parts'][$item_id] = [
+                'amount' => $amount,
+            ];
         }
 
-        $this->calculateSummary();
+        $this->makeItems();
     }
 
-    public function updateServiceQuantity($id, $quantity)
+    private function calculateItemsTotal()
     {
-        $key = "service-$id";
-        if (!isset($this->selected_items[$key])) {
-            return;
+        $total = 0;
+
+        foreach ($this->items as $item) {
+            $total += $item->price * $item->amount;
         }
 
-        $quantity = (int)$quantity > 0 ? (int)$quantity : 1;
-        $this->selected_items[$key]['quantity'] = $quantity;
-        $this->calculateSummary();
-    }
-
-    public function toggleDevicePartSelection($id, $checked)
-    {
-        $part = $this->device_parts->firstWhere('id', $id);
-
-        if ($checked) {
-            if ($part && !isset($this->selected_items["part-$id"])) {
-                $this->selected_items["part-$id"] = [
-                    'type' => 'part',
-                    'quantity' => 1,
-                    'price' => $part->price,
-                ];
-            }
-        } else {
-            unset($this->selected_items["part-$id"]);
-        }
+        $this->items_total = $total;
 
         $this->calculateSummary();
     }
 
-    public function updateDevicePartQuantity($id, $quantity)
-    {
-        $key = "part-$id";
-        if (!isset($this->selected_items[$key])) {
-            return;
-        }
-
-        $quantity = (int)$quantity > 0 ? (int)$quantity : 1;
-        $this->selected_items[$key]['quantity'] = $quantity;
-        $this->calculateSummary();
-    }
-
-    public function ToggleGostStandart($checked)
+    public function toggleGostStandart($checked)
     {
         $this->gost_selected = $checked;
         $this->calculateSummary();
@@ -161,72 +208,41 @@ class CertificatePage extends Page
 
     public function calculateSummary()
     {
-        $normal_services_sum = 0;
-        $main_services_sum = 0;
+        $items_total_in_sum = $this->items_total * $this->currency_rate;
 
-        foreach ($this->selected_items as $item) {
-            if ($item['type'] === 'main') {
-                $main_services_sum += $item['price'] * $item['quantity'];
-            } else if ($item['type'] === 'service' || $item['type'] === 'part') {
-                $normal_services_sum += $item['price'] * $item['quantity'];
-            }
-        }
+        $gost_payment = $this->gost_selected ? $this->gost_payment : 0;
 
-        $this->total_cost = $normal_services_sum;
-        $this->final_sum = $this->total_cost + $this->diagnostic_cost + $main_services_sum;
+        $this->repair_total = $items_total_in_sum + $gost_payment;
 
-        if ($this->gost_selected) {
-            $this->final_sum += $this->gost_standart;
-        }
-
-        $this->selected_services = [];
-        $this->selected_parts = [];
-
-        foreach ($this->selected_items as $key => $item) {
-            $itemId = explode('-', $key)[1];
-            if ($item['type'] === 'main' || $item['type'] === 'service') {
-                $this->selected_services[] = [
-                    'id' => $itemId,
-                    'type' => $item['type'],
-                    'quantity' => $item['quantity'],
-                    'price' => $item['price'],
-                ];
-            } elseif ($item['type'] === 'part') {
-                $this->selected_parts[] = [
-                    'id' => $itemId,
-                    'type' => $item['type'],
-                    'quantity' => $item['quantity'],
-                    'price' => $item['price'],
-                ];
-            }
-        }
+        $this->final_sum = $this->repair_total - $this->diagnostic_cost;
     }
 
     public function saveSelectedItems()
     {
         $this->repair->update([
-            'gost_payment' => $this->gost_selected ? $this->gost_standart : 0,
+            'gost_payment' => $this->gost_selected ? $this->gost_payment : 0,
         ]);
 
-//        RepairUsedPart::where('repair_id', $this->repair_id)->delete();
-//        RepairUsedService::where('repair_id', $this->repair_id)->delete();
+        foreach ($this->items as $item) {
+            if ($item->amount === 0) {
+                continue;
+            }
 
-        foreach ($this->selected_parts as $part) {
-            RepairUsedPart::create([
-                'repair_id' => $this->repair_id,
-                'part_id' => $part['id'],
-                'amount' => $part['quantity'],
-                'price' => $part['price'],
-            ]);
-        }
-
-        foreach ($this->selected_services as $service) {
-            RepairUsedService::create([
-                'repair_id' => $this->repair_id,
-                'service_id' => $service['id'],
-                'amount' => $service['quantity'],
-                'price' => $service['price'],
-            ]);
+            if ($item->type === 'top_service' || $item->type === 'service') {
+                $this->repair->usedServices()->updateOrCreate([
+                    'service_id' => $item->id,
+                ], [
+                    'amount' => $item->amount,
+                    'price' => $item->price,
+                ]);
+            } elseif ($item->type === 'part') {
+                $this->repair->usedParts()->updateOrCreate([
+                    'part_id' => $item->id,
+                ], [
+                    'amount' => $item->amount,
+                    'price' => $item->price,
+                ]);
+            }
         }
 
         Notification::make('created')
