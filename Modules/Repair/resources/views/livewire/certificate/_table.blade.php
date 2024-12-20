@@ -17,7 +17,7 @@
             <div>
                 <input type="number" min="1" style="width: 60px; padding: 5px; border-radius: 5px; text-align: center"
                        value="{{ $item->amount }}"
-                       @if(!$item->amount) disabled @endif
+{{--                       @if(!$item->amount) disabled @endif--}} disabled
                        wire:input="updateItemAmount('{{ $item->type }}', {{ $item->id }}, $event.target.value)"
                 />
                 <span style="font-weight: bold; margin-left: 10px;">
@@ -41,7 +41,7 @@
             <div>
                 <input type="number" min="1" style="width: 60px; padding: 5px; border-radius: 5px; text-align: center"
                        value="{{ $item->amount }}"
-                       @if(!$item->amount) disabled @endif
+{{--                       @if(!$item->amount) disabled @endif--}} disabled
                        wire:input="updateItemAmount('{{ $item->type }}', {{ $item->id }}, $event.target.value)"
                 />
                 <span style="font-weight: bold; margin-left: 10px;">
