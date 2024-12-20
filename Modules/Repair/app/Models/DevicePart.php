@@ -7,10 +7,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Inventory\Models\OutFlow;
 use Modules\Inventory\Models\RepairUsedPart;
+use Modules\Repair\Database\Factories\DevicePartFactory;
 
 class DevicePart extends Model
 {
     use HasFactory;
+
+    protected static function newFactory(): DevicePartFactory
+    {
+        return DevicePartFactory::new();
+    }
 
     protected $fillable = [
         'type_id',
@@ -27,7 +33,7 @@ class DevicePart extends Model
         return $this->belongsTo(DeviceType::class, 'type_id');
     }
 
-    public function outoFlow()
+    public function outFlows()
     {
         return $this->hasMany(OutFlow::class);
     }

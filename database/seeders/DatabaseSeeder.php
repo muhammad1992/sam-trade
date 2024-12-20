@@ -20,6 +20,8 @@ class DatabaseSeeder extends Seeder
         $this->call(\Database\Seeders\RoleSeeder::class);
         $this->call(\Database\Seeders\UserSeeder::class);
 
+//        $this->call(CurrencySeeder::class);
+
         $this->call(RepairDatabaseSeeder::class);
         $this->call(InventoryDatabaseSeeder::class);
 

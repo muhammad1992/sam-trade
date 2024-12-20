@@ -13,12 +13,18 @@ class DeviceModelFactory extends Factory
 
     public function definition(): array
     {
+        if (DeviceType::count()) {
+            $type_id = DeviceType::orderBy('id')->inRandomOrder()->value('id');
+        } else {
+            $type_id = DeviceType::factory();
+        }
+
         return [
             'name' => $this->faker->name(),
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
 
-            'type_id' => DeviceType::factory(),
+            'type_id' => $type_id,
         ];
     }
 }
