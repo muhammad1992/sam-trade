@@ -2,9 +2,11 @@
 
 namespace Modules\Repair\Filament\Resources;
 
+use App\Models\Currency;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\Grid;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -172,9 +174,9 @@ class ContractResource extends Resource
 //                                        ->createOptionUsing(function ($data) {
 //                                            return DeviceType::create($data)->getKey();
 //                                        })
-                                TextInput::make('name')
-                                    ->label('Модель')
-                                    ->required(),
+                                    TextInput::make('name')
+                                        ->label('Модель')
+                                        ->required(),
                                 ];
                             })
                             ->createOptionUsing(function ($data) {
@@ -195,8 +197,34 @@ class ContractResource extends Resource
                         'class' => 'bg-white dark:bg-gray-900',
                     ]),
 
-                Section::make([
+                Fieldset::make('Оплата за диагностику')
+                    ->columns(4)
+                    ->schema([
+                        Repeater::make('payment')
+                            ->label('Платежи')
+                            ->columnSpan(4)
+                            ->columns(3)
+                            ->schema([
+                                TextInput::make('amount')
+                                    ->label('Сумма')
+                                    ->numeric()
+                                    ->required(),
 
+                                Select::make('currency_id')
+                                    ->label('Валюта')
+                                    ->options(Currency::query()->orderBy('name')->pluck('name', 'id'))
+                                    ->required(),
+
+                                DatePicker::make('date')
+                                    ->label('Дата')
+                                    ->required()
+                            ]),
+                    ])
+                    ->extraAttributes([
+                        'class' => 'bg-white dark:bg-gray-900',
+                    ]),
+
+                Section::make([
                     Select::make('accountNumber.company_id')
                         ->label('Исполнитель')
                         ->optionsLimit(200)

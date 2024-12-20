@@ -2,6 +2,7 @@
 
 namespace Modules\Repair\Filament\Resources\ContractResource\Pages;
 
+use App\Models\CurrencyRate;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
@@ -11,6 +12,7 @@ use Modules\Repair\Filament\Resources\ContractResource;
 use Modules\Repair\Models\Contragent;
 use Modules\Repair\Models\Device;
 use Modules\Repair\Models\Repair;
+use Modules\Repair\Models\RepairPayment;
 
 class EditContract extends EditRecord
 {
@@ -47,6 +49,17 @@ class EditContract extends EditRecord
             'model_id' => $contract->repair->device->model_id,
         ];
 
+        $data['payment'] = RepairPayment::with('currency')->where('for_diagnostics', true)
+            ->orderBy('created_at')->get()
+            ->map(function ($payment) {
+                return [
+                    'amount' => $payment->amount,
+                    'currency_id' => $payment->currency_id,
+                    'date' => $payment->date,
+                    'id' => $payment->id,
+                ];
+            })->toArray();
+
         $data['accountNumber']['company_id'] = $contract->accountNumber->company_id;
 
         return parent::mutateFormDataBeforeFill($data);
@@ -77,6 +90,20 @@ class EditContract extends EditRecord
         ];
 
         Repair::find($record->repair->id)->update($repairData);
+
+        if (!empty($data['payment'])) {
+            foreach ($data['payment'] as $paymentData) {
+                $repair = RepairPayment::with('currency')->find($paymentData['id']);
+
+                $repair->update([
+                    'date' => $paymentData['date'],
+                    'for_diagnostics' => true,
+                    'currency_id' => $paymentData['currency_id'],
+                    'amount' => $paymentData['amount'],
+                    'amount_uzs' => $paymentData['amount'] * CurrencyRate::getRate($paymentData['date'], $paymentData['currency_id']),
+                ]);
+            }
+        }
 
         return parent::handleRecordUpdate($record, $data);
     }

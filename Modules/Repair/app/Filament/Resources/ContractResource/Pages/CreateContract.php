@@ -2,12 +2,14 @@
 
 namespace Modules\Repair\Filament\Resources\ContractResource\Pages;
 
+use App\Models\CurrencyRate;
 use Filament\Resources\Pages\CreateRecord;
 use Modules\Repair\Filament\Resources\ContractResource;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Repair\Models\Contragent;
 use Modules\Repair\Models\Device;
 use Modules\Repair\Models\Repair;
+use Modules\Repair\Models\RepairPayment;
 
 
 class CreateContract extends CreateRecord
@@ -53,6 +55,18 @@ class CreateContract extends CreateRecord
         ];
 
         Repair::create($repairData);
+
+        if (!empty($data['payment'])) {
+            foreach ($data['payment'] as $paymentData) {
+                RepairPayment::create([
+                    'date' => $paymentData['date'],
+                    'for_diagnostics' => true,
+                    'currency_id' => $paymentData['currency_id'],
+                    'amount' => $paymentData['amount'],
+                    'amount_uzs' => $paymentData['amount'] * CurrencyRate::getRate($paymentData['date'], $paymentData['currency_id']),
+                ]);
+            }
+        }
 
         return $contact;
     }
