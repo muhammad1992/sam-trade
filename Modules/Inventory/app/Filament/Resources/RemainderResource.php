@@ -10,7 +10,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Illuminate\Support\Facades\DB;
 use Modules\Inventory\Filament\Resources\RemainderResource\Pages;
 use Modules\Inventory\Filament\Resources\RemainderResource\RelationManagers;
-use Modules\Inventory\Models\DevicePart;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -23,7 +22,7 @@ use Modules\Repair\Models\DeviceType;
 
 class RemainderResource extends Resource
 {
-    protected static ?string $model = DevicePart::class;
+    protected static ?string $model = Warehouse::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 

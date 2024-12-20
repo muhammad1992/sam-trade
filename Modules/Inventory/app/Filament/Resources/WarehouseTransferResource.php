@@ -6,9 +6,11 @@ use Carbon\Carbon;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Select;
+use Filament\Notifications\Notification;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Grouping\Group;
+use Illuminate\Support\Facades\DB;
 use Modules\Inventory\Filament\Resources\WarehouseTransferResource\Pages;
 use Modules\Inventory\Filament\Resources\WarehouseTransferResource\RelationManagers;
 use Modules\Inventory\Models\Warehouse;
@@ -48,6 +50,15 @@ class WarehouseTransferResource extends Resource
                                     }
                                 }
                                 return $options;
+                            })
+                            ->reactive()
+//                            ->default(function () {
+//                                $firstWarehouse = Warehouse::first();
+//                                $secondWarehouse = Warehouse::skip(1)->first();
+//                                return $firstWarehouse && $secondWarehouse ? "{$firstWarehouse->id}-{$secondWarehouse->id}" : null;
+//                            })
+                            ->afterStateUpdated(function ($state, callable $set) {
+                                $set('selected_warehouse_transfer', $state); // Tanlangan qiymatni saqlash uchun
                             })
                             ->required(),
                         Grid::make(3)
@@ -89,6 +100,25 @@ class WarehouseTransferResource extends Resource
 
                                         Forms\Components\TextInput::make('amount')
                                             ->required()
+                                            ->reactive()
+                                            ->afterStateUpdated(function ($state, callable $set, callable $get) {
+                                                $itemId = $get('item_id');
+                                                $warehouseTransfer = $get('selected_warehouse_transfer');
+
+                                                if ($warehouseTransfer && $itemId) {
+                                                    [$fromWarehouseId, $toWarehouseId] = explode('-', $warehouseTransfer);
+                                                    $ostatka = $this->calculateOstatka($itemId, $fromWarehouseId);
+
+                                                    if ($state > $ostatka) {
+                                                        $set('amount', $ostatka); // Maksimal qiymatni o'rnatish
+                                                        Notification::make()
+                                                            ->title('Xatolik!')
+                                                            ->body("Qoldiq: $ostatka. Bu qiymatdan ortiqcha kiritib bo'lmaydi.")
+                                                            ->warning()
+                                                            ->send();
+                                                    }
+                                                }
+                                            })
                                             ->numeric(),
                                     ])
                             ])
@@ -129,6 +159,24 @@ class WarehouseTransferResource extends Resource
 
                                     Forms\Components\TextInput::make('amount')
                                         ->required()
+                                        ->afterStateUpdated(function ($state, callable $set, callable $get) {
+                                            $itemId = $get('item_id');
+                                            $warehouseTransfer = $get('warehouse_transfer');
+
+                                            if ($warehouseTransfer && $itemId) {
+                                                [$fromWarehouseId, $toWarehouseId] = explode('-', $warehouseTransfer);
+                                                $ostatka = $this->calculateOstatka($itemId, $fromWarehouseId);
+
+                                                if ($state > $ostatka) {
+                                                    $set('amount', $ostatka); // Maksimal qiymatni o'rnatish
+                                                    Notification::make()
+                                                        ->title('Xatolik!')
+                                                        ->body("Qoldiq: $ostatka. Bu qiymatdan ortiqcha kiritib bo'lmaydi.")
+                                                        ->warning()
+                                                        ->send();
+                                                }
+                                            }
+                                        })
                                         ->numeric(),
                                 ])->visible(function ($operation) {
                                     if ($operation == 'edit') {
@@ -270,6 +318,26 @@ class WarehouseTransferResource extends Resource
 //            'create' => Pages\CreateWarehouseTransfer::route('/create'),
 //            'edit' => Pages\EditWarehouseTransfer::route('/{record}/edit'),
         ];
+    }
+
+    public function calculateOstatka($itemId, $fromWarehouseId)
+    {
+        $receipts = DB::table('receipts')
+            ->where('warehouse_id', $fromWarehouseId)
+            ->where('item_id', $itemId)
+            ->sum('amount');
+
+        $outflows = DB::table('outflow')
+            ->where('warehouse_id', $fromWarehouseId)
+            ->where('item_id', $itemId)
+            ->sum('amount');
+
+        $transfers = DB::table('warehouse_transfers')
+            ->where('from_warehouse_id', $fromWarehouseId)
+            ->where('item_id', $itemId)
+            ->sum('amount');
+
+        return $receipts - $outflows - $transfers; // Umumiy ostatka miqdori
     }
 
 }
