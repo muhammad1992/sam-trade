@@ -36,6 +36,11 @@ class RepairPaymentResource extends Resource
                     ->label('Валюта')
                     ->required(),
 
+                Select::make('cashbox_id')
+                    ->relationship('cashbox', 'name')
+                    ->label('Касса')
+                    ->required(),
+
                 Forms\Components\TextInput::make('amount')
                     ->required()
                     ->label('Количество')
@@ -58,6 +63,9 @@ class RepairPaymentResource extends Resource
             ->columns([
                 TextColumn::make('currency.code')
                     ->label('Код валюты'),
+
+                TextColumn::make('cashbox.name')
+                    ->label('Касса'),
 
                 TextColumn::make('date')
                     ->label('Дата')

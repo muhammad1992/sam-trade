@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Modules\Repair\Filament\Resources\ContractResource\Pages;
 use Modules\Repair\Models\AccountNumber;
+use Modules\Repair\Models\Cashbox;
 use Modules\Repair\Models\Company;
 use Modules\Repair\Models\Contract;
 use Modules\Repair\Models\DeviceModel;
@@ -203,7 +204,7 @@ class ContractResource extends Resource
                         Repeater::make('payment')
                             ->label('Платежи')
                             ->columnSpan(4)
-                            ->columns(3)
+                            ->columns(4)
                             ->schema([
                                 TextInput::make('amount')
                                     ->label('Сумма')
@@ -212,10 +213,16 @@ class ContractResource extends Resource
 
                                 Select::make('currency_id')
                                     ->label('Валюта')
-                                    ->options(Currency::query()->orderBy('name')->pluck('name', 'id'))
+                                    ->options(Currency::query()->pluck('name', 'id'))
+                                    ->required(),
+
+                                Select::make('cashbox_id')
+                                    ->label('Касса')
+                                    ->options(Cashbox::query()->pluck('name', 'id'))
                                     ->required(),
 
                                 DatePicker::make('date')
+                                    ->native(false)
                                     ->label('Дата')
                                     ->required()
                             ]),
