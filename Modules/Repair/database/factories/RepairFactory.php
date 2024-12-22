@@ -24,6 +24,20 @@ class RepairFactory extends Factory
             $user_id = User::factory();
         }
 
+        //province_id
+        if (Province::count()) {
+            $province_id = Province::orderBy('id')->inRandomOrder()->value('id');
+        } else {
+            $province_id = Province::factory();
+        }
+
+        //region_id
+        if (Region::count()) {
+            $region_id = Region::orderBy('id')->inRandomOrder()->value('id');
+        } else {
+            $region_id = Region::factory();
+        }
+
         return [
             'receipt_date' => Carbon::now(),
             'defect' => $this->faker->word(),
@@ -40,8 +54,8 @@ class RepairFactory extends Factory
             'updated_at' => Carbon::now(),
 
             'contract_id' => Contract::factory(),
-            'province_id' => Province::factory(),
-            'region_id' => Region::factory(),
+            'province_id' => $province_id,
+            'region_id' => $region_id,
             'device_id' => Device::factory(),
             'repaired_by' => $user_id,
         ];

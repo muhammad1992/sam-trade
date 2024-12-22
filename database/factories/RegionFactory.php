@@ -14,7 +14,7 @@ class RegionFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => $this->faker->name(),
+            'name' => $this->faker->city(),
             'status' => $this->faker->randomElement([0, 1]),
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
