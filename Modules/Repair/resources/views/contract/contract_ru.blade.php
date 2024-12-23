@@ -326,7 +326,7 @@
             <div style="font-size: 10px">Подпись _______________________________</div>
             <div style="font-size: 10px">Номер тел: {{ $contract->contragent?->phone }}</div>
             <div style="font-size: 10px">Заводской номер электросчетчика: {{ $contract->repair->device->factory_number }}</div>
-            <div style="font-size: 10px">Модель: {{ $contract->repair->device->model }}</div>
+            <div style="font-size: 10px">Модель: {{ $contract->repair->device->model->name }}</div>
             <br>
             <br>
             <div style="font-size: 10px">Дефект: {{ $contract->repair?->defect }}</div>

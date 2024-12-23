@@ -321,7 +321,7 @@
             <div style="font-size: 10px">Imzo: _______________________________</div>
             <div style="font-size: 10px">Telefon raqami: {{ $contract->contragent?->phone }}</div>
             <div style="font-size: 10px">Elektr hisoblagichining seriya raqami: {{ $contract->repair->device->factory_number }}</div>
-            <div style="font-size: 10px">Model: {{ $contract->repair->device->model }}</div>
+            <div style="font-size: 10px">Model: {{ $contract->repair->device->model->name }}</div>
             <br>
             <br>
             <div style="font-size: 10px">Kamchiliklar: {{ $contract->repair?->defect }}</div>
