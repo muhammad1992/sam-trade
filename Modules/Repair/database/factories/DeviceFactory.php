@@ -14,7 +14,7 @@ class DeviceFactory extends Factory
     public function definition(): array
     {
         return [
-            'factory_number' => $this->faker->unique()->randomNumber(8),
+            'factory_number' => $this->faker->unique()->numerify('##########'),
             'model_id' => DeviceModel::factory(),
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),

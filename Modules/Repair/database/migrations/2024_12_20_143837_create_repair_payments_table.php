@@ -13,13 +13,15 @@ return new class extends Migration {
         Schema::create('repair_payments', function (Blueprint $table) {
             $table->id();
 
+             $table->foreignId('repair_id')->constrained();
+
             $table->date('date');
             $table->boolean('for_diagnostics');
             $table->float('amount');
             $table->float('amount_uzs');
 
-            $table->foreignId('currency_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('cashbox_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('currency_id')->constrained();
+            $table->foreignId('cashbox_id')->constrained();
 
             $table->timestamps();
         });

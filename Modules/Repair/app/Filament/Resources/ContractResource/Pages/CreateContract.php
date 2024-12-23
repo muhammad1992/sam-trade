@@ -54,11 +54,12 @@ class CreateContract extends CreateRecord
             'contract_id' => $contact->id,
         ];
 
-        Repair::create($repairData);
+        $repair = Repair::create($repairData);
 
         if (!empty($data['payment'])) {
             foreach ($data['payment'] as $paymentData) {
                 RepairPayment::create([
+                    'repair_id' => $repair->id,
                     'date' => $paymentData['date'],
                     'for_diagnostics' => true,
                     'currency_id' => $paymentData['currency_id'],

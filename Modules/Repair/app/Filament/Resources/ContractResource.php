@@ -76,6 +76,7 @@ class ContractResource extends Resource
                             Select::make('repair.province_id')
                                 ->optionsLimit(200)
                                 ->relationship('repair.province', 'name')
+                                ->default(1)
                                 ->createOptionForm([
                                     TextInput::make('name')
                                         ->label('Область')
@@ -213,15 +214,18 @@ class ContractResource extends Resource
 
                                 Select::make('currency_id')
                                     ->label('Валюта')
+                                    ->default(1)
                                     ->options(Currency::query()->pluck('name', 'id'))
                                     ->required(),
 
                                 Select::make('cashbox_id')
                                     ->label('Касса')
+                                    ->default(1)
                                     ->options(Cashbox::query()->pluck('name', 'id'))
                                     ->required(),
 
                                 DatePicker::make('date')
+                                    ->default(date('Y-m-d'))
                                     ->native(false)
                                     ->label('Дата')
                                     ->required()

@@ -20,7 +20,7 @@ class DeviceModelFactory extends Factory
         }
 
         return [
-            'name' => $this->faker->name(),
+            'name' => strtoupper($this->faker->unique()->bothify('??###?')),
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
 

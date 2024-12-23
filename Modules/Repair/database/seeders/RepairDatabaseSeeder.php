@@ -24,6 +24,7 @@ class RepairDatabaseSeeder extends Seeder
                 SeedFakeCompaniesSeeder::class,
                 SeedFakeAccountNumbersSeeder::class,
                 DeviceTypeSeeder::class,
+                DeviceModelSeeder::class,
                 ServicesSeeder::class,
                 DevicePartsSeeder::class,
                 SeedFakeRepairSeeder::class,

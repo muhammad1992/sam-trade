@@ -13,7 +13,7 @@ class ProvinceFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => $this->faker->city(),
+            'name' => $this->faker->unique()->city(),
             'status' => $this->faker->randomElement([0, 1]),
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),

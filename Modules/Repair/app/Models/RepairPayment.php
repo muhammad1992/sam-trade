@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class RepairPayment extends Model
 {
     protected $fillable = [
+        'repair_id',
         'date',
         'for_diagnostics',
         'currency_id',
@@ -16,6 +17,18 @@ class RepairPayment extends Model
         'cashbox_id',
         'amount_uzs',
     ];
+
+    protected $casts = [
+        'date' => 'date',
+        'for_diagnostics' => 'boolean',
+        'amount' => 'float',
+        'amount_uzs' => 'float',
+    ];
+
+    public function repair(): BelongsTo
+    {
+        return $this->belongsTo(Repair::class);
+    }
 
     public function currency(): BelongsTo
     {

@@ -49,7 +49,9 @@ class EditContract extends EditRecord
             'model_id' => $contract->repair->device->model_id,
         ];
 
-        $data['payment'] = RepairPayment::with('currency')->where('for_diagnostics', true)
+        $data['payment'] = RepairPayment::with('currency')
+            ->where('repair_id', $contract->repair->id)
+            ->where('for_diagnostics', true)
             ->orderBy('created_at')->get()
             ->map(function ($payment) {
                 return [
@@ -92,19 +94,33 @@ class EditContract extends EditRecord
 
         Repair::find($record->repair->id)->update($repairData);
 
+        // Update or create payments
         if (!empty($data['payment'])) {
-            foreach ($data['payment'] as $paymentData) {
-                $repair = RepairPayment::with('currency')->find($paymentData['id']);
+            $existingIds = []; // To keep track of updated or newly created payment IDs
 
-                $repair->update([
-                    'date' => $paymentData['date'],
-                    'for_diagnostics' => true,
-                    'currency_id' => $paymentData['currency_id'],
-                    'cashbox_id' => $paymentData['cashbox_id'],
-                    'amount' => $paymentData['amount'],
-                    'amount_uzs' => $paymentData['amount'] * CurrencyRate::getRate($paymentData['date'], $paymentData['currency_id']),
-                ]);
+            foreach ($data['payment'] as $payment) {
+                $paymentRecord = RepairPayment::updateOrCreate(
+                    [
+                        'repair_id' => $record->repair->id,
+                    ],
+                    [
+                        'date' => $payment['date'],
+                        'for_diagnostics' => true,
+                        'currency_id' => $payment['currency_id'],
+                        'cashbox_id' => $payment['cashbox_id'],
+                        'amount' => $payment['amount'],
+                        'amount_uzs' => $payment['amount'] * CurrencyRate::getRate($payment['date'], $payment['currency_id']),
+                    ]
+                );
+
+                $existingIds[] = $paymentRecord->id; // Store the ID of the processed record
             }
+
+            // Delete old payments not in the updated list
+            RepairPayment::where('repair_id', $record->repair->id)
+                ->where('for_diagnostics', true)
+                ->whereNotIn('id', $existingIds)
+                ->delete();
         }
 
         return parent::handleRecordUpdate($record, $data);

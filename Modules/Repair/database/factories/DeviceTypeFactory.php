@@ -13,7 +13,7 @@ class DeviceTypeFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => strtoupper($this->faker->bothify('?? ##')),
+            'name' => strtoupper($this->faker->unique()->bothify('?? ##')),
             'title_uz' => $this->faker->word(),
             'title_ru' => $this->faker->word(),
             'description_uz' => $this->faker->text(),
