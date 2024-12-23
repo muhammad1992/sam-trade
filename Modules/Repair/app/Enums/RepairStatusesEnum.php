@@ -14,11 +14,11 @@ enum RepairStatusesEnum: int
     public function label(): string
     {
         return match ($this) {
-            static::FIXABLE => 'Исправляемо',
+//            static::FIXABLE => 'Исправляемо',
             static::UNFIXABLE => 'Не исправимо',
             static::FIXED => 'Исправлено',
             static::CHECKED => 'Проверено',
-            static::RETURN => 'Возврат',
+//            static::RETURN => 'Возврат',
         };
     }
 
