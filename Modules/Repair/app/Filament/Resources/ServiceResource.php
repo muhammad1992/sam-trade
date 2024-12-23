@@ -14,6 +14,8 @@ use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Modules\Repair\Filament\Resources\ServiceResource\Pages;
 use Modules\Repair\Models\Service;
@@ -131,8 +133,13 @@ class ServiceResource extends Resource
                     ->label('Актив'),
             ])
             ->filters([
-                //
-            ])
+                SelectFilter::make('type_id')
+                    ->label('Тип')
+                    ->relationship('type', 'name')
+                    ->options(
+                        \Modules\Repair\Models\DeviceType::orderBy('id')->pluck('name', 'id')
+                    ),
+            ], layout: FiltersLayout::AboveContent)
             ->actions([
                 EditAction::make(),
                 DeleteAction::make(),
