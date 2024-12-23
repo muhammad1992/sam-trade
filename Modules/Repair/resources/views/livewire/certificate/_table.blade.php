@@ -29,6 +29,8 @@
 
     <hr>
 
+    {{$type->name}}
+
     @foreach ($items->filter(fn($item) => $item->type !== 'top_service') as $item)
         <div style="display: flex; justify-content: space-between; align-items: center;" wire:key="i_{{ $item->id }}">
             <label style="display: flex; align-items: center; gap: 10px;">

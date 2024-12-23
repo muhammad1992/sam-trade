@@ -35,7 +35,7 @@
 
         <div class="flex-1">
 
-            @include('repair::livewire.certificate._table', compact('items', 'used_items', 'gost_selected'))
+            @include('repair::livewire.certificate._table', compact('items', 'used_items', 'gost_selected', 'type'))
 
         </div>
 
