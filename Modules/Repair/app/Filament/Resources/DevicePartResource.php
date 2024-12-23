@@ -48,6 +48,11 @@ class DevicePartResource extends Resource
                     ->label('Название')
                     ->required(),
 
+                TextInput::make('price')
+                    ->label('Цена')
+                    ->suffix('$')
+                    ->required(),
+
                 TextInput::make('title_uz')
                     ->label('Название уз'),
 

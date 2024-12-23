@@ -43,7 +43,12 @@ class ServiceResource extends Resource
                     ->required(),
 
                 TextInput::make('name')
-                    ->label('Имя')
+                    ->label('Название')
+                    ->required(),
+
+                TextInput::make('price')
+                    ->label('Цена')
+                    ->suffix('$')
                     ->required(),
 
                 TextInput::make('title_uz')
