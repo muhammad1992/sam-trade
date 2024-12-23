@@ -12,6 +12,7 @@
         "bezhansalleh/filament-shield": "^3.2",
         "coolsam/modules": "^4",
         "filament/filament": "^3.2",
+        "filament/forms": "^3.2",
         "hasnayeen/themes": "^3.0",
         "laravel/framework": "^11.0",
         "laravel/octane": "^2.3",
@@ -51,7 +52,9 @@
             "Modules\\Trade\\Database\\Factories\\": "Modules/Trade/database/factories/",
             "Modules\\Trade\\Database\\Seeders\\": "Modules/Trade/database/seeders/",
             "Modules\\Inventory\\": "Modules/Inventory/app",
-            "Modules\\Inventory\\Database\\Seeders\\": "Modules/Inventory/database/seeders"
+            "Modules\\Inventory\\Database\\Seeders\\": "Modules/Inventory/database/seeders",
+            "Modules\\Cash\\": "Modules/Cash/app",
+            "Modules\\Cash\\Database\\Seeders\\": "Modules/Cash/database/seeders"
         }
     },
     "autoload-dev": {

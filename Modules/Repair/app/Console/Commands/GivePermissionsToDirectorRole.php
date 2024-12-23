@@ -60,7 +60,7 @@ class GivePermissionsToDirectorRole extends Command
 
     protected function givePermissions(string|array|Collection $permissions): void
     {
-        $role = Role::find('name', RolesEnum::DIRECTOR->value)->first();
+        $role = Role::where('name', RolesEnum::DIRECTOR->value)->first();
 
         $role->givePermissionTo($permissions);
 

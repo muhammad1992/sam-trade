@@ -64,7 +64,7 @@ class GivePermissionsToOperatorRole extends Command
 
     protected function givePermissions(string|array|Collection $permissions): void
     {
-        $role = Role::find('name', RolesEnum::OPERATOR->value)->first();
+        $role = Role::where('name', RolesEnum::OPERATOR->value)->first();
 
         $role->givePermissionTo($permissions);
 

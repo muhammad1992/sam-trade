@@ -3,5 +3,6 @@
     "Trade": true,
     "Blog": true,
     "MyModule": true,
-    "Inventory": true
+    "Inventory": true,
+    "Cash": true
 }
