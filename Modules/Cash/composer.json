@@ -1,0 +1,30 @@
+{
+    "name": "nwidart/cash",
+    "description": "",
+    "authors": [
+        {
+            "name": "Nicolas Widart",
+            "email": "n.widart@gmail.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Cash\\": "app/",
+            "Modules\\Cash\\Database\\Factories\\": "database/factories/",
+            "Modules\\Cash\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Cash\\Tests\\": "tests/"
+        }
+    }
+}

@@ -20,6 +20,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Modules\Cash\Filament\CashPlugin;
 use Modules\Inventory\Filament\InventoryPlugin;
 use Modules\Repair\Filament\Pages\Settings;
 use Modules\Repair\Filament\RepairPlugin;
@@ -74,6 +75,7 @@ class RepairPanelProvider extends PanelProvider
 //                ModulesPlugin::make(),
                 RepairPlugin::make(),
                 InventoryPlugin::make(),
+                CashPlugin::make(),
             ]);
     }
 }
