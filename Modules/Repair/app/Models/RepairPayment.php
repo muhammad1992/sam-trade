@@ -21,4 +21,9 @@ class RepairPayment extends Model
     {
         return $this->belongsTo(Currency::class);
     }
+
+    public function cashbox(): BelongsTo
+    {
+        return $this->belongsTo(Cashbox::class);
+    }
 }

@@ -19,8 +19,7 @@ return new class extends Migration {
             $table->float('amount_uzs');
 
             $table->foreignId('currency_id')->constrained()->cascadeOnDelete();
-
-            $table->unsignedBigInteger('cashbox_id')->nullable();
+            $table->foreignId('cashbox_id')->constrained()->cascadeOnDelete();
 
             $table->timestamps();
         });

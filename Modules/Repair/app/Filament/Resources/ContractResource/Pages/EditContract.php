@@ -55,6 +55,7 @@ class EditContract extends EditRecord
                 return [
                     'amount' => $payment->amount,
                     'currency_id' => $payment->currency_id,
+                    'cashbox_id' => $payment->cashbox_id,
                     'date' => $payment->date,
                     'id' => $payment->id,
                 ];
@@ -99,6 +100,7 @@ class EditContract extends EditRecord
                     'date' => $paymentData['date'],
                     'for_diagnostics' => true,
                     'currency_id' => $paymentData['currency_id'],
+                    'cashbox_id' => $paymentData['cashbox_id'],
                     'amount' => $paymentData['amount'],
                     'amount_uzs' => $paymentData['amount'] * CurrencyRate::getRate($paymentData['date'], $paymentData['currency_id']),
                 ]);

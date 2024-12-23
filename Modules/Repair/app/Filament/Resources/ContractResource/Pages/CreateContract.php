@@ -62,6 +62,7 @@ class CreateContract extends CreateRecord
                     'date' => $paymentData['date'],
                     'for_diagnostics' => true,
                     'currency_id' => $paymentData['currency_id'],
+                    'cashbox_id' => $paymentData['cashbox_id'],
                     'amount' => $paymentData['amount'],
                     'amount_uzs' => $paymentData['amount'] * CurrencyRate::getRate($paymentData['date'], $paymentData['currency_id']),
                 ]);

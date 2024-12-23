@@ -27,6 +27,7 @@ class RepairDatabaseSeeder extends Seeder
                 ServicesSeeder::class,
                 DevicePartsSeeder::class,
                 SeedFakeRepairSeeder::class,
+                CashboxSeeder::class,
             ]);
         }
     }

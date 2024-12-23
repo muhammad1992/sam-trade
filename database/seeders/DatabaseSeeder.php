@@ -2,11 +2,11 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Modules\Inventory\Database\Seeders\InventoryDatabaseSeeder;
 use Modules\Repair\Database\Seeders\RepairDatabaseSeeder;
+
+// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 
 class DatabaseSeeder extends Seeder
 {
@@ -20,10 +20,14 @@ class DatabaseSeeder extends Seeder
         $this->call(\Database\Seeders\RoleSeeder::class);
         $this->call(\Database\Seeders\UserSeeder::class);
 
+        $this->call(ProvinceSeeder::class);
+        $this->call(RegionSeeder::class);
+
 //        $this->call(CurrencySeeder::class);
 
         $this->call(RepairDatabaseSeeder::class);
         $this->call(InventoryDatabaseSeeder::class);
+
 
 //        User::factory()->create([
 //            'name' => 'Test User',
