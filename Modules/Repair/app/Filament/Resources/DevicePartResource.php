@@ -45,7 +45,7 @@ class DevicePartResource extends Resource
                     ->required(),
 
                 TextInput::make('name')
-                    ->label('Имя')
+                    ->label('Название')
                     ->required(),
 
                 TextInput::make('title_uz')
@@ -85,6 +85,15 @@ class DevicePartResource extends Resource
                     ->sortable(),
 
                 TextColumn::make('name')
+                    ->label('Название')
+                    ->wrap()
+                    ->searchable()
+                    ->sortable(),
+
+                TextColumn::make('price')
+                    ->label('Цена')
+                    ->suffix(' $')
+                    ->alignRight()
                     ->wrap()
                     ->searchable()
                     ->sortable(),
@@ -92,24 +101,31 @@ class DevicePartResource extends Resource
                 TextColumn::make('title_uz')
                     ->searchable()
                     ->label('Название уз')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->wrap(),
 
                 TextColumn::make('title_ru')
                     ->label('Название ру')
                     ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->wrap(),
 
                 TextColumn::make('description_uz')
                     ->label('Описание уз')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->searchable(),
 
                 TextColumn::make('description_ru')
                     ->label('Описание ру')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->searchable(),
 
                 IconColumn::make('status')
                     ->boolean()
-                    ->label('Статус'),
+                    ->label('Актив'),
             ])
             ->filters([
                 //

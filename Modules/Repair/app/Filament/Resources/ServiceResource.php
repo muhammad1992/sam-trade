@@ -81,34 +81,49 @@ class ServiceResource extends Resource
                     ->label('Тип'),
 
                 TextColumn::make('name')
+                    ->label('Название')
                     ->wrap()
-                    ->label('Имя')
                     ->searchable()
                     ->sortable(),
 
+                TextColumn::make('price')
+                    ->label('Цена')
+                    ->suffix(' $')
+                    ->alignRight()
+                    ->wrap()
+                    ->searchable()
+                    ->sortable(),
+
+
+
                 TextColumn::make('title_uz')
                     ->searchable()
-                    ->wrap()
-                    ->label('Название уз'),
+                    ->label('Название уз')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->wrap(),
 
                 TextColumn::make('title_ru')
+                    ->label('Название ру')
                     ->searchable()
-                    ->wrap()
-                    ->label('Название ру'),
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->wrap(),
 
                 TextColumn::make('description_uz')
+                    ->label('Описание уз')
                     ->searchable()
-                    ->wrap()
-                    ->label('Описание уз'),
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->searchable(),
 
                 TextColumn::make('description_ru')
+                    ->label('Описание ру')
                     ->searchable()
-                    ->wrap()
-                    ->label('Описание ру'),
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->searchable(),
 
                 IconColumn::make('status')
                     ->boolean()
-                    ->label('Статус'),
+                    ->label('Актив'),
             ])
             ->filters([
                 //
