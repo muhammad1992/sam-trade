@@ -136,8 +136,8 @@ class ContractResource extends Resource
                             ->required(),
 
                         TextInput::make('contragent.phone')
-                            ->label('Телефон')
-                            ->required(),
+                            ->placeholder('+998 (XX) XXX-XXXX')
+                            ->label('Телефон'),
 
                         Textarea::make('contragent.address')
                             ->label('Адрес')
