@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
 use Modules\Repair\Enums\RepairStatusesEnum;
 use Modules\Repair\Models\Repair;
 use Modules\Repair\Filament\Resources\DoneRemontResource\Pages;
+use Modules\Repair\Models\ResultOptions;
 
 class DoneRemontResource extends Resource
 {
@@ -88,7 +89,9 @@ class DoneRemontResource extends Resource
                             ->required(),
 
                         TextInput::make('result')
-                            ->default(fn($record) => $record->result)
+                            ->datalist(function () {
+                                return ResultOptions::all()->pluck('name', 'id');
+                            })
                             ->label('Результат')
                             ->required(),
 

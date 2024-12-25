@@ -54,12 +54,12 @@ class CertificatePage extends Page
 
         $this->type = $this->repair->device->model->type;
 
-        $this->gost_payment = (int)(Settings::where('key', 'gost_payment')
-            ->value('value'));
+        $this->gost_payment = Settings::where('key', 'gost_standart')->first()->value('value');
+
+        $this->gost_payment = (int) preg_replace('/^[\s"\'\n\r\t]+|[\s"\'\n\r\t]+$/u', '', $this->gost_payment);
 
         if ($this->repair->gost_payment > 0) {
             $this->gost_selected = true;
-            $this->gost_payment = $this->repair->gost_payment;
         }
 
         $this->currency_rate = (int)CurrencyInnerRate::getRate($this->repair->verification_date);
