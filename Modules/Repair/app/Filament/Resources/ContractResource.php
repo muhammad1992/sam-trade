@@ -3,6 +3,7 @@
 namespace Modules\Repair\Filament\Resources;
 
 use App\Models\Currency;
+use App\Models\CurrencyRate;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\Grid;
@@ -38,6 +39,7 @@ use Modules\Repair\Models\Company;
 use Modules\Repair\Models\Contract;
 use Modules\Repair\Models\DeviceModel;
 use Modules\Repair\Models\DeviceType;
+use Modules\Repair\Models\RepairPayment;
 
 class ContractResource extends Resource
 {
@@ -457,17 +459,40 @@ class ContractResource extends Resource
                 Action::make('payment')
                     ->color('info')
                     ->label('Оплата')
+                    ->action(function ($record, $data) {
+                        RepairPayment::create([
+                            'repair_id' => $record->id,
+                            'date' => $data['date'],
+                            'for_diagnostics' => true,
+                            'currency_id' => $data['currency_id'],
+                            'cashbox_id' => $data['cashbox_id'],
+                            'amount' => $data['amount'],
+                            'amount_uzs' => $data['amount'] * CurrencyRate::getRate($data['date'], $data['currency_id']),
+                        ]);
+                    })
                     ->form([
-                        DatePicker::make('date')
-                            ->label('Дата')
-                            ->default(date('Y-m-d'))
+                        TextInput::make('amount')
+                            ->label('Сумма')
+                            ->numeric()
                             ->required(),
 
-                        TextInput::make('card')
-                            ->label('Карта'),
+                        Select::make('currency_id')
+                            ->label('Валюта')
+                            ->default(1)
+                            ->options(Currency::query()->pluck('name', 'id'))
+                            ->required(),
 
-                        TextInput::make('cash')
-                            ->label('Наличные'),
+                        Select::make('cashbox_id')
+                            ->label('Касса')
+                            ->default(1)
+                            ->options(Cashbox::query()->pluck('name', 'id'))
+                            ->required(),
+
+                        DatePicker::make('date')
+                            ->default(date('Y-m-d'))
+                            ->native(false)
+                            ->label('Дата')
+                            ->required()
                     ]),
 
                 Action::make('sumbit')
