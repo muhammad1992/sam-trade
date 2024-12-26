@@ -471,28 +471,56 @@ class ContractResource extends Resource
                         ]);
                     })
                     ->form([
-                        TextInput::make('amount')
-                            ->label('Сумма')
-                            ->numeric()
-                            ->required(),
+                        Fieldset::make('Оплата за диагностику')
+                            ->columns(4)
+                            ->schema([
+                                Repeater::make('payment')
+                                    ->default(function ($record) {
+                                        return RepairPayment::with('currency')
+                                            ->where('repair_id', $record->id)
+                                            ->where('for_diagnostics', true)
+                                            ->orderBy('created_at')->get()
+                                            ->map(function ($payment) {
+                                                return [
+                                                    'amount' => $payment->amount,
+                                                    'currency_id' => $payment->currency_id,
+                                                    'cashbox_id' => $payment->cashbox_id,
+                                                    'date' => $payment->date,
+                                                    'id' => $payment->id,
+                                                ];
+                                            })->toArray();
+                                    })
+                                    ->label('Платежи')
+                                    ->columnSpan(4)
+                                    ->columns(4)
+                                    ->schema([
+                                        TextInput::make('amount')
+                                            ->label('Сумма')
+                                            ->numeric()
+                                            ->required(),
 
-                        Select::make('currency_id')
-                            ->label('Валюта')
-                            ->default(1)
-                            ->options(Currency::query()->pluck('name', 'id'))
-                            ->required(),
+                                        Select::make('currency_id')
+                                            ->label('Валюта')
+                                            ->default(1)
+                                            ->options(Currency::query()->pluck('name', 'id'))
+                                            ->required(),
 
-                        Select::make('cashbox_id')
-                            ->label('Касса')
-                            ->default(1)
-                            ->options(Cashbox::query()->pluck('name', 'id'))
-                            ->required(),
+                                        Select::make('cashbox_id')
+                                            ->label('Касса')
+                                            ->default(1)
+                                            ->options(Cashbox::query()->pluck('name', 'id'))
+                                            ->required(),
 
-                        DatePicker::make('date')
-                            ->default(date('Y-m-d'))
-                            ->native(false)
-                            ->label('Дата')
-                            ->required()
+                                        DatePicker::make('date')
+                                            ->default(date('Y-m-d'))
+                                            ->native(false)
+                                            ->label('Дата')
+                                            ->required()
+                                    ]),
+                            ])
+                            ->extraAttributes([
+                                'class' => 'bg-white dark:bg-gray-900',
+                            ]),
                     ]),
 
                 Action::make('sumbit')

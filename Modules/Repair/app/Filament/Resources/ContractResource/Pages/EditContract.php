@@ -94,9 +94,8 @@ class EditContract extends EditRecord
 
         Repair::find($record->repair->id)->update($repairData);
 
-        // Update or create payments
         if (!empty($data['payment'])) {
-            $existingIds = []; // To keep track of updated or newly created payment IDs
+            $existingIds = [];
 
             foreach ($data['payment'] as $payment) {
                 $paymentRecord = RepairPayment::updateOrCreate(
@@ -113,7 +112,7 @@ class EditContract extends EditRecord
                     ]
                 );
 
-                $existingIds[] = $paymentRecord->id; // Store the ID of the processed record
+                $existingIds[] = $paymentRecord->id;
             }
 
             // Delete old payments not in the updated list
