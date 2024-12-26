@@ -460,15 +460,30 @@ class ContractResource extends Resource
                     ->color('info')
                     ->label('Оплата')
                     ->action(function ($record, $data) {
-                        RepairPayment::create([
-                            'repair_id' => $record->id,
-                            'date' => $data['date'],
-                            'for_diagnostics' => true,
-                            'currency_id' => $data['currency_id'],
-                            'cashbox_id' => $data['cashbox_id'],
-                            'amount' => $data['amount'],
-                            'amount_uzs' => $data['amount'] * CurrencyRate::getRate($data['date'], $data['currency_id']),
-                        ]);
+                        foreach ($data['payment'] as $payment) {
+                            if (isset($payment['id'])) {
+                                $payment = RepairPayment::find($payment['id']);
+                                $payment->update([
+                                        'repair_id' => $record->repair->id,
+                                        'date' => $payment['date'],
+                                        'for_diagnostics' => true,
+                                        'currency_id' => $payment['currency_id'],
+                                        'cashbox_id' => $payment['cashbox_id'],
+                                        'amount' => $payment['amount'],
+                                        'amount_uzs' => $payment['amount'] * CurrencyRate::getRate($payment['date'], $payment['currency_id']),
+                                    ]);
+                            } else {
+                                RepairPayment::create([
+                                    'repair_id' => $record->repair->id,
+                                    'date' => $payment['date'],
+                                    'for_diagnostics' => true,
+                                    'currency_id' => $payment['currency_id'],
+                                    'cashbox_id' => $payment['cashbox_id'],
+                                    'amount' => $payment['amount'],
+                                    'amount_uzs' => $payment['amount'] * CurrencyRate::getRate($payment['date'], $payment['currency_id']),
+                                ]);
+                            }
+                        }
                     })
                     ->form([
                         Fieldset::make('Оплата за диагностику')
@@ -477,7 +492,7 @@ class ContractResource extends Resource
                                 Repeater::make('payment')
                                     ->default(function ($record) {
                                         return RepairPayment::with('currency')
-                                            ->where('repair_id', $record->id)
+                                            ->where('repair_id', $record->repair->id)
                                             ->where('for_diagnostics', true)
                                             ->orderBy('created_at')->get()
                                             ->map(function ($payment) {
@@ -526,10 +541,17 @@ class ContractResource extends Resource
                 Action::make('sumbit')
                     ->color('info')
                     ->label('Дата выдачи')
+                    ->action(function ($record, $data) {
+                        $record->update([
+                            'date' => $data['date'],
+                        ]);
+                    })
                     ->form([
                         DatePicker::make('date')
+                            ->default(fn($record) => $record->date)
                             ->label('Дата')
-                            ->default(date('Y-m-d'))
+                            ->native(false)
+//                            ->default(date('Y-m-d'))
                             ->required(),
                     ]),
             ])
