@@ -7,7 +7,6 @@ use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -22,6 +21,7 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Modules\Cash\Filament\CashPlugin;
 use Modules\Inventory\Filament\InventoryPlugin;
+use Modules\Repair\Filament\Pages\Dashboard;
 use Modules\Repair\Filament\Pages\Settings;
 use Modules\Repair\Filament\RepairPlugin;
 use Outerweb\FilamentSettings\Filament\Plugins\FilamentSettingsPlugin;
@@ -45,7 +45,7 @@ class RepairPanelProvider extends PanelProvider
 //            ->discoverPages(in: app_path('Filament/Repair/Pages'), for: 'App\\Filament\\Repair\\Pages')
 //            ->discoverWidgets(in: app_path('Filament/Repair/Widgets'), for: 'App\\Filament\\Repair\\Widgets')
             ->pages([
-                Pages\Dashboard::class,
+                Dashboard::class,
             ])
             ->widgets([
                 Widgets\AccountWidget::class,
