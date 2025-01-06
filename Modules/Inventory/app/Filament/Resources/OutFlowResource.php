@@ -72,7 +72,7 @@ class OutFlowResource extends Resource
                         Grid::make(2)
                             ->schema([
                                 Forms\Components\TextInput::make('amount')
-                                    ->label('Сумма')
+                                    ->label('Количество')
                                     ->required(),
 
                                 DatePicker::make('date')
@@ -124,7 +124,7 @@ class OutFlowResource extends Resource
                     ->sortable(),
 
                 TextColumn::make('amount')
-                    ->label('Сумма')
+                    ->label('Количество')
                     ->wrap()
                     ->summarize(Sum::make()->label('Сумма')->numeric())
                     ->sortable(),

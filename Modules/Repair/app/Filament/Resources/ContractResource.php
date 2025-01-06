@@ -456,6 +456,13 @@ class ContractResource extends Resource
                     ->openUrlInNewTab()
                     ->color('info'),
 
+                Action::make('receipt')
+                    ->label('Квитанция')
+                    ->icon('heroicon-o-printer')
+                    ->url(fn(Model $record) => route('repair.contract.receipt', $record->id))
+                    ->openUrlInNewTab()
+                    ->color('info'),
+
                 Action::make('payment')
                     ->color('info')
                     ->label('Оплата')

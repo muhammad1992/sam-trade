@@ -75,11 +75,11 @@ class ReceiptResource extends Resource
                             ->default(fn ($record) => $record?->item_id),
 
                         Forms\Components\TextInput::make('amount')
-                            ->label('Сумма')
+                            ->label('Количество')
                             ->required(),
 
                         Forms\Components\TextInput::make('cost')
-                            ->label('Стоимость')
+                            ->label('Цена')
                             ->numeric()
                             ->required(),
 
@@ -131,13 +131,13 @@ class ReceiptResource extends Resource
                     ->sortable(),
 
                 TextColumn::make('amount')
-                    ->label('Сумма')
+                    ->label('Количество')
                     ->wrap()
                     ->summarize(Sum::make()->label('Сумма')->numeric())
                     ->sortable(),
 
                 TextColumn::make('cost')
-                    ->label('Стоимость')
+                    ->label('Цена')
                     ->wrap()
                     ->numeric()
                     ->summarize(Sum::make()->label('Сумма')->numeric())
@@ -149,7 +149,7 @@ class ReceiptResource extends Resource
                     ->sortable(),
 
                 TextColumn::make('summa')
-                    ->label('Сум')
+                    ->label('Сумма')
                     ->getStateUsing(function (Receipt $record) {
                         return $record->amount * $record->cost;
                     })
