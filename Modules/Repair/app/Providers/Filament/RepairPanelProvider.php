@@ -41,9 +41,9 @@ class RepairPanelProvider extends PanelProvider
 //            ->darkMode(false)
             ->maxContentWidth(MaxWidth::Full)
             ->sidebarCollapsibleOnDesktop()
-//            ->discoverResources(in: app_path('Filament/Repair/Resources'), for: 'App\\Filament\\Repair\\Resources')
-//            ->discoverPages(in: app_path('Filament/Repair/Pages'), for: 'App\\Filament\\Repair\\Pages')
-//            ->discoverWidgets(in: app_path('Filament/Repair/Widgets'), for: 'App\\Filament\\Repair\\Widgets')
+            ->discoverResources(in: app_path('Filament/Repair/Resources'), for: 'App\\Filament\\Repair\\Resources')
+            ->discoverPages(in: app_path('Filament/Repair/Pages'), for: 'App\\Filament\\Repair\\Pages')
+            ->discoverWidgets(in: app_path('Filament/Repair/Widgets'), for: 'App\\Filament\\Repair\\Widgets')
             ->pages([
                 Dashboard::class,
             ])
