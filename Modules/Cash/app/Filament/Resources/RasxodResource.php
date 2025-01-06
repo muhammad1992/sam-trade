@@ -26,8 +26,10 @@ class RasxodResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static ?string $navigationLabel = "Rasxod";
-    protected static ?string $label = 'Rasxod';
+    protected static ?string $navigationLabel = "Расход";
+
+    protected static ?string $breadcrumb = 'Расход';
+    protected static ?string $label = 'Расход';
     protected static ?string $navigationGroup = 'Касса';
 
     public static function form(Form $form): Form
@@ -37,13 +39,13 @@ class RasxodResource extends Resource
                 Grid::make(3)
                     ->schema([
                         TextInput::make('summa')
-                            ->label('Summa')
+                            ->label('Сумма')
                             ->numeric()
                             ->default(0)
                             ->required(),
 
                         Select::make('valyuta')
-                            ->label('Valyuta'),
+                            ->label('Валюта'),
                         DatePicker::make('date')
                             ->default(date(now()))
                             ->required(),
@@ -55,7 +57,7 @@ class RasxodResource extends Resource
                             ->columnSpan(2)
                             ->required(),
                         Select::make('valyuta')
-                            ->label('Valyuta'),
+                            ->label('Валюта'),
 //                            ])
                     ]),
 
@@ -69,21 +71,21 @@ class RasxodResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('date')->label('date')->date('d.m.Y'),
+                TextColumn::make('date')->label('Дата')->date('d.m.Y'),
                 TextColumn::make('warehouse')
-                    ->label('Kategoriya')
+                    ->label('Категория')
                     ->wrap()
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('summa')
-                    ->label('Summa')
+                    ->label('Сумма')
                     ->numeric()
                     ->wrap()
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('valyuta')
-                    ->label('Valyuta')
+                    ->label('Валюта')
                     ->wrap()
                     ->searchable()
                     ->sortable(),
@@ -95,7 +97,7 @@ class RasxodResource extends Resource
                     ->sortable(),
 
                 TextColumn::make('url')
-                    ->label('Ssilka')
+                    ->label('Силка')
                     ->wrap()
                     ->searchable()
                     ->sortable()

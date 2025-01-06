@@ -28,8 +28,12 @@ class PrixodResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static ?string $navigationLabel = "Prixod";
-    protected static ?string $label = 'Prixod';
+    protected static ?string $navigationLabel = "Приход";
+
+    protected static ?string $breadcrumb = 'Приход';
+
+    protected static ?string $label = 'Приход';
+
     protected static ?string $navigationGroup = 'Касса';
 
     public static function form(Form $form): Form
@@ -39,14 +43,15 @@ class PrixodResource extends Resource
                 Grid::make(3)
                     ->schema([
                         TextInput::make('summa')
-                            ->label('Summa')
+                            ->label('Сумма')
                             ->numeric()
                             ->default(0)
                             ->required(),
 
                         Select::make('valyuta')
-                            ->label('Valyuta'),
+                            ->label('Валюта'),
                         DatePicker::make('date')
+                            ->label('Дата')
                             ->default(date(now()))
                             ->required(),
                         Textarea::make('note')
@@ -54,7 +59,7 @@ class PrixodResource extends Resource
                             ->columnSpan(2)
                             ->required(),
                         Forms\Components\FileUpload::make('klient')
-                            ->label('Ot kuda')
+                            ->label('От куда')
                             ->required(),
                     ]),
 
@@ -65,17 +70,17 @@ class PrixodResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('date')->label('date')->date('d.m.Y'),
+                TextColumn::make('date')->label('Дата')->date('d.m.Y'),
 
                 TextColumn::make('summa')
-                    ->label('Summa')
+                    ->label('Сумма')
                     ->numeric()
                     ->wrap()
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('valyuta')
-                    ->label('Valyuta')
+                    ->label('Валюта')
                     ->wrap()
                     ->searchable()
                     ->sortable(),
@@ -86,7 +91,7 @@ class PrixodResource extends Resource
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('url')
-                    ->label('Ssilka')
+                    ->label('Силка')
                     ->wrap()
                     ->searchable()
                     ->sortable()

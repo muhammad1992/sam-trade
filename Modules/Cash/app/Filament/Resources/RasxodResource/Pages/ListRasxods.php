@@ -10,6 +10,8 @@ class ListRasxods extends ListRecords
 {
     protected static string $resource = RasxodResource::class;
 
+    protected static ?string $title = 'Расход';
+
     protected function getHeaderActions(): array
     {
         return [
