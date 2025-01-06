@@ -29,6 +29,10 @@ class WarehouseTransferResource extends Resource
 {
     protected static ?string $model = WarehouseTransfer::class;
 
+    protected static ?string $navigationLabel = "Складские перевозки";
+    protected static ?string $breadcrumb = 'Складские перевозки';
+    protected static ?string $label = 'Складской трансфер';
+
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     public static function form(Form $form): Form
@@ -38,6 +42,7 @@ class WarehouseTransferResource extends Resource
                 Grid::make(1)
                     ->schema([
                         Forms\Components\Radio::make('warehouse_transfer')
+                                ->label('Складской трансфер')
                             ->options(function () {
                                 $warehouses = Warehouse::all();
                                 $options = [];
@@ -64,20 +69,22 @@ class WarehouseTransferResource extends Resource
                         Grid::make(3)
                             ->schema([
                                 Forms\Components\DatePicker::make('date')
+                                    ->label('Дата')
                                     ->required()
                                     ->default(now()),
                                 Forms\Components\Textarea::make('note')
+                                    ->label('Примечание')
                                     ->columnSpanFull(),
 
                             ]),
 
                         Forms\Components\Repeater::make('items')
-                            ->label('Add Items')
+                            ->label('Добавить элементы')
                             ->schema([
                                 Grid::make(3)
                                     ->schema([
                                         Select::make('type_id')
-                                            ->label('type')
+                                            ->label('Тип')
                                             ->searchable()
                                             ->reactive()
                                             ->options(DeviceType::all()->pluck('name', 'id'))
@@ -86,7 +93,7 @@ class WarehouseTransferResource extends Resource
                                             ->required(),
 
                                         Forms\Components\Select::make('item_id')
-                                            ->label('zapchast')
+                                            ->label('Запчасть')
                                             ->reactive()
                                             ->searchable()
                                             ->options(function (callable $get) {
@@ -99,6 +106,7 @@ class WarehouseTransferResource extends Resource
                                             ->default(fn ($record) => $record?->item_id),
 
                                         Forms\Components\TextInput::make('amount')
+                                            ->label('Сумма')
                                             ->required()
                                             ->reactive()
                                             ->afterStateUpdated(function ($state, callable $set, callable $get) {
@@ -130,13 +138,13 @@ class WarehouseTransferResource extends Resource
                                 }
                             })
                             ->columnSpanFull() // Ekranni to'liq qoplaydi
-                            ->createItemButtonLabel('Add New Item') // Tugma nomi
+                            ->createItemButtonLabel('Добавить новый элемент') // Tugma nomi
                             ->required(),
 
                             Grid::make(3)
                                 ->schema([
                                     Select::make('type_id')
-                                        ->label('type')
+                                        ->label('Тип')
                                         ->searchable()
                                         ->reactive()
                                         ->options(DeviceType::all()->pluck('name', 'id'))
@@ -145,7 +153,7 @@ class WarehouseTransferResource extends Resource
                                         ->required(),
 
                                     Forms\Components\Select::make('item_id')
-                                        ->label('zapchast')
+                                        ->label('Запчасть')
                                         ->reactive()
                                         ->searchable()
                                         ->options(function (callable $get) {
@@ -158,6 +166,7 @@ class WarehouseTransferResource extends Resource
                                         ->default(fn ($record) => $record?->item_id),
 
                                     Forms\Components\TextInput::make('amount')
+                                        ->label('Сумма')
                                         ->required()
                                         ->afterStateUpdated(function ($state, callable $set, callable $get) {
                                             $itemId = $get('item_id');
@@ -170,8 +179,8 @@ class WarehouseTransferResource extends Resource
                                                 if ($state > $ostatka) {
                                                     $set('amount', $ostatka); // Maksimal qiymatni o'rnatish
                                                     Notification::make()
-                                                        ->title('Xatolik!')
-                                                        ->body("Qoldiq: $ostatka. Bu qiymatdan ortiqcha kiritib bo'lmaydi.")
+                                                        ->title('Ошибка!')
+                                                        ->body("Остальные: $ostatka. Вы не можете ввести больше этого значения.")
                                                         ->warning()
                                                         ->send();
                                                 }
@@ -207,6 +216,7 @@ class WarehouseTransferResource extends Resource
                     ->date()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('warehouse_transfer')
+                    ->label('Складской трансфер')
                     ->getStateUsing(function ($record) {
                         return '<span style="color: red;">' . $record->fromWarehouse->name . '</span>'.' -> '.'<span style="color: green;">' . $record->toWarehouse->name . '</span>';
                     })
@@ -214,13 +224,16 @@ class WarehouseTransferResource extends Resource
                     ->numeric()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('item.type.name')
+                    ->label('Тип')
                     ->numeric()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('item.name')
+                    ->label('Запчасть')
                     ->numeric()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('amount')
                     ->numeric()
+                    ->label('Сумма')
                     ->sortable(),
             ])
             ->filters([
@@ -251,7 +264,7 @@ class WarehouseTransferResource extends Resource
                 Filter::make('type_item')
                     ->form([
                         Select::make('type_id')
-                            ->label('type')
+                            ->label('Тип')
                             ->searchable()
                             ->options(DeviceType::all()->pluck('name', 'id'))
                             ->reactive()

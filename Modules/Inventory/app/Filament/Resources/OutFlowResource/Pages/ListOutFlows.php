@@ -10,6 +10,8 @@ class ListOutFlows extends ListRecords
 {
     protected static string $resource = OutFlowResource::class;
 
+    protected static ?string $title = 'Расходы';
+
     protected function getHeaderActions(): array
     {
         return [

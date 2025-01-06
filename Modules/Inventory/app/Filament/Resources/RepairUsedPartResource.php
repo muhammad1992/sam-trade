@@ -17,6 +17,10 @@ class RepairUsedPartResource extends Resource
 {
     protected static ?string $model = RepairUsedPart::class;
 
+    protected static ?string $navigationLabel = "Ремонт б/у запчастей";
+    protected static ?string $breadcrumb = 'Ремонт б/у запчастей';
+    protected static ?string $label = 'Ремонт б/у детали';
+
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     public static function form(Form $form): Form
@@ -24,16 +28,20 @@ class RepairUsedPartResource extends Resource
         return $form
             ->schema([
                 Forms\Components\Select::make('repair_id')
+                    ->label('Ремонт')
                     ->relationship('repair', 'id')
                     ->required(),
                 Forms\Components\Select::make('part_id')
+                    ->label('Часть')
                     ->relationship('part', 'name')
                     ->required(),
                 Forms\Components\TextInput::make('amount')
+                    ->label('Сумма')
                     ->required()
                     ->numeric()
                     ->default(1),
                 Forms\Components\TextInput::make('price')
+                    ->label('Цена')
                     ->required()
                     ->numeric()
                     ->prefix('$'),
@@ -45,16 +53,19 @@ class RepairUsedPartResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('repair.device_id')
-                    ->label('device')
+                    ->label('Прибор')
                     ->numeric()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('part.name')
+                    ->label('Часть')
                     ->numeric()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('amount')
+                    ->label('Сумма')
                     ->numeric()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('price')
+                    ->label('Цена')
                     ->numeric()
                     ->sortable(),
             ])

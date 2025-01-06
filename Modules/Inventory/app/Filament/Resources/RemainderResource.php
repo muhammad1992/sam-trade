@@ -26,8 +26,9 @@ class RemainderResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static ?string $navigationLabel = "Ostatok";
-    protected static ?string $label = 'Ostatok';
+    protected static ?string $navigationLabel = "Остаток";
+    protected static ?string $breadcrumb = 'Остаток';
+    protected static ?string $label = 'Остаток';
 
     public static function form(Form $form): Form
     {
@@ -45,35 +46,35 @@ class RemainderResource extends Resource
 //            })
             ->columns([
                 Tables\Columns\TextColumn::make('warehouse_name')
-                    ->label('Filial Nomi'),
+                    ->label('Название филиала'),
                 Tables\Columns\TextColumn::make('type_name')
-                    ->label('Type'),
+                    ->label('Тип'),
                 Tables\Columns\TextColumn::make('item_name')
-                    ->label('Zapchast'),
+                    ->label('Запчасть'),
                 Tables\Columns\TextColumn::make('prixod')
-                    ->label('Prixod')
-                    ->summarize(Sum::make()->label('Jami')),
+                    ->label('Приход')
+                    ->summarize(Sum::make()->label('Общий')),
                 Tables\Columns\TextColumn::make('olib_kelindi')
-                    ->label('Olib kelindi')
-                    ->summarize(Sum::make()->label('Jami')),
+                    ->label('Это было принесено')
+                    ->summarize(Sum::make()->label('Общий')),
                 Tables\Columns\TextColumn::make('olib_ketildi')
-                    ->label('Olib ketildi')
-                    ->summarize(Sum::make()->label('Jami')),
+                    ->label('Забрали')
+                    ->summarize(Sum::make()->label('Общий')),
                 Tables\Columns\TextColumn::make('sotildi')
-                    ->label('Sotilgan')
-                    ->summarize(Sum::make()->label('Jami')),
+                    ->label('Распроданный')
+                    ->summarize(Sum::make()->label('Общий')),
                 Tables\Columns\TextColumn::make('remont_tugagan')
-                    ->label('Remont qilingan')
-                    ->summarize(Sum::make()->label('Jami')),
+                    ->label('Отремонтированный')
+                    ->summarize(Sum::make()->label('Общий')),
                 Tables\Columns\TextColumn::make('ostatka')
-                    ->label('Ostatkasi')
-                    ->summarize(Sum::make()->label('Jami')),
+                    ->label('Остатка')
+                    ->summarize(Sum::make()->label('Общий')),
             ])
             ->defaultSort('id')
             ->filters([
                 SelectFilter::make('id')
                     ->options(Warehouse::all()->pluck('name', 'id'))
-                    ->label('Sklad yo office')
+                    ->label('Склад или офис')
                     ->query(function ($query, $data) {
                         if ($data['value']) {
                             $query->where('id', $data['value']);
@@ -82,14 +83,14 @@ class RemainderResource extends Resource
                 Filter::make('type_item')
                     ->form([
                         Select::make('type_id')
-                            ->label('type')
+                            ->label('Тип')
                             ->searchable()
                             ->options(DeviceType::all()->pluck('name', 'id'))
                             ->reactive()
                             ->afterStateUpdated(fn($state, callable $set) => $set('item_id', null)),
 
                         Select::make('item_id')
-                            ->label('zapchast')
+                            ->label('Запчасть')
                             ->searchable()
                             ->optionsLimit(200)
                             ->options(function (Forms\Get $get) {

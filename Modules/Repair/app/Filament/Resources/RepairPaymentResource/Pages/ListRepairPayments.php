@@ -10,6 +10,8 @@ class ListRepairPayments extends ListRecords
 {
     protected static string $resource = RepairPaymentResource::class;
 
+    protected static ?string $title = "Платежи за ремонт";
+
     protected function getHeaderActions(): array
     {
         return [

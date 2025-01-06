@@ -29,7 +29,11 @@ class OutFlowResource extends Resource
 {
     protected static ?string $model = OutFlow::class;
 
-    protected static ?string $navigationLabel = "Rasxod";
+    protected static ?string $modelLabel = 'Расход';
+
+    protected static ?string $breadcrumb = 'Расходы';
+
+    protected static ?string $navigationLabel = 'Расходы';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
@@ -40,12 +44,12 @@ class OutFlowResource extends Resource
                 Grid::make(3)
                     ->schema([
                         Forms\Components\Select::make('warehouse_id')
-                            ->label('Warehouse')
+                            ->label('Склад')
                             ->relationship('warehouse', 'name')
                             ->required(),
 
                         Select::make('type_id')
-                            ->label('type')
+                            ->label('Тип')
                             ->searchable()
                             ->reactive()
                             ->options(DeviceType::all()->pluck('name', 'id'))
@@ -54,7 +58,7 @@ class OutFlowResource extends Resource
                             ->required(),
 
                         Forms\Components\Select::make('item_id')
-                            ->label('zapchast')
+                            ->label('Запчасть')
                             ->reactive()
                             ->searchable()
                             ->options(function (callable $get) {
@@ -68,7 +72,7 @@ class OutFlowResource extends Resource
                         Grid::make(2)
                             ->schema([
                                 Forms\Components\TextInput::make('amount')
-                                    ->label('amount')
+                                    ->label('Сумма')
                                     ->required(),
 
                                 DatePicker::make('date')
@@ -80,7 +84,7 @@ class OutFlowResource extends Resource
                             ->columnSpan(3)
                             ->schema([
                                 Forms\Components\Textarea::make('note')
-                                    ->label('note')
+                                    ->label('Примечание')
                                     ->required()
                             ])
                     ])
@@ -101,32 +105,32 @@ class OutFlowResource extends Resource
                     }),
             ])
             ->columns([
-                TextColumn::make('date')->label('date')->date('d.m.Y'),
+                TextColumn::make('date')->label('Дата')->date('d.m.Y'),
                 TextColumn::make('warehouse.name')
-                    ->label('warehouse')
+                    ->label('Склад')
                     ->wrap()
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('item.type.name')
-                    ->label('type')
+                    ->label('Тип')
                     ->wrap()
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('item.name')
-                    ->label('zapchast')
+                    ->label('Запчасть')
                     ->wrap()
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('amount')
-                    ->label('amount')
+                    ->label('Сумма')
                     ->wrap()
-                    ->summarize(Sum::make()->label('Jami')->numeric())
+                    ->summarize(Sum::make()->label('Сумма')->numeric())
                     ->sortable(),
 
                 TextColumn::make('note')
-                    ->label('note')
+                    ->label('Примечание')
                     ->wrap()
                     ->sortable(),
             ])
@@ -134,14 +138,14 @@ class OutFlowResource extends Resource
                 Filter::make('type_item')
                     ->form([
                         Select::make('type_id')
-                            ->label('type')
+                            ->label('Тип')
                             ->searchable()
                             ->options(DeviceType::all()->pluck('name', 'id'))
                             ->reactive()
                             ->afterStateUpdated(fn($state, callable $set) => $set('item_id', null)),
 
                         Select::make('item_id')
-                            ->label('zapchast')
+                            ->label('Запчасть')
                             ->searchable()
                             ->optionsLimit(200)
                             ->options(function (Forms\Get $get) {
@@ -170,7 +174,7 @@ class OutFlowResource extends Resource
                 Filter::make('type')
                     ->form([
                         Toggle::make('type')
-                            ->label('Remont')
+                            ->label('Ремонт')
                             ->reactive()
                             ->afterStateUpdated(function ($state, callable $set) {
                                 if ($state) {

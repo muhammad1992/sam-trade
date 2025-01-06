@@ -10,6 +10,8 @@ class ListRepairUsedParts extends ListRecords
 {
     protected static string $resource = RepairUsedPartResource::class;
 
+    protected static ?string $title = 'Ремонт б/у запчастей';
+
     protected function getHeaderActions(): array
     {
         return [

@@ -13,11 +13,18 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Modules\Repair\Models\Contract;
+use Modules\Repair\Models\Repair;
 use Modules\Repair\Models\RepairPayment;
 
 class RepairPaymentResource extends Resource
 {
     protected static ?string $model = RepairPayment::class;
+
+    protected static ?string $slug = 'repair-payments';
+
+    protected static ?string $label = 'Платежи за ремонт';
+    protected static ?string $pluralLabel = 'Платежи за ремонт';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
@@ -34,6 +41,22 @@ class RepairPaymentResource extends Resource
                 Select::make('currency_id')
                     ->relationship('currency', 'name')
                     ->label('Валюта')
+                    ->required(),
+
+                Select::make('repair_id')
+                    ->label('Договор')
+                    ->relationship('repair.contract', 'number')
+                    ->afterStateUpdated(function ($state, $set, $get) {
+                        if ($state) {
+                            $repair = Repair::find($state);
+                            if ($repair && $repair->contract) {
+                                $set('repair_id', $repair->id);
+                            }
+                        }
+                    })
+                    ->default(fn ($record) => $record && $record->repair && $record->repair->contract
+                        ? $record->repair->contract->id
+                        : null)
                     ->required(),
 
                 Select::make('cashbox_id')

@@ -13,6 +13,8 @@ class ListWarehouseTransfers extends ListRecords
 {
     protected static string $resource = WarehouseTransferResource::class;
 
+    protected static ?string $title = 'Складские перевозки';
+
     protected function getHeaderActions(): array
     {
         return [

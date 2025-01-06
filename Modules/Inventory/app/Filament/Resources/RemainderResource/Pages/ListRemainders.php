@@ -10,6 +10,8 @@ class ListRemainders extends ListRecords
 {
     protected static string $resource = RemainderResource::class;
 
+    protected static ?string $title = 'Остаток';
+
     protected function getHeaderActions(): array
     {
         return [

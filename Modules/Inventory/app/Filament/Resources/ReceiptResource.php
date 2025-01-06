@@ -33,7 +33,11 @@ class ReceiptResource extends Resource
 {
     protected static ?string $model = Receipt::class;
 
-    protected static ?string $navigationLabel = "Prixod";
+    protected static ?string $navigationLabel = "Приходи";
+
+    protected static ?string $modelLabel = 'Приход';
+
+    protected static ?string $breadcrumb = 'Приходи';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
@@ -44,12 +48,12 @@ class ReceiptResource extends Resource
                 Grid::make(3)
                     ->schema([
                         Forms\Components\Select::make('warehouse_id')
-                            ->label('Warehouse')
+                            ->label('Склад')
                             ->relationship('warehouse', 'name')
                             ->required(),
 
                         Select::make('type_id')
-                            ->label('type')
+                            ->label('Тип')
                             ->searchable()
                             ->reactive()
                             ->options(DeviceType::all()->pluck('name', 'id'))
@@ -58,7 +62,7 @@ class ReceiptResource extends Resource
                             ->required(),
 
                         Forms\Components\Select::make('item_id')
-                            ->label('zapchast')
+                            ->label('Запчасть')
                             ->reactive()
                             ->searchable()
                             ->options(function (callable $get) {
@@ -71,11 +75,11 @@ class ReceiptResource extends Resource
                             ->default(fn ($record) => $record?->item_id),
 
                         Forms\Components\TextInput::make('amount')
-                            ->label('amount')
+                            ->label('Сумма')
                             ->required(),
 
                         Forms\Components\TextInput::make('cost')
-                            ->label('cost')
+                            ->label('Стоимость')
                             ->numeric()
                             ->required(),
 
@@ -87,7 +91,7 @@ class ReceiptResource extends Resource
                             ->columnSpan(3)
                             ->schema([
                                 Forms\Components\Textarea::make('note')
-                                    ->label('note')
+                                    ->label('Примечание')
                                     ->required()
                             ])
                     ])
@@ -108,49 +112,49 @@ class ReceiptResource extends Resource
                     }),
             ])
             ->columns([
-                TextColumn::make('date')->label('date')->date('d.m.Y'),
+                TextColumn::make('date')->label('Дата')->date('d.m.Y'),
                 TextColumn::make('warehouse.name')
-                    ->label('warehouse')
+                    ->label('Склад')
                     ->wrap()
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('item.type.name')
-                    ->label('type')
+                    ->label('Тип')
                     ->wrap()
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('item.name')
-                    ->label('zapchast')
+                    ->label('Запчасть')
                     ->wrap()
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('amount')
-                    ->label('amount')
+                    ->label('Сумма')
                     ->wrap()
-                    ->summarize(Sum::make()->label('Jami')->numeric())
+                    ->summarize(Sum::make()->label('Сумма')->numeric())
                     ->sortable(),
 
                 TextColumn::make('cost')
-                    ->label('cost')
+                    ->label('Стоимость')
                     ->wrap()
                     ->numeric()
-                    ->summarize(Sum::make()->label('Jami')->numeric())
+                    ->summarize(Sum::make()->label('Сумма')->numeric())
                     ->sortable(),
 
                 TextColumn::make('note')
-                    ->label('note')
+                    ->label('Примечание')
                     ->wrap()
                     ->sortable(),
 
                 TextColumn::make('summa')
-                    ->label('summa')
+                    ->label('Сум')
                     ->getStateUsing(function (Receipt $record) {
                         return $record->amount * $record->cost;
                     })
                     ->numeric()
-//                    ->summarize(Sum::make('summa')->label('Jami')->numeric())
+//                    ->summarize(Sum::make('summa')->label('Сумма')->numeric())
                     ->wrap()
                     ->sortable(),
 
@@ -159,14 +163,14 @@ class ReceiptResource extends Resource
                 Filter::make('type_item')
                     ->form([
                         Select::make('type_id')
-                            ->label('type')
+                            ->label('Тип')
                             ->searchable()
                             ->options(DeviceType::all()->pluck('name', 'id'))
                             ->reactive()
                             ->afterStateUpdated(fn($state, callable $set) => $set('item_id', null)),
 
                         Select::make('item_id')
-                            ->label('zapchast')
+                            ->label('Запчасть')
                             ->searchable()
                             ->optionsLimit(200)
                             ->options(function (Forms\Get $get) {

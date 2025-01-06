@@ -11,23 +11,24 @@ class Settings extends BaseSettings
 {
     public function getTitle(): string
     {
-        return 'Settings';
+        return 'Настройки';
     }
 
     public static function getNavigationLabel(): string
     {
-        return 'Settings';
+        return 'Настройки';
     }
 
     public function schema(): array|Closure
     {
         return [
-            Tabs::make('Settings')
+            Tabs::make('Настройки')
                 ->schema([
-                    Tabs\Tab::make('Asosiy')
+                    Tabs\Tab::make('Основной')
                         ->schema([
 
                             TextInput::make('gost_standart')
+                                ->label('Гост стандарт')
                                 ->required(),
 
 //                            TextInput::make('diagnostika')
