@@ -8,7 +8,6 @@ use Modules\Repair\Console\Commands\GivePermissionsToCertifierRole;
 use Modules\Repair\Console\Commands\GivePermissionsToDirectorRole;
 use Modules\Repair\Console\Commands\GivePermissionsToOperatorRole;
 use Modules\Repair\Console\Commands\GivePermissionsToRepairmanRole;
-use Modules\Repair\Console\Commands\GivePermissionsToSellerRole;
 use Modules\Repair\Providers\Filament\RepairPanelProvider;
 use Nwidart\Modules\Traits\PathNamespace;
 use RecursiveDirectoryIterator;
@@ -58,7 +57,6 @@ class RepairServiceProvider extends ServiceProvider
             GivePermissionsToRepairmanRole::class,
             GivePermissionsToDirectorRole::class,
             GivePermissionsToCertifierRole::class,
-            GivePermissionsToSellerRole::class,
         ]);
     }
 

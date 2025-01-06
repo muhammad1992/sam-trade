@@ -188,19 +188,19 @@ shield-generate:
 shield-generate-all:
 	@$(ARTISAN) shield:generate --all -n
 
-admin-permissions:
-	@$(ARTISAN) give-permissions-to-admin-role
+certifier-permissions:
+	@$(ARTISAN) give-permissions-to-certifier-role
 
-kadr-permissions:
-	@$(ARTISAN) give-permissions-to-kadr-role
+director-permissions:
+	@$(ARTISAN) give-permissions-to-director-role
 
-study-department-permissions:
-	@$(ARTISAN) give-permissions-to-study-department-role
+operator-permissions:
+	@$(ARTISAN) give-permissions-to-operator-role
 
-monitor-permissions:
-	@$(ARTISAN) give-permissions-to-monitor-role
+repairman-permissions:
+	@$(ARTISAN) give-permissions-to-repairman-role
 
-permissions: shield-generate admin-permissions study-department-permissions kadr-permissions monitor-permissions
+permissions: shield-generate operator-permissions certifier-permissions director-permissions repairman-permissions
 
 permissions-php:
 	@php artisan shield:generate --all -n

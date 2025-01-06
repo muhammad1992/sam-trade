@@ -19,11 +19,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Modules\Repair\Filament\Pages\CertificatePage;
 use Modules\Repair\Filament\Resources\CertificateDoneRemontResource\Pages;
+use Modules\Repair\Models\Certificate;
 use Modules\Repair\Models\Repair;
 
 class CertificateDoneRemontResource extends Resource
 {
-    protected static ?string $model = Repair::class;
+    protected static ?string $model = Certificate::class;
 
     protected static ?string $slug = 'certificate-done-remont';
 
