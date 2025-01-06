@@ -48,7 +48,7 @@ class RepairPanelProvider extends PanelProvider
                 Dashboard::class,
             ])
             ->widgets([
-                Widgets\AccountWidget::class,
+//                Widgets\AccountWidget::class,
 //                Widgets\FilamentInfoWidget::class,
             ])
             ->middleware([

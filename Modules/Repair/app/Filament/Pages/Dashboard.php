@@ -6,7 +6,6 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Form;
-use Filament\Forms\Get;
 use Filament\Pages\Dashboard as BaseDashboard;
 
 class Dashboard extends BaseDashboard
@@ -19,10 +18,26 @@ class Dashboard extends BaseDashboard
             ->schema([
                 Section::make()
                     ->schema([
-                        DatePicker::make('startDate')
-                            ->maxDate(fn (Get $get) => $get('endDate') ?: now()),
-                        DatePicker::make('endDate')
-                            ->minDate(fn (Get $get) => $get('startDate') ?: now())
+                        Select::make('month')
+                            ->label('Месяц')
+                            ->searchable()
+                            ->options([
+                                1 => 'январь',
+                                2 => 'февраль',
+                                3 => 'Март',
+                                4 => 'апрель',
+                                5 => 'май',
+                                6 => 'июнь',
+                                7 => 'Июль',
+                                8 => 'Август',
+                                9 => 'Сентябрь',
+                                10 => 'Октябрь',
+                                11 => 'ноябрь',
+                                12 => 'декабрь',
+                            ]),
+                        DatePicker::make('date')
+                            ->native(false)
+                            ->label('Дата')
                             ->maxDate(now()),
                     ])
                     ->columns(2),
