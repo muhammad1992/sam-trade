@@ -68,19 +68,19 @@
 <body>
 <div class="header">
     <div class="company-details">
-        <p style="font-size: 10px; font-weight: bold">OOO "SAMELEKTRO HISOBLAGICH"</p>
-        <p style="font-size: 10px; font-weight: bold">г.Самарканд, ул. Амира Темура д.152</p>
-        <p style="font-size: 10px; font-weight: bold">ИНН: 309119118 МФО: 01133</p>
+        <p style="font-size: 10px; font-weight: bold">{{ $contract->accountNumber->company->name }}</p>
+        <p style="font-size: 10px; font-weight: bold">{{ $contract->accountNumber->company->address }}</p>
+        <p style="font-size: 10px; font-weight: bold">ИНН: {{ $contract->accountNumber->company->tin }} МФО: {{ $contract->accountNumber->mfo }}</p>
     </div>
     <img src="{{ public_path('/assets/img/logo.png') }}" style="margin-top: -7rem" alt="Logo" class="logo" >
 </div>
 
-<div class="invoice-number">КВИТАНЦИЯ № 257</div>
+<div class="invoice-number">КВИТАНЦИЯ № {{ $contract->number }}</div>
 
 <div class="customer-details">
-    <p style="font-weight: bold; font-size: 10px">Ф.И.О. заказчика: HOLBUTAYEV ZAFAR</p>
-    <p style="font-size: 10px"><span style="font-weight: bold;">Модель оборудования:</span> MA110P</p>
-    <p style="font-size: 10px"><span style="font-weight: bold; font-size: 10px">Номер счетчика:</span> 021190899954</p>
+    <p style="font-weight: bold; font-size: 10px">Ф.И.О. заказчика: {{ $contract->contragent->name }}</p>
+    <p style="font-size: 10px"><span style="font-weight: bold;">Модель оборудования:</span> {{ $contract->repair->device->model->name }}</p>
+    <p style="font-size: 10px"><span style="font-weight: bold; font-size: 10px">Номер счетчика:</span> {{ $contract->accountNumber->account_number }}</p>
 </div>
 
 <table>
@@ -92,21 +92,20 @@
     </tr>
     </thead>
     <tbody>
-    <tr>
-        <td style="font-size: 12px;">Замена реле</td>
-        <td style="font-size: 12px; text-align: center">113000</td>
-        <td style="font-size: 12px; text-align: center">113000</td>
-    </tr>
-    <tr>
-        <td style="font-size: 12px;">Замена терминал</td>
-        <td style="font-size: 12px; text-align: center">130000</td>
-        <td style="font-size: 12px; text-align: center">130000</td>
-    </tr>
-    <tr>
-        <td style="font-size: 12px;">Замена корпус</td>
-        <td style="font-size: 12px; text-align: center">107000</td>
-        <td style="font-size: 12px; text-align: center">107000</td>
-    </tr>
+    @foreach($usedParts as $part)
+        <tr>
+            <td style="font-size: 12px;">{{ $part->part->name }}</td>
+            <td style="font-size: 12px; text-align: center">{{ $part->price }}</td>
+            <td style="font-size: 12px; text-align: center">{{ $part->amount * $part->price }}</td>
+        </tr>
+    @endforeach
+    @foreach($usedServices as $service)
+        <tr>
+            <td style="font-size: 12px;">{{ $service->service->name }}</td>
+            <td style="font-size: 12px; text-align: center">{{ $service->price }}</td>
+            <td style="font-size: 12px; text-align: center">{{ $service->amount * $service->price }}</td>
+        </tr>
+    @endforeach
     <tr>
         <td style="font-size: 12px;">За диагностику</td>
         <td style="font-size: 12px; text-align: center">55000</td>
@@ -114,20 +113,20 @@
     </tr>
     <tr>
         <td style="font-size: 12px;">Гос.Стандарт</td>
-        <td style="font-size: 12px; text-align: center">55000</td>
-        <td style="font-size: 12px; text-align: center">55000</td>
+        <td style="font-size: 12px; text-align: center">{{ $gost }}</td>
+        <td style="font-size: 12px; text-align: center">{{ $gost }}</td>
     </tr>
     </tbody>
     <tfoot>
     <tr>
         <td class="total" style="font-size: 12px; text-align: center">Итого:</td>
-        <td class="total" style="font-size: 12px; text-align: center">460000</td>
-        <td class="total" style="font-size: 12px; text-align: center">460000</td>
+        <td class="total" style="font-size: 12px; text-align: center">{{ $totalAmount }}</td>
+        <td class="total" style="font-size: 12px; text-align: center">{{ $summa }}</td>
     </tr>
     </tfoot>
 </table>
 
-<p style="font-size: 12px;">Сумма прописью: Четыреста шестьдесят тысяч сум</p>
+<p style="font-size: 12px;">Сумма прописью: {{ $summa }} sum</p>
 
 <div class="footer">
     <div>
@@ -146,19 +145,19 @@
 
 <div class="header">
     <div class="company-details">
-        <p style="font-size: 10px; font-weight: bold">OOO "SAMELEKTRO HISOBLAGICH"</p>
-        <p style="font-size: 10px; font-weight: bold">г.Самарканд, ул. Амира Темура д.152</p>
-        <p style="font-size: 10px; font-weight: bold">ИНН: 309119118 МФО: 01133</p>
+        <p style="font-size: 10px; font-weight: bold">{{ $contract->accountNumber->company->name }}</p>
+        <p style="font-size: 10px; font-weight: bold">{{ $contract->accountNumber->company->address }}</p>
+        <p style="font-size: 10px; font-weight: bold">ИНН: {{ $contract->accountNumber->company->tin }} МФО: {{ $contract->accountNumber->mfo }}</p>
     </div>
     <img src="{{ public_path('/assets/img/logo.png') }}" style="margin-top: -7rem" alt="Logo" class="logo" >
 </div>
 
-<div class="invoice-number">КВИТАНЦИЯ № 257</div>
+<div class="invoice-number">КВИТАНЦИЯ № {{ $contract->number }}</div>
 
 <div class="customer-details">
-    <p style="font-weight: bold; font-size: 10px">Ф.И.О. заказчика: HOLBUTAYEV ZAFAR</p>
-    <p style="font-size: 10px"><span style="font-weight: bold;">Модель оборудования:</span> MA110P</p>
-    <p style="font-size: 10px"><span style="font-weight: bold; font-size: 10px">Номер счетчика:</span> 021190899954</p>
+    <p style="font-weight: bold; font-size: 10px">Ф.И.О. заказчика: {{ $contract->contragent->name }}</p>
+    <p style="font-size: 10px"><span style="font-weight: bold;">Модель оборудования:</span> {{ $contract->repair->device->model->name }}</p>
+    <p style="font-size: 10px"><span style="font-weight: bold; font-size: 10px">Номер счетчика:</span> {{ $contract->accountNumber->account_number }}</p>
 </div>
 
 <table>
@@ -170,21 +169,20 @@
     </tr>
     </thead>
     <tbody>
-    <tr>
-        <td style="font-size: 12px;">Замена реле</td>
-        <td style="font-size: 12px; text-align: center">113000</td>
-        <td style="font-size: 12px; text-align: center">113000</td>
-    </tr>
-    <tr>
-        <td style="font-size: 12px;">Замена терминал</td>
-        <td style="font-size: 12px; text-align: center">130000</td>
-        <td style="font-size: 12px; text-align: center">130000</td>
-    </tr>
-    <tr>
-        <td style="font-size: 12px;">Замена корпус</td>
-        <td style="font-size: 12px; text-align: center">107000</td>
-        <td style="font-size: 12px; text-align: center">107000</td>
-    </tr>
+    @foreach($usedParts as $part)
+        <tr>
+            <td style="font-size: 12px;">{{ $part->part->name }}</td>
+            <td style="font-size: 12px; text-align: center">{{ $part->price }}</td>
+            <td style="font-size: 12px; text-align: center">{{ $part->amount * $part->price }}</td>
+        </tr>
+    @endforeach
+    @foreach($usedServices as $service)
+        <tr>
+            <td style="font-size: 12px;">{{ $service->service->name }}</td>
+            <td style="font-size: 12px; text-align: center">{{ $service->price }}</td>
+            <td style="font-size: 12px; text-align: center">{{ $service->amount * $service->price }}</td>
+        </tr>
+    @endforeach
     <tr>
         <td style="font-size: 12px;">За диагностику</td>
         <td style="font-size: 12px; text-align: center">55000</td>
@@ -192,20 +190,20 @@
     </tr>
     <tr>
         <td style="font-size: 12px;">Гос.Стандарт</td>
-        <td style="font-size: 12px; text-align: center">55000</td>
-        <td style="font-size: 12px; text-align: center">55000</td>
+        <td style="font-size: 12px; text-align: center">{{ $gost }}</td>
+        <td style="font-size: 12px; text-align: center">{{ $gost }}</td>
     </tr>
     </tbody>
     <tfoot>
     <tr>
         <td class="total" style="font-size: 12px; text-align: center">Итого:</td>
-        <td class="total" style="font-size: 12px; text-align: center">460000</td>
-        <td class="total" style="font-size: 12px; text-align: center">460000</td>
+        <td class="total" style="font-size: 12px; text-align: center">{{ $totalAmount }}</td>
+        <td class="total" style="font-size: 12px; text-align: center">{{ $summa }}</td>
     </tr>
     </tfoot>
 </table>
 
-<p style="font-size: 12px;">Сумма прописью: Четыреста шестьдесят тысяч сум</p>
+<p style="font-size: 12px;">Сумма прописью: {{ $summa }} sum</p>
 
 <div class="footer">
     <div>

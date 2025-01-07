@@ -41,31 +41,50 @@ class ContractController extends Controller
             ->header('Content-Disposition', 'inline; filename="contract.pdf"');
     }
 
-    public function receipt($contract)
+    public function receipt($contractId)
     {
-        $contract = Contract::find($contract);
+        $contract = Contract::with([
+            'accountNumber',
+            'contragent',
+            'repair.device.model',
+            'repair.usedParts',
+            'repair.usedServices',
+            'accountNumber.company'
+        ])->find($contractId);
 
         if (!$contract) {
             return response()->json('Contract not found', 404);
         }
 
+        $gost = \Modules\Repair\Models\Settings::where('key', 'gost_standart')->value('value');
+        $gost = (float)trim(preg_replace('/[\s"\'\n\r\t]+/', '', $gost));
+
+        $usedParts = $contract->repair->usedParts;
+        $usedServices = $contract->repair->usedServices;
+
+        $totalAmount = $usedParts->sum('amount') + $usedServices->sum('price') + $gost;
+        $summa = $usedParts->sum(fn($part) => $part->amount * $part->price) + $usedServices->sum(fn($service) => $service->amount * $service->price);
+
         $getViewPath = 'repair::contract.receipt_ru';
 
-        $pdf_content = view($getViewPath, [
+        $pdfContent = view($getViewPath, [
             'contract' => $contract,
+            'gost' => $gost,
+            'usedParts' => $usedParts,
+            'usedServices' => $usedServices,
+            'totalAmount' => $totalAmount,
+            'summa' => $summa,
         ])->render();
 
-        $mpdf = new Mpdf([
+        $mpdf = new \Mpdf\Mpdf([
             'format' => 'A4',
             'mode' => 'utf-8',
             'orientation' => 'P',
         ]);
 
-        $mpdf->writeHTML($pdf_content);
+        $mpdf->writeHTML($pdfContent);
 
-        $pdfContent = $mpdf->Output('', \Mpdf\Output\Destination::STRING_RETURN);
-
-        return response($pdfContent, 200)
+        return response($mpdf->Output('', \Mpdf\Output\Destination::STRING_RETURN), 200)
             ->header('Content-Type', 'application/pdf')
             ->header('Content-Disposition', 'inline; filename="contract.pdf"');
     }
