@@ -52,6 +52,11 @@ class Repair extends Model
         return $this->belongsTo(Province::class);
     }
 
+    public function payments(): HasMany
+    {
+        return $this->hasMany(RepairPayment::class);
+    }
+
     public function region(): BelongsTo
     {
         return $this->belongsTo(Region::class);

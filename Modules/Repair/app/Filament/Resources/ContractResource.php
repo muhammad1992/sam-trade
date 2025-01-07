@@ -3,16 +3,19 @@
 namespace Modules\Repair\Filament\Resources;
 
 use App\Models\Currency;
+use App\Models\CurrencyInnerRate;
 use App\Models\CurrencyRate;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\Grid;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\View;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Forms\Set;
@@ -32,14 +35,20 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Modules\Inventory\Models\RepairUsedPart;
+use Modules\Inventory\Models\RepairUsedService;
 use Modules\Repair\Filament\Resources\ContractResource\Pages;
 use Modules\Repair\Models\AccountNumber;
 use Modules\Repair\Models\Cashbox;
 use Modules\Repair\Models\Company;
 use Modules\Repair\Models\Contract;
 use Modules\Repair\Models\DeviceModel;
+use Modules\Repair\Models\DevicePart;
 use Modules\Repair\Models\DeviceType;
+use Modules\Repair\Models\Repair;
 use Modules\Repair\Models\RepairPayment;
+use Modules\Repair\Models\Service;
+use Modules\Repair\Models\Settings;
 
 class ContractResource extends Resource
 {
@@ -471,14 +480,14 @@ class ContractResource extends Resource
                             if (isset($payment['id'])) {
                                 $payment = RepairPayment::find($payment['id']);
                                 $payment->update([
-                                        'repair_id' => $record->repair->id,
-                                        'date' => $payment['date'],
-                                        'for_diagnostics' => true,
-                                        'currency_id' => $payment['currency_id'],
-                                        'cashbox_id' => $payment['cashbox_id'],
-                                        'amount' => $payment['amount'],
-                                        'amount_uzs' => $payment['amount'] * CurrencyRate::getRate($payment['date'], $payment['currency_id']),
-                                    ]);
+                                    'repair_id' => $record->repair->id,
+                                    'date' => $payment['date'],
+                                    'for_diagnostics' => true,
+                                    'currency_id' => $payment['currency_id'],
+                                    'cashbox_id' => $payment['cashbox_id'],
+                                    'amount' => $payment['amount'],
+                                    'amount_uzs' => $payment['amount'] * CurrencyRate::getRate($payment['date'], $payment['currency_id']),
+                                ]);
                             } else {
                                 RepairPayment::create([
                                     'repair_id' => $record->repair->id,
@@ -493,6 +502,67 @@ class ContractResource extends Resource
                         }
                     })
                     ->form([
+                        Placeholder::make('contract_sum')
+                            ->label('')
+                            ->extraAttributes([
+                                'class' => 'text-right font-bold',
+                            ])
+                            ->content(function ($record) {
+                                $repair = $record->repair;
+
+                                if (!$repair) {
+                                    return 'Repair not found';
+                                }
+
+                                $items_total = 0;
+                                $currency_rate = (int)CurrencyInnerRate::getRate($repair->verification_date);
+
+                                $used_items = [
+                                    'services' => [],
+                                    'parts' => [],
+                                ];
+
+                                $repair->usedServices->each(function (RepairUsedService $service) use (&$used_items) {
+                                    $type = $service->service->type_id ? 'services' : 'top_services';
+
+                                    $used_items[$type][$service->service_id] = [
+                                        'amount' => $service->amount,
+                                        'price' => $service->price,
+                                    ];
+                                });
+
+                                $repair->usedParts->each(function (RepairUsedPart $part) use (&$used_items) {
+                                    $used_items['parts'][$part->part_id] = [
+                                        'amount' => $part->amount,
+                                        'price' => $part->price,
+                                    ];
+                                });
+
+
+                                foreach ($used_items['services'] as $service) {
+                                    $items_total += $service['amount'] * $service['price'];
+                                }
+
+                                foreach ($used_items['parts'] as $part) {
+                                    $items_total += $part['amount'] * $part['price'];
+                                }
+
+                                $items_total_in_sum = $items_total * $currency_rate;
+
+                                $gost_payment = $repair->gost_selected ? (int)Settings::where('key', 'gost_standart')->first()->value('value') : 0;
+
+                                $repair_total = $items_total_in_sum + $gost_payment;
+
+                                return 'Сумма Дагавора: ' . $repair_total;
+                            }),
+
+
+                        Placeholder::make('diagnostics_payment')
+                            ->label('')
+                            ->extraAttributes([
+                                'class' => 'text-right font-bold',
+                            ])
+                            ->content(fn($record) => "Оплата за диагностики: " . $record->repair->payments->sum('amount')),
                         Fieldset::make('Оплата за диагностику')
                             ->columns(4)
                             ->schema([
@@ -520,28 +590,31 @@ class ContractResource extends Resource
                                             ->label('Сумма')
                                             ->numeric()
                                             ->required(),
-
                                         Select::make('currency_id')
                                             ->label('Валюта')
                                             ->default(1)
                                             ->options(Currency::query()->pluck('name', 'id'))
                                             ->required(),
-
                                         Select::make('cashbox_id')
                                             ->label('Касса')
                                             ->default(1)
                                             ->options(Cashbox::query()->pluck('name', 'id'))
                                             ->required(),
-
                                         DatePicker::make('date')
                                             ->default(date('Y-m-d'))
                                             ->native(false)
                                             ->label('Дата')
-                                            ->required()
+                                            ->required(),
                                     ]),
                             ])
                             ->extraAttributes([
                                 'class' => 'bg-white dark:bg-gray-900',
+                            ]),
+                        Placeholder::make('total_sum')
+                            ->label('')
+                            ->content(fn($record) => 'Summa: ' . $record->repair->payments->sum('amount'))
+                            ->extraAttributes([
+                                'class' => 'text-right font-bold',
                             ]),
                     ]),
 
