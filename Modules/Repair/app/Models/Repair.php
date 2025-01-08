@@ -82,6 +82,46 @@ class Repair extends Model
         return $this->hasMany(RepairUsedService::class);
     }
 
+    public function totalContactSum()
+    {
+        $items_total = 0;
+//      $currency_rate = (int)CurrencyInnerRate::getRate($this->verification_date);
+
+        $used_items = [
+            'services' => [],
+            'parts' => [],
+        ];
+
+        $this->usedServices->each(function (RepairUsedService $service) use (&$used_items) {
+            $type = $service->service->type_id ? 'services' : 'top_services';
+
+            $used_items[$type][$service->service_id] = [
+                'amount' => $service->amount,
+                'price' => $service->price,
+            ];
+        });
+
+        $this->usedParts->each(function (RepairUsedPart $part) use (&$used_items) {
+            $used_items['parts'][$part->part_id] = [
+                'amount' => $part->amount,
+                'price' => $part->price,
+            ];
+        });
+
+
+        foreach ($used_items['services'] as $service) {
+            $items_total += $service['amount'] * $service['price'];
+        }
+
+        foreach ($used_items['parts'] as $part) {
+            $items_total += $part['amount'] * $part['price'];
+        }
+
+//      $items_total_in_sum = $items_total * $currency_rate;
+
+        return $items_total + $this->gost_payment;
+    }
+
     protected function casts(): array
     {
         return [

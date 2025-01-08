@@ -514,46 +514,9 @@ class ContractResource extends Resource
                                     return 'Repair not found';
                                 }
 
-                                $items_total = 0;
-                                $currency_rate = (int)CurrencyInnerRate::getRate($repair->verification_date);
+                                $repair_total = $repair->totalContactSum();
 
-                                $used_items = [
-                                    'services' => [],
-                                    'parts' => [],
-                                ];
-
-                                $repair->usedServices->each(function (RepairUsedService $service) use (&$used_items) {
-                                    $type = $service->service->type_id ? 'services' : 'top_services';
-
-                                    $used_items[$type][$service->service_id] = [
-                                        'amount' => $service->amount,
-                                        'price' => $service->price,
-                                    ];
-                                });
-
-                                $repair->usedParts->each(function (RepairUsedPart $part) use (&$used_items) {
-                                    $used_items['parts'][$part->part_id] = [
-                                        'amount' => $part->amount,
-                                        'price' => $part->price,
-                                    ];
-                                });
-
-
-                                foreach ($used_items['services'] as $service) {
-                                    $items_total += $service['amount'] * $service['price'];
-                                }
-
-                                foreach ($used_items['parts'] as $part) {
-                                    $items_total += $part['amount'] * $part['price'];
-                                }
-
-                                $items_total_in_sum = $items_total * $currency_rate;
-
-                                $gost_payment = $repair->gost_selected ? (int)Settings::where('key', 'gost_standart')->first()->value('value') : 0;
-
-                                $repair_total = $items_total_in_sum + $gost_payment;
-
-                                return 'Сумма Дагавора: ' . $repair_total;
+                                return 'Сумма Дагавора: ' . number_format($repair_total, 2, thousands_separator: ' ');
                             }),
 
 
@@ -562,7 +525,7 @@ class ContractResource extends Resource
                             ->extraAttributes([
                                 'class' => 'text-right font-bold',
                             ])
-                            ->content(fn($record) => "Оплата за диагностики: " . $record->repair->payments->sum('amount')),
+                            ->content(fn($record) => "Оплата за диагностики: " . number_format($record->repair->payments->sum('amount_uzs'), 2, thousands_separator: ' ')),
                         Fieldset::make('Оплата за диагностику')
                             ->columns(4)
                             ->schema([
@@ -589,11 +552,13 @@ class ContractResource extends Resource
                                         TextInput::make('amount')
                                             ->label('Сумма')
                                             ->numeric()
+                                            ->reactive()
                                             ->required(),
                                         Select::make('currency_id')
                                             ->label('Валюта')
                                             ->default(1)
                                             ->options(Currency::query()->pluck('name', 'id'))
+                                            ->reactive()
                                             ->required(),
                                         Select::make('cashbox_id')
                                             ->label('Касса')
@@ -605,14 +570,45 @@ class ContractResource extends Resource
                                             ->native(false)
                                             ->label('Дата')
                                             ->required(),
-                                    ]),
+                                    ])
+                                    ->reactive(),
                             ])
                             ->extraAttributes([
                                 'class' => 'bg-white dark:bg-gray-900',
                             ]),
                         Placeholder::make('total_sum')
                             ->label('')
-                            ->content(fn($record) => 'Summa: ' . $record->repair->payments->sum('amount'))
+                            ->content(function ($get, $record) {
+                                $repair = $record->repair;
+
+                                if (!$repair) {
+                                    return 'Repair not found';
+                                }
+
+                                $payments = $get('payment') ?? [];
+                                $totalSum = 0;
+
+                                foreach ($payments as $payment) {
+                                    $amount = $payment['amount'] ?? 0;
+                                    if ($amount > 0) {
+                                        $currencyId = $payment['currency_id'] ?? 1;
+
+                                        if ($currencyId == 1) {
+                                            $totalSum += $amount;
+                                        } elseif ($currencyId == 2) {
+                                            $currencyRate = (int)CurrencyInnerRate::getRate($repair->verification_date);
+                                            $totalSum += $amount * $currencyRate;
+                                        }
+                                    }
+                                }
+
+                                $diagnosticsPayment = $record->repair->payments->sum('amount_uzs');
+                                $contractSum = $repair->totalContactSum();
+
+                                $totalSum += $diagnosticsPayment + $contractSum;
+
+                                return "Общая сумма: " . number_format($totalSum, 2, '.', ' ');
+                            })
                             ->extraAttributes([
                                 'class' => 'text-right font-bold',
                             ]),
