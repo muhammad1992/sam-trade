@@ -12,6 +12,7 @@ use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Split;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -20,6 +21,7 @@ use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Forms\Set;
 use Filament\Resources\Resource;
+use Filament\Support\Enums\Alignment;
 use Filament\Tables\Actions\Action;
 use Filament\Tables\Actions\BulkActionGroup;
 use Filament\Tables\Actions\DeleteAction;
@@ -68,22 +70,19 @@ class ContractResource extends Resource
     {
         return $form
             ->schema([
-                Section::make([
-                    Grid::make()
+
+                Split::make([
+                    Fieldset::make('Клиент')
                         ->schema([
-                            TextInput::make('number')
-                                ->label('Номер договора')
+                            TextInput::make('contragent.name')
+                                ->label('Имя')
                                 ->required(),
 
-                            DatePicker::make('date')
-                                ->native(false)
-                                ->label('Дата')
-                                ->default(date('Y-m-d'))
+                            TextInput::make('contragent.phone')
+                                ->placeholder('+998 (XX) XXX-XXXX')
+                                ->label('Телефон')
                                 ->required(),
-                        ])->columnSpan(1),
 
-                    Grid::make()
-                        ->schema([
                             Select::make('repair.province_id')
                                 ->optionsLimit(200)
                                 ->relationship('repair.province', 'name')
@@ -135,48 +134,34 @@ class ContractResource extends Resource
                                 ->label('Регион / ЭСП')
                                 ->required()
                                 ->reactive(),
+
+                            Textarea::make('contragent.address')
+                                ->label('Адрес')
+                                ->columnSpan(2)
+                                ->required(),
                         ])
-                        ->columnSpan(1)
-                ])
-                    ->columns(2),
+                        ->extraAttributes([
+                            'class' => 'bg-white dark:bg-gray-900',
+                        ])
+                        ->columns(2),
 
-                Fieldset::make('Контрагент')
-                    ->schema([
-                        TextInput::make('contragent.name')
-                            ->label('Имя')
-                            ->required(),
+                    Fieldset::make('Счетчик')
+                        ->columns(2)
+                        ->schema([
+                            TextInput::make('device.factory_number')
+                                ->label('Заводской номер')
+                                ->required(),
 
-                        TextInput::make('contragent.phone')
-                            ->placeholder('+998 (XX) XXX-XXXX')
-                            ->label('Телефон'),
-
-                        Textarea::make('contragent.address')
-                            ->label('Адрес')
-                            ->columnSpan(2)
-                            ->required(),
-                    ])
-                    ->extraAttributes([
-                        'class' => 'bg-white dark:bg-gray-900',
-                    ])
-                    ->columns(4),
-
-                Fieldset::make('Счетчик')
-                    ->columns(4)
-                    ->schema([
-                        TextInput::make('device.factory_number')
-                            ->label('Заводской номер')
-                            ->required(),
-
-                        Select::make('device.model_id')
-                            ->options(DeviceModel::query()->orderBy('name')->pluck('name', 'id'))
-                            ->label('Модель')
-                            //todo: bu joy ishlaymayapti, ishlating
-                            ->createOptionForm(function () {
-                                return [
-                                    Select::make('type_id')
-                                        ->label('Тип')
-                                        ->options(DeviceType::query()->orderBy('name')->pluck('name', 'id')),
-                                    //todo: qo'shgandan keyin options da chiqmayapti
+                            Select::make('device.model_id')
+                                ->options(DeviceModel::query()->orderBy('name')->pluck('name', 'id'))
+                                ->label('Модель')
+                                //todo: bu joy ishlaymayapti, ishlating
+                                ->createOptionForm(function () {
+                                    return [
+                                        Select::make('type_id')
+                                            ->label('Тип')
+                                            ->options(DeviceType::query()->orderBy('name')->pluck('name', 'id')),
+                                        //todo: qo'shgandan keyin options da chiqmayapti
 //                                        ->createOptionForm(function () {
 //                                            return [
 //                                                TextInput::make('name')
@@ -187,235 +172,134 @@ class ContractResource extends Resource
 //                                        ->createOptionUsing(function ($data) {
 //                                            return DeviceType::create($data)->getKey();
 //                                        })
-                                    TextInput::make('name')
-                                        ->label('Модель')
+                                        TextInput::make('name')
+                                            ->label('Модель')
+                                            ->required(),
+                                    ];
+                                })
+                                ->createOptionUsing(function ($data) {
+                                    return DeviceModel::create($data)->getKey();
+                                })
+                                ->required(),
+
+                            TextInput::make('repair.defect')
+                                ->label('Неисправность')
+                                ->datalist([
+                                    'Счетчик не включаеться',
+                                    'Реле не работает',
+                                ])
+                                ->columnSpan(2)
+                                ->required(),
+
+                            Textarea::make('repair.comment')
+                                ->label('Примечание')
+                                ->columnSpan(2),
+                        ])
+                        ->extraAttributes([
+                            'class' => 'bg-white dark:bg-gray-900',
+                        ]),
+
+                ])->columns(2)->columnSpan(4),
+
+                Split::make([
+
+                    Fieldset::make('Договор')
+                        ->schema([
+
+                            TextInput::make('number')
+                                ->label('Номер договора')
+                                ->required(),
+
+                            DatePicker::make('date')
+                                ->native(false)
+                                ->label('Дата')
+                                ->default(date('Y-m-d'))
+                                ->required(),
+                            Select::make('accountNumber.company_id')
+                                ->label('Исполнитель')
+                                ->optionsLimit(200)
+                                ->reactive()
+                                ->default(1)
+                                ->options(Company::all()->pluck('name', 'id'))
+                                ->afterStateUpdated(function (Set $set, $state) {
+                                    $account_number_id = AccountNumber::where('company_id', $state)
+                                        ->orderBy('id')
+                                        ->value('id');
+
+                                    //todo: bu joy ishlaymayapti, ishlating
+                                    $set('account_number_id', $account_number_id);
+                                })
+                                ->searchable()
+                                ->required(),
+
+                            Select::make('account_number_id')
+                                ->label('Счет')
+                                ->required()
+                                ->relationship('accountNumber', 'account_number')
+                                ->options(function (Get $get) {
+                                    $company_id = $get('accountNumber.company_id');
+                                    if ($company_id) {
+                                        return AccountNumber::where('company_id', $company_id)
+                                            ->pluck('account_number', 'id')
+                                            ->toArray();
+                                    }
+                                    return [];
+                                })
+                                ->reactive()
+                                ->hint(function ($state) {
+                                    if ($state) {
+                                        $account_number = AccountNumber::find($state);
+                                        return "МФО: {$account_number->mfo}";
+                                    } else {
+                                        return '';
+                                    }
+                                })
+                                ->default(1),
+                        ])
+                        ->extraAttributes([
+                            'class' => 'bg-white dark:bg-gray-900',
+                        ])
+                        ->columnSpan(1),
+
+                    Fieldset::make('Оплата за диагностику')
+                        ->schema([
+                            Repeater::make('payment')
+                                ->label('')
+                                ->addActionLabel('Добавить')
+                                ->addActionAlignment(Alignment::Start)
+                                ->reorderable(false)
+                                ->defaultItems(1)
+                                ->columnSpan(4)
+                                ->columns(4)
+                                ->schema([
+                                    TextInput::make('amount')
+                                        ->label('Сумма')
+                                        ->numeric()
                                         ->required(),
-                                ];
-                            })
-                            ->createOptionUsing(function ($data) {
-                                return DeviceModel::create($data)->getKey();
-                            })
-                            ->required(),
 
-                        TextInput::make('repair.defect')
-                            ->label('Неисправность')
-                            ->datalist([
-                                'Счетчик не включаеться',
-                                'Реле не работает',
-                            ])
-                            ->columnSpan(2)
-                            ->required(),
-                    ])
-                    ->extraAttributes([
-                        'class' => 'bg-white dark:bg-gray-900',
-                    ]),
+                                    Select::make('currency_id')
+                                        ->label('Валюта')
+                                        ->default(1)
+                                        ->options(Currency::query()->pluck('name', 'id'))
+                                        ->required(),
 
-                Fieldset::make('Оплата за диагностику')
-                    ->columns(4)
-                    ->schema([
-                        Repeater::make('payment')
-                            ->label('Платежи')
-                            ->columnSpan(4)
-                            ->columns(4)
-                            ->schema([
-                                TextInput::make('amount')
-                                    ->label('Сумма')
-                                    ->numeric()
-                                    ->required(),
+                                    Select::make('cashbox_id')
+                                        ->label('Касса')
+                                        ->default(1)
+                                        ->options(Cashbox::query()->pluck('name', 'id'))
+                                        ->required(),
 
-                                Select::make('currency_id')
-                                    ->label('Валюта')
-                                    ->default(1)
-                                    ->options(Currency::query()->pluck('name', 'id'))
-                                    ->required(),
+                                    DatePicker::make('date')
+                                        ->default(date('Y-m-d'))
+                                        ->native(false)
+                                        ->label('Дата')
+                                        ->required()
+                                ]),
+//                        ]),
+                        ])->columns(2)->columnSpan(4),
 
-                                Select::make('cashbox_id')
-                                    ->label('Касса')
-                                    ->default(1)
-                                    ->options(Cashbox::query()->pluck('name', 'id'))
-                                    ->required(),
-
-                                DatePicker::make('date')
-                                    ->default(date('Y-m-d'))
-                                    ->native(false)
-                                    ->label('Дата')
-                                    ->required()
-                            ]),
-                    ])
-                    ->extraAttributes([
-                        'class' => 'bg-white dark:bg-gray-900',
-                    ]),
-
-                Section::make([
-                    Select::make('accountNumber.company_id')
-                        ->label('Исполнитель')
-                        ->optionsLimit(200)
-                        ->reactive()
-                        ->default(1)
-                        ->options(Company::all()->pluck('name', 'id'))
-                        ->afterStateUpdated(function (Set $set, $state) {
-                            $account_number_id = AccountNumber::where('company_id', $state)
-                                ->orderBy('id')
-                                ->value('id');
-
-                            //todo: bu joy ishlaymayapti, ishlating
-                            $set('account_number_id', $account_number_id);
-                        })
-                        ->searchable()
-                        ->required(),
-
-                    Select::make('account_number_id')
-                        ->label('Счет')
-                        ->required()
-                        ->relationship('accountNumber', 'account_number')
-                        ->options(function (Get $get) {
-                            $company_id = $get('accountNumber.company_id');
-                            if ($company_id) {
-                                return AccountNumber::where('company_id', $company_id)
-                                    ->pluck('account_number', 'id')
-                                    ->toArray();
-                            }
-                            return [];
-                        })
-                        ->reactive()
-                        ->hint(function ($state) {
-                            if ($state) {
-                                $account_number = AccountNumber::find($state);
-                                return "МФО: {$account_number->mfo}";
-                            } else {
-                                return '';
-                            }
-                        })
-                        ->default(1),
-
-                    Textarea::make('repair.comment')
-                        ->label('Примечание')
-                        ->columnSpan(2),
-                ])->columns(4)->collapsed(),
+                ])->columnSpan(4),
             ]);
-//                DatePicker::make('date')
-//                    ->label('Дата')
-//                    ->default(date('Y-m-d')),
-//
-//                Select::make('contragent_id')
-//                    ->label('Контрагент')
-//                    ->searchable()
-//                    ->optionsLimit(200)
-//                    ->relationship('contragent', 'name')
-//                    ->createOptionForm([
-//                        TextInput::make('name')
-//                            ->label('Имя')
-//                            ->required(),
-//                        TextInput::make('phone')
-//                            ->label('Телефон'),
-//                        Textarea::make('address')
-//                            ->label('Адрес')
-//                    ])
-//                    ->options(Contragent::all()->pluck('name', 'id'))
-//                    ->searchable()
-//                    ->required(),
-//
-//                Select::make('repair.device_id')
-//                    ->relationship('device', 'factory_number')
-//                    ->searchable()
-//                    ->createOptionForm([
-////                        TextInput::make('factory_number')
-////                            ->label('Заводской номер')
-////                            ->required(),
-//                        TextInput::make('factory_number')
-//                            ->label('Заводской номер')
-//                            ->required()
-//                            ->maxlength(12)
-//                            ->hint('Максимум 12 символов')
-//                            ->reactive()
-//                            ->afterStateUpdated(function (string $state, callable $set) {
-//                                $set('char_count', strlen($state));
-//                            }),
-//                        TextInput::make('char_count')
-//                            ->label('Символов использовано')
-//                            ->disabled(),
-////                        Select::make('model')
-////                            ->options([
-////                                'МА110Р' => 'МА110Р',
-////                                'МА110U' => 'МА110U',
-////                                'МА309Р' => 'МА309Р',
-////                                'МА309U' => 'МА309U',
-////                                'МА310U' => 'МА310U',
-////                            ])
-////                            ->label('Модель')
-////                            ->required(),
-//                        Select::make('model')
-//                            ->options([
-//                                'МА110Р' => 'МА110Р',
-//                                'МА110U' => 'МА110U',
-//                                'МА309Р' => 'МА309Р',
-//                                'МА309U' => 'МА309U',
-//                                'МА310U' => 'МА310U',
-//                                'other' => 'Другая модель', // "Other" option
-//                            ])
-//                            ->reactive()
-//                            ->label('Модель')
-//                            ->required(),
-//
-//                        TextInput::make('custom_model')
-//                            ->label('Своя модель')
-//                            ->visible(fn(callable $get) => $get('model') === 'other')
-//                            ->required(fn(callable $get) => $get('model') === 'other')
-//                    ])
-//                    ->options(Device::all()->pluck('factory_number', 'id'))
-//                    ->label('Счетчик')
-//                    ->required(),
-//
-////                Select::make('defect')
-////                    ->searchable()
-////                    ->options([
-////                        'Счетчик не включаеться',
-////                        'Реле не работает',
-////                    ])
-////                    ->label('Неисправности и деффекты')
-////                    ->required(),
-//
-//                Select::make('defect_type')
-//                    ->options([
-//                        'Счетчик не включаеться' => 'Счетчик не включаеться',
-//                        'Реле не работает' => 'Реле не работает',
-//                        'other' => 'Другая неисправность',
-//                    ])
-//                    ->searchable()
-//                    ->reactive()
-//                    ->label('Неисправности и деффекты')
-//                    ->required(),
-//
-//                TextInput::make('custom_defect')
-//                    ->label('Укажите свою неисправность')
-//                    ->visible(fn(callable $get) => $get('defect_type') === 'other')
-//                    ->required(fn(callable $get) => $get('defect_type') === 'other'),
-//
-//                Select::make('company_id')
-//                    ->label('Исполнитель')
-//                    ->default(1)
-//                    ->relationship('company', 'name')
-//                    ->options(Company::all()->pluck('name', 'id'))
-//                    ->searchable()
-//                    ->required(),
-//
-//                Select::make('esp')
-//                    ->label('ESP')
-//                    ->searchable()
-//                    ->options([
-//                        1 => 'Chelak',
-//                        2 => 'Bulungur'
-//                    ]),
-//
-//                Placeholder::make('created_at')
-//                    ->hidden(fn($operation) => $operation === 'create')
-//                    ->label('Created Date')
-//                    ->content(fn(?Contract $record): string => $record?->created_at?->diffForHumans() ?? '-'),
-//
-//                Placeholder::make('updated_at')
-//                    ->hidden(fn($operation) => $operation === 'create')
-//                    ->label('Last Modified Date')
-//                    ->content(fn(?Contract $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
     }
 
     public static function table(Table $table): Table
