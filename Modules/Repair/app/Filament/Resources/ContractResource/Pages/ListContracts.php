@@ -22,16 +22,16 @@ class ListContracts extends ListRecords
     public function getTabs(): array
     {
         return [
-            'new' => Tab::make()
+            'Новый' => Tab::make()
                 ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereHas('repair', fn(Builder $q) => $q->whereNull('result'))),
 
-            'repaired' => Tab::make()
+            'Отремонтировано' => Tab::make()
                 ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereHas('repair', fn(Builder $q) => $q->whereNotNull('result'))),
 
-            'certificated' => Tab::make()
+            'Сертифицированный' => Tab::make()
                 ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereHas('repair', fn(Builder $q) => $q->whereHas('usedParts'))),
 
-            'closed' => Tab::make()
+            'Закрыто' => Tab::make()
                 ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereHas('repair', fn(Builder $q) => $q->whereNotNull('receipt_date'))),
         ];
     }
