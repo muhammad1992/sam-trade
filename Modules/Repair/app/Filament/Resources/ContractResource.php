@@ -421,7 +421,7 @@ class ContractResource extends Resource
                             ->extraAttributes([
                                 'class' => 'text-right font-bold',
                             ])
-                            ->content(fn($record) => "Оплата за диагностики: " . number_format($record->repair->payments->sum('amount_uzs'), 2, thousands_separator: ' ')),
+                            ->content(fn($record) => "Оплата: " . number_format($record->repair->payments->sum('amount_uzs'), 2, thousands_separator: ' ')),
                         Fieldset::make('Оплата за диагностику')
                             ->columns(4)
                             ->schema([
@@ -490,10 +490,10 @@ class ContractResource extends Resource
                                         $currencyId = $payment['currency_id'] ?? 1;
 
                                         if ($currencyId == 1) {
-                                            $totalSum += $amount;
+                                            $totalSum -= $amount;
                                         } elseif ($currencyId == 2) {
-                                            $currencyRate = (int)CurrencyInnerRate::getRate($repair->verification_date);
-                                            $totalSum += $amount * $currencyRate;
+                                                $currencyRate = (int)CurrencyInnerRate::getRate($repair->verification_date);
+                                            $totalSum -= $amount * $currencyRate;
                                         }
                                     }
                                 }
