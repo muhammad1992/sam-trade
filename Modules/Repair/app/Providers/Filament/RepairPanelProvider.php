@@ -68,8 +68,13 @@ class RepairPanelProvider extends PanelProvider
             ])
             ->navigationGroups([
                 NavigationGroup::make()
+                    ->label('Склад')
+                    ->icon('heroicon-o-wrench-screwdriver'),
+
+                NavigationGroup::make()
                     ->label('Ремонт')
                     ->icon('heroicon-o-wrench-screwdriver'),
+
                 NavigationGroup::make()
                     ->label('Сертификат')
                     ->icon('heroicon-o-document-check'),

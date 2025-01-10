@@ -17,6 +17,9 @@ use Modules\Repair\Models\Contract;
 use Modules\Repair\Models\Repair;
 use Modules\Repair\Models\RepairPayment;
 
+/**
+ * @deprecated
+ */
 class RepairPaymentResource extends Resource
 {
     protected static ?string $model = RepairPayment::class;
@@ -27,6 +30,8 @@ class RepairPaymentResource extends Resource
     protected static ?string $pluralLabel = 'Платежи за ремонт';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function form(Form $form): Form
     {

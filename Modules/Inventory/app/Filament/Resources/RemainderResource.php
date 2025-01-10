@@ -30,6 +30,8 @@ class RemainderResource extends Resource
     protected static ?string $breadcrumb = 'Остаток';
     protected static ?string $label = 'Остаток';
 
+    protected static ?string $navigationGroup = 'Склад';
+
     public static function form(Form $form): Form
     {
         return $form

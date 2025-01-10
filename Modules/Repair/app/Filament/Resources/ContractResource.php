@@ -24,6 +24,7 @@ use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Support\Enums\Alignment;
 use Filament\Tables\Actions\Action;
+use Filament\Tables\Actions\ActionGroup;
 use Filament\Tables\Actions\BulkActionGroup;
 use Filament\Tables\Actions\DeleteAction;
 use Filament\Tables\Actions\DeleteBulkAction;
@@ -67,6 +68,8 @@ class ContractResource extends Resource
 
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+
+    protected static ?string $navigationGroup = 'Ремонт';
 
     public static function form(Form $form): Form
     {
@@ -318,12 +321,15 @@ class ContractResource extends Resource
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('device_id')
-                    ->label('Устройства')
+                TextColumn::make('repair.device.factory_number')
+                    ->label('Счетчик')
+                    ->description(function ($record) {
+                        return $record->repair->device->model->name;
+                    })
                     ->searchable(),
 
-                TextColumn::make('defect')
-                ->label('Неисправности и деффекты'),
+                TextColumn::make('repair.defect')
+                    ->label('Неисправности и деффекты'),
 
 //                TextColumn::make('company.name')
 //                    ->label('Компания')
@@ -334,37 +340,40 @@ class ContractResource extends Resource
                 TrashedFilter::make(),
             ])
             ->actions([
-                EditAction::make(),
-                DeleteAction::make(),
-                RestoreAction::make(),
-                ForceDeleteAction::make(),
 
                 //print
-                Action::make('print')
-                    ->label('Печать Уз')
-                    ->icon('heroicon-o-printer')
-                    ->url(fn(Model $record) => route('repair.contract.print', $record->id))
-                    ->openUrlInNewTab()
-                    ->color('info'),
+                ActionGroup::make([
+                    Action::make('print')
+                        ->label('Договор Уз')
+                        ->icon('heroicon-o-printer')
+                        ->url(fn(Model $record) => route('repair.contract.print', $record->id))
+                        ->openUrlInNewTab()
+                        ->color('success'),
 
-                //print
-                Action::make('print')
-                    ->label('Печать Ру')
-                    ->icon('heroicon-o-printer')
-                    ->url(fn(Model $record) => route('repair.contract.print', [$record->id, 'ru']))
-                    ->openUrlInNewTab()
-                    ->color('info'),
+                    Action::make('print')
+                        ->label('Договор Ру')
+                        ->icon('heroicon-o-printer')
+                        ->url(fn(Model $record) => route('repair.contract.print', [$record->id, 'ru']))
+                        ->openUrlInNewTab()
+                        ->color('success'),
 
-                Action::make('receipt')
-                    ->label('Квитанция')
-                    ->icon('heroicon-o-printer')
-                    ->url(fn(Model $record) => route('repair.contract.receipt', $record->id))
-                    ->openUrlInNewTab()
-                    ->color('info'),
+                    Action::make('receipt')
+                        ->label('Квитанция')
+                        ->icon('heroicon-o-printer')
+                        ->url(fn(Model $record) => route('repair.contract.receipt', $record->id))
+                        ->openUrlInNewTab()
+                        ->color('info'),
+
+                ])->icon('heroicon-o-printer')
+                    ->link()
+                    ->color('success')
+                    ->label('Печать'),
+
 
                 Action::make('payment')
-                    ->color('info')
+                    ->color('secondary')
                     ->label('Оплата')
+                    ->icon('heroicon-o-banknotes')
                     ->action(function ($record, $data) {
                         $existing_payment_ids = collect($data['payment'])->pluck('id')->filter()->toArray();
                         RepairPayment::whereNotIn('id', $existing_payment_ids)
@@ -491,7 +500,7 @@ class ContractResource extends Resource
                                         if ($currencyId == 1) {
                                             $totalSum -= $amount;
                                         } elseif ($currencyId == 2) {
-                                                $currencyRate = (int)CurrencyInnerRate::getRate($repair->verification_date);
+                                            $currencyRate = (int)CurrencyInnerRate::getRate($repair->verification_date);
                                             $totalSum -= $amount * $currencyRate;
                                         }
                                     }
@@ -525,6 +534,14 @@ class ContractResource extends Resource
 //                            ->default(date('Y-m-d'))
                             ->required(),
                     ]),
+
+                ActionGroup::make([
+                    EditAction::make()->color('warning'),
+                    DeleteAction::make(),
+                    RestoreAction::make(),
+                    ForceDeleteAction::make(),
+                ])
+//                    ->icon('heroicon-m-ellipsis-horizontal')
             ])
             ->bulkActions([
                 BulkActionGroup::make([

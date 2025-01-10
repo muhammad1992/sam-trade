@@ -30,9 +30,16 @@ class RepairResource extends Resource
 {
     protected static ?string $model = Repair::class;
 
+    protected static ?string $label = 'Ремонт';
+    protected static ?string $pluralLabel = 'Ремонты';
+
     protected static ?string $slug = 'repairs';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+
+    protected static ?string $navigationGroup = 'Ремонт';
+
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function form(Form $form): Form
     {
