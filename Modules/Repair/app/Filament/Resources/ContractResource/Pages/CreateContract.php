@@ -23,6 +23,8 @@ class CreateContract extends CreateRecord
         ];
     }
 
+    protected static bool $canCreateAnother = false;
+
     protected function handleRecordCreation(array $data): Model
     {
 //        dd($data);
