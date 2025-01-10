@@ -37,37 +37,45 @@ class AccountNumberResource extends Resource
         return $form
             ->schema([
                 Select::make('company_id')
+                    ->label('Компания')
                     ->relationship('company', 'name')
                     ->searchable()
                     ->required(),
 
                 TextInput::make('account_number')
+                    ->label('Номер счета')
                     ->required(),
 
                 TextInput::make('bank_name')
+                    ->label('Название банка')
                     ->required(),
 
                 TextInput::make('mfo')
+                    ->label('МФО')
                     ->required(),
 
                 TextInput::make('oked')
+                    ->label('ОКЕД')
                     ->required(),
 
                 TextInput::make('phone')
+                    ->label('Телефон')
                     ->required(),
 
                 TextInput::make('director_tin')
+                    ->label('Директор жесть')
                     ->required(),
 
                 TextInput::make('director_name')
+                    ->label('Директор')
                     ->required(),
 
                 Placeholder::make('created_at')
-                    ->label('Created Date')
+                    ->label('Дата создания')
                     ->content(fn(?AccountNumber $record): string => $record?->created_at?->diffForHumans() ?? '-'),
 
                 Placeholder::make('updated_at')
-                    ->label('Last Modified Date')
+                    ->label('Дата последнего изменения')
                     ->content(fn(?AccountNumber $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
     }
