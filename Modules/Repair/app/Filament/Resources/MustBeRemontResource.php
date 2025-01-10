@@ -37,8 +37,10 @@ class MustBeRemontResource extends Resource
     protected static ?string $label = 'Ремонтные';
     protected static ?string $pluralLabel = 'Ремонтные';
 
+    protected static ?string $navigationGroup = 'Ремонт';
+    protected static ?string $navigationLabel = 'Ремонтные';
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-wrench';
 
     public static function form(Form $form): Form
     {

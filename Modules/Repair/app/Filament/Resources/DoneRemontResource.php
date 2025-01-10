@@ -36,8 +36,10 @@ class DoneRemontResource extends Resource
     protected static ?string $label = 'Отремонтированные';
     protected static ?string $pluralLabel = 'Отремонтированные';
 
+    protected static ?string $navigationGroup = 'Ремонт';
+    protected static ?string $navigationLabel = 'Отремонтированные';
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-wrench-screwdriver';
 
     public static function form(Form $form): Form
     {

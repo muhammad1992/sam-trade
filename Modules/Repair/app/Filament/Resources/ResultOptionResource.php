@@ -18,12 +18,13 @@ class ResultOptionResource extends Resource
 {
     protected static ?string $model = ResultOption::class;
 
-    protected static ?string $label = 'Варианты результата';
-    protected static ?string $pluralLabel = 'Варианты результата';
+    protected static ?string $label = 'Варианты результатов';
+    protected static ?string $pluralLabel = 'Варианты результатов';
 
     protected static ?string $slug = 'result-options';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationGroup = 'Карточка';
 
     public static function form(Form $form): Form
     {

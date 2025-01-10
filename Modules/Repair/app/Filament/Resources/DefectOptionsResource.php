@@ -25,6 +25,7 @@ class DefectOptionsResource extends Resource
     protected static ?string $slug = 'defect-options';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationGroup = 'Карточка';
 
     public static function form(Form $form): Form
     {

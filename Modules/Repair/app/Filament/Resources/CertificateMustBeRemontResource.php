@@ -28,11 +28,14 @@ class CertificateMustBeRemontResource extends Resource
 
     protected static ?int $navigationSort = 4;
 
-    protected static ?string $label = 'Certificate Надо Сделать';
-    protected static ?string $pluralLabel = 'Certificate Надо Сделать';
+    protected static ?string $label = 'Сертификаты: нужно оформить';
+    protected static ?string $pluralLabel = 'Сертификаты: нужно оформить';
+
+    protected static ?string $navigationGroup = 'Сертификат';
+    protected static ?string $navigationLabel = 'Нужно оформить';
 
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-document-check';
 
     public static function form(Form $form): Form
     {
