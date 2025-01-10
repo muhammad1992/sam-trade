@@ -3,8 +3,8 @@
 namespace Modules\Repair\Policies;
 
 use App\Models\User;
-use Illuminate\Auth\Access\HandlesAuthorization;
 use Modules\Repair\Models\Certificate;
+use Illuminate\Auth\Access\HandlesAuthorization;
 
 class CertificatePolicy
 {
