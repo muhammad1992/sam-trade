@@ -34,24 +34,28 @@ class CompanyResource extends Resource
         return $form
             ->schema([
                 TextInput::make('tin')
+                    ->label('ИНН')
                     ->required(),
 
                 TextInput::make('name')
+                    ->label('Имя')
                     ->required(),
 
                 TextInput::make('address')
+                    ->label('Адрес')
                     ->required(),
 
                 TextInput::make('status')
+                    ->label('Статус')
                     ->required()
                     ->integer(),
 
                 Placeholder::make('created_at')
-                    ->label('Created Date')
+                    ->label('Дата создания')
                     ->content(fn(?Company $record): string => $record?->created_at?->diffForHumans() ?? '-'),
 
                 Placeholder::make('updated_at')
-                    ->label('Last Modified Date')
+                    ->label('Дата последнего изменения')
                     ->content(fn(?Company $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
     }
@@ -60,15 +64,19 @@ class CompanyResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('tin'),
+                TextColumn::make('tin')
+                    ->label('ИНН'),
 
                 TextColumn::make('name')
+                    ->label('Имя')
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('address'),
+                TextColumn::make('address')
+                    ->label('Адрес'),
 
-                TextColumn::make('status'),
+                TextColumn::make('status')
+                    ->label('Статус'),
             ])
             ->filters([
                 //

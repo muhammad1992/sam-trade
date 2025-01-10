@@ -306,21 +306,28 @@ class ContractResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('number')->searchable(),
+                TextColumn::make('number')
+                    ->label('Номер')
+                    ->searchable(),
 
                 TextColumn::make('date')
+                    ->label('Дата')
                     ->date(),
 
                 TextColumn::make('contragent.name')
+                    ->label('Имя клиента')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('device_id')
+                    ->label('Имя устройства')
                     ->searchable(),
 
-                TextColumn::make('defect'),
+                TextColumn::make('defect')
+                ->label('Неисправности и деффекты'),
 
                 TextColumn::make('company.name')
+                    ->label('Компания')
                     ->searchable()
                     ->sortable(),
             ])
