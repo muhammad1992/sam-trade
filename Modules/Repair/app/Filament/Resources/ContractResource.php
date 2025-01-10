@@ -5,6 +5,7 @@ namespace Modules\Repair\Filament\Resources;
 use App\Models\Currency;
 use App\Models\CurrencyInnerRate;
 use App\Models\CurrencyRate;
+use Cheesegrits\FilamentPhoneNumbers\Forms\Components\PhoneNumber;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\Grid;
@@ -78,8 +79,8 @@ class ContractResource extends Resource
                                 ->label('Имя')
                                 ->required(),
 
-                            TextInput::make('contragent.phone')
-                                ->placeholder('+998 (XX) XXX-XXXX')
+                            PhoneNumber::make('contragent.phone')
+//                                ->placeholder('+998 (XX) XXX-XXXX')
                                 ->label('Телефон')
                                 ->required(),
 
