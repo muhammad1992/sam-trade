@@ -34,7 +34,7 @@ class GivePermissionsToOperatorRole extends Command
             ->values()
             ->each(function ($entity) {
 
-                if (in_array($entity['resource'], ['contract', 'device', 'model'])) {
+                if (in_array($entity['resource'], ['contract', 'device', 'device::model'])) {
                     $this->generateForResource($entity);
                 }
 
