@@ -367,6 +367,11 @@ class ContractResource extends Resource
                     ->color('info')
                     ->label('Оплата')
                     ->action(function ($record, $data) {
+                        $existing_payment_ids = collect($data['payment'])->pluck('id')->filter()->toArray();
+                        RepairPayment::whereNotIn('id', $existing_payment_ids)
+                            ->where('repair_id', $record->repair->id)
+                            ->delete();
+
                         foreach ($data['payment'] as $payment) {
                             if (isset($payment['id'])) {
                                 $repair_payment = RepairPayment::find($payment['id']);
