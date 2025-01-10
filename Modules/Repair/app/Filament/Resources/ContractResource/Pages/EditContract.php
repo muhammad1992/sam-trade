@@ -7,6 +7,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Actions\Action;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Repair\Filament\Resources\ContractResource;
 use Modules\Repair\Models\Contragent;
@@ -21,7 +22,21 @@ class EditContract extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make(),
+            Action::make('print')
+                ->label('Договор Уз')
+                ->icon('heroicon-o-printer')
+                ->url(fn(Model $record) => route('repair.contract.print', $record->id))
+                ->openUrlInNewTab()
+                ->color('success'),
+
+            Action::make('print')
+                ->label('Договор Ру')
+                ->icon('heroicon-o-printer')
+                ->url(fn(Model $record) => route('repair.contract.print', [$record->id, 'ru']))
+                ->openUrlInNewTab()
+                ->color('success'),
+
+            DeleteAction::make()->icon('heroicon-o-trash'),
             ForceDeleteAction::make(),
             RestoreAction::make(),
         ];

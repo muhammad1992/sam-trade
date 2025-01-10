@@ -158,7 +158,9 @@ class ContractResource extends Resource
                                 ->required(),
 
                             Select::make('device.model_id')
+                                ->searchable()
                                 ->options(DeviceModel::query()->orderBy('name')->pluck('name', 'id'))
+                                ->optionsLimit(200)
                                 ->label('Модель')
                                 //todo: bu joy ishlaymayapti, ishlating
                                 ->createOptionForm(function () {
@@ -189,7 +191,7 @@ class ContractResource extends Resource
 
                             TextInput::make('repair.defect')
                                 ->label('Неисправности и деффекты')
-                                ->datalist(DefectOption::pluck('name', 'name')->toArray())
+                                ->datalist(DefectOption::orderBy('name')->pluck('name', 'name')->toArray())
                                 ->columnSpan(2)
                                 ->required(),
 
@@ -368,7 +370,6 @@ class ContractResource extends Resource
                     ->link()
                     ->color('success')
                     ->label('Печать'),
-
 
                 Action::make('payment')
                     ->color('secondary')
@@ -549,7 +550,12 @@ class ContractResource extends Resource
                     RestoreBulkAction::make(),
                     ForceDeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->defaultSort(function (Builder $query): Builder {
+                return $query
+                    ->orderByDesc('date')
+                    ->orderByDesc('id');
+            });
     }
 
     public static function getPages(): array

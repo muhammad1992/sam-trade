@@ -23,6 +23,11 @@ class CreateContract extends CreateRecord
         ];
     }
 
+    protected function getRedirectUrl(): string
+    {
+        return static::$resource::getUrl('index');
+    }
+
     protected static bool $canCreateAnother = false;
 
     protected function handleRecordCreation(array $data): Model
