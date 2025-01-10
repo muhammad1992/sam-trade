@@ -314,21 +314,21 @@ class ContractResource extends Resource
                     ->date(),
 
                 TextColumn::make('contragent.name')
-                    ->label('Имя клиента')
+                    ->label('Клиент')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('device_id')
-                    ->label('Имя устройства')
+                    ->label('Устройства')
                     ->searchable(),
 
                 TextColumn::make('defect')
                 ->label('Неисправности и деффекты'),
 
-                TextColumn::make('company.name')
-                    ->label('Компания')
-                    ->searchable()
-                    ->sortable(),
+//                TextColumn::make('company.name')
+//                    ->label('Компания')
+//                    ->searchable()
+//                    ->sortable(),
             ])
             ->filters([
                 TrashedFilter::make(),

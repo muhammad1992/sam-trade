@@ -56,7 +56,7 @@ class MustBeRemontResource extends Resource
                     ->label('Договор')
                     ->searchable(),
 
-                TextColumn::make('receipt_date')
+                TextColumn::make('contract.date')
                     ->label('Дата приема')
                     ->date(),
 
