@@ -369,8 +369,8 @@ class ContractResource extends Resource
                     ->action(function ($record, $data) {
                         foreach ($data['payment'] as $payment) {
                             if (isset($payment['id'])) {
-                                $payment = RepairPayment::find($payment['id']);
-                                $payment->update([
+                                $repair_payment = RepairPayment::find($payment['id']);
+                                $repair_payment->update([
                                     'repair_id' => $record->repair->id,
                                     'date' => $payment['date'],
                                     'for_diagnostics' => true,
