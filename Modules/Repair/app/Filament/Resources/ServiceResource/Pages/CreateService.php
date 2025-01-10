@@ -15,4 +15,6 @@ class CreateService extends CreateRecord
 
         ];
     }
+
+    protected static bool $canCreateAnother = false;
 }

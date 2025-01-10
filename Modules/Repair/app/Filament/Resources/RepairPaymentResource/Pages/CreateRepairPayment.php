@@ -9,4 +9,6 @@ use Filament\Resources\Pages\CreateRecord;
 class CreateRepairPayment extends CreateRecord
 {
     protected static string $resource = RepairPaymentResource::class;
+
+    protected static bool $canCreateAnother = false;
 }

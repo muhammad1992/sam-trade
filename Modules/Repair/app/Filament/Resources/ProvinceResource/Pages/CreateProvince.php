@@ -15,4 +15,6 @@ class CreateProvince extends CreateRecord
 
         ];
     }
+
+    protected static bool $canCreateAnother = false;
 }

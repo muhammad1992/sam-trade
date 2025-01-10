@@ -15,4 +15,6 @@ class CreateRegion extends CreateRecord
 
         ];
     }
+
+    protected static bool $canCreateAnother = false;
 }

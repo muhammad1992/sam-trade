@@ -15,4 +15,6 @@ class CreateContragent extends CreateRecord
 
         ];
     }
+
+    protected static bool $canCreateAnother = false;
 }

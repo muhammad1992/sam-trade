@@ -15,4 +15,6 @@ class CreateCompany extends CreateRecord
 
         ];
     }
+
+    protected static bool $canCreateAnother = false;
 }

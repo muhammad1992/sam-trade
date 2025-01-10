@@ -15,4 +15,6 @@ class CreateDevicePart extends CreateRecord
 
         ];
     }
+
+    protected static bool $canCreateAnother = false;
 }

@@ -15,4 +15,6 @@ class CreateAccountNumber extends CreateRecord
 
         ];
     }
+
+    protected static bool $canCreateAnother = false;
 }
