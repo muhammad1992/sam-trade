@@ -24,6 +24,7 @@ use Modules\Repair\Enums\RepairStatusesEnum;
 use Modules\Repair\Filament\Resources\MustBeRemontResource\Pages;
 use Modules\Repair\Models\Contract;
 use Modules\Repair\Models\Repair;
+use Modules\Repair\Models\ResultOption;
 
 class MustBeRemontResource extends Resource
 {
@@ -33,8 +34,8 @@ class MustBeRemontResource extends Resource
 
     protected static ?int $navigationSort = 2;
 
-    protected static ?string $label = 'Надо Сделать';
-    protected static ?string $pluralLabel = 'Надо Сделать';
+    protected static ?string $label = 'Ремонтные';
+    protected static ?string $pluralLabel = 'Ремонтные';
 
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
@@ -60,7 +61,7 @@ class MustBeRemontResource extends Resource
                     ->date(),
 
                 TextColumn::make('contract.contragent.name')
-                    ->label('Mijoz')
+                    ->label('Клиент')
                     ->searchable()
                     ->sortable(),
 
@@ -72,7 +73,7 @@ class MustBeRemontResource extends Resource
                     ->searchable(),
 
                 TextColumn::make('defect')
-                ->label('Неисправности и деффекты'),
+                    ->label('Неисправности и деффекты'),
 
             ])
             ->filters([
@@ -92,6 +93,9 @@ class MustBeRemontResource extends Resource
                         TextInput::make('result')
                             ->default(fn($record) => $record->result)
                             ->label('Результат')
+                            ->datalist(
+                                ResultOption::pluck('name', 'name')->toArray()
+                            )
                             ->required(),
 
                         Select::make('status')

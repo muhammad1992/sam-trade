@@ -4,9 +4,11 @@ namespace Modules\Repair\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Modules\Repair\Database\Factories\ResultOptionFactory;
+
 // use Modules\Repair\Database\Factories\ResultOptionsFactory;
 
-class ResultOptions extends Model
+class ResultOption extends Model
 {
     use HasFactory;
 
@@ -17,8 +19,8 @@ class ResultOptions extends Model
         'name'
     ];
 
-    // protected static function newFactory(): ResultOptionsFactory
-    // {
-    //     // return ResultOptionsFactory::new();
-    // }
+     protected static function newFactory(): ResultOptionFactory
+     {
+          return ResultOptionFactory::new();
+     }
 }

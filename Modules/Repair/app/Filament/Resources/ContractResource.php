@@ -45,6 +45,7 @@ use Modules\Repair\Models\AccountNumber;
 use Modules\Repair\Models\Cashbox;
 use Modules\Repair\Models\Company;
 use Modules\Repair\Models\Contract;
+use Modules\Repair\Models\DefectOption;
 use Modules\Repair\Models\DeviceModel;
 use Modules\Repair\Models\DevicePart;
 use Modules\Repair\Models\DeviceType;
@@ -184,11 +185,8 @@ class ContractResource extends Resource
                                 ->required(),
 
                             TextInput::make('repair.defect')
-                                ->label('Неисправность')
-                                ->datalist([
-                                    'Счетчик не включаеться',
-                                    'Реле не работает',
-                                ])
+                                ->label('Неисправности и деффекты')
+                                ->datalist(DefectOption::pluck('name', 'name')->toArray())
                                 ->columnSpan(2)
                                 ->required(),
 

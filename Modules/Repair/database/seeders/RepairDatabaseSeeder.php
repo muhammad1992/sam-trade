@@ -29,6 +29,8 @@ class RepairDatabaseSeeder extends Seeder
                 DevicePartsSeeder::class,
                 SeedFakeRepairSeeder::class,
                 CashboxSeeder::class,
+                ResultOptionsSeeder::class,
+                DefectOptionsSeeder::class,
             ]);
         }
     }

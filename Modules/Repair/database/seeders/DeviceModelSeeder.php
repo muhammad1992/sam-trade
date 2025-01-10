@@ -18,6 +18,10 @@ class DeviceModelSeeder extends Seeder
         ];
 
         foreach ($names as $name) {
+
+            if (DeviceModel::where('name', $name)->exists())
+                continue;
+
             DeviceModel::factory()->create([
                 'name' => $name,
             ]);
