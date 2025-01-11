@@ -19,6 +19,8 @@ use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use IbrahimBougaoua\FilamentSortOrder\Actions\DownStepAction;
+use IbrahimBougaoua\FilamentSortOrder\Actions\UpStepAction;
 use Modules\Repair\Filament\Resources\ServiceResource\Pages;
 use Modules\Repair\Models\Service;
 
@@ -146,12 +148,15 @@ class ServiceResource extends Resource
             ->actions([
                 EditAction::make(),
                 DeleteAction::make(),
+                DownStepAction::make()->label('Вниз'),
+                UpStepAction::make()->label('Вверх'),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->defaultSort('sort_order');
     }
 
     public static function getPages(): array
