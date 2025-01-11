@@ -44,7 +44,7 @@ class ServiceResource extends Resource
         return $form
             ->schema([
                 Select::make('type_id')
-                    ->label('Тип')
+                    ->label('Тип устройства')
                     ->relationship('type', 'name')
                     ->required(),
 
@@ -91,7 +91,7 @@ class ServiceResource extends Resource
             ->columns([
                 TextColumn::make('type.name')
                     ->wrap()
-                    ->label('Тип'),
+                    ->label('Тип устройства'),
 
                 TextColumn::make('name')
                     ->label('Название')
@@ -140,7 +140,7 @@ class ServiceResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('type_id')
-                    ->label('Тип')
+                    ->label('Тип устройства')
                     ->relationship('type', 'name')
                     ->options(
                         \Modules\Repair\Models\DeviceType::orderBy('id')->pluck('name', 'id')

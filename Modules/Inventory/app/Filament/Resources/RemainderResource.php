@@ -50,7 +50,7 @@ class RemainderResource extends Resource
                 Tables\Columns\TextColumn::make('warehouse_name')
                     ->label('Название филиала'),
                 Tables\Columns\TextColumn::make('type_name')
-                    ->label('Тип'),
+                    ->label('Тип устройства'),
                 Tables\Columns\TextColumn::make('item_name')
                     ->label('Запчасть'),
                 Tables\Columns\TextColumn::make('prixod')
@@ -85,7 +85,7 @@ class RemainderResource extends Resource
                 Filter::make('type_item')
                     ->form([
                         Select::make('type_id')
-                            ->label('Тип')
+                            ->label('Тип устройства')
                             ->searchable()
                             ->options(DeviceType::all()->pluck('name', 'id'))
                             ->reactive()

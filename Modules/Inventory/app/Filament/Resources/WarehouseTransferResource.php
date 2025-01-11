@@ -86,7 +86,7 @@ class WarehouseTransferResource extends Resource
                                 Grid::make(3)
                                     ->schema([
                                         Select::make('type_id')
-                                            ->label('Тип')
+                                            ->label('Тип устройства')
                                             ->searchable()
                                             ->reactive()
                                             ->options(DeviceType::all()->pluck('name', 'id'))
@@ -146,7 +146,7 @@ class WarehouseTransferResource extends Resource
                             Grid::make(3)
                                 ->schema([
                                     Select::make('type_id')
-                                        ->label('Тип')
+                                        ->label('Тип устройства')
                                         ->searchable()
                                         ->reactive()
                                         ->options(DeviceType::all()->pluck('name', 'id'))
@@ -226,7 +226,7 @@ class WarehouseTransferResource extends Resource
                     ->numeric()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('item.type.name')
-                    ->label('Тип')
+                    ->label('Тип устройства')
                     ->numeric()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('item.name')
@@ -266,7 +266,7 @@ class WarehouseTransferResource extends Resource
                 Filter::make('type_item')
                     ->form([
                         Select::make('type_id')
-                            ->label('Тип')
+                            ->label('Тип устройства')
                             ->searchable()
                             ->options(DeviceType::all()->pluck('name', 'id'))
                             ->reactive()

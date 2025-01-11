@@ -24,8 +24,8 @@ class DeviceModelResource extends Resource
 
     protected static ?string $slug = 'device-models';
 
-    protected static ?string $label = 'Модель устройства';
-    protected static ?string $pluralLabel = 'Модели устройств';
+    protected static ?string $label = 'Тип счетчика';
+    protected static ?string $pluralLabel = 'Типы счетчиков';
 
     protected static ?string $navigationGroup = 'Данные';
     protected static ?int $navigationSort = 12;
@@ -38,7 +38,7 @@ class DeviceModelResource extends Resource
             ->schema([
                 Select::make('type_id')
                     ->relationship('type', 'name')
-                    ->label('Тип')
+                    ->label('Тип устройства')
                     ->required(),
 
                 TextInput::make('name')
@@ -60,7 +60,7 @@ class DeviceModelResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('type.name')
-                    ->label('Тип'),
+                    ->label('Тип устройства'),
 
                 TextColumn::make('name')
                     ->label('Название')
@@ -70,7 +70,7 @@ class DeviceModelResource extends Resource
             ->filters([
                 SelectFilter::make('type_id')
                     ->relationship('type', 'name')
-                    ->label('Тип'),
+                    ->label('Тип устройства'),
             ], FiltersLayout::AboveContent)
             ->actions([
                 EditAction::make(),

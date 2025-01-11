@@ -165,18 +165,18 @@ class ContractResource extends Resource
                                 ->searchable()
                                 ->options(DeviceModel::query()->orderBy('name')->pluck('name', 'id'))
                                 ->optionsLimit(200)
-                                ->label('Модель')
+                                ->label('Тип счетчика')
                                 //todo: bu joy ishlaymayapti, ishlating
                                 ->createOptionForm(function () {
                                     return [
                                         Select::make('type_id')
-                                            ->label('Тип')
+                                            ->label('Тип устройства')
                                             ->options(DeviceType::query()->orderBy('name')->pluck('name', 'id')),
                                         //todo: qo'shgandan keyin options da chiqmayapti
 //                                        ->createOptionForm(function () {
 //                                            return [
 //                                                TextInput::make('name')
-//                                                    ->label('Тип')
+//                                                    ->label('Тип устройства')
 //                                                    ->required(),
 //                                            ];
 //                                        })
@@ -184,7 +184,7 @@ class ContractResource extends Resource
 //                                            return DeviceType::create($data)->getKey();
 //                                        })
                                         TextInput::make('name')
-                                            ->label('Модель')
+                                            ->label('Тип счетчика')
                                             ->required(),
                                     ];
                                 })

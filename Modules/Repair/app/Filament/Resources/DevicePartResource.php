@@ -46,7 +46,7 @@ class DevicePartResource extends Resource
         return $form
             ->schema([
                 Select::make('type_id')
-                    ->label('Тип')
+                    ->label('Тип устройства')
                     ->relationship('type', 'name')
                     ->required(),
 
@@ -94,7 +94,7 @@ class DevicePartResource extends Resource
                 TextColumn::make('type.name')
                     ->wrap()
                     ->searchable()
-                    ->label('Тип')
+                    ->label('Тип устройства')
                     ->sortable(),
 
                 TextColumn::make('name')
@@ -143,7 +143,7 @@ class DevicePartResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('type_id')
-                    ->label('Тип')
+                    ->label('Тип устройства')
                     ->relationship('type', 'name')
                     ->options(
                         \Modules\Repair\Models\DeviceType::orderBy('id')->pluck('name', 'id')

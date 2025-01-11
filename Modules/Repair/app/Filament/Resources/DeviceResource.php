@@ -40,7 +40,7 @@ class DeviceResource extends Resource
                 Select::make('model_id')
                     ->relationship('model', 'name')
                     ->searchable()
-                    ->label('Модель')
+                    ->label('Тип счетчика')
                     ->required(),
 
                 TextInput::make('factory_number')
@@ -64,11 +64,11 @@ class DeviceResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('model.type.name')
-                    ->label('Тип')
+                    ->label('Тип устройства')
                     ->searchable(),
 
                 TextColumn::make('model.name')
-                    ->label('Модель')
+                    ->label('Тип счетчика')
                     ->searchable(),
 
                 TextColumn::make('factory_number')
@@ -77,7 +77,7 @@ class DeviceResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('type_id')
-                    ->label('Тип')
+                    ->label('Тип устройства')
                     ->options(fn() => DeviceType::pluck('name', 'id')->toArray())
                     ->query(function ($query, $data) {
                         if ($data['value']) {
