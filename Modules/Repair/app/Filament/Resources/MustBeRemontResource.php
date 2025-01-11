@@ -64,6 +64,7 @@ class MustBeRemontResource extends Resource
 
                 TextColumn::make('contract.contragent.name')
                     ->label('Клиент')
+                    ->wrap()
                     ->searchable()
                     ->sortable(),
 
@@ -75,8 +76,14 @@ class MustBeRemontResource extends Resource
                     ->searchable(),
 
                 TextColumn::make('defect')
-                    ->label('Неисправности и деффекты'),
+                    ->searchable()
+                    ->label('Неисправности и деффекты')
+                    ->wrap(),
 
+                TextColumn::make('comment')
+                    ->label('Комментарий')
+                    ->searchable()
+                    ->wrap(),
             ])
             ->filters([
                 TrashedFilter::make(),

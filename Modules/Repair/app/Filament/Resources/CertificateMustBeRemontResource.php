@@ -59,6 +59,7 @@ class CertificateMustBeRemontResource extends Resource
 
                 TextColumn::make('contract.contragent.name')
                     ->label('Клиент')
+                    ->wrap()
                     ->searchable()
                     ->sortable(),
 
@@ -70,7 +71,14 @@ class CertificateMustBeRemontResource extends Resource
                     ->searchable(),
 
                 TextColumn::make('defect')
+                    ->wrap()
+                    ->searchable()
                     ->label('Неисправности и деффекты'),
+
+                TextColumn::make('comment')
+                    ->label('Комментарий')
+                    ->searchable()
+                    ->wrap(),
             ])
             ->filters([
                 TrashedFilter::make(),

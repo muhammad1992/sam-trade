@@ -63,6 +63,7 @@ class CertificateDoneRemontResource extends Resource
                 TextColumn::make('contract.contragent.name')
                     ->label('Клиент')
                     ->searchable()
+                    ->wrap()
                     ->sortable(),
 
                 TextColumn::make('device.factory_number')
@@ -73,7 +74,14 @@ class CertificateDoneRemontResource extends Resource
                     ->searchable(),
 
                 TextColumn::make('defect')
+                    ->searchable()
+                    ->wrap()
                     ->label('Неисправности и деффекты'),
+
+                TextColumn::make('comment')
+                    ->label('Комментарий')
+                    ->searchable()
+                    ->wrap(),
             ])
             ->filters([
                 TrashedFilter::make(),

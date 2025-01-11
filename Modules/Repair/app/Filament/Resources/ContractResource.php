@@ -320,6 +320,7 @@ class ContractResource extends Resource
 
                 TextColumn::make('contragent.name')
                     ->label('Клиент')
+                    ->wrap()
                     ->searchable()
                     ->sortable(),
 
@@ -331,7 +332,14 @@ class ContractResource extends Resource
                     ->searchable(),
 
                 TextColumn::make('repair.defect')
-                    ->label('Неисправности и деффекты'),
+                    ->searchable()
+                    ->label('Неисправности и деффекты')
+                    ->wrap(),
+
+                TextColumn::make('comment')
+                    ->label('Комментарий')
+                    ->searchable()
+                    ->wrap(),
 
 //                TextColumn::make('company.name')
 //                    ->label('Компания')
@@ -372,8 +380,8 @@ class ContractResource extends Resource
                     ->label('Печать'),
 
                 Action::make('payment')
-                    ->color('secondary')
                     ->label('Оплата')
+                    ->color('secondary')
                     ->icon('heroicon-o-banknotes')
                     ->action(function ($record, $data) {
                         $existing_payment_ids = collect($data['payment'])->pluck('id')->filter()->toArray();

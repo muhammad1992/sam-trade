@@ -63,6 +63,7 @@ class DoneRemontResource extends Resource
 
                 TextColumn::make('contract.contragent.name')
                     ->label('Клиент')
+                    ->wrap()
                     ->searchable()
                     ->sortable(),
 
@@ -74,7 +75,26 @@ class DoneRemontResource extends Resource
                     ->searchable(),
 
                 TextColumn::make('defect')
+                    ->wrap()
+                    ->searchable()
                     ->label('Неисправности и деффекты'),
+
+                TextColumn::make('result')
+                    ->wrap()
+                    ->searchable()
+                    ->label('Результат'),
+
+                TextColumn::make('status')
+                    ->formatStateUsing(function ($state) {
+                        return RepairStatusesEnum::tryFrom($state)->label();
+                    })
+                    ->searchable()
+                    ->label('Статус'),
+
+                TextColumn::make('comment')
+                    ->label('Комментарий')
+                    ->searchable()
+                    ->wrap(),
             ])
             ->filters([
                 TrashedFilter::make(),
@@ -91,9 +111,8 @@ class DoneRemontResource extends Resource
                             ->required(),
 
                         TextInput::make('result')
-                            ->datalist(function () {
-                                return ResultOption::all()->pluck('name', 'id');
-                            })
+                            ->default(fn($record) => $record->result)
+                            ->datalist(ResultOption::all()->pluck('name', 'name')->toArray())
                             ->label('Результат')
                             ->required(),
 
@@ -110,6 +129,9 @@ class DoneRemontResource extends Resource
                             ->label('Дата проверки')
                             ->required(),
                     ])
+//                    ->beforeFormFilled(function ($record, $data) {
+//                        dd($record->toArray());
+//                    })
                     ->action(function (array $data, $record) {
                         $record->update([
                             'counter_from' => data_get($data, 'counter_from'),
