@@ -33,8 +33,8 @@ class DoneRemontResource extends Resource
 
     protected static ?int $navigationSort = 3;
 
-    protected static ?string $label = 'Отремонтированные';
-    protected static ?string $pluralLabel = 'Отремонтированные';
+    protected static ?string $label = 'Готовые устройства';
+    protected static ?string $pluralLabel = 'Готовые устройства';
 
     protected static ?string $navigationGroup = 'Ремонт';
     protected static ?string $navigationLabel = 'Отремонтированные';

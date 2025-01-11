@@ -32,7 +32,7 @@ class CertificateMustBeRemontResource extends Resource
     protected static ?string $pluralLabel = 'Сертификаты: нужно оформить';
 
     protected static ?string $navigationGroup = 'Сертификат';
-    protected static ?string $navigationLabel = 'Нужно оформить';
+    protected static ?string $navigationLabel = 'Требуется оформление';
 
 
     protected static ?string $navigationIcon = 'heroicon-o-document-check';

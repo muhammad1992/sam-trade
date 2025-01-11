@@ -34,8 +34,8 @@ class MustBeRemontResource extends Resource
 
     protected static ?int $navigationSort = 2;
 
-    protected static ?string $label = 'Ремонтные';
-    protected static ?string $pluralLabel = 'Ремонтные';
+    protected static ?string $label = 'Ремонтируемые устройства';
+    protected static ?string $pluralLabel = 'Ремонтируемые устройства';
 
     protected static ?string $navigationGroup = 'Ремонт';
     protected static ?string $navigationLabel = 'Ремонтные';
