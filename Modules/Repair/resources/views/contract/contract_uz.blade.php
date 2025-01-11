@@ -19,7 +19,7 @@
         </div>
         <div style="clear: both;"></div>
     </div>
-
+    <br>
     <div class="block">
         <div class="numtext">
             <span style="font-size: 12.5px">{{ $contract->contragent->name }} bundan keyin “Buyurtmachi” deb yuritiladi va direktor J.A.
@@ -29,7 +29,8 @@
             </span>
         </div>
     </div>
-    <div class="head" style="margin-top: 15px;">
+    <br>
+    <div class="head" >
         <div class="headtext2" style="margin: auto; text-align: center; font-size: 12.5px; font-weight: bold">1. Shartnoma mavzusi.</div>
     </div>
     <div class="block">
@@ -47,7 +48,8 @@
             <span style="font-size: 12.5px">1.2. Buyurtmachi Pudratchining ish haqini ta'mirlash sanasida amaldagi tariflar bo'yicha to'lash majburiyatini oladi.</span>
         </div>
     </div>
-    <div class="head" style="margin-top: 15px;">
+    <br>
+    <div class="head" >
         <div class="headtext2" style="margin: auto; text-align: center; font-weight: bold; font-size: 12.5px">2.Tomonlar o'rtasidagi munosabatlar.</div>
     </div>
     <div class="block">
@@ -78,7 +80,8 @@
             </span>
         </div>
     </div>
-    <div class="head" style="margin-top: 15px;">
+    <br>
+    <div class="head" >
         <div class="headtext2" style="margin: auto; text-align: center; font-size: 12.5px; font-weight: bold">
             3. Xizmat ko'rsatish tartibi, shartlari va to'lov tartibi.
         </div>
@@ -150,7 +153,8 @@
             </span>
         </div>
     </div>
-    <div class="head" style="margin-top: 15px;">
+    <br>
+    <div class="head" >
         <div class="headtext2" style="margin: auto; text-align: center; font-weight: bold; font-size: 12.5px">
             4. Kafolat majburiyatlari. Mas'uliyat.
         </div>
@@ -185,7 +189,8 @@
             </span>
         </div>
     </div>
-    <div class="head" style="margin-top: 15px;">
+    <br>
+    <div class="head" >
         <div class="headtext2" style="margin: auto; text-align: center; font-size: 12.5px; font-weight: bold">
             5. Fors-major holatlari
         </div>
@@ -218,7 +223,8 @@
             </span>
         </div>
     </div>
-    <div class="head" style="margin-top: 15px;">
+    <br>
+    <div class="head" >
         <div class="headtext2" style="margin: auto; text-align: center; font-weight: bold; font-size: 12.5px">
             6. Nizolarni hal qilish
         </div>
@@ -242,7 +248,8 @@
             </span>
         </div>
     </div>
-    <div class="head" style="margin-top: 15px;">
+    <br>
+    <div class="head" >
         <div class="headtext2" style="margin: auto; text-align: center; font-size: 12.5px; font-weight: bold">
             7. Maxfiylik.
         </div>
@@ -255,7 +262,8 @@
             </span>
         </div>
     </div>
-    <div class="head" style="margin-top: 15px;">
+    <br>
+    <div class="head" >
         <div class="headtext2" style="margin: auto; text-align: center; font-weight: bold; font-size: 12.5px">
             8. Shartnomaning amal qilish muddati va bekor qilinishi.
         </div>
@@ -294,7 +302,8 @@
             </span>
         </div>
     </div>
-    <div class="head" style="margin-top: 15px;">
+    <br>
+    <div class="head" >
         <div class="headtext2" style="margin: auto; text-align: center; font-size: 12.5px; font-weight: bold">
             9. Yakuniy qoidalar.
         </div>
@@ -308,7 +317,8 @@
             </span>
         </div>
     </div>
-    <div class="head" style="margin-top: 15px;">
+    <br>
+    <div class="head" >
         <div class="headtext2" style="margin: auto; text-align: center; font-weight: bold; font-size: 12.5px">
             10. Tomonlarning yuridik manzillari va bank rekvizitlari.
         </div>
@@ -320,10 +330,10 @@
             <div style="font-size: 12.5px">Manzil: {{ $contract->contragent?->address }}</div>
             <div style="font-size: 12.5px">Imzo: _______________________________</div>
             <div style="font-size: 12.5px">Telefon raqami: {{ $contract->contragent?->phone }}</div>
-            <div style="font-size: 12.5px">Elektr hisoblagichining seriya raqami: {{ $contract->repair->device->factory_number }}</div>
+            <div style="font-size: 12.5px">Hisoblagichining zavod raqami: {{ $contract->repair->device->factory_number }}</div>
             <div style="font-size: 12.5px">Model: {{ $contract->repair->device->model->name }}</div>
-
-
+            <br>
+            <br>
             <div style="font-size: 12.5px">Kamchiliklar: {{ $contract->repair?->defect }}</div>
         </div>
         <div style="width: 48%; float: left; margin: 0 1%; box-sizing: border-box;">
