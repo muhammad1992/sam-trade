@@ -15,6 +15,8 @@ use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\TextInputColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -52,6 +54,7 @@ class DevicePartResource extends Resource
 
                 TextInput::make('price')
                     ->label('Цена')
+                    ->numeric()
                     ->suffix('$')
                     ->required(),
 
@@ -97,11 +100,12 @@ class DevicePartResource extends Resource
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('price')
-                    ->label('Цена')
-                    ->suffix(' $')
-                    ->alignRight()
-                    ->wrap()
+                TextInputColumn::make('price')
+                    ->label('Цена, $')
+                    ->inputMode('decimal')
+                    ->type('number')
+                    ->alignCenter()
+                    ->width('30px')
                     ->searchable()
                     ->sortable(),
 
@@ -130,8 +134,8 @@ class DevicePartResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->searchable(),
 
-                IconColumn::make('status')
-                    ->boolean()
+                ToggleColumn::make('status')
+                    ->alignCenter()
                     ->label('Актив'),
             ])
             ->filters([
