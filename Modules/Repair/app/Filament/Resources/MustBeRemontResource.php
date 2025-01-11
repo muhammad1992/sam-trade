@@ -63,7 +63,7 @@ class MustBeRemontResource extends Resource
                     ->date(),
 
                 TextColumn::make('contract.contragent.name')
-                    ->label('Клиент')
+                    ->label('Абонент')
                     ->wrap()
                     ->searchable()
                     ->sortable(),

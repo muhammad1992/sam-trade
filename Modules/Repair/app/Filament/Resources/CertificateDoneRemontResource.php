@@ -61,7 +61,7 @@ class CertificateDoneRemontResource extends Resource
                     ->date(),
 
                 TextColumn::make('contract.contragent.name')
-                    ->label('Клиент')
+                    ->label('Абонент')
                     ->searchable()
                     ->wrap()
                     ->sortable(),

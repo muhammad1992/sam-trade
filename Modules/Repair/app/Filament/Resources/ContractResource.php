@@ -77,7 +77,7 @@ class ContractResource extends Resource
             ->schema([
 
                 Split::make([
-                    Fieldset::make('Клиент')
+                    Fieldset::make('Абонент')
                         ->schema([
                             TextInput::make('contragent.name')
                                 ->label('Имя')
@@ -319,7 +319,7 @@ class ContractResource extends Resource
                     ->date(),
 
                 TextColumn::make('contragent.name')
-                    ->label('Клиент')
+                    ->label('Абонент')
                     ->wrap()
                     ->searchable()
                     ->sortable(),
