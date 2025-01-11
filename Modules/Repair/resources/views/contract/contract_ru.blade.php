@@ -309,7 +309,7 @@
             <div style="font-size: 12.5px">Адрес: {{ $contract->contragent?->address }}</div>
             <div style="font-size: 12.5px">Подпись _______________________________</div>
             <div style="font-size: 12.5px">Номер тел: {{ $contract->contragent?->phone }}</div>
-            <div style="font-size: 12.5px">Заводской номер электросчетчика: {{ $contract->repair->device->factory_number }}</div>
+            <div style="font-size: 12.5px">Номер электросчетчика: {{ $contract->repair->device->factory_number }}</div>
             <div style="font-size: 12.5px">Модель: {{ $contract->repair->device->model->name }}</div>
             <br>
             <br>
