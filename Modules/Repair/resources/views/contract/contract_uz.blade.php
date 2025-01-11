@@ -332,8 +332,8 @@
             <div style="font-size: 12.5px">Telefon raqami: {{ $contract->contragent?->phone }}</div>
             <div style="font-size: 12.5px">Hisoblagichining zavod raqami: {{ $contract->repair->device->factory_number }}</div>
             <div style="font-size: 12.5px">Model: {{ $contract->repair->device->model->name }}</div>
-
-
+            <br>
+            <br>
             <div style="font-size: 12.5px">Kamchiliklar: {{ $contract->repair?->defect }}</div>
         </div>
         <div style="width: 48%; float: left; margin: 0 1%; box-sizing: border-box;">
