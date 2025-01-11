@@ -7,6 +7,7 @@ use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -64,6 +65,39 @@ class RepairPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+            ])
+            ->navigationGroups([
+                NavigationGroup::make()
+                    ->label('Склад')
+                    ->icon('heroicon-o-wrench-screwdriver'),
+
+                NavigationGroup::make()
+                    ->label('Ремонт')
+                    ->icon('heroicon-o-wrench-screwdriver'),
+
+                NavigationGroup::make()
+                    ->label('Сертификат')
+                    ->icon('heroicon-o-document-check'),
+
+                NavigationGroup::make()
+                    ->label('Касса')
+                    ->icon('heroicon-o-banknotes')
+                    ->collapsed(),
+
+                NavigationGroup::make()
+                    ->label('Карточка')
+                    ->icon('heroicon-o-list-bullet')
+                    ->collapsed(),
+
+                NavigationGroup::make()
+                    ->label('Управление пользователями')
+                    ->icon('heroicon-o-users')
+                    ->collapsed(),
+
+//                NavigationGroup::make()
+//                    ->label('Настройки')
+//                    ->icon('heroicon-o-cog-6-tooth')
+//                    ->collapsed(),
             ])
             ->plugins([
                 FilamentSettingsPlugin::make()

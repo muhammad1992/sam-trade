@@ -3,6 +3,7 @@
 namespace Modules\Repair\Filament\Resources;
 
 use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -11,9 +12,12 @@ use Filament\Tables\Actions\DeleteAction;
 use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Modules\Repair\Filament\Resources\DeviceResource\Pages;
 use Modules\Repair\Models\Device;
+use Modules\Repair\Models\DeviceType;
 
 class DeviceResource extends Resource
 {
@@ -33,23 +37,25 @@ class DeviceResource extends Resource
     {
         return $form
             ->schema([
+                Select::make('model_id')
+                    ->relationship('model', 'name')
+                    ->searchable()
+                    ->label('Модель')
+                    ->required(),
+
                 TextInput::make('factory_number')
                     ->label('Заводской номер')
                     ->required(),
 
-                TextInput::make('model')
-                    ->label('Модель')
-                    ->required(),
-
-                Placeholder::make('created_at')
-                    ->label('Дата создания')
-                    ->hidden(fn($operation) => $operation === 'create')
-                    ->content(fn(?Device $record): string => $record?->created_at?->diffForHumans() ?? '-'),
-
-                Placeholder::make('updated_at')
-                    ->label('Дата последнего изменения')
-                    ->hidden(fn($operation) => $operation === 'create')
-                    ->content(fn(?Device $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
+//                Placeholder::make('created_at')
+//                    ->label('Дата создания')
+//                    ->hidden(fn($operation) => $operation === 'create')
+//                    ->content(fn(?Device $record): string => $record?->created_at?->diffForHumans() ?? '-'),
+//
+//                Placeholder::make('updated_at')
+//                    ->label('Дата последнего изменения')
+//                    ->hidden(fn($operation) => $operation === 'create')
+//                    ->content(fn(?Device $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
     }
 
@@ -57,17 +63,32 @@ class DeviceResource extends Resource
     {
         return $table
             ->columns([
+                TextColumn::make('model.type.name')
+                    ->label('Тип')
+                    ->searchable(),
+
+                TextColumn::make('model.name')
+                    ->label('Модель')
+                    ->searchable(),
+
                 TextColumn::make('factory_number')
                     ->label('Заводской номер')
                     ->searchable(),
-
-                TextColumn::make('model')
-                    ->label('Модель')
-                    ->searchable(),
             ])
             ->filters([
-                //
-            ])
+                SelectFilter::make('type_id')
+                    ->label('Тип')
+                    ->options(fn() => DeviceType::pluck('name', 'id')->toArray())
+                    ->query(function ($query, $data) {
+                        if ($data['value']) {
+                            $query->whereHas('model', function ($query) use ($data) {
+                                $query->where('type_id', $data['value']);
+                            });
+                        }
+                    })
+                    ->default(null),
+
+            ], FiltersLayout::AboveContent)
             ->actions([
                 EditAction::make(),
                 DeleteAction::make(),

@@ -3,6 +3,8 @@
 namespace Modules\Repair\Filament\Resources;
 
 use Filament\Forms\Components\Select;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\SelectFilter;
 use Modules\Repair\Filament\Resources\DeviceModelResource\Pages;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
@@ -40,16 +42,16 @@ class DeviceModelResource extends Resource
                     ->required(),
 
                 TextInput::make('name')
-                    ->label('Имя')
+                    ->label('Название')
                     ->required(),
 
-                Placeholder::make('created_at')
-                    ->label('Дата создания')
-                    ->content(fn(?DeviceModel $record): string => $record?->created_at?->diffForHumans() ?? '-'),
-
-                Placeholder::make('updated_at')
-                    ->label('Дата последнего изменения')
-                    ->content(fn(?DeviceModel $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
+//                Placeholder::make('created_at')
+//                    ->label('Дата создания')
+//                    ->content(fn(?DeviceModel $record): string => $record?->created_at?->diffForHumans() ?? '-'),
+//
+//                Placeholder::make('updated_at')
+//                    ->label('Дата последнего изменения')
+//                    ->content(fn(?DeviceModel $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
     }
 
@@ -61,13 +63,15 @@ class DeviceModelResource extends Resource
                     ->label('Тип'),
 
                 TextColumn::make('name')
-                    ->label('Имя')
+                    ->label('Название')
                     ->searchable()
                     ->sortable(),
             ])
             ->filters([
-                //
-            ])
+                SelectFilter::make('type_id')
+                    ->relationship('type', 'name')
+                    ->label('Тип'),
+            ], FiltersLayout::AboveContent)
             ->actions([
                 EditAction::make(),
                 DeleteAction::make(),

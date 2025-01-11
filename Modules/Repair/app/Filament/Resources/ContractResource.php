@@ -5,6 +5,7 @@ namespace Modules\Repair\Filament\Resources;
 use App\Models\Currency;
 use App\Models\CurrencyInnerRate;
 use App\Models\CurrencyRate;
+use Cheesegrits\FilamentPhoneNumbers\Forms\Components\PhoneNumber;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\Grid;
@@ -23,6 +24,7 @@ use Filament\Forms\Set;
 use Filament\Resources\Resource;
 use Filament\Support\Enums\Alignment;
 use Filament\Tables\Actions\Action;
+use Filament\Tables\Actions\ActionGroup;
 use Filament\Tables\Actions\BulkActionGroup;
 use Filament\Tables\Actions\DeleteAction;
 use Filament\Tables\Actions\DeleteBulkAction;
@@ -44,6 +46,7 @@ use Modules\Repair\Models\AccountNumber;
 use Modules\Repair\Models\Cashbox;
 use Modules\Repair\Models\Company;
 use Modules\Repair\Models\Contract;
+use Modules\Repair\Models\DefectOption;
 use Modules\Repair\Models\DeviceModel;
 use Modules\Repair\Models\DevicePart;
 use Modules\Repair\Models\DeviceType;
@@ -66,6 +69,8 @@ class ContractResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
+    protected static ?string $navigationGroup = 'Ремонт';
+
     public static function form(Form $form): Form
     {
         return $form
@@ -78,8 +83,8 @@ class ContractResource extends Resource
                                 ->label('Имя')
                                 ->required(),
 
-                            TextInput::make('contragent.phone')
-                                ->placeholder('+998 (XX) XXX-XXXX')
+                            PhoneNumber::make('contragent.phone')
+//                                ->placeholder('+998 (XX) XXX-XXXX')
                                 ->label('Телефон')
                                 ->required(),
 
@@ -153,7 +158,9 @@ class ContractResource extends Resource
                                 ->required(),
 
                             Select::make('device.model_id')
+                                ->searchable()
                                 ->options(DeviceModel::query()->orderBy('name')->pluck('name', 'id'))
+                                ->optionsLimit(200)
                                 ->label('Модель')
                                 //todo: bu joy ishlaymayapti, ishlating
                                 ->createOptionForm(function () {
@@ -183,11 +190,8 @@ class ContractResource extends Resource
                                 ->required(),
 
                             TextInput::make('repair.defect')
-                                ->label('Неисправность')
-                                ->datalist([
-                                    'Счетчик не включаеться',
-                                    'Реле не работает',
-                                ])
+                                ->label('Неисправности и деффекты')
+                                ->datalist(DefectOption::orderBy('name')->pluck('name', 'name')->toArray())
                                 ->columnSpan(2)
                                 ->required(),
 
@@ -315,57 +319,62 @@ class ContractResource extends Resource
                     ->date(),
 
                 TextColumn::make('contragent.name')
-                    ->label('Имя клиента')
+                    ->label('Клиент')
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('device_id')
-                    ->label('Имя устройства')
+                TextColumn::make('repair.device.factory_number')
+                    ->label('Счетчик')
+                    ->description(function ($record) {
+                        return $record->repair->device->model->name;
+                    })
                     ->searchable(),
 
-                TextColumn::make('defect')
-                ->label('Неисправности и деффекты'),
+                TextColumn::make('repair.defect')
+                    ->label('Неисправности и деффекты'),
 
-                TextColumn::make('company.name')
-                    ->label('Компания')
-                    ->searchable()
-                    ->sortable(),
+//                TextColumn::make('company.name')
+//                    ->label('Компания')
+//                    ->searchable()
+//                    ->sortable(),
             ])
             ->filters([
                 TrashedFilter::make(),
             ])
             ->actions([
-                EditAction::make(),
-                DeleteAction::make(),
-                RestoreAction::make(),
-                ForceDeleteAction::make(),
 
                 //print
-                Action::make('print')
-                    ->label('Печать Уз')
-                    ->icon('heroicon-o-printer')
-                    ->url(fn(Model $record) => route('repair.contract.print', $record->id))
-                    ->openUrlInNewTab()
-                    ->color('info'),
+                ActionGroup::make([
+                    Action::make('print')
+                        ->label('Договор Уз')
+                        ->icon('heroicon-o-printer')
+                        ->url(fn(Model $record) => route('repair.contract.print', $record->id))
+                        ->openUrlInNewTab()
+                        ->color('success'),
 
-                //print
-                Action::make('print')
-                    ->label('Печать Ру')
-                    ->icon('heroicon-o-printer')
-                    ->url(fn(Model $record) => route('repair.contract.print', [$record->id, 'ru']))
-                    ->openUrlInNewTab()
-                    ->color('info'),
+                    Action::make('print')
+                        ->label('Договор Ру')
+                        ->icon('heroicon-o-printer')
+                        ->url(fn(Model $record) => route('repair.contract.print', [$record->id, 'ru']))
+                        ->openUrlInNewTab()
+                        ->color('success'),
 
-                Action::make('receipt')
-                    ->label('Квитанция')
-                    ->icon('heroicon-o-printer')
-                    ->url(fn(Model $record) => route('repair.contract.receipt', $record->id))
-                    ->openUrlInNewTab()
-                    ->color('info'),
+                    Action::make('receipt')
+                        ->label('Квитанция')
+                        ->icon('heroicon-o-printer')
+                        ->url(fn(Model $record) => route('repair.contract.receipt', $record->id))
+                        ->openUrlInNewTab()
+                        ->color('info'),
+
+                ])->icon('heroicon-o-printer')
+                    ->link()
+                    ->color('success')
+                    ->label('Печать'),
 
                 Action::make('payment')
-                    ->color('info')
+                    ->color('secondary')
                     ->label('Оплата')
+                    ->icon('heroicon-o-banknotes')
                     ->action(function ($record, $data) {
                         $existing_payment_ids = collect($data['payment'])->pluck('id')->filter()->toArray();
                         RepairPayment::whereNotIn('id', $existing_payment_ids)
@@ -492,7 +501,7 @@ class ContractResource extends Resource
                                         if ($currencyId == 1) {
                                             $totalSum -= $amount;
                                         } elseif ($currencyId == 2) {
-                                                $currencyRate = (int)CurrencyInnerRate::getRate($repair->verification_date);
+                                            $currencyRate = (int)CurrencyInnerRate::getRate($repair->verification_date);
                                             $totalSum -= $amount * $currencyRate;
                                         }
                                     }
@@ -526,6 +535,14 @@ class ContractResource extends Resource
 //                            ->default(date('Y-m-d'))
                             ->required(),
                     ]),
+
+                ActionGroup::make([
+                    EditAction::make()->color('warning'),
+                    DeleteAction::make(),
+                    RestoreAction::make(),
+                    ForceDeleteAction::make(),
+                ])
+//                    ->icon('heroicon-m-ellipsis-horizontal')
             ])
             ->bulkActions([
                 BulkActionGroup::make([
@@ -533,7 +550,12 @@ class ContractResource extends Resource
                     RestoreBulkAction::make(),
                     ForceDeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->defaultSort(function (Builder $query): Builder {
+                return $query
+                    ->orderByDesc('date')
+                    ->orderByDesc('id');
+            });
     }
 
     public static function getPages(): array

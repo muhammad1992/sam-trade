@@ -12,6 +12,17 @@ class WarehouseSeeder extends Seeder
      */
     public function run(): void
     {
-        Warehouse::factory(10)->create();
+        $data = [
+            ['name' => 'Склад', 'status' => 1],
+            ['name' => 'Офис', 'status' => 1],
+        ];
+
+        foreach ($data as $item) {
+            Warehouse::firstOrCreate([
+                'name' => $item['name'],
+            ], [
+                'status' => $item['status'],
+            ]);
+        }
     }
 }

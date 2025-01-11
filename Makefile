@@ -203,10 +203,11 @@ repairman-permissions:
 permissions: shield-generate operator-permissions certifier-permissions director-permissions repairman-permissions
 
 permissions-php:
-	@php artisan shield:generate --all -n
-	@php artisan give-permissions-to-admin-role
-	@php artisan give-permissions-to-kadr-role
-	@php artisan give-permissions-to-study-department-role
+	@php artisan shield:generate --all --panel=repair
+	@php artisan give-permissions-to-director-role
+	@php artisan give-permissions-to-operator-role
+	@php artisan give-permissions-to-certifier-role
+	@php artisan give-permissions-to-repairman-role
 
 #import-remote:	download-dump truncate import-dump
 
@@ -310,4 +311,3 @@ repairman:
 	@php artisan db:seed --class CurrencyRateSeeder
 	@php artisan db:seed --class CurrencyInnerRateSeeder
 	@php artisan shield:generate --all --panel=repair
-	@php artisan give-permissions-to-repairman-role

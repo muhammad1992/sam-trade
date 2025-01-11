@@ -23,7 +23,7 @@ use Illuminate\Support\Carbon;
 use Modules\Repair\Enums\RepairStatusesEnum;
 use Modules\Repair\Models\Repair;
 use Modules\Repair\Filament\Resources\DoneRemontResource\Pages;
-use Modules\Repair\Models\ResultOptions;
+use Modules\Repair\Models\ResultOption;
 
 class DoneRemontResource extends Resource
 {
@@ -33,11 +33,13 @@ class DoneRemontResource extends Resource
 
     protected static ?int $navigationSort = 3;
 
-    protected static ?string $label = 'Сделанные';
-    protected static ?string $pluralLabel = 'Сделанные';
+    protected static ?string $label = 'Отремонтированные';
+    protected static ?string $pluralLabel = 'Отремонтированные';
 
+    protected static ?string $navigationGroup = 'Ремонт';
+    protected static ?string $navigationLabel = 'Отремонтированные';
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-wrench-screwdriver';
 
     public static function form(Form $form): Form
     {
@@ -60,7 +62,7 @@ class DoneRemontResource extends Resource
                     ->date(),
 
                 TextColumn::make('contract.contragent.name')
-                    ->label('Mijoz')
+                    ->label('Клиент')
                     ->searchable()
                     ->sortable(),
 
@@ -90,7 +92,7 @@ class DoneRemontResource extends Resource
 
                         TextInput::make('result')
                             ->datalist(function () {
-                                return ResultOptions::all()->pluck('name', 'id');
+                                return ResultOption::all()->pluck('name', 'id');
                             })
                             ->label('Результат')
                             ->required(),
@@ -127,7 +129,11 @@ class DoneRemontResource extends Resource
                     RestoreBulkAction::make(),
                     ForceDeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->defaultSort(function ($query) {
+                $query->orderBy('verification_date')
+                    ->orderBy('id');
+            });
     }
 
     public static function getPages(): array
@@ -141,7 +147,7 @@ class DoneRemontResource extends Resource
     {
         return parent::getEloquentQuery()
             ->where('result', '!=', '')
-            ->where('result', '!=',null)
+            ->where('result', '!=', null)
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
             ]);
