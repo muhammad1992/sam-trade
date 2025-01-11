@@ -20,6 +20,8 @@ use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use IbrahimBougaoua\FilamentSortOrder\Actions\DownStepAction;
+use IbrahimBougaoua\FilamentSortOrder\Actions\UpStepAction;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Repair\Models\DevicePart;
@@ -149,12 +151,15 @@ class DevicePartResource extends Resource
             ->actions([
                 EditAction::make(),
                 DeleteAction::make(),
+                DownStepAction::make()->label('Вниз'),
+                UpStepAction::make()->label('Вверх'),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->defaultSort('sort_order');
     }
 
     public static function getPages(): array

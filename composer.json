@@ -21,6 +21,7 @@
         "filament/filament": "^3.2",
         "filament/forms": "^3.2",
         "hasnayeen/themes": "^3.0",
+        "ibrahimbougaoua/filament-sort-order": "^1.1",
         "laravel/framework": "^11.0",
         "laravel/octane": "^2.3",
         "laravel/pulse": "^1.2",
