@@ -27,7 +27,8 @@
             </span>
         </div>
     </div>
-    <div class="head" style="margin-top: 15px;">
+    <br>
+    <div class="head">
         <div class="headtext2" style="margin: auto; text-align: center;"><div style="font-weight: bold; font-size: 12.5px" class="number">1. Предмет договора.</div>
         </div>
     </div>
@@ -44,7 +45,8 @@
             <span style="font-size: 12.5px">1.2.	Заказчик обязуется оплатить работы Исполнителя по расценкам, действующим на дату ремонта.</span>
         </div>
     </div>
-    <div class="head" style="margin-top: 15px;">
+    <br>
+    <div class="head">
         <div class="headtext2" style="margin: auto; text-align: center;"><div style="font-weight: bold; font-size: 12.5px" class="number">2. Взаимоотношения Сторон.</div></div>
     </div>
     <div class="block">
@@ -72,7 +74,8 @@
             </span>
         </div>
     </div>
-    <div class="head" style="margin-top: 15px;">
+    <br>
+    <div class="head">
         <div class="headtext2" style="margin: auto; text-align: center;">
             <div class="number" style="font-size: 12.5px; font-weight: bold">3. Порядок технического обслуживания, сроки и порядок расчетов.</div>
         </div>
@@ -136,7 +139,8 @@
             </span>
         </div>
     </div>
-    <div class="head" style="margin-top: 15px;">
+    <br>
+    <div class="head">
         <div class="headtext2" style="margin: auto; text-align: center;">
             <div style="font-weight: bold; font-size: 12.5px" class="number">4. Гарантийные обязательства. Ответственность.</div>
         </div>
@@ -174,7 +178,8 @@
             </span>
         </div>
     </div>
-    <div class="head" style="margin-top: 15px;">
+    <br>
+    <div class="head">
         <div class="headtext2" style="margin: auto; text-align: center;">
             <div class="number" style="font-weight: bold; font-size: 12.5px">5. Форс-мажор.</div>
         </div>
@@ -204,7 +209,8 @@
             </span>
         </div>
     </div>
-    <div class="head" style="margin-top: 15px;">
+    <br>
+    <div class="head">
         <div class="headtext2" style="margin: auto; text-align: center;">
             <div class="number" style="font-weight: bold; font-size: 12.5px">6. Разрешение споров.</div>
         </div>
@@ -227,7 +233,8 @@
             </span>
         </div>
     </div>
-    <div class="head" style="margin-top: 15px;">
+    <br>
+    <div class="head">
         <div class="headtext2" style="margin: auto; text-align: center;">
             <div class="number" style="font-weight: bold; font-size: 12.5px">7. Конфиденциальность.</div>
         </div>
@@ -239,7 +246,8 @@
             </span>
         </div>
     </div>
-    <div class="head" style="margin-top: 15px;">
+    <br>
+    <div class="head">
         <div class="headtext2" style="margin: auto; text-align: center;">
             <div class="number" style="font-weight: bold; font-size: 12.5px">8. Срок действия и расторжение Договора.</div>
         </div>
@@ -288,7 +296,8 @@
             </span>
         </div>
     </div>
-    <div class="head" style="margin-top: 15px;">
+    <br>
+    <div class="head">
         <div class="headtext2" style="margin: auto; text-align: center;">
             <div class="number" style="font-weight: bold; font-size: 12.5px">10. Юридические адреса и банковские реквизиты сторон.</div>
         </div>
