@@ -73,7 +73,8 @@ class DevicePartResource extends Resource
                     ->label('Описание ру'),
 
                 Toggle::make('status')
-                    ->label('Статус')
+                    ->label('Актив')
+                    ->default(1)
                     ->required(),
 
                 Placeholder::make('created_at')

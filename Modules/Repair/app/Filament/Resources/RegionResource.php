@@ -7,6 +7,7 @@ use App\Models\Region;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables\Actions\BulkActionGroup;
@@ -15,6 +16,7 @@ use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\TextInputColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -54,6 +56,11 @@ class RegionResource extends Resource
                     ->label('Регион')
                     ->required(),
 
+                Toggle::make('status')
+                    ->label('Актив')
+                    ->default(1)
+                    ->required(),
+
 //                Placeholder::make('created_at')
 //                    ->label('Created Date')
 //                    ->hidden(fn($operation) => $operation === 'create')
@@ -84,11 +91,15 @@ class RegionResource extends Resource
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('name')
+                TextInputColumn::make('name')
                     ->searchable()
                     ->alignCenter()
                     ->label('Регион')
                     ->sortable(),
+
+                ToggleColumn::make('status')
+                    ->alignCenter()
+                    ->label('Актив'),
             ])
             ->filters([
                 SelectFilter::make('province_id')

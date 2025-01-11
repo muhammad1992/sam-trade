@@ -5,6 +5,7 @@ namespace Modules\Repair\Filament\Resources;
 use App\Models\Province;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables\Actions\BulkActionGroup;
@@ -12,6 +13,8 @@ use Filament\Tables\Actions\DeleteAction;
 use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\TextInputColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
 use Modules\Repair\Filament\Resources\ProvinceResource\Pages;
 
@@ -33,21 +36,23 @@ class ProvinceResource extends Resource
         return $form
             ->schema([
                 TextInput::make('name')
+                    ->label('Область')
                     ->required(),
 
-                TextInput::make('status')
-                    ->required()
-                    ->integer(),
+                Toggle::make('status')
+                    ->label('Актив')
+                    ->default(1)
+                    ->required(),
 
-                Placeholder::make('created_at')
-                    ->label('Created Date')
-                    ->hidden(fn($operation) => $operation === 'create')
-                    ->content(fn(?Province $record): string => $record?->created_at?->diffForHumans() ?? '-'),
-
-                Placeholder::make('updated_at')
-                    ->label('Last Modified Date')
-                    ->hidden(fn($operation) => $operation === 'create')
-                    ->content(fn(?Province $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
+//                Placeholder::make('created_at')
+//                    ->label('Created Date')
+//                    ->hidden(fn($operation) => $operation === 'create')
+//                    ->content(fn(?Province $record): string => $record?->created_at?->diffForHumans() ?? '-'),
+//
+//                Placeholder::make('updated_at')
+//                    ->label('Last Modified Date')
+//                    ->hidden(fn($operation) => $operation === 'create')
+//                    ->content(fn(?Province $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
     }
 
@@ -55,11 +60,13 @@ class ProvinceResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')
+                TextInputColumn::make('name')
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('status'),
+                ToggleColumn::make('status')
+                    ->alignCenter()
+                    ->label('Актив'),
             ])
             ->filters([
                 //
