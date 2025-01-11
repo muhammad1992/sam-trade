@@ -19,6 +19,7 @@ class Service extends Model
     protected $fillable = [
         'type_id',
         'name',
+        'price',
         'title_uz',
         'title_ru',
         'description_uz',

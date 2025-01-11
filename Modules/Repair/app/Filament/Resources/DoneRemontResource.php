@@ -129,7 +129,11 @@ class DoneRemontResource extends Resource
                     RestoreBulkAction::make(),
                     ForceDeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->defaultSort(function ($query) {
+                $query->orderBy('verification_date')
+                    ->orderBy('id');
+            });
     }
 
     public static function getPages(): array
@@ -143,7 +147,7 @@ class DoneRemontResource extends Resource
     {
         return parent::getEloquentQuery()
             ->where('result', '!=', '')
-            ->where('result', '!=',null)
+            ->where('result', '!=', null)
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
             ]);
