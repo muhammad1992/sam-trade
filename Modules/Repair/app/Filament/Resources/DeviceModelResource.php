@@ -27,7 +27,7 @@ class DeviceModelResource extends Resource
     protected static ?string $label = 'Модель устройства';
     protected static ?string $pluralLabel = 'Модели устройств';
 
-    protected static ?string $navigationGroup = 'Карточка';
+    protected static ?string $navigationGroup = 'Данные';
     protected static ?int $navigationSort = 12;
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';

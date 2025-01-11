@@ -15,7 +15,7 @@ class RepairPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->can('view_any_must::be::remont');
+        return $user->can('view_any_repair');
     }
 
     /**
@@ -23,7 +23,7 @@ class RepairPolicy
      */
     public function view(User $user, Repair $repair): bool
     {
-        return $user->can('view_must::be::remont');
+        return $user->can('view_repair');
     }
 
     /**
@@ -31,7 +31,7 @@ class RepairPolicy
      */
     public function create(User $user): bool
     {
-        return $user->can('create_must::be::remont');
+        return $user->can('create_repair');
     }
 
     /**
@@ -39,7 +39,7 @@ class RepairPolicy
      */
     public function update(User $user, Repair $repair): bool
     {
-        return $user->can('update_must::be::remont');
+        return $user->can('update_repair');
     }
 
     /**
@@ -47,7 +47,7 @@ class RepairPolicy
      */
     public function delete(User $user, Repair $repair): bool
     {
-        return $user->can('delete_must::be::remont');
+        return $user->can('delete_repair');
     }
 
     /**
@@ -55,7 +55,7 @@ class RepairPolicy
      */
     public function deleteAny(User $user): bool
     {
-        return $user->can('delete_any_must::be::remont');
+        return $user->can('delete_any_repair');
     }
 
     /**
@@ -63,7 +63,7 @@ class RepairPolicy
      */
     public function forceDelete(User $user, Repair $repair): bool
     {
-        return $user->can('force_delete_must::be::remont');
+        return $user->can('force_delete_repair');
     }
 
     /**
@@ -71,7 +71,7 @@ class RepairPolicy
      */
     public function forceDeleteAny(User $user): bool
     {
-        return $user->can('force_delete_any_must::be::remont');
+        return $user->can('force_delete_any_repair');
     }
 
     /**
@@ -79,7 +79,7 @@ class RepairPolicy
      */
     public function restore(User $user, Repair $repair): bool
     {
-        return $user->can('restore_must::be::remont');
+        return $user->can('restore_repair');
     }
 
     /**
@@ -87,7 +87,7 @@ class RepairPolicy
      */
     public function restoreAny(User $user): bool
     {
-        return $user->can('restore_any_must::be::remont');
+        return $user->can('restore_any_repair');
     }
 
     /**
@@ -95,7 +95,7 @@ class RepairPolicy
      */
     public function replicate(User $user, Repair $repair): bool
     {
-        return $user->can('replicate_must::be::remont');
+        return $user->can('replicate_repair');
     }
 
     /**
@@ -103,6 +103,6 @@ class RepairPolicy
      */
     public function reorder(User $user): bool
     {
-        return $user->can('reorder_must::be::remont');
+        return $user->can('reorder_repair');
     }
 }

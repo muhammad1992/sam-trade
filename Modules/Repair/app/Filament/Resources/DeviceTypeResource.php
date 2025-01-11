@@ -23,7 +23,7 @@ class DeviceTypeResource extends Resource
 
     protected static ?string $slug = 'device-types';
 
-    protected static ?string $navigationGroup = 'Карточка';
+    protected static ?string $navigationGroup = 'Данные';
 
     protected static ?int $navigationSort = 8;
 

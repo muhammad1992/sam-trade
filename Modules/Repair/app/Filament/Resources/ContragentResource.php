@@ -24,7 +24,7 @@ class ContragentResource extends Resource
     protected static ?string $label = 'Контрагент';
     protected static ?string $pluralLabel = 'Контрагенты';
 
-    protected static ?string $navigationGroup = 'Карточка';
+    protected static ?string $navigationGroup = 'Данные';
     protected static ?int $navigationSort = 11;
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';

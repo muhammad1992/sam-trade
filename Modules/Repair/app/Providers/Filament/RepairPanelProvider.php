@@ -85,7 +85,7 @@ class RepairPanelProvider extends PanelProvider
                     ->collapsed(),
 
                 NavigationGroup::make()
-                    ->label('Карточка')
+                    ->label('Данные')
                     ->icon('heroicon-o-list-bullet')
                     ->collapsed(),
 

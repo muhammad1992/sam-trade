@@ -30,7 +30,7 @@ class ServiceResource extends Resource
 
     protected static ?string $slug = 'services';
 
-    protected static ?string $navigationGroup = 'Карточка';
+    protected static ?string $navigationGroup = 'Данные';
 
     protected static ?int $navigationSort = 7;
 

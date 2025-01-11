@@ -24,7 +24,7 @@ class ProvinceResource extends Resource
     protected static ?string $label = 'Область';
     protected static ?string $pluralLabel = 'Области';
 
-    protected static ?string $navigationGroup = 'Карточка';
+    protected static ?string $navigationGroup = 'Данные';
     protected static ?int $navigationSort = 5;
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
@@ -78,9 +78,7 @@ class ProvinceResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListProvinces::route('/'),
-            'create' => Pages\CreateProvince::route('/create'),
-            'edit' => Pages\EditProvince::route('/{record}/edit'),
+            'index' => Pages\ManageProvinces::route('/'),
         ];
     }
 

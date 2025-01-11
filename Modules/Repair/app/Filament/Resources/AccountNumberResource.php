@@ -29,7 +29,7 @@ class AccountNumberResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static ?string $navigationGroup = 'Карточка';
+    protected static ?string $navigationGroup = 'Данные';
     protected static ?int $navigationSort = 4;
 
     public static function form(Form $form): Form

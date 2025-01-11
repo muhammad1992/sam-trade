@@ -13,4 +13,9 @@ class Province extends Model
         'name',
         'status',
     ];
+
+    public function regions()
+    {
+        return $this->hasMany(Region::class);
+    }
 }

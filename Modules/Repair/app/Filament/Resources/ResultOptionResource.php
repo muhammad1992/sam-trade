@@ -24,7 +24,7 @@ class ResultOptionResource extends Resource
     protected static ?string $slug = 'result-options';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
-    protected static ?string $navigationGroup = 'Карточка';
+    protected static ?string $navigationGroup = 'Данные';
 
     public static function form(Form $form): Form
     {

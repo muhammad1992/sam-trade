@@ -14,6 +14,7 @@ class Region extends Model
         'province_id',
         'name',
         'status',
+        'power_station_number'
     ];
 
     public function province(): BelongsTo
