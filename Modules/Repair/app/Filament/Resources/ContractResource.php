@@ -90,7 +90,9 @@ class ContractResource extends Resource
 
                             Select::make('repair.province_id')
                                 ->optionsLimit(200)
-                                ->relationship('repair.province', 'name')
+                                ->relationship('repair.province', 'name', modifyQueryUsing: function ($query) {
+                                    return $query->orderBy('name');
+                                })
                                 ->default(1)
                                 ->createOptionForm([
                                     TextInput::make('name')
@@ -115,6 +117,8 @@ class ContractResource extends Resource
 
                                     if ($provinceId) {
                                         return \App\Models\Region::where('province_id', $provinceId)
+                                            ->orderBy('power_station_number')
+                                            ->orderBy('name')
                                             ->pluck('name', 'id')
                                             ->toArray();
                                     }
