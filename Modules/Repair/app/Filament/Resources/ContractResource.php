@@ -8,16 +8,13 @@ use App\Models\CurrencyRate;
 use Cheesegrits\FilamentPhoneNumbers\Forms\Components\PhoneNumber;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Fieldset;
-use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Split;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Components\View;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Forms\Set;
@@ -39,8 +36,6 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
-use Modules\Inventory\Models\RepairUsedPart;
-use Modules\Inventory\Models\RepairUsedService;
 use Modules\Repair\Enums\RepairStatusesEnum;
 use Modules\Repair\Filament\Resources\ContractResource\Pages;
 use Modules\Repair\Models\AccountNumber;
@@ -49,12 +44,8 @@ use Modules\Repair\Models\Company;
 use Modules\Repair\Models\Contract;
 use Modules\Repair\Models\DefectOption;
 use Modules\Repair\Models\DeviceModel;
-use Modules\Repair\Models\DevicePart;
 use Modules\Repair\Models\DeviceType;
-use Modules\Repair\Models\Repair;
 use Modules\Repair\Models\RepairPayment;
-use Modules\Repair\Models\Service;
-use Modules\Repair\Models\Settings;
 
 class ContractResource extends Resource
 {
@@ -272,7 +263,7 @@ class ContractResource extends Resource
 
                     Fieldset::make('Оплата за диагностику')
                         ->schema([
-                            Repeater::make('payment')
+                            Repeater::make('payments')
                                 ->label('')
                                 ->addActionLabel('Добавить')
                                 ->addActionAlignment(Alignment::Start)

@@ -3,11 +3,11 @@
 namespace Modules\Repair\Filament\Resources\ContractResource\Pages;
 
 use App\Models\CurrencyRate;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
-use Filament\Actions\Action;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Repair\Filament\Resources\ContractResource;
 use Modules\Repair\Models\Contract;
@@ -65,7 +65,7 @@ class EditContract extends EditRecord
             'model_id' => $contract->repair->device->model_id,
         ];
 
-        $data['payment'] = RepairPayment::with('currency')
+        $data['payments'] = RepairPayment::with('currency')
             ->where('repair_id', $contract->repair->id)
             ->where('for_diagnostics', true)
             ->orderBy('created_at')->get()
@@ -120,25 +120,33 @@ class EditContract extends EditRecord
         Repair::find($record->repair->id)->update($repairData);
 
         //payment
-        if (!empty($data['payment'])) {
+        if (!empty($data['payments'])) {
             $existingIds = [];
 
-            foreach ($data['payment'] as $payment) {
-                $paymentRecord = RepairPayment::updateOrCreate(
-                    [
-                        'repair_id' => $record->repair->id,
-                    ],
-                    [
-                        'date' => $payment['date'],
-                        'for_diagnostics' => true,
-                        'currency_id' => $payment['currency_id'],
-                        'cashbox_id' => $payment['cashbox_id'],
-                        'amount' => $payment['amount'],
-                        'amount_uzs' => $payment['amount'] * CurrencyRate::getRate($payment['date'], $payment['currency_id']),
-                    ]
-                );
+            foreach ($data['payments'] as $paymentItem) {
 
-                $existingIds[] = $paymentRecord->id;
+                if (isset($paymentItem['id'])) {
+                    $payment = RepairPayment::query()
+                        ->where([
+                            'repair_id' => $record->repair->id,
+                            'id' => $paymentItem['id'],
+                        ])->first();
+                } else {
+                    $payment = new RepairPayment();
+                }
+
+                $payment->fill([
+                    'repair_id' => $record->repair->id,
+                    'date' => $paymentItem['date'],
+                    'for_diagnostics' => true,
+                    'currency_id' => $paymentItem['currency_id'],
+                    'cashbox_id' => $paymentItem['cashbox_id'],
+                    'amount' => $paymentItem['amount'],
+                    'amount_uzs' => $paymentItem['amount'] * CurrencyRate::getRate($paymentItem['date'], $paymentItem['currency_id']),
+                ])
+                    ->save();
+
+                $existingIds[] = $payment->id;
             }
 
             // Delete old payments not in the updated list

@@ -4,8 +4,8 @@ namespace Modules\Repair\Filament\Resources\ContractResource\Pages;
 
 use App\Models\CurrencyRate;
 use Filament\Resources\Pages\CreateRecord;
-use Modules\Repair\Filament\Resources\ContractResource;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Repair\Filament\Resources\ContractResource;
 use Modules\Repair\Models\Contract;
 use Modules\Repair\Models\Contragent;
 use Modules\Repair\Models\Device;
@@ -16,6 +16,7 @@ use Modules\Repair\Models\RepairPayment;
 class CreateContract extends CreateRecord
 {
     protected static string $resource = ContractResource::class;
+    protected static bool $canCreateAnother = false;
 
     protected function getHeaderActions(): array
     {
@@ -28,8 +29,6 @@ class CreateContract extends CreateRecord
     {
         return static::$resource::getUrl('index');
     }
-
-    protected static bool $canCreateAnother = false;
 
     protected function handleRecordCreation(array $data): Model
     {
@@ -71,16 +70,16 @@ class CreateContract extends CreateRecord
         $repair = Repair::create($repairData);
 
         //payment
-        if (!empty($data['payment'])) {
-            foreach ($data['payment'] as $paymentData) {
+        if (!empty($data['payments'])) {
+            foreach ($data['payments'] as $paymentItem) {
                 RepairPayment::create([
                     'repair_id' => $repair->id,
-                    'date' => $paymentData['date'],
+                    'date' => $paymentItem['date'],
                     'for_diagnostics' => true,
-                    'currency_id' => $paymentData['currency_id'],
-                    'cashbox_id' => $paymentData['cashbox_id'],
-                    'amount' => $paymentData['amount'],
-                    'amount_uzs' => $paymentData['amount'] * CurrencyRate::getRate($paymentData['date'], $paymentData['currency_id']),
+                    'currency_id' => $paymentItem['currency_id'],
+                    'cashbox_id' => $paymentItem['cashbox_id'],
+                    'amount' => $paymentItem['amount'],
+                    'amount_uzs' => $paymentItem['amount'] * CurrencyRate::getRate($paymentItem['date'], $paymentItem['currency_id']),
                 ]);
             }
         }

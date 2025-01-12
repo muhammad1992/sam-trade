@@ -1,14 +1,16 @@
 <?php
 
-namespace Modules\Inventory\Models;
+namespace Modules\Repair\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Modules\Repair\Models\DevicePart;
-use Modules\Repair\Models\Repair;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\Inventory\Models\Warehouse;
 
 class RepairUsedPart extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'repair_used_parts';
 
     protected $fillable = [

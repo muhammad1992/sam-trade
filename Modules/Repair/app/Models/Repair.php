@@ -11,8 +11,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Modules\Inventory\Models\RepairUsedPart;
-use Modules\Inventory\Models\RepairUsedService;
 use Modules\Repair\Database\Factories\RepairFactory;
 use Modules\Repair\Observers\RepairObserver;
 
@@ -65,6 +63,16 @@ class Repair extends Model
         return $this->hasMany(RepairPayment::class);
     }
 
+    public function usedParts(): HasMany
+    {
+        return $this->hasMany(RepairUsedPart::class);
+    }
+
+    public function usedServices(): HasMany
+    {
+        return $this->hasMany(RepairUsedService::class);
+    }
+
     public function region(): BelongsTo
     {
         return $this->belongsTo(Region::class);
@@ -103,16 +111,6 @@ class Repair extends Model
     public function deletedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'deleted_by');
-    }
-
-    public function usedParts(): HasMany
-    {
-        return $this->hasMany(RepairUsedPart::class);
-    }
-
-    public function usedServices(): HasMany
-    {
-        return $this->hasMany(RepairUsedService::class);
     }
 
     public function totalContactSum()

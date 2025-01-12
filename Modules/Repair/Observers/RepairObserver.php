@@ -36,6 +36,18 @@ class RepairObserver
         if ($user_id) {
             $repair->updateQuietly(['deleted_by' => $user_id]);
         }
+
+        if ($repair->payments()->exists()) {
+            $repair->payments()->delete();
+        }
+
+        if ($repair->usedParts()->exists()) {
+            $repair->usedParts()->delete();
+        }
+
+        if ($repair->usedServices()->exists()) {
+            $repair->usedServices()->delete();
+        }
     }
 
     /**
@@ -46,6 +58,24 @@ class RepairObserver
         $user_id = auth()->id();
         if ($user_id)
             $repair->updated_by = $user_id;
+    }
+
+    /**
+     * Handle the Repair "forceDeleting" event.
+     */
+    public function forceDeleting(Repair $repair): void
+    {
+        if ($repair->payments()->exists()) {
+            $repair->payments()->forceDelete();
+        }
+
+        if ($repair->usedParts()->exists()) {
+            $repair->usedParts()->forceDelete();
+        }
+
+        if ($repair->usedServices()->exists()) {
+            $repair->usedServices()->forceDelete();
+        }
     }
 
 }
