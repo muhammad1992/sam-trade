@@ -316,6 +316,9 @@ class ContractResource extends Resource
 
                 TextColumn::make('contragent.name')
                     ->label('Абонент')
+                    ->description(function ($record) {
+                        return $record->contragent->phone;
+                    })
                     ->wrap()
                     ->searchable()
                     ->sortable(),
@@ -348,6 +351,13 @@ class ContractResource extends Resource
                             default => 'secondary',
                         };
                     }),
+
+                //diagnostics_payment
+                TextColumn::make('payments_sum_amount')
+                    ->sum('payments', 'amount')
+                    ->label('Оплата, сум')
+                    ->alignCenter()
+                    ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
 
                 TextColumn::make('repair.comment')
                     ->label('Комментарий')

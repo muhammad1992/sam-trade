@@ -55,32 +55,32 @@ class Repair extends Model
 
     public function province(): BelongsTo
     {
-        return $this->belongsTo(Province::class);
+        return $this->belongsTo(Province::class, 'province_id');
     }
 
     public function payments(): HasMany
     {
-        return $this->hasMany(RepairPayment::class);
+        return $this->hasMany(RepairPayment::class, 'repair_id');
     }
 
     public function usedParts(): HasMany
     {
-        return $this->hasMany(RepairUsedPart::class);
+        return $this->hasMany(RepairUsedPart::class, 'repair_id');
     }
 
     public function usedServices(): HasMany
     {
-        return $this->hasMany(RepairUsedService::class);
+        return $this->hasMany(RepairUsedService::class, 'repair_id');
     }
 
     public function region(): BelongsTo
     {
-        return $this->belongsTo(Region::class);
+        return $this->belongsTo(Region::class, 'region_id');
     }
 
     public function device(): BelongsTo
     {
-        return $this->belongsTo(Device::class);
+        return $this->belongsTo(Device::class, 'device_id');
     }
 
     public function repairedBy(): BelongsTo
@@ -90,7 +90,7 @@ class Repair extends Model
 
     public function certifiedBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'certified');
+        return $this->belongsTo(User::class, 'certified_by');
     }
 
     public function issuedBy(): BelongsTo

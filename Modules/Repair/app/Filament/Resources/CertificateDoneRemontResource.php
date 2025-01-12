@@ -62,6 +62,9 @@ class CertificateDoneRemontResource extends Resource
 
                 TextColumn::make('contract.contragent.name')
                     ->label('Абонент')
+                    ->description(function ($record) {
+                        return $record->contract?->contragent?->phone;
+                    })
                     ->searchable()
                     ->wrap()
                     ->sortable(),
@@ -82,6 +85,13 @@ class CertificateDoneRemontResource extends Resource
                     ->label('Комментарий')
                     ->searchable()
                     ->wrap(),
+
+                //paid
+                TextColumn::make('payments_sum_amount')
+                    ->sum('payments', 'amount')
+                    ->label('Оплата, сум')
+                    ->alignCenter()
+                    ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
             ])
             ->filters([
                 TrashedFilter::make(),
@@ -105,16 +115,15 @@ class CertificateDoneRemontResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListCertificateDoneRemont::route('/'),
+            'index' => Pages\ManageCertificateDoneRemont::route('/'),
         ];
     }
 
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->withoutGlobalScopes([
-                SoftDeletingScope::class,
-            ]);
+            ->whereNotNull('certified_at')
+            ->withoutGlobalScope(SoftDeletingScope::class);
     }
 
     public static function getGlobalSearchEloquentQuery(): Builder

@@ -63,6 +63,9 @@ class DoneRemontResource extends Resource
 
                 TextColumn::make('contract.contragent.name')
                     ->label('Абонент')
+                    ->description(function ($record) {
+                        return $record->contract?->contragent?->phone;
+                    })
                     ->wrap()
                     ->searchable()
                     ->sortable(),
@@ -173,11 +176,8 @@ class DoneRemontResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->where('result', '!=', '')
-            ->where('result', '!=', null)
-            ->withoutGlobalScopes([
-                SoftDeletingScope::class,
-            ]);
+            ->whereNotNull('repaired_at')
+            ->withoutGlobalScope(SoftDeletingScope::class);
     }
 
     public static function getGlobalSearchEloquentQuery(): Builder

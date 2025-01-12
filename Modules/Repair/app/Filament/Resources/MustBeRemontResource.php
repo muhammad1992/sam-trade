@@ -63,6 +63,9 @@ class MustBeRemontResource extends Resource
 
                 TextColumn::make('contract.contragent.name')
                     ->label('Абонент')
+                    ->description(function ($record) {
+                        return $record->contract?->contragent?->phone;
+                    })
                     ->wrap()
                     ->searchable()
                     ->sortable(),
