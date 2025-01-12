@@ -18,6 +18,8 @@ return new class extends Migration {
 
             //verification_date -> repaired_at
             $table->renameColumn('verification_date', 'repaired_at');
+            //certified_by
+            $table->foreignIdFor(User::class, 'repaired_by')->constrained('users')->nullable();
 
             //certified_at
             $table->timestamp('certified_at')->nullable();
@@ -43,12 +45,6 @@ return new class extends Migration {
 
             //status
             $table->integer('status')->nullable()->default(null)->change();
-
-//            //fk contract_id
-            $table->foreign('contract_id')->references('id')->on('contracts')->cascadeOnDelete();
-
-//            //fk repaired_by
-            $table->foreign('repaired_by')->references('id')->on('users')->cascadeOnDelete();
         });
 
 

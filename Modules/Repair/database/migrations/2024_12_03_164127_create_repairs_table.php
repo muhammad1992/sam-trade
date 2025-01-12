@@ -33,9 +33,6 @@ return new class extends Migration {
             //currency_rate
             $table->integer('currency_rate')->nullable();
 
-            //fk
-            $table->foreignIdFor(User::class, 'repaired_by')->nullable();
-
             $table->timestamps();
             $table->softDeletes();
         });
