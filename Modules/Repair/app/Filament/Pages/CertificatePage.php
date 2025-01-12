@@ -8,6 +8,7 @@ use Filament\Pages\Page;
 use Modules\Repair\Enums\WarehousesEnum;
 use Modules\Repair\Models\DevicePart;
 use Modules\Repair\Models\DeviceType;
+use Modules\Repair\Models\GostPayment;
 use Modules\Repair\Models\Repair;
 use Modules\Repair\Models\RepairUsedPart;
 use Modules\Repair\Models\RepairUsedService;
@@ -59,9 +60,7 @@ class CertificatePage extends Page
 
         $this->seal_number = $this->repair->seal_number;
 
-//        $this->gost_payment = Settings::where('key', 'gost_standart')->first()->value('value');
-
-        $this->gost_payment = (int)preg_replace('/^[\s"\'\n\r\t]+|[\s"\'\n\r\t]+$/u', '', $this->gost_payment);
+        $this->gost_payment = GostPayment::where('device_type_id', $this->type_id)->first()->amount ?? 0;
 
         if ($this->repair->gost_payment > 0) {
             $this->gost_selected = true;
@@ -154,6 +153,42 @@ class CertificatePage extends Page
         $this->calculateItemsTotal();
     }
 
+    private function calculateItemsTotal()
+    {
+        $top_services = 0;
+        $services = 0;
+        $parts = 0;
+
+        foreach ($this->items as $item) {
+            if ($item->amount) {
+                if ($item->type === 'service') {
+                    $services += $item->price * $item->amount;
+                } elseif ($item->type === 'part') {
+                    $parts += $item->price * $item->amount;
+                } elseif ($item->type === 'top_service') {
+                    $top_services += $item->price * $item->amount;
+                }
+            }
+        }
+
+        $this->services_total = $services;
+        $this->parts_total = $parts;
+        $this->items_total = $services + $parts + $top_services;
+
+        $this->calculateSummary();
+    }
+
+    public function calculateSummary()
+    {
+        $items_total_in_sum = $this->items_total * $this->currency_rate;
+
+        $gost_payment = $this->gost_selected ? $this->gost_payment : 0;
+
+        $this->repair_total = $items_total_in_sum + $gost_payment;
+
+        $this->final_sum = $this->repair_total - $this->diagnostic_cost;
+    }
+
     public function toggleItem($type, $item_id, $checked)
     {
         if ($type === 'top_service') {
@@ -198,46 +233,10 @@ class CertificatePage extends Page
         $this->makeItems();
     }
 
-    private function calculateItemsTotal()
-    {
-        $top_services = 0;
-        $services = 0;
-        $parts = 0;
-
-        foreach ($this->items as $item) {
-            if ($item->amount) {
-                if ($item->type === 'service') {
-                    $services += $item->price * $item->amount;
-                } elseif ($item->type === 'part') {
-                    $parts += $item->price * $item->amount;
-                } elseif ($item->type === 'top_service') {
-                    $top_services += $item->price * $item->amount;
-                }
-            }
-        }
-
-        $this->services_total = $services;
-        $this->parts_total = $parts;
-        $this->items_total = $services + $parts + $top_services;
-
-        $this->calculateSummary();
-    }
-
     public function toggleGostStandart($checked)
     {
         $this->gost_selected = $checked;
         $this->calculateSummary();
-    }
-
-    public function calculateSummary()
-    {
-        $items_total_in_sum = $this->items_total * $this->currency_rate;
-
-        $gost_payment = $this->gost_selected ? $this->gost_payment : 0;
-
-        $this->repair_total = $items_total_in_sum + $gost_payment;
-
-        $this->final_sum = $this->repair_total - $this->diagnostic_cost;
     }
 
     public function save()

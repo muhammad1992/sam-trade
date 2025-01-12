@@ -16,6 +16,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Repair\Filament\Resources\GostPaymentResource\Pages;
+use Modules\Repair\Models\DeviceType;
 use Modules\Repair\Models\GostPayment;
 
 class GostPaymentResource extends Resource
@@ -41,7 +42,6 @@ class GostPaymentResource extends Resource
                 Select::make('device_type_id')
                     ->relationship('deviceType', 'name')
                     ->label('Тип устройства')
-                    ->searchable()
                     ->required(),
 
                 TextInput::make('amount')

@@ -27,10 +27,11 @@ class RepairDatabaseSeeder extends Seeder
                 DeviceModelSeeder::class,
                 ServicesSeeder::class,
                 DevicePartsSeeder::class,
-                SeedFakeRepairSeeder::class,
-                CashboxSeeder::class,
                 ResultOptionsSeeder::class,
                 DefectOptionsSeeder::class,
+                CashboxSeeder::class,
+                GostPaymentsSeeder::class,
+                SeedFakeRepairSeeder::class,
             ]);
         }
     }

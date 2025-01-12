@@ -58,23 +58,25 @@
                             </div>
                         @endforeach
 
-                        {{--  Gost Standart  --}}
-                        <div
-                            style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px">
-                            <label>
-                                <x-filament::input.checkbox
-                                    wire:change="toggleGostStandart($event.target.checked)"
-                                    checked="{{$gost_selected ? 1 : 0}}"
-                                />
+                        @if($gost_payment)
+                            {{--  Gost Standart  --}}
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px">
+                                <label>
+                                    <x-filament::input.checkbox
+                                        wire:change="toggleGostStandart($event.target.checked)"
+                                        checked="{{$gost_selected ? 1 : 0}}"
+                                    />
 
-                                <span>
+                                    <span>
                                 GOST Standart
                             </span>
-                                <span style="font-weight: bold; margin-left: 10px;">
+                                    <span style="font-weight: bold; margin-left: 10px;">
                                 {{ $gost_payment }}  сўм
                             </span>
-                            </label>
-                        </div>
+                                </label>
+                            </div>
+                        @endif
 
                     </x-filament::section>
 
