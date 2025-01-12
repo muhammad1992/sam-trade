@@ -5,6 +5,7 @@ namespace Modules\Repair\Models;
 use App\Models\Province;
 use App\Models\Region;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,7 +14,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Inventory\Models\RepairUsedPart;
 use Modules\Inventory\Models\RepairUsedService;
 use Modules\Repair\Database\Factories\RepairFactory;
+use Modules\Repair\Observers\RepairObserver;
 
+#[ObservedBy([RepairObserver::class])]
 class Repair extends Model
 {
     use HasFactory, SoftDeletes;
@@ -33,13 +36,18 @@ class Repair extends Model
         'result',
         'counter_from',
         'status',
-        'verification_date',
+        'repaired_at',
+        'repaired_by',
         'seal_number',
         'gost_payment',
         'comment',
-        'submitted',
-        'submitted_date',
-        'repaired_by',
+        'certified_at',
+        'certified_by',
+        'issued_at',
+        'issued_by',
+        'created_by',
+        'updated_by',
+        'deleted_by',
     ];
 
     public function contract(): BelongsTo
@@ -72,6 +80,31 @@ class Repair extends Model
         return $this->belongsTo(User::class, 'repaired_by');
     }
 
+    public function certifiedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'certified');
+    }
+
+    public function issuedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'issued_by');
+    }
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function updatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function deletedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deleted_by');
+    }
+
     public function usedParts(): HasMany
     {
         return $this->hasMany(RepairUsedPart::class);
@@ -85,7 +118,7 @@ class Repair extends Model
     public function totalContactSum()
     {
         $items_total = 0;
-//      $currency_rate = (int)CurrencyInnerRate::getRate($this->verification_date);
+//      $currency_rate = (int)CurrencyInnerRate::getRate($this->repaired_at);
 
         $used_items = [
             'services' => [],
@@ -126,7 +159,7 @@ class Repair extends Model
     {
         return [
             'receipt_date' => 'date',
-            'verification_date' => 'date',
+            'repaired_at' => 'date',
             'submitted' => 'boolean',
             'submitted_date' => 'date',
         ];

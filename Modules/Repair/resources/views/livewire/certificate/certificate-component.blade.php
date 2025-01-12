@@ -17,8 +17,7 @@
                 <x-filament::input.wrapper>
                     <x-filament::input
                         type="text"
-                        wire:model="name"
-                        value="{{ $repair->id }}"
+                        wire:model="seal_number"
                     />
                 </x-filament::input.wrapper>
             </x-filament::section>
@@ -41,7 +40,7 @@
 
     </div>
 
-    <x-filament::button wire:click="saveSelectedItems" size="xl">
+    <x-filament::button wire:click="save" size="xl">
         Сохранить
     </x-filament::button>
 

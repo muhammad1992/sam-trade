@@ -7,6 +7,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Modules\Inventory\Models\RepairUsedPart;
 use Modules\Inventory\Models\RepairUsedService;
+use Modules\Repair\Enums\WarehousesEnum;
 use Modules\Repair\Models\DevicePart;
 use Modules\Repair\Models\DeviceType;
 use Modules\Repair\Models\Repair;
@@ -29,12 +30,15 @@ class CertificatePage extends Page
     public $used_items = [];
     public $items = [];
 
+    public string $seal_number;
     public $gost_payment = 0;
     public $gost_selected = false;
 
     public $repair_total = 0;
     public $final_sum = 0;
 
+    public $services_total = 0;
+    public $parts_total = 0;
     public $items_total = 0;
 
     public $currency_rate = null;
@@ -54,15 +58,17 @@ class CertificatePage extends Page
 
         $this->type = $this->repair->device->model->type;
 
+        $this->seal_number = $this->repair->seal_number;
+
         $this->gost_payment = Settings::where('key', 'gost_standart')->first()->value('value');
 
-        $this->gost_payment = (int) preg_replace('/^[\s"\'\n\r\t]+|[\s"\'\n\r\t]+$/u', '', $this->gost_payment);
+        $this->gost_payment = (int)preg_replace('/^[\s"\'\n\r\t]+|[\s"\'\n\r\t]+$/u', '', $this->gost_payment);
 
         if ($this->repair->gost_payment > 0) {
             $this->gost_selected = true;
         }
 
-        $this->currency_rate = (int)CurrencyInnerRate::getRate($this->repair->verification_date);
+        $this->currency_rate = (int)CurrencyInnerRate::getRate($this->repair->repaired_at);
 
         $this->makeUsedItems();
         $this->makeItems();
@@ -102,7 +108,7 @@ class CertificatePage extends Page
 
         // Top services
         Service::whereNull('type_id')->each(function (Service $service) use (&$items) {
-            $amount = $this->used_items['top_services'][$service->id]['amount'] ?? 0;
+            $amount = $this->used_items['top_services'][$service->id]['amount'] ?? 1;
             $price = $this->used_items['top_services'][$service->id]['price'] ?? $service->price;
 
             $items->add((object)[
@@ -117,7 +123,7 @@ class CertificatePage extends Page
         // Services
         $this->type->services->each(function (Service $service) use (&$items) {
 
-            $amount = $this->used_items['services'][$service->id]['amount'] ?? 0;
+            $amount = $this->used_items['services'][$service->id]['amount'] ?? '';
             $price = $this->used_items['services'][$service->id]['price'] ?? $service->price;
 
             $items->add((object)[
@@ -132,7 +138,7 @@ class CertificatePage extends Page
         // Parts
         $this->type->parts->each(function (DevicePart $part) use (&$items) {
 
-            $amount = $this->used_items['parts'][$part->id]['amount'] ?? 0;
+            $amount = $this->used_items['parts'][$part->id]['amount'] ?? '';
             $price = $this->used_items['parts'][$part->id]['price'] ?? $part->price;
 
             $items->add((object)[
@@ -153,15 +159,15 @@ class CertificatePage extends Page
     {
         if ($type === 'top_service') {
             $this->used_items['top_services'][$item_id] = [
-                'amount' => $checked ? 1 : 0,
+                'amount' => $checked ? 1 : '',
             ];
         } elseif ($type === 'service') {
             $this->used_items['services'][$item_id] = [
-                'amount' => $checked ? 1 : 0,
+                'amount' => $checked ? 1 : '',
             ];
         } elseif ($type === 'part') {
             $this->used_items['parts'][$item_id] = [
-                'amount' => $checked ? 1 : 0,
+                'amount' => $checked ? 1 : '',
             ];
         }
 
@@ -170,9 +176,15 @@ class CertificatePage extends Page
 
     public function updateItemAmount($type, $item_id, $amount)
     {
+        if ($amount == 0) {
+            $amount = '';
+        } else {
+            $amount = (int)$amount;
+        }
+
         if ($type === 'top_service') {
             $this->used_items['top_services'][$item_id] = [
-                'amount' => $amount,
+                'amount' => $amount
             ];
         } elseif ($type === 'service') {
             $this->used_items['services'][$item_id] = [
@@ -189,13 +201,25 @@ class CertificatePage extends Page
 
     private function calculateItemsTotal()
     {
-        $total = 0;
+        $top_services = 0;
+        $services = 0;
+        $parts = 0;
 
         foreach ($this->items as $item) {
-            $total += $item->price * $item->amount;
+            if ($item->amount) {
+                if ($item->type === 'service') {
+                    $services += $item->price * $item->amount;
+                } elseif ($item->type === 'part') {
+                    $parts += $item->price * $item->amount;
+                } elseif ($item->type === 'top_service') {
+                    $top_services += $item->price * $item->amount;
+                }
+            }
         }
 
-        $this->items_total = $total;
+        $this->services_total = $services;
+        $this->parts_total = $parts;
+        $this->items_total = $services + $parts + $top_services;
 
         $this->calculateSummary();
     }
@@ -217,14 +241,15 @@ class CertificatePage extends Page
         $this->final_sum = $this->repair_total - $this->diagnostic_cost;
     }
 
-    public function saveSelectedItems()
+    public function save()
     {
         $this->repair->update([
             'gost_payment' => $this->gost_selected ? $this->gost_payment : 0,
+            'seal_number' => $this->seal_number,
         ]);
 
         foreach ($this->items as $item) {
-            if ($item->amount === 0) {
+            if (!$item->amount) {
                 continue;
             }
 
@@ -234,6 +259,9 @@ class CertificatePage extends Page
                 ], [
                     'amount' => $item->amount,
                     'price' => $item->price,
+
+                    //warehouse_id
+                    'warehouse_id' => WarehousesEnum::OFFICE,
                 ]);
             } elseif ($item->type === 'part') {
                 $this->repair->usedParts()->updateOrCreate([
@@ -241,12 +269,15 @@ class CertificatePage extends Page
                 ], [
                     'amount' => $item->amount,
                     'price' => $item->price,
+
+                    //warehouse_id
+                    'warehouse_id' => WarehousesEnum::OFFICE,
                 ]);
             }
         }
 
         Notification::make('created')
-            ->title('Muvaffaqiyatli yaratildi!')
+            ->title('Успешно сохранено!')
             ->success()->send();
     }
 }

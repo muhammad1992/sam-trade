@@ -24,8 +24,8 @@ class ListContracts extends ListRecords
     public function getTabs(): array
     {
         return [
-            'Новый' => Tab::make()
-                ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereHas('repair', fn(Builder $q) => $q->whereNull('result'))),
+
+            'Новый' => Tab::make()->query(fn ($query) => $query->whereHas('repair', fn(Builder $q) => $q->whereNull('repaired_at'))),
 
             'Отремонтировано' => Tab::make()
                 ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereHas('repair', fn(Builder $q) => $q->whereNotNull('result'))),

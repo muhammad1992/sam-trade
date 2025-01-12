@@ -83,8 +83,8 @@ class RepairResource extends Resource
                             ->options(RepairStatusesEnum::getAllAsOptions())
                             ->required(),
 
-                        DatePicker::make('verification_date')
-                            ->default(fn($record) => $record->verification_date)
+                        DatePicker::make('repaired_at')
+                            ->default(fn($record) => $record->repaired_at)
                             ->native(false)
                             ->default(Carbon::today())
                             ->label('Дата проверки')
@@ -95,7 +95,7 @@ class RepairResource extends Resource
                             'counter_from' => data_get($data, 'counter_from'),
                             'result' => data_get($data, 'result'),
                             'status' => data_get($data, 'status'),
-                            'verification_date' => data_get($data, 'verification_date'),
+                            'repaired_at' => data_get($data, 'repaired_at'),
                         ]);
                         Notification::make()
                             ->title('Data saved successfully!')

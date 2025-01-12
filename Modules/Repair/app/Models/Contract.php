@@ -2,13 +2,16 @@
 
 namespace Modules\Repair\Models;
 
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Repair\Database\Factories\ContractFactory;
+use Modules\Repair\Observers\ContractObserver;
 
+#[ObservedBy([ContractObserver::class])]
 class Contract extends Model
 {
     use HasFactory, SoftDeletes;
@@ -37,7 +40,8 @@ class Contract extends Model
 
     public function repair(): HasOne
     {
-        return $this->hasOne(Repair::class, 'contract_id', 'id');
+        return $this->hasOne(Repair::class, 'contract_id', 'id')
+            ->withTrashed();
     }
 
     protected function casts(): array

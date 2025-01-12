@@ -6,6 +6,7 @@ use App\Models\CurrencyRate;
 use Filament\Resources\Pages\CreateRecord;
 use Modules\Repair\Filament\Resources\ContractResource;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Repair\Models\Contract;
 use Modules\Repair\Models\Contragent;
 use Modules\Repair\Models\Device;
 use Modules\Repair\Models\Repair;
@@ -32,14 +33,7 @@ class CreateContract extends CreateRecord
 
     protected function handleRecordCreation(array $data): Model
     {
-//        dd($data);
-        $deviceData = [
-            'factory_number' => $data['device']['factory_number'],
-            'model_id' => $data['device']['model_id'],
-        ];
-
-        $device = Device::create($deviceData);
-
+        //contragent
         $contragentData = [
             'address' => $data['contragent']['address'],
             'name' => $data['contragent']['name'],
@@ -50,9 +44,22 @@ class CreateContract extends CreateRecord
 
         $data['contragent_id'] = $contragent->id;
 
+        //contract
+        /** @var Contract $contact */
         $contact = static::getModel()::create($data);
+        $contractDate = $contact->date;
 
+        //device
+        $deviceData = [
+            'factory_number' => $data['device']['factory_number'],
+            'model_id' => $data['device']['model_id'],
+        ];
+
+        $device = Device::create($deviceData);
+
+        //repair
         $repairData = [
+            'receipt_date' => $contractDate,
             'region_id' => $data['repair']['region_id'],
             'province_id' => $data['repair']['province_id'],
             'comment' => $data['repair']['comment'],
@@ -63,6 +70,7 @@ class CreateContract extends CreateRecord
 
         $repair = Repair::create($repairData);
 
+        //payment
         if (!empty($data['payment'])) {
             foreach ($data['payment'] as $paymentData) {
                 RepairPayment::create([

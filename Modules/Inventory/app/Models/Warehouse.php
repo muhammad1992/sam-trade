@@ -26,7 +26,7 @@ class Warehouse extends Model
         return $this->hasMany(Receipt::class);
     }
 
-    public function outoFlow(): HasMany
+    public function outFlow(): HasMany
     {
         return $this->hasMany(OutFlow::class);
     }

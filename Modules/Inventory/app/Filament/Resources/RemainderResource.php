@@ -158,7 +158,7 @@ class RemainderResource extends Resource
         $repairUsedTotal = DB::table('repair_used_parts')
             ->select('warehouse_id', 'part_id as item_id', DB::raw('SUM(amount) as total_used'))
             ->join('repairs as rp', 'rp.id','=','repair_used_parts.repair_id')
-            ->whereNotNull('rp.verification_date')
+            ->whereNotNull('rp.repaired_at')
             ->groupBy('warehouse_id', 'part_id');
 
         $ostatkaQuery = DB::table('warehouses as w')

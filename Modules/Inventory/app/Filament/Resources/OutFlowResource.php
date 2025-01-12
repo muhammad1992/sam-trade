@@ -259,10 +259,10 @@ class OutFlowResource extends Resource
 
         $modelBQuery = RepairUsedPart::query()
             ->joinRelationship('repair')
-            ->whereNotNull('repairs.verification_date')
+            ->whereNotNull('repairs.repaired_at')
             ->select([
                 DB::raw('("repairs"."id" || \'r\') as id'),
-                DB::raw('repairs.verification_date as date'),
+                DB::raw('repairs.repaired_at as date'),
                 'part_id as item_id',
                 'amount',
                 DB::raw('repairs.seal_number as note'),

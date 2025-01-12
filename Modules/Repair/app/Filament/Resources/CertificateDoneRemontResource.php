@@ -91,7 +91,9 @@ class CertificateDoneRemontResource extends Resource
                     ->icon('heroicon-o-pencil')
                     ->color('info')
                     ->label('Изменять')
-                    ->url(CertificatePage::getUrl()),
+                    ->url(function (Certificate $certificate) {
+                        return CertificatePage::getUrl(['repair_id'=>$certificate->id]);
+                    }),
             ])
             ->bulkActions([
                 BulkActionGroup::make([

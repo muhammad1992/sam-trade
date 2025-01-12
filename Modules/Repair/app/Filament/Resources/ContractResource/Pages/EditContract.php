@@ -10,6 +10,7 @@ use Filament\Resources\Pages\EditRecord;
 use Filament\Actions\Action;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Repair\Filament\Resources\ContractResource;
+use Modules\Repair\Models\Contract;
 use Modules\Repair\Models\Contragent;
 use Modules\Repair\Models\Device;
 use Modules\Repair\Models\Repair;
@@ -85,13 +86,7 @@ class EditContract extends EditRecord
 
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        $deviceData = [
-            'factory_number' => $data['device']['factory_number'],
-            'model_id' => $data['device']['model_id'],
-        ];
-
-        Device::find($record->repair->device->id)->update($deviceData);
-
+        //contragent
         $contragentData = [
             'address' => $data['contragent']['address'],
             'name' => $data['contragent']['name'],
@@ -100,7 +95,22 @@ class EditContract extends EditRecord
 
         Contragent::find($record->contragent->id)->update($contragentData);
 
+        //contract
+        /** @var Contract $contract */
+        $contract = parent::handleRecordUpdate($record, $data);
+        $contractDate = $contract->date;
+
+        //device
+        $deviceData = [
+            'factory_number' => $data['device']['factory_number'],
+            'model_id' => $data['device']['model_id'],
+        ];
+
+        Device::find($record->repair->device->id)->update($deviceData);
+
+        //repair
         $repairData = [
+            'receipt_date' => $contractDate,
             'region_id' => $data['repair']['region_id'],
             'province_id' => $data['repair']['province_id'],
             'comment' => $data['repair']['comment'],
@@ -109,6 +119,7 @@ class EditContract extends EditRecord
 
         Repair::find($record->repair->id)->update($repairData);
 
+        //payment
         if (!empty($data['payment'])) {
             $existingIds = [];
 
@@ -137,6 +148,6 @@ class EditContract extends EditRecord
                 ->delete();
         }
 
-        return parent::handleRecordUpdate($record, $data);
+        return $contract;
     }
 }

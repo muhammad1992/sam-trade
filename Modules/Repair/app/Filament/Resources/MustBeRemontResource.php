@@ -58,7 +58,7 @@ class MustBeRemontResource extends Resource
                     ->label('Договор')
                     ->searchable(),
 
-                TextColumn::make('contract.date')
+                TextColumn::make('receipt_date')
                     ->label('Дата приема')
                     ->date(),
 
@@ -113,8 +113,8 @@ class MustBeRemontResource extends Resource
                             ->options(RepairStatusesEnum::getAllAsOptions())
                             ->required(),
 
-                        DatePicker::make('verification_date')
-                            ->default(fn($record) => $record->verification_date)
+                        DatePicker::make('repaired_at')
+                            ->default(fn($record) => $record->repaired_at)
                             ->native(false)
                             ->default(Carbon::today())
                             ->label('Дата проверки')
@@ -125,7 +125,7 @@ class MustBeRemontResource extends Resource
                             'counter_from' => data_get($data, 'counter_from'),
                             'result' => data_get($data, 'result'),
                             'status' => data_get($data, 'status'),
-                            'verification_date' => data_get($data, 'verification_date'),
+                            'repaired_at' => data_get($data, 'repaired_at'),
                         ]);
                         Notification::make()
                             ->title('Data saved successfully!')
@@ -139,7 +139,11 @@ class MustBeRemontResource extends Resource
                     RestoreBulkAction::make(),
                     ForceDeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->defaultSort(function ($query) {
+                $query->orderBy('receipt_date', 'asc')
+                    ->orderBy('id', 'asc');
+            });
     }
 
     public static function getPages(): array
@@ -154,9 +158,10 @@ class MustBeRemontResource extends Resource
         return parent::getEloquentQuery()
             ->where('result', '')
             ->orWhere('result', null)
-            ->withoutGlobalScopes([
-                SoftDeletingScope::class,
-            ]);
+//            ->withoutGlobalScopes([
+//                SoftDeletingScope::class,
+//            ])
+            ;
     }
 
     public static function getGlobalSearchEloquentQuery(): Builder

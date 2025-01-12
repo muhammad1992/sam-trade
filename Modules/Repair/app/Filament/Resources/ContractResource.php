@@ -41,6 +41,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Modules\Inventory\Models\RepairUsedPart;
 use Modules\Inventory\Models\RepairUsedService;
+use Modules\Repair\Enums\RepairStatusesEnum;
 use Modules\Repair\Filament\Resources\ContractResource\Pages;
 use Modules\Repair\Models\AccountNumber;
 use Modules\Repair\Models\Cashbox;
@@ -328,22 +329,38 @@ class ContractResource extends Resource
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('repair.device.factory_number')
-                    ->label('Счетчик')
-                    ->description(function ($record) {
-                        return $record->repair->device->model->name;
-                    })
-                    ->searchable(),
-
-                TextColumn::make('repair.defect')
-                    ->searchable()
-                    ->label('Неисправности и деффекты')
-                    ->wrap(),
-
-                TextColumn::make('comment')
-                    ->label('Комментарий')
-                    ->searchable()
-                    ->wrap(),
+//                TextColumn::make('repair.device.factory_number')
+//                    ->label('Счетчик')
+//                    ->description(function ($record) {
+//                        return $record->repair->device->model->name;
+//                    })
+//                    ->searchable(),
+//
+//                TextColumn::make('repair.defect')
+//                    ->searchable()
+//                    ->label('Неисправности и деффекты')
+//                    ->wrap(),
+//
+//                TextColumn::make('repair.status')
+//                    ->label('Статус')
+//                    ->formatStateUsing(function ($state) {
+//                        return RepairStatusesEnum::tryFrom($state)->label();
+//                    })
+//                    ->badge()
+//                    ->color(function ($state) {
+//                        return match ($state) {
+//                            RepairStatusesEnum::FIXED->value => 'success',
+//                            RepairStatusesEnum::CHECKED->value => 'info',
+//                            RepairStatusesEnum::UNFIXABLE->value => 'danger',
+//                            default => 'secondary',
+//                        };
+//                    })
+//                ,
+//
+//                TextColumn::make('repair.comment')
+//                    ->label('Комментарий')
+//                    ->searchable()
+//                    ->wrap(),
 
 //                TextColumn::make('company.name')
 //                    ->label('Компания')
@@ -351,7 +368,7 @@ class ContractResource extends Resource
 //                    ->sortable(),
             ])
             ->filters([
-                TrashedFilter::make(),
+                TrashedFilter::make()
             ])
             ->actions([
 
@@ -513,7 +530,7 @@ class ContractResource extends Resource
                                         if ($currencyId == 1) {
                                             $totalSum -= $amount;
                                         } elseif ($currencyId == 2) {
-                                            $currencyRate = (int)CurrencyInnerRate::getRate($repair->verification_date);
+                                            $currencyRate = (int)CurrencyInnerRate::getRate($repair->repaired_at);
                                             $totalSum -= $amount * $currencyRate;
                                         }
                                     }
@@ -582,33 +599,32 @@ class ContractResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->withoutGlobalScopes([
-                SoftDeletingScope::class,
-            ]);
+            ->withoutGlobalScope(SoftDeletingScope::class);
+//            ->ddRawSql();
     }
 
-    public static function getGlobalSearchEloquentQuery(): Builder
-    {
-        return parent::getGlobalSearchEloquentQuery()->with(['contragent', 'company']);
-    }
-
-    public static function getGloballySearchableAttributes(): array
-    {
-        return ['contragent.name', 'company.name'];
-    }
-
-    public static function getGlobalSearchResultDetails(Model $record): array
-    {
-        $details = [];
-
-        if ($record->contragent) {
-            $details['Contragent'] = $record->contragent->name;
-        }
-
-        if ($record->company) {
-            $details['Company'] = $record->company->name;
-        }
-
-        return $details;
-    }
+//    public static function getGlobalSearchEloquentQuery(): Builder
+//    {
+//        return parent::getGlobalSearchEloquentQuery()->with(['contragent', 'company']);
+//    }
+//
+//    public static function getGloballySearchableAttributes(): array
+//    {
+//        return ['contragent.name', 'company.name'];
+//    }
+//
+//    public static function getGlobalSearchResultDetails(Model $record): array
+//    {
+//        $details = [];
+//
+//        if ($record->contragent) {
+//            $details['Contragent'] = $record->contragent->name;
+//        }
+//
+//        if ($record->company) {
+//            $details['Company'] = $record->company->name;
+//        }
+//
+//        return $details;
+//    }
 }

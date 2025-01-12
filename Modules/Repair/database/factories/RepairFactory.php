@@ -39,17 +39,17 @@ class RepairFactory extends Factory
         }
 
         return [
-            'receipt_date' => Carbon::now(),
+            'receipt_date' => $this->faker->date(),
             'defect' => $this->faker->word(),
             'result' => $this->faker->word(),
             'counter_from' => $this->faker->word(),
             'status' => $this->faker->randomElement(RepairStatusesEnum::getValues()),
-            'verification_date' => Carbon::now(),
+            'repaired_at' => $this->faker->boolean(60) ? $this->faker->dateTime() : null,
+            'certified_at' => $this->faker->boolean(50) ? $this->faker->dateTime() : null,
+            'issued_at' => $this->faker->boolean(30) ? $this->faker->dateTime() : null,
             'seal_number' => $this->faker->word(),
             'gost_payment' => $this->faker->randomNumber(),
             'comment' => $this->faker->word(),
-            'submitted' => $this->faker->boolean(),
-            'submitted_date' => Carbon::now(),
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
 
