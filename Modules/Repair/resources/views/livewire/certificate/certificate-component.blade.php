@@ -119,15 +119,10 @@
 
     </div>
 
-    <div style="display: flex; gap: 20px;">
-        <x-filament::button color="info">
-            Sertifikat yozish
-        </x-filament::button>
-
-        <x-filament::button wire:click="save" size="xl">
-            Сохранить
-        </x-filament::button>
-    </div>
+    <div style="margin-top: 20px"></div>
+    <x-filament::button wire:click="save" size="xl" icon="gmdi-save-o">
+        Сохранить
+    </x-filament::button>
 
 
     @if (session()->has('message'))

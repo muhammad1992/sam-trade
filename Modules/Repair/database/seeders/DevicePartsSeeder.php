@@ -19,8 +19,7 @@ class DevicePartsSeeder extends Seeder
         ];
 
         foreach ($data as $item) {
-            DevicePart::firstOrCreate([
-                'type_id' => $item['type_id'],
+            $part = DevicePart::firstOrCreate([
                 'name' => $item['name'],
             ], [
                 'status' => 1,
@@ -31,6 +30,8 @@ class DevicePartsSeeder extends Seeder
                 'description_uz' => null,
                 'description_ru' => null,
             ]);
+
+            $part->types()->attach($item['type_id']);
         }
     }
 }

@@ -66,7 +66,7 @@ class CertificatePage extends Page
             $this->gost_selected = true;
         }
 
-        $this->currency_rate = (int)CurrencyInnerRate::getRate($this->repair->repaired_at);
+        $this->currency_rate = (int)CurrencyInnerRate::getRate($this->repair->repaired_at->format('Y-m-d'));
 
         $this->makeUsedItems();
         $this->makeItems();

@@ -1,5 +1,3 @@
-
-
 <x-filament::section>
     <x-slot name="heading">
         Услуги
@@ -13,7 +11,7 @@
         <tr>
             @foreach ($items->filter(fn($item) => $item->type === 'service') as $item)
                 <th>
-                    <div class="vertical-text" style="width: 30px !important;">{{$item->name}}</div>
+                    <div class1="vertical-text" style1="width: 30px !important;">{{$item->name}}</div>
                 </th>
             @endforeach
         </tr>
@@ -22,8 +20,8 @@
         <tbody>
         <tr>
             @foreach ($items->filter(fn($item) => $item->type === 'service') as $item)
-                <td>
-                <span style="font-weight: bold; margin-left: 10px;">
+                <td style="text-align: center">
+                <span>
                     {{ $item->price }} $
                 </span>
                 </td>
@@ -61,7 +59,7 @@
         <tr>
             @foreach ($items->filter(fn($item) => $item->type === 'part') as $item)
                 <th>
-                    <div class="vertical-text" style="width: 30px !important;">{{$item->name}}</div>
+                    <div class1="vertical-text">{{$item->name}}</div>
                 </th>
             @endforeach
         </tr>
@@ -70,8 +68,8 @@
         <tbody>
         <tr>
             @foreach ($items->filter(fn($item) => $item->type === 'part') as $item)
-                <td>
-                <span style="font-weight: bold; margin-left: 10px;">
+                <td style="text-align: center">
+                <span>
                     {{ $item->price }} $
                 </span>
                 </td>
@@ -80,11 +78,14 @@
         <tr>
             @foreach ($items->filter(fn($item) => $item->type === 'part') as $item)
                 <td>
-                    <input type="number" min="1" style="width: 60px; padding: 5px; border:none; text-align: center"
-                           value="{{ $item->amount }}"
-                           {{--                       @if(!$item->amount) disabled @endif--}}
-                           wire:input="updateItemAmount('{{ $item->type }}', {{ $item->id }}, $event.target.value)"
-                    />
+                    <x-filament::input.wrapper>
+                        <x-filament::input
+                            value="{{ $item->amount }}"
+                            style="text-align: center; border: none"
+                            type="number" min="0"
+                            wire:input="updateItemAmount('{{ $item->type }}', {{ $item->id }}, $event.target.value)"
+                        />
+                    </x-filament::input.wrapper>
                 </td>
             @endforeach
         </tr>
@@ -106,7 +107,16 @@
     }
 
     .table, .table th, .table td {
-        border: 1px solid #000;
+        border: 1px solid rgb(228, 228, 231);
         border-collapse: collapse;
+        color: #555;
+    }
+
+    .table th {
+        padding: 5px;
+    }
+    .table td input {
+        color: black;
+        font-weight: bold;
     }
 </style>
