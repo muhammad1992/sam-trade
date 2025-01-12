@@ -32,7 +32,7 @@ class RegionResource extends Resource
     protected static ?string $pluralLabel = 'Регионы';
 
     protected static ?string $navigationGroup = 'Данные';
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 4;
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 

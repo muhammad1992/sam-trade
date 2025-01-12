@@ -28,7 +28,7 @@ class ProvinceResource extends Resource
     protected static ?string $pluralLabel = 'Области';
 
     protected static ?string $navigationGroup = 'Данные';
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 3;
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     public static function form(Form $form): Form

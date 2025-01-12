@@ -25,7 +25,7 @@ class DeviceTypeResource extends Resource
 
     protected static ?string $navigationGroup = 'Данные';
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 7;
 
     protected static ?string $navigationLabel = 'Типы устройств';
     protected static ?string $label = 'Тип устройства';

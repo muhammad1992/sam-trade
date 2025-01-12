@@ -27,7 +27,7 @@ class CompanyResource extends Resource
     protected static ?string $pluralLabel = 'Компании';
 
     protected static ?string $navigationGroup = 'Данные';
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 11;
 
     public static function form(Form $form): Form
     {

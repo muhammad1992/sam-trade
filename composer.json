@@ -17,6 +17,8 @@
         "php": "^8.3",
         "bezhansalleh/filament-shield": "^3.2",
         "cheesegrits/filament-phone-numbers": "^1.0",
+        "codeat3/blade-google-material-design-icons": "^1.19",
+        "codeat3/blade-phosphor-icons": "^2.2",
         "coolsam/modules": "^4",
         "filament/filament": "^3.2",
         "filament/forms": "^3.2",
@@ -31,6 +33,7 @@
         "mpdf/mpdf": "^8.2",
         "nwidart/laravel-modules": "^11.1",
         "outerweb/filament-settings": "^1.2",
+        "owenvoke/blade-fontawesome": "^2.8",
         "spiral/roadrunner-cli": "^2.6.0",
         "spiral/roadrunner-http": "^3.3.0",
         "stechstudio/filament-impersonate": "^3.14"

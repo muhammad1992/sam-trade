@@ -69,7 +69,7 @@ class RepairPanelProvider extends PanelProvider
             ->navigationGroups([
                 NavigationGroup::make()
                     ->label('Склад')
-                    ->icon('heroicon-o-wrench-screwdriver'),
+                    ->icon('gmdi-warehouse-tt'),
 
                 NavigationGroup::make()
                     ->label('Ремонт')
@@ -81,7 +81,7 @@ class RepairPanelProvider extends PanelProvider
 
                 NavigationGroup::make()
                     ->label('Касса')
-                    ->icon('heroicon-o-banknotes')
+                    ->icon('phosphor-cash-register-light')
                     ->collapsed(),
 
                 NavigationGroup::make()

@@ -34,7 +34,7 @@ class DevicePartResource extends Resource
 
     protected static ?string $navigationGroup = 'Данные';
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 6;
 
     protected static ?string $navigationLabel = 'Запчасти';
     protected static ?string $label = 'Запчасть';

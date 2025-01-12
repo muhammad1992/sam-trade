@@ -25,6 +25,8 @@ class ResultOptionResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
     protected static ?string $navigationGroup = 'Данные';
+    protected static ?int $navigationSort = 2;
+    protected static ?string $navigationLabel = 'Варианты результатов';
 
     public static function form(Form $form): Form
     {

@@ -28,7 +28,8 @@ class DeviceModelResource extends Resource
     protected static ?string $pluralLabel = 'Типы счетчиков';
 
     protected static ?string $navigationGroup = 'Данные';
-    protected static ?int $navigationSort = 12;
+    protected static ?int $navigationSort = 8;
+    protected static ?string $navigationLabel = 'Типы счетчиков';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 

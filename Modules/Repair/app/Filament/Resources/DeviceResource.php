@@ -29,7 +29,7 @@ class DeviceResource extends Resource
     protected static ?string $pluralLabel = 'Счетчики';
 
     protected static ?string $navigationGroup = 'Данные';
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 9;
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
