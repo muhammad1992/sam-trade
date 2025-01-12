@@ -65,16 +65,16 @@ class RepairObserver
      */
     public function forceDeleting(Repair $repair): void
     {
-        if ($repair->payments()->exists()) {
-            $repair->payments()->forceDelete();
+        if ($repair->payments()->withTrashed()->exists()) {
+            $repair->payments()->withTrashed()->forceDelete();
         }
 
-        if ($repair->usedParts()->exists()) {
-            $repair->usedParts()->forceDelete();
+        if ($repair->usedParts()->withTrashed()->exists()) {
+            $repair->usedParts()->withTrashed()->forceDelete();
         }
 
-        if ($repair->usedServices()->exists()) {
-            $repair->usedServices()->forceDelete();
+        if ($repair->usedServices()->withTrashed()->exists()) {
+            $repair->usedServices()->withTrashed()->forceDelete();
         }
     }
 
