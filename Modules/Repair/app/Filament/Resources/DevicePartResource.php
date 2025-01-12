@@ -152,7 +152,7 @@ class DevicePartResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('type_id')
-                    ->label('Типы устройств')
+                    ->label('Тип устройства')
                     ->relationship('types', 'name')
                     ->searchable(false)
                     ->options(
