@@ -6,6 +6,7 @@ use App\Models\CurrencyInnerRate;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Modules\Repair\Enums\WarehousesEnum;
+use Modules\Repair\Filament\Resources\CertificateMustBeRemontResource;
 use Modules\Repair\Models\DevicePart;
 use Modules\Repair\Models\DeviceType;
 use Modules\Repair\Models\GostPayment;
@@ -45,8 +46,12 @@ class CertificatePage extends Page
 
     public DeviceType|null $type = null;
 
+    public ?string $previousUrl = null;
+
     public function mount()
     {
+        $this->previousUrl = url()->previous();
+
         $this->repair_id = request()->get('repair_id');
         $this->repair = Repair::find($this->repair_id);
 
@@ -80,6 +85,7 @@ class CertificatePage extends Page
         $this->makeItems();
 
         $this->calculateSummary();
+
     }
 
     public function makeUsedItems()
@@ -285,5 +291,11 @@ class CertificatePage extends Page
         Notification::make('created')
             ->title('Успешно сохранено!')
             ->success()->send();
+
+        if ($this->previousUrl) {
+            $this->redirect(url($this->previousUrl));
+        } else {
+            $this->redirect(url(CertificateMustBeRemontResource::getUrl('index')));
+        }
     }
 }
