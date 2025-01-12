@@ -5,9 +5,12 @@ namespace Modules\Repair\Models;
 use App\Models\Currency;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class RepairPayment extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'repair_id',
         'date',

@@ -20,10 +20,10 @@ use Illuminate\Support\Facades\DB;
 use Modules\Inventory\Filament\Resources\OutFlowResource\Pages;
 use Modules\Inventory\Filament\Resources\OutFlowResource\RelationManagers;
 use Modules\Inventory\Models\OutFlow;
-use Modules\Inventory\Models\RepairUsedPart;
 use Modules\Inventory\Repositories\OutflowRepair;
 use Modules\Repair\Models\DevicePart;
 use Modules\Repair\Models\DeviceType;
+use Modules\Repair\Models\RepairUsedPart;
 
 class OutFlowResource extends Resource
 {

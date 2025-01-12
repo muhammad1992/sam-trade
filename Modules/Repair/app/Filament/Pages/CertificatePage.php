@@ -5,14 +5,13 @@ namespace Modules\Repair\Filament\Pages;
 use App\Models\CurrencyInnerRate;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Modules\Inventory\Models\RepairUsedPart;
-use Modules\Inventory\Models\RepairUsedService;
 use Modules\Repair\Enums\WarehousesEnum;
 use Modules\Repair\Models\DevicePart;
 use Modules\Repair\Models\DeviceType;
 use Modules\Repair\Models\Repair;
+use Modules\Repair\Models\RepairUsedPart;
+use Modules\Repair\Models\RepairUsedService;
 use Modules\Repair\Models\Service;
-use Modules\Repair\Models\Settings;
 
 class CertificatePage extends Page
 {

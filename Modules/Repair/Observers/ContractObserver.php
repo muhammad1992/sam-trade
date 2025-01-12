@@ -11,10 +11,7 @@ class ContractObserver
      */
     public function deleting(Contract $contract): void
     {
-//        dump('deleting');
-        if ($contract->repair->exists()){
-
-//            dump('exists');
+        if ($contract->repair->exists()) {
             $contract->repair->delete();
         }
     }
@@ -24,7 +21,33 @@ class ContractObserver
      */
     public function restoring(Contract $contract): void
     {
-        if ($contract->repair->exists())
+        if ($contract->repair->exists()) {
             $contract->repair->restore();
+        }
+    }
+
+    /**
+     * Handle the Contract "forceDeleting" event.
+     */
+    public function forceDeleting(Contract $contract): void
+    {
+        $repair = $contract->repair;
+
+        if ($repair->exists()) {
+
+            if ($repair->payments()->exists()) {
+                $repair->payments()->forceDelete();
+            }
+
+            if ($repair->usedParts()->withTrashed()->exists()) {
+                $repair->usedParts()->withTrashed()->forceDelete();
+            }
+
+            if ($repair->usedServices()->withTrashed()->exists()) {
+                $repair->usedServices()->withTrashed()->forceDelete();
+            }
+
+            $repair->forceDelete();
+        }
     }
 }

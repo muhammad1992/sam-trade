@@ -2,16 +2,14 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
-use Modules\Inventory\Filament\Resources\RepairUsedPartResource\Pages;
-use Modules\Inventory\Filament\Resources\RepairUsedPartResource\RelationManagers;
-use Modules\Inventory\Models\RepairUsedPart;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Modules\Inventory\Filament\Resources\RepairUsedPartResource\Pages;
+use Modules\Inventory\Filament\Resources\RepairUsedPartResource\RelationManagers;
+use Modules\Repair\Models\RepairUsedPart;
 
 class RepairUsedPartResource extends Resource
 {

@@ -3,8 +3,8 @@
 namespace Modules\Inventory\Policies;
 
 use App\Models\User;
-use Modules\Inventory\Models\RepairUsedPart;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use Modules\Repair\Models\RepairUsedPart;
 
 class RepairUsedPartPolicy
 {

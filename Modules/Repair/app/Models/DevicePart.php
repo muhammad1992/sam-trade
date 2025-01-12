@@ -5,10 +5,8 @@ namespace Modules\Repair\Models;
 use IbrahimBougaoua\FilamentSortOrder\Traits\SortOrder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Modules\Inventory\Models\OutFlow;
-use Modules\Inventory\Models\RepairUsedPart;
 use Modules\Repair\Database\Factories\DevicePartFactory;
 
 class DevicePart extends Model
