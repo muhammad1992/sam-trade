@@ -122,22 +122,28 @@ class DoneRemontResource extends Resource
                             ->options(RepairStatusesEnum::getAllAsOptions())
                             ->required(),
 
-                        DatePicker::make('repaired_at')
+                        DatePicker::make('repaired_date')
                             ->default(fn($record) => $record->repaired_at)
                             ->native(false)
-                            ->default(Carbon::today())
+                            ->closeOnDateSelection()
                             ->label('Дата проверки')
                             ->required(),
                     ])
-//                    ->beforeFormFilled(function ($record, $data) {
-//                        dd($record->toArray());
-//                    })
                     ->action(function (array $data, $record) {
+                        $repaired_date = data_get($data, 'repaired_date');
+
+                        if ($repaired_date == Carbon::today()->format('Y-m-d')) {
+                            $repaired_at = Carbon::now();
+                        } else {
+                            $repaired_at = $repaired_date;
+                        }
+
                         $record->update([
                             'counter_from' => data_get($data, 'counter_from'),
                             'result' => data_get($data, 'result'),
                             'status' => data_get($data, 'status'),
-                            'repaired_at' => data_get($data, 'repaired_at'),
+                            'repaired_at' => $repaired_at,
+                            'repaired_by' => auth()->id(),
                         ]);
                         Notification::make()
                             ->title('Data saved successfully!')
@@ -153,8 +159,7 @@ class DoneRemontResource extends Resource
                 ]),
             ])
             ->defaultSort(function ($query) {
-                $query->orderBy('repaired_at')
-                    ->orderBy('id');
+                $query->orderByDesc('repaired_at');
             });
     }
 

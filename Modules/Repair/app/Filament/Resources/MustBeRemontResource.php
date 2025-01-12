@@ -113,9 +113,9 @@ class MustBeRemontResource extends Resource
                             ->required(),
 
                         DatePicker::make('repaired_date')
-                            ->default(fn($record) => $record->repaired_at)
                             ->native(false)
                             ->default(Carbon::today())
+                            ->closeOnDateSelection()
                             ->label('Дата проверки')
                             ->required(),
                     ])
