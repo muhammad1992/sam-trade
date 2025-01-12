@@ -25,7 +25,7 @@ class CertificatePage extends Page
     public ?Repair $repair = null;
     public $type_id;
 
-    public $diagnostic_cost = 0;
+    public $diagnostic_payment = 0;
 
     public $used_items = [];
     public $items = [];
@@ -61,6 +61,8 @@ class CertificatePage extends Page
         $this->seal_number = $this->repair->seal_number;
 
         $this->gost_payment = GostPayment::where('device_type_id', $this->type_id)->first()->amount ?? 0;
+
+        $this->diagnostic_payment = $this->repair->diagnosticsPayment();
 
         if ($this->repair->gost_payment > 0) {
             $this->gost_selected = true;
@@ -186,7 +188,7 @@ class CertificatePage extends Page
 
         $this->repair_total = $items_total_in_sum + $gost_payment;
 
-        $this->final_sum = $this->repair_total - $this->diagnostic_cost;
+        $this->final_sum = $this->repair_total - $this->diagnostic_payment;
     }
 
     public function toggleItem($type, $item_id, $checked)

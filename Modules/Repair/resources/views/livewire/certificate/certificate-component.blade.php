@@ -1,7 +1,7 @@
 <div class="py-8">
 
     <h1 class="fi-header-heading text-2xl font-bold tracking-tight text-gray-950 dark:text-white sm:text-3xl">
-        Remont
+        Ремонт
     </h1>
 
     <div class="container mt-3">
@@ -69,11 +69,11 @@
                                     />
 
                                     <span>
-                                GOST Standart
-                            </span>
+                                        GOST Standart
+                                    </span>
                                     <span style="font-weight: bold; margin-left: 10px;">
-                                {{ $gost_payment }}  сўм
-                            </span>
+                                        {{ number_format($gost_payment, decimals: 0, thousands_separator: ' ') }}  сўм
+                                    </span>
                                 </label>
                             </div>
                         @endif
@@ -85,18 +85,27 @@
                 <div>
                     <x-filament::section>
 
-
                         <!-- Summary -->
                         <div style="font-size: 16px; color: #555;">
-                            <div>Общий Сумма:
-                                <strong style="color: #000;">{{ $repair_total }} сўм</strong>
-                            </div>
-                            <div>Диагностика:
-                                <strong style="color: #000;">{{ $diagnostic_cost }} сўм</strong>
-                            </div>
-                            <div style="margin-top: 10px; font-size: 18px; font-weight: bold; color: #3744db;">
-                                Итого: {{ $final_sum }} сўм
-                            </div>
+                            <table>
+                                <tr>
+                                    <td style="padding-right: 40px;">Общий Сумма:</td>
+                                    <td style="text-align: right;"><strong style="color: #000;">
+                                            {{ number_format($repair_total, decimals: 0, thousands_separator: ' ') }} сўм
+                                        </strong></td>
+                                </tr>
+                                <tr>
+                                    <td>Диагностика:
+                                        <div>(аванс)</div>
+                                    </td>
+                                    <td style="text-align: right;"><strong
+                                            style="color: #000;">{{ number_format($diagnostic_payment, decimals: 0, thousands_separator: ' ') }} сўм</strong></td>
+                                </tr>
+                                <tr style="color: #3744db;">
+                                    <td style="margin-top: 10px; font-size: 18px; font-weight: bold;">Итого:</td>
+                                    <td style="text-align: right; font-weight: bold;">{{ number_format($final_sum, decimals: 0, thousands_separator: ' ') }} сўм</td>
+                                </tr>
+                            </table>
                         </div>
 
                         <div style="margin-top: 20px; font-style: italic">

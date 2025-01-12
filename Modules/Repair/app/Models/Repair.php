@@ -153,6 +153,13 @@ class Repair extends Model
         return $items_total + $this->gost_payment;
     }
 
+    public function diagnosticsPayment()
+    {
+        return $this->payments()->withoutTrashed()
+            ->where('for_diagnostics', true)
+            ->sum('amount');
+    }
+
     protected function casts(): array
     {
         return [
