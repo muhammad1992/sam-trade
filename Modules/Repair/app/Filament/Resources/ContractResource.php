@@ -329,43 +329,43 @@ class ContractResource extends Resource
                     ->searchable()
                     ->sortable(),
 
-//                TextColumn::make('repair.device.factory_number')
-//                    ->label('Счетчик')
-//                    ->description(function ($record) {
-//                        return $record->repair->device->model->name;
-//                    })
-//                    ->searchable(),
-//
-//                TextColumn::make('repair.defect')
-//                    ->searchable()
-//                    ->label('Неисправности и деффекты')
-//                    ->wrap(),
-//
-//                TextColumn::make('repair.status')
-//                    ->label('Статус')
-//                    ->formatStateUsing(function ($state) {
-//                        return RepairStatusesEnum::tryFrom($state)->label();
-//                    })
-//                    ->badge()
-//                    ->color(function ($state) {
-//                        return match ($state) {
-//                            RepairStatusesEnum::FIXED->value => 'success',
-//                            RepairStatusesEnum::CHECKED->value => 'info',
-//                            RepairStatusesEnum::UNFIXABLE->value => 'danger',
-//                            default => 'secondary',
-//                        };
-//                    })
-//                ,
-//
-//                TextColumn::make('repair.comment')
-//                    ->label('Комментарий')
-//                    ->searchable()
-//                    ->wrap(),
+                TextColumn::make('repair.device.factory_number')
+                    ->label('Счетчик')
+                    ->description(function ($record) {
+                        return $record->repair->device->model->name;
+                    })
+                    ->searchable(),
 
-//                TextColumn::make('company.name')
-//                    ->label('Компания')
-//                    ->searchable()
-//                    ->sortable(),
+                TextColumn::make('repair.defect')
+                    ->searchable()
+                    ->label('Неисправности и деффекты')
+                    ->wrap(),
+
+                TextColumn::make('repair.status')
+                    ->label('Статус')
+                    ->formatStateUsing(function ($state) {
+                        return RepairStatusesEnum::tryFrom($state)->label();
+                    })
+                    ->badge()
+                    ->color(function ($state) {
+                        return match ($state) {
+                            RepairStatusesEnum::FIXED->value => 'success',
+                            RepairStatusesEnum::CHECKED->value => 'info',
+                            RepairStatusesEnum::UNFIXABLE->value => 'danger',
+                            default => 'secondary',
+                        };
+                    })
+                ,
+
+                TextColumn::make('repair.comment')
+                    ->label('Комментарий')
+                    ->searchable()
+                    ->wrap(),
+
+                TextColumn::make('company.name')
+                    ->label('Компания')
+                    ->searchable()
+                    ->sortable(),
             ])
             ->filters([
                 TrashedFilter::make()
