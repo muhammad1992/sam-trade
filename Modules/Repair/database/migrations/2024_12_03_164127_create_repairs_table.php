@@ -14,7 +14,7 @@ return new class extends Migration {
     {
         Schema::create('repairs', function (Blueprint $table) {
             $table->id();
-            $table->foreignIdFor(Contract::class)->nullable();
+            $table->foreignIdFor(Contract::class)->constrained('contracts')->nullable();
             $table->foreignIdFor(Province::class)->constrained('provinces');
             $table->foreignIdFor(Region::class)->constrained('regions');
             $table->date('receipt_date')->nullable();

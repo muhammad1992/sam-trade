@@ -1,8 +1,10 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Modules\Repair\Models\Contract;
 
 return new class extends Migration {
     /**
@@ -41,6 +43,12 @@ return new class extends Migration {
 
             //status
             $table->integer('status')->nullable()->default(null)->change();
+
+//            //fk contract_id
+            $table->foreign('contract_id')->references('id')->on('contracts')->cascadeOnDelete();
+
+//            //fk repaired_by
+            $table->foreign('repaired_by')->references('id')->on('users')->cascadeOnDelete();
         });
 
 
