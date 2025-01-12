@@ -25,6 +25,7 @@ use IbrahimBougaoua\FilamentSortOrder\Actions\UpStepAction;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Repair\Models\DevicePart;
+use Modules\Repair\Models\DeviceType;
 
 class DevicePartResource extends Resource
 {
@@ -46,8 +47,12 @@ class DevicePartResource extends Resource
         return $form
             ->schema([
                 Select::make('type_id')
-                    ->label('Тип устройства')
-                    ->relationship('type', 'name')
+                    ->label('Типы устройств')
+                    ->multiple()
+                    ->relationship('types', 'name')
+                    ->options(
+                        DeviceType::orderBy('id')->pluck('name', 'id')
+                    )
                     ->required(),
 
                 TextInput::make('name')
@@ -91,10 +96,14 @@ class DevicePartResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('type.name')
+                TextColumn::make('types.name')
+//                    ->getStateUsing(function ($record){
+//                        dd($record->types);
+//                    })
                     ->wrap()
+                    ->badge()
                     ->searchable()
-                    ->label('Тип устройства')
+                    ->label('Типы устройств')
                     ->sortable(),
 
                 TextColumn::make('name')
@@ -143,10 +152,11 @@ class DevicePartResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('type_id')
-                    ->label('Тип устройства')
-                    ->relationship('type', 'name')
+                    ->label('Типы устройств')
+                    ->relationship('types', 'name')
+                    ->searchable(false)
                     ->options(
-                        \Modules\Repair\Models\DeviceType::orderBy('id')->pluck('name', 'id')
+                        DeviceType::orderBy('id')->pluck('name', 'id')
                     ),
             ], layout: FiltersLayout::AboveContent)
             ->actions([

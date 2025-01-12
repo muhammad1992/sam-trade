@@ -6,6 +6,7 @@ use IbrahimBougaoua\FilamentSortOrder\Traits\SortOrder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Modules\Inventory\Models\OutFlow;
 use Modules\Inventory\Models\RepairUsedPart;
 use Modules\Repair\Database\Factories\DevicePartFactory;
@@ -30,9 +31,9 @@ class DevicePart extends Model
         'status',
     ];
 
-    public function type(): BelongsTo
+    public function types(): BelongsToMany
     {
-        return $this->belongsTo(DeviceType::class, 'type_id');
+        return $this->belongsToMany(DeviceType::class, 'device_part_type', 'part_id', 'type_id');
     }
 
     public function outFlows()
