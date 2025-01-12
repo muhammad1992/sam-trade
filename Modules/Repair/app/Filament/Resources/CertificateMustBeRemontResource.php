@@ -10,6 +10,7 @@ use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Tables\Actions\ForceDeleteBulkAction;
 use Filament\Tables\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\ActionsPosition;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -84,11 +85,18 @@ class CertificateMustBeRemontResource extends Resource
                 TrashedFilter::make(),
             ])
             ->actions([
-                Action::make('sumbit')
-                    ->icon('heroicon-o-adjustments-horizontal')
+                Action::make('calculation')
+                    ->icon('heroicon-o-calculator')
                     ->color('info')
-                    ->label('Сертификат')
+                    ->label('Калькуляция')
                     ->url(fn($record) => CertificatePage::getUrl(['repair_id' => $record->id])),
+
+                Action::make('sumbit')
+                    ->icon('tni-certificate-o')
+                    ->color('success')
+                    ->label('Подготовка сертификата')
+                    ->url('http://uzsert.uz/comparator/devices')
+                    ->openUrlInNewTab(),
             ])
             ->bulkActions([
                 BulkActionGroup::make([

@@ -24,11 +24,17 @@
                         <x-filament::input.wrapper>
                             <x-filament::input
                                 type="text"
-                                wire:model="seal_number"
+                                wire:model.blur="seal_number"
                             />
                         </x-filament::input.wrapper>
                     </x-filament::section>
 
+{{--                    <div style="margin-top: 10px"></div>--}}
+{{--                    @if($repair_id)--}}
+{{--                        <x-filament::button type="button" tag="a" href="http://uzsert.uz/comparator/devices" target="_blank" size="xl" icon="tni-certificate-o" color="success">--}}
+{{--                            Приступить к написанию сертификата--}}
+{{--                        </x-filament::button>--}}
+{{--                    @endif--}}
                 </div>
 
                 <div>
@@ -134,10 +140,15 @@
     </div>
 
     <div style="margin-top: 20px"></div>
+    @if($seal_number)
     <x-filament::button wire:click="save" size="xl" icon="gmdi-save-o">
         Сохранить
     </x-filament::button>
-
+    @else
+        <x-filament::button wire:click="save" size="xl" icon="gmdi-save-o" disabled>
+            Сохранить
+        </x-filament::button>
+    @endif
 
     @if (session()->has('message'))
         <div style="color: green; margin-top: 10px;">

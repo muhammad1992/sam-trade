@@ -87,13 +87,11 @@ class CertificateDoneRemontResource extends Resource
                 TrashedFilter::make(),
             ])
             ->actions([
-                Action::make('sumbit')
-                    ->icon('heroicon-o-pencil')
+                Action::make('calculation')
+                    ->icon('heroicon-o-calculator')
                     ->color('info')
-                    ->label('Изменять')
-                    ->url(function (Certificate $certificate) {
-                        return CertificatePage::getUrl(['repair_id'=>$certificate->id]);
-                    }),
+                    ->label('Калькуляция')
+                    ->url(fn($record) => CertificatePage::getUrl(['repair_id' => $record->id])),
             ])
             ->bulkActions([
                 BulkActionGroup::make([
