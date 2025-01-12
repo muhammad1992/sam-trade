@@ -30,7 +30,7 @@ class CertificatePage extends Page
     public $used_items = [];
     public $items = [];
 
-    public string $seal_number;
+    public string|null $seal_number;
     public $gost_payment = 0;
     public $gost_selected = false;
 
