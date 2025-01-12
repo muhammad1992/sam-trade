@@ -1,41 +1,13 @@
+
+
 <x-filament::section>
     <x-slot name="heading">
-        Расходы
-    </x-slot>
-
-
-    <p style="font-size: 26px; font-weight: bold; margin-bottom: 20px">{{$type->name}}</p>
-
-
-    <!-- Main Services -->
-    {{--    <h4 style="color: #3744db; margin-bottom: 10px;">Failure Analysis</h4>--}}
-    @foreach ($items->filter(fn($item) => $item->type === 'top_service') as $item)
-        <div style="display: flex; justify-content: space-between; align-items: center;" wire:key="ts_{{ $item->id }}">
-            <label>
-                <x-filament::input.checkbox
-                    wire:change="toggleItem('{{ $item->type }}', {{ $item->id }}, $event.target.checked)"
-                    checked="{{$item->amount ? 1 : 0}}"
-                />
-
-                <span>
-                    {{ $item->name }}
-                </span>
-                <span style="font-weight: bold; margin-left: 10px;">
-                    {{ $item->price }} $
-                </span>
-            </label>
-        </div>
-    @endforeach
-
-    <hr>
-    <br/>
-
-    <p style="font-size: 20px; font-weight: bold;">
         Услуги
         <span style="font-weight: bold; margin-left: 10px;">
             {{ $services_total }} $
         </span>
-    </p>
+    </x-slot>
+
     <table class="table">
         <thead>
         <tr>
@@ -74,14 +46,16 @@
         </tbody>
     </table>
 
-    <br/>
+</x-filament::section>
 
-    <p style="font-size: 20px; font-weight: bold;">
+<x-filament::section style="margin-top:20px">
+    <x-slot name="heading">
         Запчасти
         <span style="font-weight: bold; margin-left: 10px;">
             {{ $parts_total }} $
         </span>
-    </p>
+    </x-slot>
+
     <table class="table">
         <thead>
         <tr>
@@ -117,44 +91,6 @@
         </tbody>
     </table>
 
-
-    <br />
-
-    {{--  Gost Standart  --}}
-    <div style="display: flex; justify-content: space-between; align-items: center;">
-        <label>
-            <x-filament::input.checkbox
-                wire:change="toggleGostStandart($event.target.checked)"
-                checked="{{$gost_selected ? 1 : 0}}"
-            />
-
-            <span>
-                    GOST Standart
-                </span>
-            <span style="font-weight: bold; margin-left: 10px;">
-                    {{ $gost_payment }}  сўм
-                </span>
-        </label>
-    </div>
-
-    <hr>
-
-    <!-- Summary -->
-    <div style="margin-top: 20px; font-size: 16px; color: #555;">
-        <div>Общий Сумма:
-            <strong style="color: #000;">{{ $repair_total }} сўм</strong>
-        </div>
-        <div>Диагностика:
-            <strong style="color: #000;">{{ $diagnostic_cost }} сўм</strong>
-        </div>
-        <div style="margin-top: 10px; font-size: 18px; font-weight: bold; color: #3744db;">
-            Итого: {{ $final_sum }} сўм
-        </div>
-    </div>
-
-    <div style="margin-top: 20px; font-style: italic">
-        Kurs: {{$currency_rate}}
-    </div>
 </x-filament::section>
 
 <style>

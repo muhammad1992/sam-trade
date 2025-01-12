@@ -60,7 +60,7 @@ class CertificatePage extends Page
 
         $this->seal_number = $this->repair->seal_number;
 
-        $this->gost_payment = Settings::where('key', 'gost_standart')->first()->value('value');
+//        $this->gost_payment = Settings::where('key', 'gost_standart')->first()->value('value');
 
         $this->gost_payment = (int)preg_replace('/^[\s"\'\n\r\t]+|[\s"\'\n\r\t]+$/u', '', $this->gost_payment);
 
