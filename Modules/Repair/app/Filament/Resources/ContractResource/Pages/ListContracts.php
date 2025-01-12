@@ -2,6 +2,7 @@
 
 namespace Modules\Repair\Filament\Resources\ContractResource\Pages;
 
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Components\Tab;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,6 +19,10 @@ class ListContracts extends ListRecords
             CreateAction::make()
                 ->createAnother(false)
                 ->successRedirectUrl(ContractResource::getUrl()),
+
+            Action::make('create2')
+                ->label('Создать2')
+                ->url(ContractResource::getUrl('create2')),
         ];
     }
 
