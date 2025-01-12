@@ -63,11 +63,16 @@
                             <div
                                 style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px">
                                 <label>
-                                    <x-filament::input.checkbox
-                                        wire:change="toggleGostStandart($event.target.checked)"
-                                        checked="{{$gost_selected ? 1 : 0}}"
-                                    />
-
+                                    @if($gost_selected)
+                                        <x-filament::input.checkbox
+                                            wire:change="toggleGostStandart($event.target.checked)"
+                                            checked
+                                        />
+                                    @else
+                                        <x-filament::input.checkbox
+                                            wire:change="toggleGostStandart($event.target.checked)"
+                                        />
+                                    @endif
                                     <span>
                                         GOST Standart
                                     </span>

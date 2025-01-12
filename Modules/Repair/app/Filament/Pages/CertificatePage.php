@@ -60,13 +60,19 @@ class CertificatePage extends Page
 
         $this->seal_number = $this->repair->seal_number;
 
-        $this->gost_payment = GostPayment::where('device_type_id', $this->type_id)->first()->amount ?? 0;
+        if ($this->repair->gost_payment > 0) {
+            // if gost payment is set, use it
+            $this->gost_payment = $this->repair->gost_payment;
+            $this->gost_selected = true;
+        } else {
+            // if not, use default value
+            $this->gost_payment = GostPayment::where('device_type_id', $this->type_id)->first()->amount ?? 0;
+            if ($this->repair->id == null) {
+                $this->gost_selected = true;
+            }
+        }
 
         $this->diagnostic_payment = $this->repair->diagnosticsPayment();
-
-        if ($this->repair->gost_payment > 0) {
-            $this->gost_selected = true;
-        }
 
         $this->currency_rate = (int)CurrencyInnerRate::getRate($this->repair->repaired_at->format('Y-m-d'));
 
