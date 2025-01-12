@@ -43,6 +43,11 @@ class EditContract extends EditRecord
         ];
     }
 
+    protected function getRedirectUrl(): string
+    {
+        return $this->previousUrl ?? static::$resource::getUrl('index');
+    }
+
     protected function mutateFormDataBeforeFill(array $data): array
     {
         $contract = $this->record;
