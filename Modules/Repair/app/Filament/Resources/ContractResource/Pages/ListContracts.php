@@ -5,8 +5,8 @@ namespace Modules\Repair\Filament\Resources\ContractResource\Pages;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Components\Tab;
-use Illuminate\Database\Eloquent\Builder;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Repair\Filament\Resources\ContractResource;
 
 class ListContracts extends ListRecords
@@ -30,16 +30,24 @@ class ListContracts extends ListRecords
     {
         return [
 
-            'Новый' => Tab::make()->query(fn ($query) => $query->whereHas('repair', fn(Builder $q) => $q->whereNull('repaired_at'))),
+            'Новый' => Tab::make()->query(fn($query) => $query->whereHas('repair', fn(Builder $q) => $q->whereNull('repaired_at'))),
 
             'Отремонтировано' => Tab::make()
-                ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereHas('repair', fn(Builder $q) => $q->whereNotNull('result'))),
+                ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereHas('repair',
+                    fn(Builder $q) => $q->whereNotNull('repaired_at')
+                        ->whereNull('certified_at')
+                )),
 
             'Сертифицированный' => Tab::make()
-                ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereHas('repair', fn(Builder $q) => $q->whereHas('usedParts'))),
+                ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereHas('repair',
+                    fn(Builder $q) => $q->whereNotNull('certified_at')
+                        ->whereNull('issued_at')
+                )),
 
             'Закрыто' => Tab::make()
-                ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereHas('repair', fn(Builder $q) => $q->whereNotNull('receipt_date'))),
+                ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereHas('repair',
+                    fn(Builder $q) => $q->whereNotNull('issued_at')
+                )),
         ];
     }
 }

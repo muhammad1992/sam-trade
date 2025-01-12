@@ -14,27 +14,49 @@ return new class extends Migration {
     {
         Schema::create('repairs', function (Blueprint $table) {
             $table->id();
-            $table->foreignIdFor(Contract::class)->constrained('contracts')->nullable();
-            $table->foreignIdFor(Province::class)->constrained('provinces');
-            $table->foreignIdFor(Region::class)->constrained('regions');
+            $table->foreignId('contract_id')->nullable()->constrained('contracts');
+            $table->foreignId('province_id')->nullable()->constrained('provinces');
+            $table->foreignId('region_id')->nullable()->constrained('regions');
             $table->date('receipt_date')->nullable();
+
             $table->text('defect');
-            $table->foreignIdFor(Device::class)->constrained('devices');
-            $table->text('result')->nullable();
+            $table->foreignId('device_id')->nullable()->constrained('devices');
             $table->string('counter_from')->nullable();
-            $table->tinyInteger('status')->default(0);
-            $table->date('verification_date')->nullable();
+
+            $table->text('result')->nullable();
+            $table->tinyInteger('status')->nullable()->default(null);
+
             $table->string('seal_number')->nullable(); //№ пломбы
             $table->integer('gost_payment')->nullable();
             $table->text('comment')->nullable();
-            $table->boolean('submitted')->default(false);
-            $table->date('submitted_date')->nullable();
 
             //currency_rate
             $table->integer('currency_rate')->nullable();
 
+            //repaired_at
+            $table->timestamp('repaired_at')->nullable();
+            //repaired_by
+            $table->foreignId('repaired_by')->nullable()->constrained('users');
+
+            //certified_at
+            $table->timestamp('certified_at')->nullable();
+            //certified_by
+            $table->foreignId('certified_by')->nullable()->constrained('users');
+
+            //issued_at
+            $table->timestamp('issued_at')->nullable();
+            //issued_by
+            $table->foreignId('issued_by')->nullable()->constrained('users');
+
             $table->timestamps();
+            //created_by
+            $table->foreignId('created_by')->nullable()->constrained('users');
+            //updated_by
+            $table->foreignId('updated_by')->nullable()->constrained('users');
+
             $table->softDeletes();
+            //deleted_by
+            $table->foreignId('deleted_by')->nullable()->constrained('users');
         });
     }
 

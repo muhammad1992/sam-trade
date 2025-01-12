@@ -22,7 +22,6 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Carbon;
 use Modules\Repair\Enums\RepairStatusesEnum;
 use Modules\Repair\Filament\Resources\MustBeRemontResource\Pages;
-use Modules\Repair\Models\Contract;
 use Modules\Repair\Models\Repair;
 use Modules\Repair\Models\ResultOption;
 
@@ -38,7 +37,7 @@ class MustBeRemontResource extends Resource
     protected static ?string $pluralLabel = 'Ремонтируемые устройства';
 
     protected static ?string $navigationGroup = 'Ремонт';
-    protected static ?string $navigationLabel = 'Ремонтные';
+    protected static ?string $navigationLabel = 'Ремонтируемые устройства';
 
     protected static ?string $navigationIcon = 'heroicon-o-wrench';
 
@@ -89,10 +88,10 @@ class MustBeRemontResource extends Resource
                 TrashedFilter::make(),
             ])
             ->actions([
-                Action::make('sumbit')
+                Action::make('repair')
+                    ->label('Ремонт')
                     ->icon('heroicon-o-wrench-screwdriver')
                     ->color('info')
-                    ->label('')
                     ->form([
                         TextInput::make('counter_from')
                             ->default(fn($record) => $record->counter_from)
@@ -113,7 +112,7 @@ class MustBeRemontResource extends Resource
                             ->options(RepairStatusesEnum::getAllAsOptions())
                             ->required(),
 
-                        DatePicker::make('repaired_at')
+                        DatePicker::make('repaired_date')
                             ->default(fn($record) => $record->repaired_at)
                             ->native(false)
                             ->default(Carbon::today())
@@ -121,11 +120,20 @@ class MustBeRemontResource extends Resource
                             ->required(),
                     ])
                     ->action(function (array $data, $record) {
+                        $repaired_date = data_get($data, 'repaired_date');
+
+                        if ($repaired_date == Carbon::today()->format('Y-m-d')) {
+                            $repaired_at = Carbon::now();
+                        } else {
+                            $repaired_at = $repaired_date;
+                        }
+
                         $record->update([
                             'counter_from' => data_get($data, 'counter_from'),
                             'result' => data_get($data, 'result'),
                             'status' => data_get($data, 'status'),
-                            'repaired_at' => data_get($data, 'repaired_at'),
+                            'repaired_at' => $repaired_at,
+                            'repaired_by' => auth()->id(),
                         ]);
                         Notification::make()
                             ->title('Data saved successfully!')
@@ -149,19 +157,15 @@ class MustBeRemontResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListMustBeRemont::route('/'),
+            'index' => Pages\ManageMustBeRemont::route('/'),
         ];
     }
 
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->where('result', '')
-            ->orWhere('result', null)
-//            ->withoutGlobalScopes([
-//                SoftDeletingScope::class,
-//            ])
-            ;
+            ->whereNull('repaired_at')
+            ->withoutGlobalScope(SoftDeletingScope::class);
     }
 
     public static function getGlobalSearchEloquentQuery(): Builder

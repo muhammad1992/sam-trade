@@ -37,7 +37,7 @@ class DoneRemontResource extends Resource
     protected static ?string $pluralLabel = 'Готовые устройства';
 
     protected static ?string $navigationGroup = 'Ремонт';
-    protected static ?string $navigationLabel = 'Отремонтированные';
+    protected static ?string $navigationLabel = 'Готовые устройства';
 
     protected static ?string $navigationIcon = 'heroicon-o-wrench-screwdriver';
 
@@ -161,7 +161,7 @@ class DoneRemontResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListDoneRemont::route('/'),
+            'index' => Pages\ManageDoneRemont::route('/'),
         ];
     }
 

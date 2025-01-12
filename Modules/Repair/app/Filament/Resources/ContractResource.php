@@ -10,7 +10,6 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Section;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Split;
 use Filament\Forms\Components\Textarea;
@@ -330,6 +329,7 @@ class ContractResource extends Resource
 
                 TextColumn::make('repair.defect')
                     ->searchable()
+                    ->visible(fn($livewire) => $livewire->activeTab === 'Отремонтировано' || $livewire->activeTab === 'Сертифицированный' || $livewire->activeTab === 'Закрыто')
                     ->label('Неисправности и деффекты')
                     ->wrap(),
 
@@ -339,6 +339,7 @@ class ContractResource extends Resource
                         return RepairStatusesEnum::tryFrom($state)->label();
                     })
                     ->badge()
+                    ->visible(fn($livewire) => $livewire->activeTab === 'Отремонтировано' || $livewire->activeTab === 'Сертифицированный' || $livewire->activeTab === 'Закрыто')
                     ->color(function ($state) {
                         return match ($state) {
                             RepairStatusesEnum::FIXED->value => 'success',
@@ -346,18 +347,22 @@ class ContractResource extends Resource
                             RepairStatusesEnum::UNFIXABLE->value => 'danger',
                             default => 'secondary',
                         };
-                    })
-                ,
+                    }),
 
                 TextColumn::make('repair.comment')
                     ->label('Комментарий')
                     ->searchable()
                     ->wrap(),
 
-                TextColumn::make('company.name')
-                    ->label('Компания')
-                    ->searchable()
-                    ->sortable(),
+                TextColumn::make('repair.seal_number')
+                    ->label('№ пломбы')
+                    ->visible(fn($livewire) => $livewire->activeTab === 'Сертифицированный' || $livewire->activeTab === 'Закрыто')
+                    ->searchable(),
+
+//                TextColumn::make('company.name')
+//                    ->label('Компания')
+//                    ->searchable()
+//                    ->sortable(),
             ])
             ->filters([
                 TrashedFilter::make()
@@ -593,7 +598,6 @@ class ContractResource extends Resource
     {
         return parent::getEloquentQuery()
             ->withoutGlobalScope(SoftDeletingScope::class);
-//            ->ddRawSql();
     }
 
 //    public static function getGlobalSearchEloquentQuery(): Builder
