@@ -9,4 +9,5 @@ deploy:
     - main
   script:
     - cd /var/www/sam-hisob
+    - git config --global --add safe.directory /var/www/sam-hisob
     - make deploy
