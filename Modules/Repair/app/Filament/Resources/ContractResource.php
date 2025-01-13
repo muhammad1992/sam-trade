@@ -353,9 +353,18 @@ class ContractResource extends Resource
                     }),
 
                 //diagnostics_payment
+//                TextColumn::make('payments_sum_amount')
+//                    ->sum('payments', 'amount')
+//                    ->label('Оплата, сум')
+//                    ->alignCenter()
+//                    ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
+
+                //diagnostics_payment
                 TextColumn::make('payments_sum_amount')
-                    ->sum('payments', 'amount')
-                    ->label('Оплата, сум')
+                    ->sum(['payments' => function ($query) {
+                        $query->where('for_diagnostics', true);
+                    }], 'amount')
+                    ->label('Диагностика')
                     ->alignCenter()
                     ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
 

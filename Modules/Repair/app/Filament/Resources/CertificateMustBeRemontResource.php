@@ -84,10 +84,12 @@ class CertificateMustBeRemontResource extends Resource
                     ->searchable()
                     ->wrap(),
 
-                //paid
+                //diagnostics_payment
                 TextColumn::make('payments_sum_amount')
-                    ->sum('payments', 'amount')
-                    ->label('Оплата, сум')
+                    ->sum(['payments' => function ($query) {
+                        $query->where('for_diagnostics', true);
+                    }], 'amount')
+                    ->label('Диагностика')
                     ->alignCenter()
                     ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
             ])
@@ -97,13 +99,20 @@ class CertificateMustBeRemontResource extends Resource
             ->actions([
                 Action::make('calculation')
                     ->icon('heroicon-o-calculator')
-                    ->color('info')
+                    ->color(function ($record) {
+                        return $record->seal_number  ? 'gray' : 'info';
+                    })
+                    ->button()
                     ->label('Калькуляция')
                     ->url(fn($record) => CertificatePage::getUrl(['repair_id' => $record->id])),
 
                 Action::make('sumbit')
                     ->icon('tni-certificate-o')
                     ->color('success')
+                    ->visible(function ($record) {
+                        return $record->seal_number;
+                    })
+                    ->button()
                     ->label('Подготовка сертификата')
                     ->url('http://uzsert.uz/comparator/devices')
                     ->openUrlInNewTab(),
