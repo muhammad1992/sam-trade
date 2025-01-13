@@ -48,6 +48,15 @@ class Repair extends Model
         'deleted_by',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'receipt_date' => 'date',
+            'result' => 'array',
+            'defect' => 'array',
+        ];
+    }
+
     public function contract(): BelongsTo
     {
         return $this->belongsTo(Contract::class, 'contract_id', 'id');
@@ -158,15 +167,5 @@ class Repair extends Model
         return $this->payments()->withoutTrashed()
             ->where('for_diagnostics', true)
             ->sum('amount');
-    }
-
-    protected function casts(): array
-    {
-        return [
-            'receipt_date' => 'date',
-            'repaired_at' => 'date',
-            'submitted' => 'boolean',
-            'submitted_date' => 'date',
-        ];
     }
 }

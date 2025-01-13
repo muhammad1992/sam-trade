@@ -177,10 +177,12 @@ class MustBeRemontResource extends Resource
                                 })
                                 ->required(),
 
-                            TextInput::make('defect')
+                            Select::make('repair.defect')
+                                ->multiple()
+                                ->options(DefectOption::orderBy('name')->pluck('name', 'name')->toArray())
+                                ->optionsLimit(200)
+                                ->searchable()
                                 ->label('Неисправности и деффекты')
-                                ->datalist(DefectOption::orderBy('name')->pluck('name', 'name')->toArray())
-                                ->columnSpan(2)
                                 ->required(),
 
                             Textarea::make('comment')
@@ -303,12 +305,13 @@ class MustBeRemontResource extends Resource
                             ->label('Показание счётчика')
                             ->required(),
 
-                        TextInput::make('result')
+                        Select::make('result')
                             ->default(fn($record) => $record->result)
+                            ->multiple()
+                            ->options(ResultOption::orderBy('name')->pluck('name', 'name')->toArray())
+                            ->optionsLimit(200)
+                            ->searchable()
                             ->label('Результат')
-                            ->datalist(
-                                ResultOption::pluck('name', 'name')->toArray()
-                            )
                             ->required(),
 
                         Select::make('status')

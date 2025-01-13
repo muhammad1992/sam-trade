@@ -185,10 +185,12 @@ class ContractResource extends Resource
                                 })
                                 ->required(),
 
-                            TextInput::make('repair.defect')
+                            Select::make('repair.defect')
+                                ->multiple()
+                                ->options(DefectOption::orderBy('name')->pluck('name', 'name')->toArray())
+                                ->optionsLimit(200)
+                                ->searchable()
                                 ->label('Неисправности и деффекты')
-                                ->datalist(DefectOption::orderBy('name')->pluck('name', 'name')->toArray())
-                                ->columnSpan(2)
                                 ->required(),
 
                             Textarea::make('repair.comment')

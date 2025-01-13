@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Carbon;
 use Modules\Repair\Enums\RepairStatusesEnum;
+use Modules\Repair\Models\DefectOption;
 use Modules\Repair\Models\Repair;
 use Modules\Repair\Filament\Resources\DoneRemontResource\Pages;
 use Modules\Repair\Models\ResultOption;
@@ -128,9 +129,12 @@ class DoneRemontResource extends Resource
                             ->label('Показание счётчика')
                             ->required(),
 
-                        TextInput::make('result')
+                        Select::make('result')
                             ->default(fn($record) => $record->result)
-                            ->datalist(ResultOption::all()->pluck('name', 'name')->toArray())
+                            ->multiple()
+                            ->options(ResultOption::orderBy('name')->pluck('name', 'name')->toArray())
+                            ->optionsLimit(200)
+                            ->searchable()
                             ->label('Результат')
                             ->required(),
 
