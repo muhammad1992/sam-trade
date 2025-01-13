@@ -21,6 +21,7 @@ use Filament\Support\Enums\Alignment;
 use Filament\Tables\Actions\Action;
 use Filament\Tables\Actions\BulkActionGroup;
 use Filament\Tables\Actions\DeleteBulkAction;
+use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Actions\ForceDeleteBulkAction;
 use Filament\Tables\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\TextColumn;
@@ -230,6 +231,11 @@ class MustBeRemontResource extends Resource
 //                        ]),
                         ])->columns(2)->columnSpan(4),
 
+                    Fieldset::make('')
+                    ->extraAttributes([
+                        'class' => 'border-none',
+                    ])
+
                 ])->columnSpan(4),
             ]);
     }
@@ -285,6 +291,8 @@ class MustBeRemontResource extends Resource
                 TrashedFilter::make(),
             ])
             ->actions([
+                EditAction::make(),
+
                 Action::make('repair')
                     ->label('Ремонт')
                     ->icon('heroicon-o-wrench-screwdriver')
@@ -356,6 +364,7 @@ class MustBeRemontResource extends Resource
         return [
             'index' => Pages\ManageMustBeRemont::route('/'),
             'create' => Pages\CreateMustBeRemont::route('/create'),
+            'edit' => Pages\EditMustBeRemontRegion::route('/{record}/edit'),
         ];
     }
 

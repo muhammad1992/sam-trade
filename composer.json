@@ -35,6 +35,8 @@
         "nwidart/laravel-modules": "^11.1",
         "outerweb/filament-settings": "^1.2",
         "owenvoke/blade-fontawesome": "^2.8",
+        "psr/simple-cache": "^2.0",
+        "pxlrbt/filament-excel": "^2.3",
         "spiral/roadrunner-cli": "^2.6.0",
         "spiral/roadrunner-http": "^3.3.0",
         "stechstudio/filament-impersonate": "^3.14"
