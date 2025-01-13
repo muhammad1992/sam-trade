@@ -282,11 +282,13 @@ class MustBeRemontResource extends Resource
                 TextColumn::make('defect')
                     ->searchable()
                     ->label('Неисправности и деффекты')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->wrap(),
 
                 TextColumn::make('comment')
                     ->label('Комментарий')
                     ->searchable()
+                    ->toggleable()
                     ->wrap(),
 
                 //diagnostics_payment

@@ -74,13 +74,21 @@ class CertificateDoneRemontResource extends Resource
                     ->searchable(),
 
                 TextColumn::make('defect')
-                    ->searchable()
                     ->wrap()
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Неисправности и деффекты'),
+
+                TextColumn::make('result')
+                    ->wrap()
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->label('Результат'),
 
                 TextColumn::make('comment')
                     ->label('Комментарий')
                     ->searchable()
+                    ->toggleable()
                     ->wrap(),
 
                 //paid

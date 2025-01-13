@@ -81,11 +81,13 @@ class DoneRemontResource extends Resource
                 TextColumn::make('defect')
                     ->wrap()
                     ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Неисправности и деффекты'),
 
                 TextColumn::make('result')
                     ->wrap()
                     ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Результат'),
 
                 TextColumn::make('status')
@@ -98,6 +100,7 @@ class DoneRemontResource extends Resource
                 TextColumn::make('comment')
                     ->label('Комментарий')
                     ->searchable()
+                    ->toggleable()
                     ->wrap(),
 
                 //diagnostics_payment

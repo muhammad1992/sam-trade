@@ -345,6 +345,14 @@ class ContractResource extends Resource
                     ->searchable()
                     ->visible(fn($livewire) => $livewire->activeTab === 'Отремонтировано' || $livewire->activeTab === 'Сертифицированный' || $livewire->activeTab === 'Закрыто')
                     ->label('Неисправности и деффекты')
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->wrap(),
+
+                TextColumn::make('repair.result')
+                    ->searchable()
+                    ->visible(fn($livewire) => $livewire->activeTab === 'Отремонтировано' || $livewire->activeTab === 'Сертифицированный' || $livewire->activeTab === 'Закрыто')
+                    ->label('Результат')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->wrap(),
 
                 TextColumn::make('repair.status')
@@ -382,6 +390,7 @@ class ContractResource extends Resource
                 TextColumn::make('repair.comment')
                     ->label('Комментарий')
                     ->searchable()
+                    ->toggleable()
                     ->wrap(),
 
                 TextColumn::make('repair.seal_number')
