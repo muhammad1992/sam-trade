@@ -136,6 +136,13 @@ class DoneRemontResource extends Resource
                             ->optionsLimit(200)
                             ->searchable()
                             ->label('Результат')
+                            ->createOptionForm([
+                                TextInput::make('name')
+                                    ->label('Результат')
+                                    ->required(),
+                            ])->createOptionUsing(function ($data) {
+                                return ResultOption::create($data)->name;
+                            })
                             ->required(),
 
                         Select::make('status')

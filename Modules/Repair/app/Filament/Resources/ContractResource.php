@@ -191,6 +191,15 @@ class ContractResource extends Resource
                                 ->optionsLimit(200)
                                 ->searchable()
                                 ->label('Неисправности и деффекты')
+                                ->optionsLimit(200)
+                                ->createOptionForm([
+                                    TextInput::make('name')
+                                        ->label('Неисправность')
+                                        ->required(),
+                                ])->createOptionUsing(function ($data) {
+                                    return DefectOption::create($data)->name;
+                                })
+                                ->columnSpan(2)
                                 ->required(),
 
                             Textarea::make('repair.comment')
