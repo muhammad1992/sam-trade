@@ -15,7 +15,9 @@ class ManageMustBeRemont extends ManageRecords
 
     protected function getHeaderActions(): array
     {
-        return [];
+        return [
+            CreateAction::make()
+        ];
     }
 
     public function getBreadcrumbs(): array
