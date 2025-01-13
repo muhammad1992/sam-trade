@@ -2,8 +2,6 @@
 
 namespace Modules\Repair\Filament\Resources;
 
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables\Actions\Action;
@@ -20,7 +18,6 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Modules\Repair\Filament\Pages\CertificatePage;
 use Modules\Repair\Filament\Resources\CertificateDoneRemontResource\Pages;
 use Modules\Repair\Models\Certificate;
-use Modules\Repair\Models\Repair;
 
 class CertificateDoneRemontResource extends Resource
 {
@@ -92,6 +89,21 @@ class CertificateDoneRemontResource extends Resource
                     ->label('Оплата, сум')
                     ->alignCenter()
                     ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
+
+                //diagnostics_payment
+                TextColumn::make('payments_sum_amount')
+                    ->sum(['payments' => function ($query) {
+                        $query->where('for_diagnostics', true);
+                    }], 'amount')
+                    ->label('Диагностика')
+                    ->alignCenter()
+                    ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
+
+                //certified_at
+                TextColumn::make('certified_at')
+                    ->label('Сертифицировано')
+                    ->since()
+                    ->dateTooltip(),
             ])
             ->filters([
                 TrashedFilter::make(),
@@ -99,7 +111,8 @@ class CertificateDoneRemontResource extends Resource
             ->actions([
                 Action::make('calculation')
                     ->icon('heroicon-o-calculator')
-                    ->color('info')
+                    ->color('gray')
+                    ->button()
                     ->label('Калькуляция')
                     ->url(fn($record) => CertificatePage::getUrl(['repair_id' => $record->id])),
             ])
@@ -109,7 +122,10 @@ class CertificateDoneRemontResource extends Resource
                     RestoreBulkAction::make(),
                     ForceDeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->defaultSort(function ($query) {
+                $query->orderByDesc('certified_at');
+            });
     }
 
     public static function getPages(): array

@@ -86,6 +86,15 @@ class MustBeRemontResource extends Resource
                     ->label('Комментарий')
                     ->searchable()
                     ->wrap(),
+
+                //diagnostics_payment
+                TextColumn::make('payments_sum_amount')
+                    ->sum(['payments' => function ($query) {
+                        $query->where('for_diagnostics', true);
+                    }], 'amount')
+                    ->label('Диагностика')
+                    ->alignCenter()
+                    ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
             ])
             ->filters([
                 TrashedFilter::make(),
