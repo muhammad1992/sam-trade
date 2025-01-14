@@ -2,14 +2,15 @@
 
 namespace Modules\Repair\Filament\Resources\MustBeRemontResource\Pages;
 
+use App\Export\RepairsExport;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Components\Tab;
-use pxlrbt\FilamentExcel\Actions\Tables\ExportAction;
 use Filament\Resources\Pages\ManageRecords;
+use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Builder;
+use Maatwebsite\Excel\Facades\Excel;
+use Filament\Actions\Action;
 use Modules\Repair\Filament\Resources\MustBeRemontResource;
-use pxlrbt\FilamentExcel\Exports\ExcelExport;
-use pxlrbt\FilamentExcel\Columns\Column;
 
 class ManageMustBeRemont extends ManageRecords
 {
@@ -18,13 +19,8 @@ class ManageMustBeRemont extends ManageRecords
     protected function getHeaderActions(): array
     {
         return [
+            $this->getImportAction(),
             CreateAction::make(),
-//            ExportAction::make()->exports([
-//                ExcelExport::make()->withColumns([
-//                    Column::make('created_at'),
-//                    Column::make('deleted_at'),
-//                ]),
-//            ])
         ];
     }
 
@@ -39,19 +35,41 @@ class ManageMustBeRemont extends ManageRecords
     public function getTabs(): array
     {
         return [
-
             'Новый' => Tab::make()->query(fn($query) => $query->whereNull('repaired_at')),
-
             'Отремонтировано' => Tab::make()
                 ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereNotNull('repaired_at')
                     ->whereNull('certified_at')),
-
             'Сертифицированный' => Tab::make()
                 ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereNotNull('certified_at')
                     ->whereNull('issued_at')),
-
             'Закрыто' => Tab::make()
                 ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereNotNull('issued_at')),
         ];
+    }
+
+    private function getImportAction(): Action
+    {
+        return Action::make('import')
+            ->label('Импортировать Excel')
+            ->action(function () {
+                try {
+                    $fileName = 'import-repair.xlsx';
+
+                    Notification::make()
+                        ->title('Импорт успешно завершен')
+                        ->success()
+                        ->send();
+
+                    return Excel::download(new RepairsExport(), $fileName);
+                } catch (\Exception $e) {
+                    return Notification::make()
+                        ->title('Ошибка при импорте')
+                        ->body($e->getMessage())
+                        ->danger()
+                        ->send();
+                }
+            })
+            ->color('success')
+            ->icon('heroicon-o-arrow-up-tray');
     }
 }
