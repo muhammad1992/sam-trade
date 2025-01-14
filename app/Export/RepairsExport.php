@@ -29,11 +29,11 @@ class RepairsExport implements FromCollection, WithHeadings, WithStyles, ShouldA
     public function headings(): array
     {
         return [
-            'Date Receipt',
-            'Province Name',
-            'Region Name',
-            'Factory Number',
-            'Device Model',
+            'Дата приема',
+            'Область',
+            'Регион',
+            '№ DCU',
+            'Тип устройства',
         ];
     }
 
