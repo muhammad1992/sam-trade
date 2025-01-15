@@ -5,6 +5,7 @@ namespace Modules\Repair\Filament\Pages;
 use App\Models\CurrencyInnerRate;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Illuminate\Support\Carbon;
 use Modules\Repair\Enums\WarehousesEnum;
 use Modules\Repair\Filament\Resources\CertificateMustBeRemontResource;
 use Modules\Repair\Models\DevicePart;
@@ -79,7 +80,7 @@ class CertificatePage extends Page
 
         $this->diagnostic_payment = $this->repair->diagnosticsPayment();
 
-        $this->currency_rate = (int)CurrencyInnerRate::getRate($this->repair->repaired_at->format('Y-m-d'));
+        $this->currency_rate = (int)CurrencyInnerRate::getRate(Carbon::make($this->repair->repaired_at)->format('Y-m-d'));
 
         $this->makeUsedItems();
         $this->makeItems();
