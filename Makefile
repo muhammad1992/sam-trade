@@ -274,10 +274,10 @@ deploy:
 	@/usr/bin/php8.3 artisan event:cache
 	@/usr/bin/php8.3 artisan filament:optimize
 	@/usr/bin/php8.3 artisan shield:generate --all --panel=repair
+	@npm install
+	@npm run build
 	@#/usr/bin/php8.3 artisan lighthouse:cache
 #	@/usr/bin/php8.3 artisan horizon:terminate
-#	@npm install
-#	@npm run build
 #	@chmod -R o+rw bootstrap/cache storage
 #	@sudo service php8.3-fpm restart
 
