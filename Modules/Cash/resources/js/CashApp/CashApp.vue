@@ -151,20 +151,20 @@ const cashboxes = ref([
                     <!--                    </div>-->
 
                     <div class="flex-1 grid gap-y-1">
-                        <label for="integeronly" class="font-bold block text-sm">Год</label>
+                        <label for="integeronly" class="font-bold block">Год</label>
                         <Select v-model="form.year" :options="years" option-label="id" option-value="name"
                                 size="small"
                                 input-class="w-full"/>
                     </div>
                     <div class="flex-1 grid gap-y-1">
-                        <label for="integeronly" class="font-bold block text-sm">Месяц</label>
+                        <label for="integeronly" class="font-bold block">Месяц</label>
                         <Select v-model="form.month" :options="months" option-label="name" option-value="id"
                                 size="small"
                                 input-class="w-full"/>
                     </div>
 
                     <div class="shrink grid">
-                        <label for="integeronly" class="font-bold block text-sm">По датам</label>
+                        <label for="integeronly" class="font-bold block">По датам</label>
                         <DatePicker v-model="form.date" selectionMode="range" showIcon  fluid iconDisplay="input" size="small"/>
                     </div>
 
