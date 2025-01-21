@@ -6,6 +6,7 @@ use App\Export\RepairsExport;
 use App\Imports\RepairImport;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Resources\Components\Tab;
 use Filament\Resources\Pages\ManageRecords;
 use Filament\Notifications\Notification;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Facades\Excel;
 use Filament\Actions\Action;
 use Modules\Repair\Filament\Resources\MustBeRemontResource;
+use Modules\Repair\Models\DeviceType;
 
 class ManageMustBeRemont extends ManageRecords
 {
@@ -56,6 +58,7 @@ class ManageMustBeRemont extends ManageRecords
             ->action(function ($data) {
                 try {
                     $filePath = storage_path('app/public/' . $data['file']);
+                    $typeId = $data['type_id'];
 
                     if (!file_exists($filePath)) {
                         return Notification::make()
@@ -65,7 +68,7 @@ class ManageMustBeRemont extends ManageRecords
                             ->send();
                     }
 
-                    Excel::import(new RepairImport, $filePath);
+                    Excel::import(new RepairImport($typeId), $filePath);
 
                     Notification::make()
                         ->title('Импорт успешно завершен')
@@ -82,6 +85,9 @@ class ManageMustBeRemont extends ManageRecords
             ->color('success')
             ->icon('heroicon-o-arrow-up-tray')
             ->form([
+                Select::make('type_id')
+                    ->label('Тип устройства')
+                    ->options(DeviceType::query()->orderBy('name')->pluck('name', 'id')),
                 FileUpload::make('file')
                     ->label('Выберите файл для импорта')
                     ->required()
