@@ -13,8 +13,8 @@ return new class extends Migration {
             $table->id();
             $table->date('date');
             $table->foreignIdFor(Cashbox::class);
+            $table->decimal('amount', 10, 2);
             $table->foreignIdFor(Currency::class);
-            $table->decimal('amount');
             $table->text('note')->nullable();
             $table->timestamps();
             $table->softDeletes();
