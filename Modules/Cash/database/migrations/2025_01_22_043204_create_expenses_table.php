@@ -20,6 +20,11 @@ return new class extends Migration {
             $table->text('note')->nullable();
             $table->timestamps();
             $table->softDeletes();
+
+            //fk
+            $table->foreign('category_id')->references('id')->on('expense_categories');
+            $table->foreign('cashbox_id')->references('id')->on('cashboxes');
+            $table->foreign('currency_id')->references('id')->on('currencies');
         });
     }
 

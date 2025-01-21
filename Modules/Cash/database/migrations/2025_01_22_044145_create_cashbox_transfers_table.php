@@ -1,0 +1,34 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+use Modules\Cash\Models\Currency;
+use Modules\Repair\Models\Cashbox;
+
+return new class extends Migration {
+    public function up(): void
+    {
+        Schema::create('cashbox_transfers', function (Blueprint $table) {
+            $table->id();
+            $table->date('date');
+            $table->foreignIdFor(Cashbox::class, 'from_cashbox_id');
+            $table->foreignIdFor(Cashbox::class, 'to_cashbox_id');
+            $table->decimal('amount');
+            $table->foreignIdFor(Currency::class);
+            $table->text('note')->nullable();
+            $table->timestamps();
+            $table->softDeletes();
+
+            //fk
+            $table->foreign('from_cashbox_id')->references('id')->on('cashboxes');
+            $table->foreign('to_cashbox_id')->references('id')->on('cashboxes');
+            $table->foreign('currency_id')->references('id')->on('currencies');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('cashbox_transfers');
+    }
+};
