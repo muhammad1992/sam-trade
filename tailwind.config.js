@@ -8,6 +8,8 @@ export default {
         './storage/framework/views/*.php',
         './resources/views/**/*.blade.php',
         './Modules/Repair/resources/views/**/*.blade.php',
+        './Modules/Cash/resources/js/**/*.js',
+        './Modules/Cash/resources/js/**/*.vue',
     ],
 
     theme: {

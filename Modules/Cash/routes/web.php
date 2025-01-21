@@ -14,6 +14,6 @@ use Modules\Cash\Http\Controllers\CashController;
 |
 */
 
-Route::group([], function () {
-    Route::resource('cash', CashController::class)->names('cash');
-});
+//Route::group([], function () {
+//    Route::resource('cash', CashController::class)->names('cash');
+//});

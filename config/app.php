@@ -123,4 +123,13 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'aliases' => [
+
+        'File' => Illuminate\Support\Facades\File::class,
+        'Str' => Illuminate\Support\Str::class,
+        'View' => Illuminate\Support\Facades\View::class,
+        'Route' => Illuminate\Support\Facades\Route::class,
+        'Arr' => Illuminate\Support\Arr::class,
+    ],
+
 ];

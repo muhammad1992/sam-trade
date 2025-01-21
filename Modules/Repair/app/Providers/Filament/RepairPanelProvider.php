@@ -110,6 +110,7 @@ class RepairPanelProvider extends PanelProvider
                 RepairPlugin::make(),
                 InventoryPlugin::make(),
                 CashPlugin::make(),
-            ]);
+            ])
+            ->viteTheme('resources/css/filament/repair/theme.css');
     }
 }

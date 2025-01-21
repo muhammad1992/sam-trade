@@ -1,22 +1,37 @@
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
+import vue from '@vitejs/plugin-vue'
 import { readdirSync, statSync } from 'fs';
-import { join,relative,dirname } from 'path';
+import path, { join,relative,dirname } from 'path';
 import { fileURLToPath } from 'url';
 
 export default defineConfig({
-    build: {
-        outDir: '../../public/build-cash',
-        emptyOutDir: true,
-        manifest: true,
-    },
+    // resolve: {
+    //     alias: {
+    //         "@mingle": path.resolve(__dirname, "/vendor/ijpatricio/mingle/resources/js"),
+    //     },
+    // },
+    // build: {
+    //     outDir: '../../public/build-cash',
+    //     emptyOutDir: true,
+    //     manifest: true,
+    // },
     plugins: [
+        // vue({
+        //     template: {
+        //         transformAssetUrls: {
+        //             base: null,
+        //             includeAbsolute: false,
+        //         },
+        //     },
+        // }),
         laravel({
             publicDirectory: '../../public',
             buildDirectory: 'build-cash',
             input: [
                 __dirname + '/resources/assets/sass/app.scss',
-                __dirname + '/resources/assets/js/app.js'
+                __dirname + '/resources/assets/js/app.js',
+                __dirname + '/resources/js/CashApp/index.js',
             ],
             refresh: true,
         }),

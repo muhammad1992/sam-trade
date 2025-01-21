@@ -1,10 +1,10 @@
 {
-    "name": "nwidart/cash",
+    "name": "muhammads92/cash",
     "description": "",
     "authors": [
         {
-            "name": "Nicolas Widart",
-            "email": "n.widart@gmail.com"
+            "name": "Muhammad Samadov",
+            "email": "s.muhammad@inbox.ru"
         }
     ],
     "extra": {
@@ -26,5 +26,9 @@
         "psr-4": {
             "Modules\\Cash\\Tests\\": "tests/"
         }
+    },
+    "require": {
+        "ijpatricio/mingle": "^0.0.18",
+        "mhmiton/laravel-modules-livewire": "*"
     }
 }

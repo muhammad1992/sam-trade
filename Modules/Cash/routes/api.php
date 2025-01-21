@@ -14,6 +14,6 @@ use Modules\Cash\Http\Controllers\CashController;
  *
 */
 
-Route::middleware(['auth:sanctum'])->prefix('v1')->group(function () {
-    Route::apiResource('cash', CashController::class)->names('cash');
-});
+//Route::middleware(['auth:sanctum'])->prefix('v1')->group(function () {
+//    Route::apiResource('cash', CashController::class)->names('cash');
+//});
