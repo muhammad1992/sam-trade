@@ -53,18 +53,19 @@ class ManageMustBeRemont extends ManageRecords
     {
         return Action::make('import')
             ->label('Импортировать Excel')
-            ->action(function () {
+            ->action(function ($data) {
                 try {
-                    $file = request()->file('file');
-                    if (!$file) {
+                    $filePath = storage_path('app/public/' . $data['file']);
+
+                    if (!file_exists($filePath)) {
                         return Notification::make()
                             ->title('Ошибка при импорте')
-                            ->body('Файл не загружен.')
+                            ->body('Файл не найден.')
                             ->danger()
                             ->send();
                     }
 
-                    Excel::import(new RepairImport, $file);
+                    Excel::import(new RepairImport, $filePath);
 
                     Notification::make()
                         ->title('Импорт успешно завершен')
@@ -84,7 +85,8 @@ class ManageMustBeRemont extends ManageRecords
                 FileUpload::make('file')
                     ->label('Выберите файл для импорта')
                     ->required()
-                    ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']),
+                    ->directory('imports')
+                    ->disk('public'),
             ]);
     }
 }
