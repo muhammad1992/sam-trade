@@ -1,9 +1,9 @@
 <script setup>
 import Expenses from "./expenses/Expenses.vue";
 import Incomes from "./incomes/Incomes.vue";
-import Select from "primevue/select";
 import {ref} from "vue";
 import DatePicker from "primevue/datepicker";
+import Select from "primevue/select";
 import Divider from 'primevue/divider';
 
 // const {wire, mingleData} = props
@@ -31,7 +31,33 @@ const props = defineProps({
 const form = ref({
     cashbox_id: -1,
     date: new Date(),
+    year: '2025',
+    month: 1,
 })
+console.log(form.value)
+
+const years = ref([
+    {id: 2021, name: '2021'},
+    {id: 2022, name: '2022'},
+    {id: 2023, name: '2023'},
+    {id: 2024, name: '2024'},
+    {id: 2025, name: '2025'},
+])
+
+const months = ref([
+    {id: 1, name: 'Январь'},
+    {id: 2, name: 'Февраль'},
+    {id: 3, name: 'Март'},
+    {id: 4, name: 'Апрель'},
+    {id: 5, name: 'Май'},
+    {id: 6, name: 'Июнь'},
+    {id: 7, name: 'Июль'},
+    {id: 8, name: 'Август'},
+    {id: 9, name: 'Сентябрь'},
+    {id: 10, name: 'Октябрь'},
+    {id: 11, name: 'Ноябрь'},
+    {id: 12, name: 'Декабрь'},
+])
 
 const cashboxes = ref([
     {
@@ -63,7 +89,7 @@ const cashboxes = ref([
             <div class="shrink summary  overflow-x-auto">
 
                 <div class="grid gap-y-1">
-                    <div class="font-bold block text-center">
+                    <div class="font-bold block">
                         Баланс на 31.12.2024
                     </div>
 
@@ -88,23 +114,54 @@ const cashboxes = ref([
             </div>
 
             <div class="justify-self-center summary-controls">
-                <div class="flex gap-1">
+
+                <div class="font-bold">Выбор периода</div>
+
+                <div class="flex gap-1 mt-3">
+
+                    <!--                    <div class="flex-1 grid gap-y-1">-->
+                    <!--                        <label for="integeronly" class="font-bold block text-sm"> Касса</label>-->
+                    <!--                        <Select v-model="form.cashbox_id" :options="cashboxes" optionLabel="name" optionValue="id"-->
+                    <!--                                size="small"-->
+                    <!--                                input-class="w-full"/>-->
+                    <!--                    </div>-->
 
                     <div class="flex-1 grid gap-y-1">
-                        <label for="integeronly" class="font-bold block text-sm"> Касса</label>
-                        <Select v-model="form.cashbox_id" :options="cashboxes" optionLabel="name" optionValue="id"
+                        <label for="integeronly" class="font-bold block text-sm">Год</label>
+                        <Select v-model="form.year" :options="years" option-label="id" option-value="name"
+                                size="small"
+                                input-class="w-full"/>
+                    </div>
+                    <div class="flex-1 grid gap-y-1">
+                        <label for="integeronly" class="font-bold block text-sm">Месяц</label>
+                        <Select v-model="form.month" :options="months" option-label="name" option-value="id"
                                 size="small"
                                 input-class="w-full"/>
                     </div>
 
-                    <div class="flex-1 grid gap-y-1">
-                        <label for="integeronly" class="font-bold block text-sm">Дата от</label>
-                        <DatePicker v-model="form.date" showIcon fluid iconDisplay="input" size="small"/>
+                </div>
+
+                <Divider align="center" type="dotted">
+                    или
+                </Divider>
+
+                <div class="flex gap-1">
+
+                    <!--                    <div class="flex-1 grid gap-y-1">-->
+                    <!--                        <label for="integeronly" class="font-bold block text-sm"> Касса</label>-->
+                    <!--                        <Select v-model="form.cashbox_id" :options="cashboxes" optionLabel="name" optionValue="id"-->
+                    <!--                                size="small"-->
+                    <!--                                input-class="w-full"/>-->
+                    <!--                    </div>-->
+
+                    <div class="flex-1 grid">
+                        <label for="integeronly" class="font-bold block text-sm">По датам</label>
+                        <DatePicker v-model="form.date" selectionMode="range" showIcon  fluid iconDisplay="input" size="small"/>
                     </div>
-                    <div class="flex-1 grid gap-y-1">
-                        <label for="integeronly" class="font-bold block text-sm">Дата до</label>
-                        <DatePicker v-model="form.date" showIcon fluid iconDisplay="input" size="small"/>
-                    </div>
+<!--                    <div class="flex-1 grid gap-y-1">-->
+<!--                        <label for="integeronly" class="font-bold block text-sm">До</label>-->
+<!--                        <DatePicker v-model="form.date" showIcon inline fluid iconDisplay="input" size="small"/>-->
+<!--                    </div>-->
 
                 </div>
             </div>
@@ -112,7 +169,7 @@ const cashboxes = ref([
             <div class="shrink summary  overflow-x-auto">
 
                 <div class="grid gap-y-1">
-                    <div class="font-bold block text-center">
+                    <div class="font-bold block">
                         Баланс на 31.12.2024
                     </div>
 
@@ -137,7 +194,7 @@ const cashboxes = ref([
             </div>
         </div>
 
-        <div class="tables flex mt-6">
+        <div class="tables flex mt-10">
 
             <Incomes/>
 
@@ -156,7 +213,7 @@ const cashboxes = ref([
 }
 
 .summary-container {
-    height: 200px;
+    min-height: 200px;
 }
 
 </style>
