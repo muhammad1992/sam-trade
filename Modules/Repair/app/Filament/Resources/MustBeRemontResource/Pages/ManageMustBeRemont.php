@@ -3,7 +3,9 @@
 namespace Modules\Repair\Filament\Resources\MustBeRemontResource\Pages;
 
 use App\Export\RepairsExport;
+use App\Imports\RepairImport;
 use Filament\Actions\CreateAction;
+use Filament\Forms\Components\FileUpload;
 use Filament\Resources\Components\Tab;
 use Filament\Resources\Pages\ManageRecords;
 use Filament\Notifications\Notification;
@@ -51,18 +53,26 @@ class ManageMustBeRemont extends ManageRecords
     {
         return Action::make('import')
             ->label('Импортировать Excel')
-            ->action(function () {
+            ->action(function ($data) {
                 try {
-                    $fileName = 'import-repair.xlsx';
+                    $filePath = storage_path('app/public/' . $data['file']);
+
+                    if (!file_exists($filePath)) {
+                        return Notification::make()
+                            ->title('Ошибка при импорте')
+                            ->body('Файл не найден.')
+                            ->danger()
+                            ->send();
+                    }
+
+                    Excel::import(new RepairImport, $filePath);
 
                     Notification::make()
                         ->title('Импорт успешно завершен')
                         ->success()
                         ->send();
-
-                    return Excel::download(new RepairsExport(), $fileName);
                 } catch (\Exception $e) {
-                    return Notification::make()
+                    Notification::make()
                         ->title('Ошибка при импорте')
                         ->body($e->getMessage())
                         ->danger()
@@ -70,6 +80,13 @@ class ManageMustBeRemont extends ManageRecords
                 }
             })
             ->color('success')
-            ->icon('heroicon-o-arrow-up-tray');
+            ->icon('heroicon-o-arrow-up-tray')
+            ->form([
+                FileUpload::make('file')
+                    ->label('Выберите файл для импорта')
+                    ->required()
+                    ->directory('imports')
+                    ->disk('public'),
+            ]);
     }
 }
