@@ -3,7 +3,9 @@
 namespace Modules\Repair\Filament\Resources\MustBeRemontResource\Pages;
 
 use App\Export\RepairsExport;
+use App\Imports\RepairImport;
 use Filament\Actions\CreateAction;
+use Filament\Forms\Components\FileUpload;
 use Filament\Resources\Components\Tab;
 use Filament\Resources\Pages\ManageRecords;
 use Filament\Notifications\Notification;
@@ -53,16 +55,23 @@ class ManageMustBeRemont extends ManageRecords
             ->label('Импортировать Excel')
             ->action(function () {
                 try {
-                    $fileName = 'import-repair.xlsx';
+                    $file = request()->file('file');
+                    if (!$file) {
+                        return Notification::make()
+                            ->title('Ошибка при импорте')
+                            ->body('Файл не загружен.')
+                            ->danger()
+                            ->send();
+                    }
+
+                    Excel::import(new RepairImport, $file);
 
                     Notification::make()
                         ->title('Импорт успешно завершен')
                         ->success()
                         ->send();
-
-                    return Excel::download(new RepairsExport(), $fileName);
                 } catch (\Exception $e) {
-                    return Notification::make()
+                    Notification::make()
                         ->title('Ошибка при импорте')
                         ->body($e->getMessage())
                         ->danger()
@@ -70,6 +79,12 @@ class ManageMustBeRemont extends ManageRecords
                 }
             })
             ->color('success')
-            ->icon('heroicon-o-arrow-up-tray');
+            ->icon('heroicon-o-arrow-up-tray')
+            ->form([
+                FileUpload::make('file')
+                    ->label('Выберите файл для импорта')
+                    ->required()
+                    ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']),
+            ]);
     }
 }
