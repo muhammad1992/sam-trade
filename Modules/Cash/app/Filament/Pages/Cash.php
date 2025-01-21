@@ -18,5 +18,5 @@ class Cash extends Page
 
     protected static ?string $navigationGroup = 'Касса';
 
-    protected ?string $heading = '';
+//    protected ?string $heading = '';
 }
