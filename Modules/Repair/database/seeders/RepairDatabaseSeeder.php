@@ -2,7 +2,6 @@
 
 namespace Modules\Repair\Database\Seeders;
 
-
 use Illuminate\Database\Seeder;
 
 class RepairDatabaseSeeder extends Seeder
@@ -29,7 +28,6 @@ class RepairDatabaseSeeder extends Seeder
                 DevicePartsSeeder::class,
                 ResultOptionsSeeder::class,
                 DefectOptionsSeeder::class,
-                CashboxSeeder::class,
                 GostPaymentsSeeder::class,
                 SeedFakeRepairSeeder::class,
             ]);

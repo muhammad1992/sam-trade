@@ -2,13 +2,13 @@
 
 namespace Modules\Repair\Filament\Resources\ContractResource\Pages;
 
-use App\Models\CurrencyRate;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Cash\Models\CurrencyRate;
 use Modules\Repair\Filament\Resources\ContractResource;
 use Modules\Repair\Models\Contract;
 use Modules\Repair\Models\Contragent;

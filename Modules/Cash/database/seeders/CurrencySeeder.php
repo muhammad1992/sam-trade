@@ -1,9 +1,9 @@
 <?php
 
-namespace Database\Seeders;
+namespace Modules\Cash\Database\Seeders;
 
-use App\Models\Currency;
 use Illuminate\Database\Seeder;
+use Modules\Cash\Models\Currency;
 
 class CurrencySeeder extends Seeder
 {

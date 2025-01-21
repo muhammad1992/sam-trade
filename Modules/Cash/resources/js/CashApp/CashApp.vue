@@ -9,7 +9,6 @@ import Divider from 'primevue/divider';
 // const {wire, mingleData} = props
 
 const props = defineProps({
-
     wireId: String,
     mingleData: {
         type: Object,

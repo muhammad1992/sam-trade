@@ -2,7 +2,6 @@
 
 namespace Modules\Repair\Filament\Resources;
 
-use App\Models\Currency;
 use Cheesegrits\FilamentPhoneNumbers\Forms\Components\PhoneNumber;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Fieldset;
@@ -13,7 +12,6 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
-use Filament\Forms\Get;
 use Filament\Forms\Set;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -31,11 +29,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Carbon;
+use Modules\Cash\Models\Currency;
 use Modules\Repair\Enums\RepairStatusesEnum;
 use Modules\Repair\Filament\Resources\MustBeRemontResource\Pages;
-use Modules\Repair\Models\AccountNumber;
 use Modules\Repair\Models\Cashbox;
-use Modules\Repair\Models\Company;
 use Modules\Repair\Models\DefectOption;
 use Modules\Repair\Models\DeviceModel;
 use Modules\Repair\Models\DeviceType;

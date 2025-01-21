@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Models;
+namespace Modules\Cash\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
@@ -23,6 +23,6 @@ class Currency extends Model
 
     public function currencyRates(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
-        return $this->hasMany(\App\Models\CurrencyRate::class, 'currency_id');
+        return $this->hasMany(\Modules\Cash\Models\CurrencyRate::class, 'currency_id');
     }
 }

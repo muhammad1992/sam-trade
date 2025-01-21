@@ -2,16 +2,12 @@
 
 namespace Modules\Repair\Filament\Resources\MustBeRemontResource\Pages;
 
-use App\Models\CurrencyRate;
-use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Cash\Models\CurrencyRate;
 use Modules\Repair\Filament\Resources\MustBeRemontResource;
-use Modules\Repair\Filament\Resources\RegionResource;
-use Modules\Repair\Models\Contract;
 use Modules\Repair\Models\Contragent;
 use Modules\Repair\Models\Device;
-use Modules\Repair\Models\Repair;
 use Modules\Repair\Models\RepairPayment;
 
 class EditMustBeRemontRegion extends EditRecord

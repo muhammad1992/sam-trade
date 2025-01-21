@@ -2,10 +2,9 @@
 
 namespace Database\Seeders;
 
-use App\Models\Currency;
 use App\Models\CurrencyInnerRate;
-use App\Models\CurrencyRate;
 use Illuminate\Database\Seeder;
+use Modules\Cash\Models\Currency;
 
 class CurrencyInnerRateSeeder extends Seeder
 {

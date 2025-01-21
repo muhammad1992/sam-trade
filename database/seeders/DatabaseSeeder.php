@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Modules\Cash\Database\Seeders\CashDatabaseSeeder;
 use Modules\Inventory\Database\Seeders\InventoryDatabaseSeeder;
 use Modules\Repair\Database\Seeders\RepairDatabaseSeeder;
 
@@ -25,6 +26,7 @@ class DatabaseSeeder extends Seeder
 
 //        $this->call(CurrencySeeder::class);
 
+        $this->call(CashDatabaseSeeder::class);
         $this->call(RepairDatabaseSeeder::class);
         $this->call(InventoryDatabaseSeeder::class);
 

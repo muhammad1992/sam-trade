@@ -1,10 +1,10 @@
 <?php
 
-namespace Database\Seeders;
+namespace Modules\Cash\Database\Seeders;
 
-use App\Models\Currency;
-use App\Models\CurrencyRate;
 use Illuminate\Database\Seeder;
+use Modules\Cash\Models\Currency;
+use Modules\Cash\Models\CurrencyRate;
 
 class CurrencyRateSeeder extends Seeder
 {

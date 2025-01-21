@@ -2,8 +2,6 @@
 
 namespace Modules\Repair\Filament\Resources\ContractResource\Pages;
 
-use App\Models\Currency;
-use App\Models\CurrencyRate;
 use Cheesegrits\FilamentPhoneNumbers\Forms\Components\PhoneNumber;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Fieldset;
@@ -19,6 +17,8 @@ use Filament\Forms\Set;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Support\Enums\Alignment;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Cash\Models\Currency;
+use Modules\Cash\Models\CurrencyRate;
 use Modules\Repair\Filament\Resources\ContractResource;
 use Modules\Repair\Models\AccountNumber;
 use Modules\Repair\Models\Cashbox;

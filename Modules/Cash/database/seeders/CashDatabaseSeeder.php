@@ -11,6 +11,18 @@ class CashDatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // $this->call([]);
+        if (app()->environment('production')) {
+
+//            $this->call([
+//
+//            ]);
+
+        } else {
+            $this->call([
+                CashboxSeeder::class,
+                CurrencySeeder::class,
+                CurrencyRateSeeder::class,
+            ]);
+        }
     }
 }

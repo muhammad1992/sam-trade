@@ -3,7 +3,6 @@
 namespace Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
-use PhpOffice\PhpSpreadsheet\Style\NumberFormat\Wizard\Currency;
 
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Model>
@@ -19,7 +18,7 @@ class CurrencyRateFactory extends Factory
     {
         $created_at = $this->faker->dateTimeBetween('-1 year', 'now');
 
-        $currency_ids = \App\Models\Currency::inRandomOrder()->pluck('id')->toArray();
+        $currency_ids = \Modules\Cash\Models\Currency::inRandomOrder()->pluck('id')->toArray();
 
         return [
             'currency_id' => $this->faker->randomElement($currency_ids),

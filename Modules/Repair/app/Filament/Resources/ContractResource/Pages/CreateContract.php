@@ -2,9 +2,9 @@
 
 namespace Modules\Repair\Filament\Resources\ContractResource\Pages;
 
-use App\Models\CurrencyRate;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Cash\Models\CurrencyRate;
 use Modules\Repair\Filament\Resources\ContractResource;
 use Modules\Repair\Models\Contract;
 use Modules\Repair\Models\Contragent;
