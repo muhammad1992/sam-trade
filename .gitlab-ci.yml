@@ -10,4 +10,4 @@ deploy:
     - main
   script:
     - cd /var/www/sam-hisob
-    - make deploy
+#    - make deploy
