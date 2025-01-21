@@ -27,7 +27,7 @@ class Cash extends Page
         return [
             Actions\SelectAction::make('cashbox_id')
                 ->options([
-                    '1' => 'Hammasi',
+                    '1' => 'Barcha kassa bo\'yicha',
                     '2' => 'Naqd',
                     '3' => 'Karta',
                     '4' => 'Bank',

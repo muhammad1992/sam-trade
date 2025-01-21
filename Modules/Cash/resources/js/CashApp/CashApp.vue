@@ -113,59 +113,6 @@ const cashboxes = ref([
                 </div>
             </div>
 
-            <div class="justify-self-center summary-controls">
-
-                <div class="font-bold">Выбор периода</div>
-
-                <div class="flex gap-1 mt-3">
-
-                    <!--                    <div class="flex-1 grid gap-y-1">-->
-                    <!--                        <label for="integeronly" class="font-bold block text-sm"> Касса</label>-->
-                    <!--                        <Select v-model="form.cashbox_id" :options="cashboxes" optionLabel="name" optionValue="id"-->
-                    <!--                                size="small"-->
-                    <!--                                input-class="w-full"/>-->
-                    <!--                    </div>-->
-
-                    <div class="flex-1 grid gap-y-1">
-                        <label for="integeronly" class="font-bold block text-sm">Год</label>
-                        <Select v-model="form.year" :options="years" option-label="id" option-value="name"
-                                size="small"
-                                input-class="w-full"/>
-                    </div>
-                    <div class="flex-1 grid gap-y-1">
-                        <label for="integeronly" class="font-bold block text-sm">Месяц</label>
-                        <Select v-model="form.month" :options="months" option-label="name" option-value="id"
-                                size="small"
-                                input-class="w-full"/>
-                    </div>
-
-                </div>
-
-                <Divider align="center" type="dotted">
-                    или
-                </Divider>
-
-                <div class="flex gap-1">
-
-                    <!--                    <div class="flex-1 grid gap-y-1">-->
-                    <!--                        <label for="integeronly" class="font-bold block text-sm"> Касса</label>-->
-                    <!--                        <Select v-model="form.cashbox_id" :options="cashboxes" optionLabel="name" optionValue="id"-->
-                    <!--                                size="small"-->
-                    <!--                                input-class="w-full"/>-->
-                    <!--                    </div>-->
-
-                    <div class="flex-1 grid">
-                        <label for="integeronly" class="font-bold block text-sm">По датам</label>
-                        <DatePicker v-model="form.date" selectionMode="range" showIcon  fluid iconDisplay="input" size="small"/>
-                    </div>
-<!--                    <div class="flex-1 grid gap-y-1">-->
-<!--                        <label for="integeronly" class="font-bold block text-sm">До</label>-->
-<!--                        <DatePicker v-model="form.date" showIcon inline fluid iconDisplay="input" size="small"/>-->
-<!--                    </div>-->
-
-                </div>
-            </div>
-
             <div class="shrink summary  overflow-x-auto">
 
                 <div class="grid gap-y-1">
@@ -190,6 +137,59 @@ const cashboxes = ref([
                         </tr>
                         </tbody>
                     </table>
+                </div>
+            </div>
+
+            <div class="justify-self-end summary-controls">
+
+<!--                <div class="font-bold">Выбор периода</div>-->
+
+                <div class="flex gap-1">
+
+                    <!--                    <div class="flex-1 grid gap-y-1">-->
+                    <!--                        <label for="integeronly" class="font-bold block text-sm"> Касса</label>-->
+                    <!--                        <Select v-model="form.cashbox_id" :options="cashboxes" optionLabel="name" optionValue="id"-->
+                    <!--                                size="small"-->
+                    <!--                                input-class="w-full"/>-->
+                    <!--                    </div>-->
+
+                    <div class="flex-1 grid">
+                        <label for="integeronly" class="font-bold block text-sm">По датам</label>
+                        <DatePicker v-model="form.date" selectionMode="range" showIcon  fluid iconDisplay="input" size="small"/>
+                    </div>
+                    <!--                    <div class="flex-1 grid gap-y-1">-->
+                    <!--                        <label for="integeronly" class="font-bold block text-sm">До</label>-->
+                    <!--                        <DatePicker v-model="form.date" showIcon inline fluid iconDisplay="input" size="small"/>-->
+                    <!--                    </div>-->
+
+                </div>
+
+                <Divider align="center" type="dotted">
+                    или
+                </Divider>
+
+                <div class="flex gap-1 mt-3">
+
+                    <!--                    <div class="flex-1 grid gap-y-1">-->
+                    <!--                        <label for="integeronly" class="font-bold block text-sm"> Касса</label>-->
+                    <!--                        <Select v-model="form.cashbox_id" :options="cashboxes" optionLabel="name" optionValue="id"-->
+                    <!--                                size="small"-->
+                    <!--                                input-class="w-full"/>-->
+                    <!--                    </div>-->
+
+                    <div class="flex-1 grid gap-y-1">
+                        <label for="integeronly" class="font-bold block text-sm">Год</label>
+                        <Select v-model="form.year" :options="years" option-label="id" option-value="name"
+                                size="small"
+                                input-class="w-full"/>
+                    </div>
+                    <div class="flex-1 grid gap-y-1">
+                        <label for="integeronly" class="font-bold block text-sm">Месяц</label>
+                        <Select v-model="form.month" :options="months" option-label="name" option-value="id"
+                                size="small"
+                                input-class="w-full"/>
+                    </div>
+
                 </div>
             </div>
         </div>
