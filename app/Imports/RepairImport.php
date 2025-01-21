@@ -15,6 +15,7 @@ class RepairImport implements ToModel, WithHeadingRow
 {
     public function model(array $row)
     {
+        //todo: ustunlarni yoki qiymatlarini tartib raqamiga ko'ra olish
         $province = Province::where('name', $row['oblast'])->first();
 
         if (!$province) {
@@ -23,6 +24,7 @@ class RepairImport implements ToModel, WithHeadingRow
             ]);
         }
 
+        //todo add province_id to region where clause
         $region = Region::where('name', $row['region'] ?? 'N/A')->first();
 
         if (!$region) {
@@ -32,6 +34,7 @@ class RepairImport implements ToModel, WithHeadingRow
             ]);
         }
 
+        //device type modaldan keladi
         $deviceType = DeviceType::where('name', $row['tip_ustroistva'] ?? 'N/A')->first();
 
         if (!$deviceType) {
