@@ -60,8 +60,31 @@ const cashboxes = ref([
 
         <div class="summary-container grid grid-cols-3 gap-4 justify-items-stretch">
 
-            <div class="text-4xl font-bold underline">
-                Касса
+            <div class="shrink summary  overflow-x-auto">
+
+                <div class="grid gap-y-1">
+                    <div class="font-bold block text-center">
+                        Баланс на 31.12.2024
+                    </div>
+
+                    <table class="p-datatable-table">
+                        <tbody class="p-datatable-tbody">
+                        <tr class="p-row-even">
+                            <td>Naqd</td>
+                            <td class="whitespace-nowrap">85 000 000 sum</td>
+                            <td>3000$</td>
+                        </tr>
+                        <tr class="p-row-odd">
+                            <td>Karta</td>
+                            <td colspan="2" class="whitespace-nowrap">65 000 000 sum</td>
+                        </tr>
+                        <tr class="p-row-even">
+                            <td>Bank</td>
+                            <td colspan="2" class="whitespace-nowrap">150 000 000 sum</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
             <div class="justify-self-center summary-controls">
@@ -75,7 +98,11 @@ const cashboxes = ref([
                     </div>
 
                     <div class="flex-1 grid gap-y-1">
-                        <label for="integeronly" class="font-bold block text-sm"> Дата</label>
+                        <label for="integeronly" class="font-bold block text-sm">Дата от</label>
+                        <DatePicker v-model="form.date" showIcon fluid iconDisplay="input" size="small"/>
+                    </div>
+                    <div class="flex-1 grid gap-y-1">
+                        <label for="integeronly" class="font-bold block text-sm">Дата до</label>
                         <DatePicker v-model="form.date" showIcon fluid iconDisplay="input" size="small"/>
                     </div>
 
@@ -85,11 +112,8 @@ const cashboxes = ref([
             <div class="shrink summary  overflow-x-auto">
 
                 <div class="grid gap-y-1">
-                    <div class="font-bold block">
-                        Остаток:
-                        <span class="whitespace-nowrap overflow-scroll">
-                            265 000 000 sum / 23 000 $
-                        </span>
+                    <div class="font-bold block text-center">
+                        Баланс на 31.12.2024
                     </div>
 
                     <table class="p-datatable-table">
