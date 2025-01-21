@@ -13,54 +13,56 @@ use Modules\Repair\Models\Repair;
 
 class RepairImport implements ToModel, WithHeadingRow
 {
+    protected $typeId;
+
+    public function __construct($typeId)
+    {
+        $this->typeId = $typeId;
+    }
+
     public function model(array $row)
     {
-        //todo: ustunlarni yoki qiymatlarini tartib raqamiga ko'ra olish
-        $province = Province::where('name', $row['oblast'])->first();
+        $row = array_values($row);
+
+        $province = Province::where('name', $row[1])->first();
 
         if (!$province) {
             $province = Province::create([
-                'name' => $row['oblast'] ?? 'N/A',
+                'name' => $row[1] ?? 'N/A',
             ]);
         }
 
-        //todo add province_id to region where clause
-        $region = Region::where('name', $row['region'] ?? 'N/A')->first();
+        $region = Region::where('name', $row[2] ?? 'N/A')
+            ->where('province_id', $province->id)
+            ->first();
 
         if (!$region) {
             $region = Region::create([
-                'name' => $row['region'] ?? 'N/A',
+                'name' => $row[2] ?? 'N/A',
                 'province_id' => $province->id,
             ]);
         }
 
-        //device type modaldan keladi
-        $deviceType = DeviceType::where('name', $row['tip_ustroistva'] ?? 'N/A')->first();
+        $deviceType = DeviceType::find($this->typeId);
 
-        if (!$deviceType) {
-            $deviceType = DeviceType::create([
-                'name' => $row['tip_ustroistva'] ?? 'N/A',
-            ]);
-        }
-
-        $deviceModel = DeviceModel::where('name', $deviceType->name)->first();
+        $deviceModel = DeviceModel::where('name', $row[4] ?? 'N/A')->first();
         if (!$deviceModel) {
             $deviceModel = DeviceModel::create([
                 'type_id' => $deviceType->id,
-                'name' => $deviceType->name,
+                'name' => $row[4] ?? 'N/A',
             ]);
         }
 
         $device = Device::create([
             'model_id' => $deviceModel->id,
-            'factory_number' => $row['dcu'] ?? 'N/A'
+            'factory_number' => $row[3] ?? 'N/A'
         ]);
 
         return new Repair([
-            'receipt_date' => \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($row['data_priema'])->format('Y-m-d'),
+            'receipt_date' => \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($row[0])->format('Y-m-d'),
             'province_id' => $province->id,
             'region_id' => $region->id,
-            'factory_number' => $row['dcu'] ?? 'N/A',
+            'factory_number' => $row[3] ?? 'N/A',
             'device_id' => $device->id,
             'defect' => $deviceModel->name,
         ]);
