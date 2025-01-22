@@ -13,6 +13,8 @@ class CashApp extends Component implements HasMingles
 {
     use InteractsWithMingles;
 
+    public $cashbox_id = null;
+
     public function component(): string
     {
         return 'Modules/Cash/resources/js/CashApp/index.js';
@@ -23,10 +25,12 @@ class CashApp extends Component implements HasMingles
         $incomes = Income::all();
         $expenses = Expense::all();
         $cashboxes = Cashbox::all();
+
         return [
             'incomes' => $incomes,
             'expenses' => $expenses,
             'cashboxes' => $cashboxes,
+            'cashbox_id' => $this->cashbox_id,
         ];
     }
 

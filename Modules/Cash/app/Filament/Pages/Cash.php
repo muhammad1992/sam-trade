@@ -5,6 +5,7 @@ namespace Modules\Cash\Filament\Pages;
 use Filament\Actions;
 use Filament\Pages\Page;
 use Filament\Support\Enums\ActionSize;
+use Modules\Cash\Models\Cashbox;
 
 class Cash extends Page
 {
@@ -20,21 +21,23 @@ class Cash extends Page
 
     protected static ?string $navigationGroup = 'Касса';
 
+    public $cashbox_id = -1;
+
 //    protected ?string $heading = '';
 
     protected function getHeaderActions(): array
     {
         return [
             Actions\SelectAction::make('cashbox_id')
-                ->options([
-                    '1' => 'Barcha kassa bo\'yicha',
-                    '2' => 'Naqd',
-                    '3' => 'Karta',
-                    '4' => 'Bank',
-                ])
+                ->options(function () {
+                    $options =  Cashbox::all()->pluck('name', 'id');
+
+                    $options->prepend('Barcha kassa bo\'yicha', -1);
+
+                    return $options->toArray();
+                })
                 ->size(ActionSize::ExtraLarge)
-                ->label('Выберите кассу')
-            // Action::make('create'),
+                ->label('Выберите кассу'),
         ];
     }
 }
