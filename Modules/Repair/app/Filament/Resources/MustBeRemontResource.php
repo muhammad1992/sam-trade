@@ -188,8 +188,7 @@ class MustBeRemontResource extends Resource
                                 ])->createOptionUsing(function ($data) {
                                     return DefectOption::create($data)->name;
                                 })
-                                ->columnSpan(2)
-                                ->required(),
+                                ->columnSpan(2),
 
                             Textarea::make('comment')
                                 ->label('Примечание')
