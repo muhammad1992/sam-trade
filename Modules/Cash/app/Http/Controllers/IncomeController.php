@@ -24,6 +24,7 @@ class IncomeController extends Controller
         $validated = $request->validate([
             'amount' => 'required',
             'currency_id' => 'required',
+            'cashbox_id' => 'required',
             'date' => 'required',
             'note' => 'required|string',
         ]);
@@ -31,6 +32,7 @@ class IncomeController extends Controller
         $data = [
             'amount' => $validated['amount'],
             'currency_id' => $validated['currency_id']['id'],
+            'cashbox_id' => $validated['cashbox_id'],
             'date' => $validated['date'],
             'note' => $validated['note'],
         ];

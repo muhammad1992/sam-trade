@@ -21,6 +21,7 @@ const incomes = props.mingleData.incomes;
 const expenses = props.mingleData.expenses;
 // const cashboxes = props.mingleData.cashboxes;
 const currencies = props.mingleData.currencies;
+const categories = props.mingleData.categories;
 const cashbox_id = props.mingleData.cashbox_id;
 
 //
@@ -184,11 +185,11 @@ const months = ref([
 
         <div class="tables flex mt-10">
 
-            <Incomes :incomes="incomes" :currencies="currencies"/>
+            <Incomes :incomes="incomes" :currencies="currencies" :cashbox_id="cashbox_id"/>
 
             <Divider layout="vertical"/>
 
-            <Expenses :expenses="expenses"/>
+            <Expenses :expenses="expenses" :categories="categories" :cashbox_id="cashbox_id"/>
         </div>
     </div>
 
