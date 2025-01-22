@@ -5,6 +5,9 @@ namespace Modules\Cash\Livewire;
 use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
 use Ijpatricio\Mingle\Contracts\HasMingles;
 use Livewire\Component;
+use Modules\Cash\Models\Cashbox;
+use Modules\Cash\Models\Expense;
+use Modules\Cash\Models\Income;
 
 class CashApp extends Component implements HasMingles
 {
@@ -17,8 +20,13 @@ class CashApp extends Component implements HasMingles
 
     public function mingleData(): array
     {
+        $incomes = Income::all();
+        $expenses = Expense::all();
+        $cashboxes = Cashbox::all();
         return [
-            'message' => 'Message in a bottle 🍾',
+            'incomes' => $incomes,
+            'expenses' => $expenses,
+            'cashboxes' => $cashboxes,
         ];
     }
 

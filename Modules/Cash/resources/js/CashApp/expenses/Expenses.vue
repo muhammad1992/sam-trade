@@ -15,6 +15,13 @@ const form = ref({
     note: null,
 })
 
+const props = defineProps({
+    expenses: {
+        type: Array,
+        default: [],
+    }
+})
+
 const currencies = ref([
     {
         id: 1,
@@ -77,7 +84,7 @@ const currencies = ref([
 
 
         <div class="mt-8">
-            <IncomesTable/>
+            <IncomesTable :incomes="expenses"/>
         </div>
     </div>
 

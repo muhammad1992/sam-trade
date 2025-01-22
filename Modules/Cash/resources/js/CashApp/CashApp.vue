@@ -17,9 +17,10 @@ const props = defineProps({
     wire: Object
 })
 
-// const message = mingleData.message
-//
-// console.log(message) // 'Message in a bottle 🍾'
+const incomes = props.mingleData.incomes;
+const expenses = props.mingleData.expenses;
+const cashboxes = props.mingleData.cashboxes;
+
 //
 // wire.doubleIt(4)
 //     .then(data => {
@@ -56,25 +57,6 @@ const months = ref([
     {id: 10, name: 'Октябрь'},
     {id: 11, name: 'Ноябрь'},
     {id: 12, name: 'Декабрь'},
-])
-
-const cashboxes = ref([
-    {
-        id: -1,
-        name: 'Vse'
-    },
-    {
-        id: 1,
-        name: 'Naqd'
-    },
-    {
-        id: 2,
-        name: 'Karta'
-    },
-    {
-        id: 3,
-        name: 'Bank'
-    }
 ])
 
 </script>
@@ -200,11 +182,11 @@ const cashboxes = ref([
 
         <div class="tables flex mt-10">
 
-            <Incomes/>
+            <Incomes :incomes="incomes"/>
 
             <Divider layout="vertical"/>
 
-            <Expenses/>
+            <Expenses :expenses="expenses"/>
         </div>
     </div>
 

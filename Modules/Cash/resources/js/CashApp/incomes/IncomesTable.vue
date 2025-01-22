@@ -4,22 +4,12 @@ import Column from 'primevue/column';
 import {ref} from 'vue';
 import moment from "moment";
 
-const products = ref([
-    {
-        date: '2020-01-01',
-        amount: 12000,
-        currency: 'UZS',
-        note: 'Salary',
-        link: '',
-    },
-    {
-        date: '2020-01-02',
-        amount: 14000,
-        currency: 'UZS',
-        note: 'Salary',
-        link: ''
+const props = defineProps({
+    incomes: {
+        type: Array,
+        default: [],
     }
-]);
+});
 
 const formatDate = (value) => {
     return moment(value).format('DD.MM.YYYY');
@@ -31,7 +21,7 @@ const formatCurrency = (value) => {
 
 <template>
 
-    <DataTable :value="products" tableStyle="" size="small">
+    <DataTable :value="props.incomes" tableStyle="" size="small">
         <Column field="date" header="Data">
             <template #body="{ data }">
                 {{ formatDate(data.date) }}
@@ -42,7 +32,7 @@ const formatCurrency = (value) => {
                 {{ formatCurrency(data.amount) }}
             </template>
         </Column>
-        <Column field="currency" header="Valyuta"></Column>
+        <Column field="currency.name" header="Valyuta"></Column>
         <Column field="note" header="Premichanie"></Column>
         <Column field="link" header="Ssilka"></Column>
         <Column field="actions" header="Desytvie"></Column>

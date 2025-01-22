@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Cash\Database\Factories;
+namespace Modules\Cash\database\factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Modules\Cash\Models\CurrencyRate;
