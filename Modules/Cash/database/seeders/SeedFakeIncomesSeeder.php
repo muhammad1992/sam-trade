@@ -9,6 +9,10 @@ class SeedFakeIncomesSeeder extends Seeder
 {
     public function run(): void
     {
-        Income::factory()->count(100)->create();
+        $attributes = [
+            'date' => now(),
+        ];
+
+        Income::factory()->count(100)->create($attributes);
     }
 }

@@ -309,3 +309,5 @@ repairman:
 	@php artisan migrate --seed
 	@php artisan db:seed --class CurrencyInnerRateSeeder
 	@php artisan shield:generate --all --panel=repair
+
+sync: repairman permissions-php

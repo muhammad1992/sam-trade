@@ -9,6 +9,11 @@ class SeedFakeExpensesSeeder extends Seeder
 {
     public function run(): void
     {
-        Expense::factory()->count(100)->create();
+
+        $attributes = [
+            'date' => now(),
+        ];
+
+        Expense::factory()->count(100)->create($attributes);
     }
 }

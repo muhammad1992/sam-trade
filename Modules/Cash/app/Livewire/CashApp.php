@@ -60,6 +60,9 @@ class CashApp extends Component implements HasMingles
             ->whereYear('date', $this->year)
             ->whereMonth('date', $this->month)
             ->orderBy('date', 'desc')
+            ->with([
+                'currency:id,name',
+            ])
             ->get()->toArray();
 
         return [
@@ -73,6 +76,10 @@ class CashApp extends Component implements HasMingles
             ->whereYear('date', $this->year)
             ->whereMonth('date', $this->month)
             ->orderBy('date', 'desc')
+            ->with([
+                'category:id,name',
+                'currency:id,name',
+            ])
             ->get()->toArray();
 
         return [

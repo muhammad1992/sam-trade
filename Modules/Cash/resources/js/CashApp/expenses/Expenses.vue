@@ -1,13 +1,12 @@
 <script setup>
 
 import Button from "primevue/button";
-import IncomesTable from "../incomes/IncomesTable.vue";
 import Select from "primevue/select";
 import DatePicker from "primevue/datepicker";
 import Textarea from "primevue/textarea";
 import InputNumber from "primevue/inputnumber";
 import {computed, onMounted, reactive, ref} from "vue";
-import axios from "axios";
+import ExpensesTable from "./ExpensesTable.vue";
 
 const props = defineProps({
     currencies: {
@@ -28,10 +27,10 @@ onMounted(() => {
     setTimeout(() => {
         props.wire.loadExpenses()
             .then(data => {
-                console.log(data) // 4
+                console.log(data)
                 expenses.value = data.expenses
             })
-    }, 2000)
+    }, 1000)
 })
 
 const form = reactive({
@@ -87,69 +86,65 @@ async function submitForm() {
         <div class="text-3xl mb-4">Расход</div>
 
 
-        <form @submit.prevent="submitForm" class="income-form grid grid-cols-3 gap-4">
+        <div class="card bg-white p-3">
+            <form @submit.prevent="submitForm" class="income-form grid grid-cols-3 gap-4">
 
-            <div class="grid gap-y-1">
-                <label for="integeronly" class="font-bold block text-sm"> Сумма</label>
-                <InputNumber v-model="form.amount" inputId="integeronly" fluid size="small"/>
-                <div v-if="errors.amount" class="text-red-600 text-sm mt-1">{{ errors.amount }}</div>
-            </div>
-
-            <div class="grid gap-y-1">
-                <label for="currency" class="font-bold block text-sm"> Валюта</label>
-                <Select
-                    v-model="form.currency_id"
-                    :options="currencyOptions"
-                    optionLabel="name"
-                    optionValue="id"
-                    size="small"
-                    input-class="w-full"
-                />
-                <div v-if="errors.currency_id" class="text-red-600 text-sm mt-1">{{ errors.currency_id }}</div>
-            </div>
-
-            <div class="grid gap-y-1">
-                <label for="currency" class="font-bold block text-sm"> Категория</label>
-                <Select
-                    v-model="form.category_id"
-                    :options="categoryOptions"
-                    optionLabel="name"
-                    optionValue="id"
-                    size="small"
-                    input-class="w-full"
-                />
-                <div v-if="errors.category_id" class="text-red-600 text-sm mt-1">{{ errors.category_id }}</div>
-            </div>
-
-            <div class="grid gap-y-1">
-                <label for="date" class="font-bold block text-sm"> Дата</label>
-                <DatePicker v-model="form.date" showIcon fluid iconDisplay="input" size="small"/>
-                <div v-if="errors.date" class="text-red-600 text-sm mt-1">{{ errors.date }}</div>
-            </div>
-
-            <div class="col-span-2 grid gap-y-1">
-                <label for="note" class="font-bold block text-sm"> Примечание</label>
-                <Textarea v-model="form.note" id="note" rows="3" class="w-full" size="small"/>
-                <div v-if="errors.note" class="text-red-600 text-sm mt-1">{{ errors.note }}</div>
-            </div>
-
-            <div class="grid gap-y-1">
-                <label class="font-bold block text-sm"> От куда</label>
-                <div>
-                    <i class="pi pi-link" style="font-size: 2.5rem"></i>
+                <div class="grid gap-y-1">
+                    <label for="integeronly" class="font-bold block text-sm"> Сумма</label>
+                    <InputNumber v-model="form.amount" inputId="integeronly" fluid size="small"/>
+                    <div v-if="errors.amount" class="text-red-600 text-sm mt-1">{{ errors.amount }}</div>
                 </div>
-                Zakaz / Klient
+
+                <div class="grid gap-y-1">
+                    <label for="currency" class="font-bold block text-sm"> Валюта</label>
+                    <Select
+                        v-model="form.currency_id"
+                        :options="currencyOptions"
+                        optionLabel="name"
+                        optionValue="id"
+                        size="small"
+                        input-class="w-full"
+                    />
+                    <div v-if="errors.currency_id" class="text-red-600 text-sm mt-1">{{ errors.currency_id }}</div>
+                </div>
+
+                <div class="grid gap-y-1">
+                    <label for="date" class="font-bold block text-sm"> Дата</label>
+                    <DatePicker v-model="form.date" showIcon fluid iconDisplay="input" size="small"/>
+                    <div v-if="errors.date" class="text-red-600 text-sm mt-1">{{ errors.date }}</div>
+                </div>
+
+                <div class="col-span-2 grid gap-y-1">
+                    <label for="note" class="font-bold block text-sm"> Примечание</label>
+                    <Textarea v-model="form.note" id="note" rows="3" class="w-full" size="small"/>
+                    <div v-if="errors.note" class="text-red-600 text-sm mt-1">{{ errors.note }}</div>
+                </div>
+
+                <div class="grid gap-y-1">
+                    <label for="currency" class="font-bold block text-sm"> Категория</label>
+                    <Select
+                        v-model="form.category_id"
+                        :options="categoryOptions"
+                        optionLabel="name"
+                        optionValue="id"
+                        size="small"
+                        input-class="w-full"
+                    />
+                    <div v-if="errors.category_id" class="text-red-600 text-sm mt-1">{{ errors.category_id }}</div>
+                </div>
+
+            </form>
+
+            <div class="text-right pt-4">
+                <Button type="button" @click="submitForm" label="Сохранить / Добавить" icon="pi pi-save" size="small"
+                        severity="info"/>
             </div>
 
-        </form>
-
-        <div class="text-right pt-4">
-            <Button type="button" @click="submitForm" label="Сохранить / Добавить" icon="pi pi-save" size="small" severity="info" />
         </div>
 
 
         <div class="mt-8">
-            <IncomesTable :incomes="expenses"/>
+            <ExpensesTable :expenses="expenses"/>
         </div>
     </div>
 

@@ -13,7 +13,7 @@ class CurrencySeeder extends Seeder
     public function run(): void
     {
         $categories = [
-            ['name' => 'Сум', 'code' => 'UZS'],
+            ['name' => 'сум', 'code' => 'UZS'],
             ['name' => '$', 'code' => 'USD'],
 //            ['name' => '€', 'code' => 'EUR'],
 //            ['name' => '₽', 'code' => 'RUB'],
