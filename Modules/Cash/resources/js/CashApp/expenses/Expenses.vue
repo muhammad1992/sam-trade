@@ -17,7 +17,7 @@ const props = defineProps({
         type: Array,
         default: [],
     },
-    cashbox_id: Number,
+    cashbox_id: Number | String,
     wire: Object
 });
 
@@ -85,8 +85,7 @@ async function submitForm() {
     <div class="expenses flex-1">
         <div class="text-3xl mb-4">Расход</div>
 
-
-        <div class="card bg-white p-3">
+        <div class="card bg-white p-3" v-if="cashbox_id > 0">
             <form @submit.prevent="submitForm" class="income-form grid grid-cols-3 gap-4">
 
                 <div class="grid gap-y-1">

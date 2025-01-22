@@ -6,7 +6,6 @@ use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
 use Ijpatricio\Mingle\Contracts\HasMingles;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Component;
-use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\Expense;
 use Modules\Cash\Models\ExpenseCategory;
@@ -56,14 +55,19 @@ class CashApp extends Component implements HasMingles
 
     public function loadIncomes()
     {
-        $incomes = Income::query()
+        $query = Income::query()
             ->whereYear('date', $this->year)
             ->whereMonth('date', $this->month)
             ->orderBy('date', 'desc')
             ->with([
                 'currency:id,name',
-            ])
-            ->get()->toArray();
+            ]);
+
+        if ($this->cashbox_id > 0) {
+            $query->whereCashboxId($this->cashbox_id);
+        }
+
+        $incomes = $query->get()->toArray();
 
         return [
             'incomes' => $incomes,
@@ -72,15 +76,20 @@ class CashApp extends Component implements HasMingles
 
     public function loadExpenses()
     {
-        $expenses = Expense::query()
+        $query = Expense::query()
             ->whereYear('date', $this->year)
             ->whereMonth('date', $this->month)
             ->orderBy('date', 'desc')
             ->with([
                 'category:id,name',
                 'currency:id,name',
-            ])
-            ->get()->toArray();
+            ]);
+
+        if ($this->cashbox_id > 0) {
+            $query->whereCashboxId($this->cashbox_id);
+        }
+
+        $expenses = $query->get()->toArray();
 
         return [
             'expenses' => $expenses,
