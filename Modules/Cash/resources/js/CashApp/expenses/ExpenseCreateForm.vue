@@ -25,12 +25,21 @@ const emit = defineEmits(['loadExpenses']);
 
 const form = reactive({
     amount: null,
-    currency_id: null,
+    currency_id: 1,
     category_id: null,
     cashbox_id: props.cashbox_id,
-    date: null,
+    date: new Date(),
     note: null,
 });
+
+const clearForm = (values) => {
+    form.amount = values.amount ?? null;
+    form.currency_id = values.currency_id ?? 1;
+    form.category_id = values.category_id ?? null;
+    form.cashbox_id = values.cashbox_id ?? props.cashbox_id;
+    form.date = values.date ?? new Date();
+    form.note = values.note ?? null;
+};
 
 const errors = reactive({
     amount: null,
@@ -40,6 +49,15 @@ const errors = reactive({
     date: null,
     note: null,
 });
+
+const clearErrors = () => {
+    errors.amount = null;
+    errors.currency_id = null;
+    errors.category_id = null;
+    errors.cashbox_id = null;
+    errors.date = null;
+    errors.note = null;
+};
 
 const currencyOptions = computed(() =>
     props.currencies.map(currency => ({
@@ -73,7 +91,12 @@ async function submitForm() {
         .then(data => {
             console.log(data)
 
-            emit('loadExpenses')
+            if (data === 'success') {
+                clearForm({date: form.date, currency_id: form.currency_id, category_id: form.category_id})
+                clearErrors()
+                emit('loadExpenses')
+            }
+
         })
 }
 </script>
@@ -104,13 +127,13 @@ async function submitForm() {
 
             <div class="grid gap-y-1">
                 <label for="date" class="font-bold block text-sm"> Дата</label>
-                <DatePicker v-model="form.date" showIcon fluid iconDisplay="input" size="small"/>
+                <DatePicker v-model="form.date" showIcon fluid iconDisplay="input" size="small" dateFormat="dd.mm.yy"/>
                 <div v-if="errors.date" class="text-red-600 text-sm mt-1">{{ errors.date }}</div>
             </div>
 
             <div class="col-span-2 grid gap-y-1">
                 <label for="note" class="font-bold block text-sm"> Примечание</label>
-                <Textarea v-model="form.note" id="note" rows="3" class="w-full" size="small"/>
+                <Textarea v-model="form.note" id="note" rows="1" class="w-full" size="small"/>
                 <div v-if="errors.note" class="text-red-600 text-sm mt-1">{{ errors.note }}</div>
             </div>
 
