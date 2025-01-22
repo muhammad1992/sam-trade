@@ -20,6 +20,7 @@ const props = defineProps({
 const incomes = props.mingleData.incomes;
 const expenses = props.mingleData.expenses;
 const cashboxes = props.mingleData.cashboxes;
+const currencies = props.mingleData.currencies;
 
 //
 // wire.doubleIt(4)
@@ -182,7 +183,7 @@ const months = ref([
 
         <div class="tables flex mt-10">
 
-            <Incomes :incomes="incomes"/>
+            <Incomes :incomes="incomes" :currencies="currencies"/>
 
             <Divider layout="vertical"/>
 
