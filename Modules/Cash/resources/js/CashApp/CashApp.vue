@@ -19,8 +19,9 @@ const props = defineProps({
 
 const incomes = props.mingleData.incomes;
 const expenses = props.mingleData.expenses;
-const cashboxes = props.mingleData.cashboxes;
+// const cashboxes = props.mingleData.cashboxes;
 const currencies = props.mingleData.currencies;
+const cashbox_id = props.mingleData.cashbox_id;
 
 //
 // wire.doubleIt(4)
@@ -30,7 +31,7 @@ const currencies = props.mingleData.currencies;
 
 
 const form = ref({
-    cashbox_id: -1,
+    cashbox_id: cashbox_id,
     date: new Date(),
     year: '2025',
     month: 1,

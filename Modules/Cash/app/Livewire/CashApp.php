@@ -32,8 +32,8 @@ class CashApp extends Component implements HasMingles
             'incomes' => $incomes,
             'expenses' => $expenses,
             'cashboxes' => $cashboxes,
-            'cashbox_id' => $this->cashbox_id,
             'currencies' => $currencies,
+            'cashbox_id' => $this->cashbox_id,
         ];
     }
 
