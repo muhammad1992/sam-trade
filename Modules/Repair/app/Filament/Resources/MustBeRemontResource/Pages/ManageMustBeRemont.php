@@ -87,6 +87,7 @@ class ManageMustBeRemont extends ManageRecords
             ->form([
                 Select::make('type_id')
                     ->label('Тип устройства')
+                    ->required()
                     ->options(DeviceType::query()->orderBy('name')->pluck('name', 'id')),
                 FileUpload::make('file')
                     ->label('Выберите файл для импорта')
