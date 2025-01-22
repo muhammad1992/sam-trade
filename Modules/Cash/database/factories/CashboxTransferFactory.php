@@ -4,9 +4,9 @@ namespace Modules\Cash\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
+use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\CashboxTransfer;
 use Modules\Cash\Models\Currency;
-use Modules\Repair\Models\Cashbox;
 
 class CashboxTransferFactory extends Factory
 {
@@ -14,16 +14,25 @@ class CashboxTransferFactory extends Factory
 
     public function definition(): array
     {
+        //currency_id
+        $currency = Currency::inRandomOrder()->first();
+
+        //cashbox_id
+        $fromCashbox = Cashbox::inRandomOrder()->first();
+
+        //cashbox_id
+        $toCashbox = Cashbox::inRandomOrder()->whereNot('id', $fromCashbox->id)->first();
+
         return [
-            'date' => Carbon::now(),
-            'amount' => $this->faker->randomFloat(),
+            'date' => $this->faker->date(),
+            'amount' => $this->faker->randomFloat(2),
             'note' => $this->faker->word(),
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
 
-            'from_cashbox_id' => Cashbox::factory(),
-            'to_cashbox_id' => Cashbox::factory(),
-            'currency_id' => Currency::factory(),
+            'from_cashbox_id' => $fromCashbox->id,
+            'to_cashbox_id' => $toCashbox->id,
+            'currency_id' => $currency->id,
         ];
     }
 }

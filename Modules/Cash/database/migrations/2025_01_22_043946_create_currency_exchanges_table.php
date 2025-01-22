@@ -12,7 +12,7 @@ return new class extends Migration {
         Schema::create('currency_exchanges', function (Blueprint $table) {
             $table->id();
             $table->date('date');
-            $table->decimal('amount');
+            $table->decimal('amount', 14, 2);
             $table->foreignIdFor(Currency::class, 'from_currency_id');
             $table->foreignIdFor(Currency::class, 'to_currency_id');
             $table->foreignIdFor(Cashbox::class);

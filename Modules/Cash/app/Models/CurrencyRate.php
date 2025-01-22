@@ -4,10 +4,16 @@ namespace Modules\Cash\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Cash\Database\Factories\CurrencyRateFactory;
 
 class CurrencyRate extends Model
 {
     use HasFactory;
+
+    protected static function newFactory(): CurrencyRateFactory
+    {
+        return CurrencyRateFactory::new();
+    }
 
     public $table = 'currency_rates';
 

@@ -24,8 +24,6 @@ class DatabaseSeeder extends Seeder
         $this->call(ProvinceSeeder::class);
         $this->call(RegionSeeder::class);
 
-//        $this->call(CurrencySeeder::class);
-
         $this->call(CashDatabaseSeeder::class);
         $this->call(RepairDatabaseSeeder::class);
         $this->call(InventoryDatabaseSeeder::class);

@@ -307,7 +307,5 @@ horizon:
 repairman:
 	@php artisan db:wipe
 	@php artisan migrate --seed
-	@php artisan db:seed --class CurrencySeeder
-	@php artisan db:seed --class CurrencyRateSeeder
 	@php artisan db:seed --class CurrencyInnerRateSeeder
 	@php artisan shield:generate --all --panel=repair

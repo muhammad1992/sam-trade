@@ -13,15 +13,22 @@ class CashDatabaseSeeder extends Seeder
     {
         if (app()->environment('production')) {
 
-//            $this->call([
-//
-//            ]);
+            $this->call([
+                ExpenseCategorySeeder::class,
+            ]);
 
         } else {
             $this->call([
                 CashboxSeeder::class,
                 CurrencySeeder::class,
                 CurrencyRateSeeder::class,
+                ExpenseCategorySeeder::class,
+
+                SeedFakeExpensesSeeder::class,
+                SeedFakeIncomesSeeder::class,
+
+                SeedFakeCurrencyExchangesSeeder::class,
+                SeedFakeCashboxTransfersSeeder::class,
             ]);
         }
     }

@@ -130,6 +130,7 @@ return [
         'View' => Illuminate\Support\Facades\View::class,
         'Route' => Illuminate\Support\Facades\Route::class,
         'Arr' => Illuminate\Support\Arr::class,
+        'DB' => Illuminate\Support\Facades\DB::class,
     ],
 
 ];

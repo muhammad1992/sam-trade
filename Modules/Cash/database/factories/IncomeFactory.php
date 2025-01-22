@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\Income;
-use Modules\Repair\Models\Cashbox;
+use Modules\Cash\Models\Cashbox;
 
 class IncomeFactory extends Factory
 {
@@ -21,8 +21,8 @@ class IncomeFactory extends Factory
         $cashbox = Cashbox::inRandomOrder()->first();
 
         return [
-            'date' => Carbon::now(),
-            'amount' => $this->faker->randomFloat(),
+            'date' => $this->faker->date(),
+            'amount' => $this->faker->randomFloat(2),
             'note' => $this->faker->word(),
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
