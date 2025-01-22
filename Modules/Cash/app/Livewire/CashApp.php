@@ -4,6 +4,7 @@ namespace Modules\Cash\Livewire;
 
 use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
 use Ijpatricio\Mingle\Contracts\HasMingles;
+use Illuminate\Support\Facades\Validator;
 use Livewire\Component;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
@@ -52,26 +53,59 @@ class CashApp extends Component implements HasMingles
         $this->year = $year;
         $this->month = $month;
 
-        $incomes = Income::query()
-            ->whereYear('date', $year)
-            ->whereMonth('date', $month)
-            ->orderBy('date', 'desc')
-            ->get()->toArray();
+        return true;
+    }
 
-        $expenses = Expense::query()
-            ->whereYear('date', $year)
-            ->whereMonth('date', $month)
+    public function loadIncomes()
+    {
+        $incomes = Income::query()
+            ->whereYear('date', $this->year)
+            ->whereMonth('date', $this->month)
             ->orderBy('date', 'desc')
             ->get()->toArray();
 
         return [
             'incomes' => $incomes,
+        ];
+    }
+
+    public function loadExpenses()
+    {
+        $expenses = Expense::query()
+            ->whereYear('date', $this->year)
+            ->whereMonth('date', $this->month)
+            ->orderBy('date', 'desc')
+            ->get()->toArray();
+
+        return [
             'expenses' => $expenses,
         ];
     }
 
-    public function doubleIt($amount)
+    public function addIncome($data)
     {
-        return $amount * 2;
+        $rules = [
+            'amount' => 'required',
+            'currency_id' => 'required',
+            'cashbox_id' => 'required',
+            'date' => 'required',
+            'note' => 'required|string',
+        ];
+
+        $validator = Validator::make($data, $rules);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $validated = $validator->validated();
+
+        Income::create($validated);
+
+        return [
+            'incomes' => Income::all()->toArray(),
+        ];
     }
 }

@@ -1,7 +1,7 @@
 <script setup>
 import Expenses from "./expenses/Expenses.vue";
 import Incomes from "./incomes/Incomes.vue";
-import {onMounted, ref} from "vue";
+import {onBeforeMount, ref} from "vue";
 import DatePicker from "primevue/datepicker";
 import Select from "primevue/select";
 import Divider from 'primevue/divider';
@@ -19,18 +19,11 @@ const props = defineProps({
 
 const wire = props.wire;
 
-const incomes = ref([]);
 const expenses = ref([]);
 // const cashboxes = props.mingleData.cashboxes;
 const currencies = props.mingleData.currencies;
 const categories = props.mingleData.categories;
 const cashbox_id = props.mingleData.cashbox_id;
-
-//
-// wire.doubleIt(4)
-//     .then(data => {
-//         console.log(data) // 4
-//     })
 
 const form = ref({
     cashbox_id: cashbox_id,
@@ -40,12 +33,11 @@ const form = ref({
 })
 console.log(form.value)
 
-onMounted(() => {
+onBeforeMount(() => {
+    console.log('cashapp mounted')
     wire.setFilters(form.value.year, form.value.month)
         .then(data => {
-            console.log(data) // 4
-            incomes.value = data.incomes
-            expenses.value = data.expenses
+            console.log(data)
         })
 })
 
@@ -201,7 +193,7 @@ const months = ref([
 
         <div class="tables flex mt-10">
 
-            <Incomes :incomes="incomes" :currencies="currencies" :cashbox_id="cashbox_id"/>
+            <Incomes :currencies="currencies" :cashbox_id="cashbox_id" :wire="wire"/>
 
             <Divider layout="vertical"/>
 
