@@ -6,14 +6,10 @@ import Select from "primevue/select";
 import DatePicker from "primevue/datepicker";
 import Textarea from "primevue/textarea";
 import InputNumber from "primevue/inputnumber";
-import {reactive} from "vue";
+import {computed, onMounted, reactive, ref} from "vue";
 import axios from "axios";
 
 const props = defineProps({
-    expenses: {
-        type: Array,
-        default: [],
-    },
     currencies: {
         type: Array,
         default: [],
@@ -22,8 +18,21 @@ const props = defineProps({
         type: Array,
         default: [],
     },
-    cashbox_id: Number
+    cashbox_id: Number,
+    wire: Object
 });
+
+const expenses = ref([]);
+
+onMounted(() => {
+    setTimeout(() => {
+        props.wire.loadExpenses()
+            .then(data => {
+                console.log(data) // 4
+                expenses.value = data.expenses
+            })
+    }, 2000)
+})
 
 const form = reactive({
     amount: null,
@@ -43,6 +52,21 @@ const errors = reactive({
     note: null,
 });
 
+const currencyOptions = computed(() =>
+    props.currencies.map(currency => ({
+        id: currency.id,
+        name: currency.name
+    }))
+);
+
+const categoryOptions = computed(() =>
+    props.categories.map(category => ({
+        id: category.id,
+        name: category.name
+    }))
+);
+
+
 async function submitForm() {
     errors.amount = form.amount ? null : 'Сумма обязательна';
     errors.currency_id = form.currency_id ? null : 'Валюта обязательна';
@@ -50,35 +74,10 @@ async function submitForm() {
     errors.cashbox_id = form.cashbox_id ? null : 'Валюта обязательна';
     errors.date = form.date ? null : 'Дата обязательна';
 
-    if (!errors.amount && !errors.currency_id && !errors.date) {
-        try {
-            const response = await axios.post('/expense', {
-                ...form,
-            });
-
-            console.log('Form successfully submitted:', response.data);
-
-            if (response.data.success) {
-                props.incomes.push(response.data.data);
-            }
-
-            resetForm();
-        } catch (error) {
-            console.error('Error submitting form:', error.response?.data || error.message);
-        }
-    }
-}
-
-function resetForm() {
-    form.amount = null;
-    form.currency_id = null;
-    form.category_id = null;
-    form.date = null;
-    form.note = null;
-
-    Object.keys(errors).forEach(key => {
-        errors[key] = null;
-    });
+    props.wire.addExpense(form)
+        .then(data => {
+            console.log(data)
+        })
 }
 </script>
 
@@ -98,15 +97,27 @@ function resetForm() {
 
             <div class="grid gap-y-1">
                 <label for="currency" class="font-bold block text-sm"> Валюта</label>
-                <Select v-model="form.currency_id" :options="currencies" optionLabel="name" size="small"
-                        input-class="w-full"/>
+                <Select
+                    v-model="form.currency_id"
+                    :options="currencyOptions"
+                    optionLabel="name"
+                    optionValue="id"
+                    size="small"
+                    input-class="w-full"
+                />
                 <div v-if="errors.currency_id" class="text-red-600 text-sm mt-1">{{ errors.currency_id }}</div>
             </div>
 
             <div class="grid gap-y-1">
                 <label for="currency" class="font-bold block text-sm"> Категория</label>
-                <Select v-model="form.category_id" :options="categories" optionLabel="name" size="small"
-                        input-class="w-full"/>
+                <Select
+                    v-model="form.category_id"
+                    :options="categoryOptions"
+                    optionLabel="name"
+                    optionValue="id"
+                    size="small"
+                    input-class="w-full"
+                />
                 <div v-if="errors.category_id" class="text-red-600 text-sm mt-1">{{ errors.category_id }}</div>
             </div>
 

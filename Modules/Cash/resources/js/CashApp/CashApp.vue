@@ -19,8 +19,6 @@ const props = defineProps({
 
 const wire = props.wire;
 
-const expenses = ref([]);
-// const cashboxes = props.mingleData.cashboxes;
 const currencies = props.mingleData.currencies;
 const categories = props.mingleData.categories;
 const cashbox_id = props.mingleData.cashbox_id;
@@ -197,7 +195,7 @@ const months = ref([
 
             <Divider layout="vertical"/>
 
-            <Expenses :expenses="expenses" :categories="categories" :cashbox_id="cashbox_id"/>
+            <Expenses :wire="wire" :currencies="currencies" :categories="categories" :cashbox_id="cashbox_id"/>
         </div>
     </div>
 

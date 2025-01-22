@@ -5,8 +5,7 @@ import DatePicker from 'primevue/datepicker';
 import Textarea from 'primevue/textarea';
 import Button from 'primevue/button';
 import IncomesTable from "./IncomesTable.vue";
-import {onMounted, reactive, ref} from 'vue';
-import axios from 'axios';
+import {onMounted, reactive, ref, computed } from 'vue';
 
 const props = defineProps({
     currencies: {
@@ -45,6 +44,13 @@ const errors = reactive({
     note: null,
 });
 
+const currencyOptions = computed(() =>
+    props.currencies.map(currency => ({
+        id: currency.id,
+        name: currency.name
+    }))
+);
+
 async function submitForm() {
     errors.amount = form.amount ? null : 'Сумма обязательна';
     errors.currency_id = form.currency_id ? null : 'Валюта обязательна';
@@ -55,35 +61,6 @@ async function submitForm() {
         .then(data => {
             console.log(data)
         })
-
-    if (!errors.amount && !errors.currency_id && !errors.date) {
-        try {
-            const response = await axios.post('/income', {
-                ...form,
-            });
-
-            console.log('Form successfully submitted:', response.data);
-
-            if (response.data.success) {
-                props.incomes.push(response.data.data);
-            }
-
-            resetForm(); // Reset the form
-        } catch (error) {
-            console.error('Error submitting form:', error.response?.data || error.message);
-        }
-    }
-}
-
-function resetForm() {
-    form.amount = null;
-    form.currency_id = null;
-    form.date = null;
-    form.note = null;
-
-    Object.keys(errors).forEach(key => {
-        errors[key] = null;
-    });
 }
 
 </script>
@@ -103,8 +80,14 @@ function resetForm() {
             <!-- Валюта -->
             <div class="grid gap-y-1">
                 <label for="currency" class="font-bold block text-sm"> Валюта</label>
-                <Select v-model="form.currency_id" :options="currencies" optionLabel="name" size="small"
-                        input-class="w-full"/>
+                <Select
+                    v-model="form.currency_id"
+                    :options="currencyOptions"
+                    optionLabel="name"
+                    optionValue="id"
+                    size="small"
+                    input-class="w-full"
+                />
                 <div v-if="errors.currency_id" class="text-red-600 text-sm mt-1">{{ errors.currency_id }}</div>
             </div>
 

@@ -17,13 +17,3 @@ use Modules\Cash\Http\Controllers\CashController;
 //Route::group([], function () {
 //    Route::resource('cash', CashController::class)->names('cash');
 //});
-
-Route::middleware(['auth',])->group(function () {
-    Route::group(['prefix' => '/income'], function () {
-        Route::post('/', [\Modules\Cash\Http\Controllers\IncomeController::class, 'store'])->name('income.store');
-    });
-
-    Route::group(['prefix' => '/expense'], function () {
-        Route::post('/', [\Modules\Cash\Http\Controllers\ExpenseController::class, 'store'])->name('income.store');
-    });
-});

@@ -31,12 +31,10 @@ class CashApp extends Component implements HasMingles
 
     public function mingleData(): array
     {
-        $cashboxes = Cashbox::all();
         $categories = ExpenseCategory::all();
         $currencies = Currency::all();
 
         return [
-            'cashboxes' => $cashboxes,
             'currencies' => $currencies,
             'categories' => $categories,
             'cashbox_id' => $this->cashbox_id,
@@ -106,6 +104,35 @@ class CashApp extends Component implements HasMingles
 
         return [
             'incomes' => Income::all()->toArray(),
+        ];
+    }
+
+    public function addExpense($data)
+    {
+
+        $rules = [
+            'amount' => 'required',
+            'currency_id' => 'required',
+            'category_id' => 'required',
+            'cashbox_id' => 'required',
+            'date' => 'required',
+            'note' => 'required|string',
+        ];
+
+        $validator = Validator::make($data, $rules);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $validated = $validator->validated();
+
+        Expense::create($validated);
+
+        return [
+            'expenses' => Expense::all()->toArray(),
         ];
     }
 }
