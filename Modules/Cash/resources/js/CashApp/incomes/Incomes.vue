@@ -8,22 +8,6 @@ import IncomesTable from "./IncomesTable.vue";
 import { reactive } from 'vue';
 import axios from 'axios';
 
-const form = reactive({
-    amount: null,
-    currency_id: null,
-    date: null,
-    note: null,
-});
-
-const errors = reactive({
-    amount: null,
-    currency_id: null,
-    date: null,
-    note: null,
-});
-
-
-
 const props = defineProps({
     incomes: {
         type: Array,
@@ -33,11 +17,29 @@ const props = defineProps({
         type: Array,
         default: [],
     },
-})
+    cashbox_id: Number,
+});
+
+const form = reactive({
+    amount: null,
+    currency_id: null,
+    cashbox_id: props.cashbox_id,
+    date: null,
+    note: null,
+});
+
+const errors = reactive({
+    amount: null,
+    currency_id: null,
+    cashbox_id: null,
+    date: null,
+    note: null,
+});
 
 async function submitForm() {
     errors.amount = form.amount ? null : 'Сумма обязательна';
     errors.currency_id = form.currency_id ? null : 'Валюта обязательна';
+    errors.cashbox_id = form.cashbox_id ? null : 'Валюта обязательна';
     errors.date = form.date ? null : 'Дата обязательна';
 
     if (!errors.amount && !errors.currency_id && !errors.date) {

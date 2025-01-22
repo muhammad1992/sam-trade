@@ -8,6 +8,7 @@ use Livewire\Component;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\Expense;
+use Modules\Cash\Models\ExpenseCategory;
 use Modules\Cash\Models\Income;
 
 class CashApp extends Component implements HasMingles
@@ -30,11 +31,13 @@ class CashApp extends Component implements HasMingles
     public function mingleData(): array
     {
         $cashboxes = Cashbox::all();
+        $categories = ExpenseCategory::all();
         $currencies = Currency::all();
 
         return [
             'cashboxes' => $cashboxes,
             'currencies' => $currencies,
+            'categories' => $categories,
             'cashbox_id' => $this->cashbox_id,
         ];
     }
