@@ -18,6 +18,7 @@
         "vite": "^6.0.7"
     },
     "dependencies": {
+        "@primevue/forms": "^4.2.5",
         "@primevue/themes": "^4.2.5",
         "@vitejs/plugin-vue": "^5.2.1",
         "moment": "^2.30.1",

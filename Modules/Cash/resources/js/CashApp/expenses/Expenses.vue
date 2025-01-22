@@ -1,12 +1,7 @@
 <script setup>
-
-import Button from "primevue/button";
-import Select from "primevue/select";
-import DatePicker from "primevue/datepicker";
-import Textarea from "primevue/textarea";
-import InputNumber from "primevue/inputnumber";
-import {computed, onMounted, reactive, ref} from "vue";
+import {onMounted, ref} from "vue";
 import ExpensesTable from "./ExpensesTable.vue";
+import ExpenseCreateForm from "./ExpenseCreateForm.vue";
 
 const props = defineProps({
     currencies: {
@@ -23,61 +18,19 @@ const props = defineProps({
 
 const expenses = ref([]);
 
-onMounted(() => {
-    setTimeout(() => {
-        props.wire.loadExpenses()
-            .then(data => {
-                console.log(data)
-                expenses.value = data.expenses
-            })
-    }, 1000)
-})
-
-const form = reactive({
-    amount: null,
-    currency_id: null,
-    category_id: null,
-    cashbox_id: props.cashbox_id,
-    date: null,
-    note: null,
-});
-
-const errors = reactive({
-    amount: null,
-    currency_id: null,
-    category_id: null,
-    cashbox_id: null,
-    date: null,
-    note: null,
-});
-
-const currencyOptions = computed(() =>
-    props.currencies.map(currency => ({
-        id: currency.id,
-        name: currency.name
-    }))
-);
-
-const categoryOptions = computed(() =>
-    props.categories.map(category => ({
-        id: category.id,
-        name: category.name
-    }))
-);
-
-
-async function submitForm() {
-    errors.amount = form.amount ? null : 'Сумма обязательна';
-    errors.currency_id = form.currency_id ? null : 'Валюта обязательна';
-    errors.category_id = form.category_id ? null : 'Валюта обязательна';
-    errors.cashbox_id = form.cashbox_id ? null : 'Валюта обязательна';
-    errors.date = form.date ? null : 'Дата обязательна';
-
-    props.wire.addExpense(form)
+const loadExpenses = () => {
+    props.wire.loadExpenses()
         .then(data => {
             console.log(data)
+            expenses.value = data.expenses
         })
 }
+
+onMounted(() => {
+    setTimeout(() => {
+        loadExpenses()
+    }, 1000)
+})
 </script>
 
 <template>
@@ -86,59 +39,13 @@ async function submitForm() {
         <div class="text-3xl mb-4">Расход</div>
 
         <div class="card bg-white p-3" v-if="cashbox_id > 0">
-            <form @submit.prevent="submitForm" class="income-form grid grid-cols-3 gap-4">
-
-                <div class="grid gap-y-1">
-                    <label for="integeronly" class="font-bold block text-sm"> Сумма</label>
-                    <InputNumber v-model="form.amount" inputId="integeronly" fluid size="small"/>
-                    <div v-if="errors.amount" class="text-red-600 text-sm mt-1">{{ errors.amount }}</div>
-                </div>
-
-                <div class="grid gap-y-1">
-                    <label for="currency" class="font-bold block text-sm"> Валюта</label>
-                    <Select
-                        v-model="form.currency_id"
-                        :options="currencyOptions"
-                        optionLabel="name"
-                        optionValue="id"
-                        size="small"
-                        input-class="w-full"
-                    />
-                    <div v-if="errors.currency_id" class="text-red-600 text-sm mt-1">{{ errors.currency_id }}</div>
-                </div>
-
-                <div class="grid gap-y-1">
-                    <label for="date" class="font-bold block text-sm"> Дата</label>
-                    <DatePicker v-model="form.date" showIcon fluid iconDisplay="input" size="small"/>
-                    <div v-if="errors.date" class="text-red-600 text-sm mt-1">{{ errors.date }}</div>
-                </div>
-
-                <div class="col-span-2 grid gap-y-1">
-                    <label for="note" class="font-bold block text-sm"> Примечание</label>
-                    <Textarea v-model="form.note" id="note" rows="3" class="w-full" size="small"/>
-                    <div v-if="errors.note" class="text-red-600 text-sm mt-1">{{ errors.note }}</div>
-                </div>
-
-                <div class="grid gap-y-1">
-                    <label for="currency" class="font-bold block text-sm"> Категория</label>
-                    <Select
-                        v-model="form.category_id"
-                        :options="categoryOptions"
-                        optionLabel="name"
-                        optionValue="id"
-                        size="small"
-                        input-class="w-full"
-                    />
-                    <div v-if="errors.category_id" class="text-red-600 text-sm mt-1">{{ errors.category_id }}</div>
-                </div>
-
-            </form>
-
-            <div class="text-right pt-4">
-                <Button type="button" @click="submitForm" label="Сохранить / Добавить" icon="pi pi-save" size="small"
-                        severity="info"/>
-            </div>
-
+            <ExpenseCreateForm
+                :currencies="currencies"
+                :categories="categories"
+                :cashbox_id="cashbox_id"
+                :wire="wire"
+                @loadExpenses="loadExpenses()"
+            />
         </div>
 
 

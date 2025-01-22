@@ -59,6 +59,7 @@ class CashApp extends Component implements HasMingles
             ->whereYear('date', $this->year)
             ->whereMonth('date', $this->month)
             ->orderBy('date', 'desc')
+            ->orderBy('created_at', 'desc')
             ->with([
                 'currency:id,name',
             ]);
@@ -80,6 +81,7 @@ class CashApp extends Component implements HasMingles
             ->whereYear('date', $this->year)
             ->whereMonth('date', $this->month)
             ->orderBy('date', 'desc')
+            ->orderBy('created_at', 'desc')
             ->with([
                 'category:id,name',
                 'currency:id,name',
@@ -103,7 +105,7 @@ class CashApp extends Component implements HasMingles
             'currency_id' => 'required',
             'cashbox_id' => 'required',
             'date' => 'required',
-            'note' => 'required|string',
+            'note' => 'nullable|string',
         ];
 
         $validator = Validator::make($data, $rules);
@@ -118,9 +120,7 @@ class CashApp extends Component implements HasMingles
 
         Income::create($validated);
 
-        return [
-            'incomes' => Income::all()->toArray(),
-        ];
+        return 'success';
     }
 
     public function addExpense($data)
@@ -132,7 +132,7 @@ class CashApp extends Component implements HasMingles
             'category_id' => 'required',
             'cashbox_id' => 'required',
             'date' => 'required',
-            'note' => 'required|string',
+            'note' => 'nullable|string',
         ];
 
         $validator = Validator::make($data, $rules);
@@ -147,8 +147,6 @@ class CashApp extends Component implements HasMingles
 
         Expense::create($validated);
 
-        return [
-            'expenses' => Expense::all()->toArray(),
-        ];
+        return 'success';
     }
 }

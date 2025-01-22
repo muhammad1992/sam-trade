@@ -36,7 +36,7 @@ const formatCurrency = (value) => {
             <Column field="currency.name" header="Валюта"></Column>
             <Column field="note" header="Примечание"></Column>
             <column field="link" header="Источник"></Column>
-            <Column field="actions" header="Действие">
+            <Column field="actions" header="Действие" body-style="white-space:nowrap">
                 <template #body="{ data }">
                     <Button icon="pi pi-pencil" rounded variant="text" severity="info"></Button>
                     <Button icon="pi pi-trash" rounded variant="text" severity="danger"></Button>
