@@ -16,6 +16,12 @@ class CashApp extends Component implements HasMingles
 
     public $cashbox_id = null;
 
+    public $year = null;
+    public $month = null;
+
+    public $date_from = null;
+    public $date_to = null;
+
     public function component(): string
     {
         return 'Modules/Cash/resources/js/CashApp/index.js';
@@ -23,17 +29,41 @@ class CashApp extends Component implements HasMingles
 
     public function mingleData(): array
     {
-        $incomes = Income::all();
-        $expenses = Expense::all();
         $cashboxes = Cashbox::all();
         $currencies = Currency::all();
 
         return [
-            'incomes' => $incomes,
-            'expenses' => $expenses,
             'cashboxes' => $cashboxes,
             'currencies' => $currencies,
             'cashbox_id' => $this->cashbox_id,
+        ];
+    }
+
+    public function filterByYear($year)
+    {
+        $this->year = $year;
+    }
+
+    public function setFilters($year, $month)
+    {
+        $this->year = $year;
+        $this->month = $month;
+
+        $incomes = Income::query()
+            ->whereYear('date', $year)
+            ->whereMonth('date', $month)
+            ->orderBy('date', 'desc')
+            ->get()->toArray();
+
+        $expenses = Expense::query()
+            ->whereYear('date', $year)
+            ->whereMonth('date', $month)
+            ->orderBy('date', 'desc')
+            ->get()->toArray();
+
+        return [
+            'incomes' => $incomes,
+            'expenses' => $expenses,
         ];
     }
 
