@@ -628,7 +628,7 @@ class ContractResource extends Resource
         return [
             'index' => Pages\ListContracts::route('/'),
             'create' => Pages\CreateContract::route('/create'),
-            'create2' => Pages\CreateContract2::route('/create2'),
+//            'create2' => Pages\CreateContract2::route('/create2'),
             'edit' => Pages\EditContract::route('/{record}/edit'),
         ];
     }

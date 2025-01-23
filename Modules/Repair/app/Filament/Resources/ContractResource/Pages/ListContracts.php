@@ -20,9 +20,9 @@ class ListContracts extends ListRecords
                 ->createAnother(false)
                 ->successRedirectUrl(ContractResource::getUrl()),
 
-            Action::make('create2')
-                ->label('Создать2')
-                ->url(ContractResource::getUrl('create2')),
+//            Action::make('create2')
+//                ->label('Создать2')
+//                ->url(ContractResource::getUrl('create2')),
         ];
     }
 

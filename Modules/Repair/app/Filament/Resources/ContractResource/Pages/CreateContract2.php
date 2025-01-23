@@ -32,7 +32,9 @@ use Modules\Repair\Models\DeviceType;
 use Modules\Repair\Models\Repair;
 use Modules\Repair\Models\RepairPayment;
 
-
+/**
+ * @deprecated
+ */
 class CreateContract2 extends CreateRecord
 {
     protected static string $resource = ContractResource::class;
