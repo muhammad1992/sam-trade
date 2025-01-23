@@ -264,7 +264,7 @@ fresh-dev:
 
 deploy:
 	@git reset --hard
-#	@git clean -fd
+	@git clean -fd
 	@git pull
 	@composer install --prefer-dist --no-dev --no-interaction
 	@/usr/bin/php8.3 artisan migrate --step --force
