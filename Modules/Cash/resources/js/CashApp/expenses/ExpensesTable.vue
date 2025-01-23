@@ -92,7 +92,7 @@ const confirmDeleteRow = (prod) => {
         <DataTable
             v-model:editingRows="editingRows" editMode="row" dataKey="id" @row-edit-save="onRowEditSave"
             :pt="{
-                table: { style: 'min-width: 50rem' },
+                // table: { class: '' },
                 column: {
                     bodycell: ({ state }) => ({
                         style:  state['d_editing']&&'padding-top: 0.75rem; padding-bottom: 0.75rem'
@@ -100,9 +100,9 @@ const confirmDeleteRow = (prod) => {
                 }
             }"
             :value="props.expenses"
-            tableStyle="" size="small" scrollable
+            tableStyle="" size="small" scrollable scrollHeight="700px"
         >
-            <Column field="date" header="Дата" frozen>
+            <Column field="date" header="Дата">
                 <template #body="{ data }">
                     {{ formatDate(data.date) }}
                 </template>

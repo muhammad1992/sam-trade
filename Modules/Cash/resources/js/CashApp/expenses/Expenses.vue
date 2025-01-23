@@ -35,7 +35,7 @@ onMounted(() => {
 
 <template>
 
-    <div class="expenses flex-1">
+    <div class="expenses overflow-y-scroll">
         <div class="text-3xl mb-4">Расход</div>
 
         <div class="card bg-white p-3" v-if="cashbox_id > 0">
@@ -47,7 +47,6 @@ onMounted(() => {
                 @loadExpenses="loadExpenses()"
             />
         </div>
-
 
         <div class="mt-8">
             <ExpensesTable
