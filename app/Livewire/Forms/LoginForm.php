@@ -4,7 +4,6 @@ namespace App\Livewire\Forms;
 
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -30,17 +29,6 @@ class LoginForm extends Form
     public function authenticate(): void
     {
         $this->ensureIsNotRateLimited();
-
-        $data = [
-            'mexrodjev' => Hash::make('Urunov90'),
-            'Damir' => Hash::make('Damir030403'),
-            'Firo777' => Hash::make('DIS3487(RAM)@'),
-            'Mehrdod' => Hash::make('mmd3382893'),
-            'suasana1988' => Hash::make('shaxina2011'),
-            'Bobir1987' => Hash::make('9162444'),
-        ];
-
-        dd($data);
 
         if (! Auth::attempt($this->only(['username', 'password']), $this->remember)) {
             RateLimiter::hit($this->throttleKey());
