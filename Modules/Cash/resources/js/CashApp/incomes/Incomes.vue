@@ -31,7 +31,7 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="incomes overflow-y-scroll">
+    <div class="incomes flex-1 overflow-y-scroll">
         <div class="text-3xl mb-4">Приход</div>
 
 
