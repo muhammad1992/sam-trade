@@ -23,6 +23,8 @@ use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Actions\ForceDeleteBulkAction;
 use Filament\Tables\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -239,9 +241,9 @@ class MustBeRemontResource extends Resource
                         ])->columns(2)->columnSpan(4),
 
                     Fieldset::make('')
-                    ->extraAttributes([
-                        'class' => 'border-none',
-                    ])
+                        ->extraAttributes([
+                            'class' => 'border-none',
+                        ])
 
                 ])->columnSpan(4),
             ]);
@@ -297,6 +299,19 @@ class MustBeRemontResource extends Resource
                     ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
             ])
             ->filters([
+                SelectFilter::make('type_id')
+                    ->options(DeviceType::orderBy('name')->pluck('name', 'id')->toArray())
+                    ->label('Тип устройства')
+                    ->query(function ($query, $data) {
+                        $typeId = $data['value'];
+                        if ($typeId) {
+                            $query->whereHas('device', function ($query) use ($typeId) {
+                                $query->whereHas('model', function ($query) use ($typeId) {
+                                    $query->where('type_id', $typeId);
+                                });
+                            });
+                        }
+                    }),
                 TrashedFilter::make(),
             ])
             ->actions([

@@ -58,7 +58,6 @@ class ManageMustBeRemont extends ManageRecords
             ->action(function ($data) {
                 try {
                     $filePath = storage_path('app/public/' . $data['file']);
-                    $typeId = $data['type_id'];
 
                     if (!file_exists($filePath)) {
                         return Notification::make()
@@ -68,7 +67,7 @@ class ManageMustBeRemont extends ManageRecords
                             ->send();
                     }
 
-                    Excel::import(new RepairImport($typeId), $filePath);
+                    Excel::import(new RepairImport, $filePath);
 
                     Notification::make()
                         ->title('Импорт успешно завершен')
@@ -85,10 +84,10 @@ class ManageMustBeRemont extends ManageRecords
             ->color('success')
             ->icon('heroicon-o-arrow-up-tray')
             ->form([
-                Select::make('type_id')
-                    ->label('Тип устройства')
-                    ->required()
-                    ->options(DeviceType::query()->orderBy('name')->pluck('name', 'id')),
+//                Select::make('type_id')
+//                    ->label('Тип устройства')
+//                    ->required()
+//                    ->options(DeviceType::query()->orderBy('name')->pluck('name', 'id')),
                 FileUpload::make('file')
                     ->label('Выберите файл для импорта')
                     ->required()

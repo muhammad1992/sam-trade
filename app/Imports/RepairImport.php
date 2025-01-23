@@ -16,13 +16,6 @@ use PhpOffice\PhpSpreadsheet\Shared\Date;
 
 class RepairImport implements OnEachRow, WithHeadingRow
 {
-    protected $typeId;
-
-    public function __construct($typeId)
-    {
-        $this->typeId = $typeId;
-    }
-
     /**
      * @param Row $row
      * @throws \Exception
@@ -43,11 +36,13 @@ class RepairImport implements OnEachRow, WithHeadingRow
                 'name' => $row[1] ?? 'N/A',
             ]);
 
-            $deviceType = DeviceType::find($this->typeId);
+            $deviceType = DeviceType::firstOrCreate([
+                'name' => $row[4] ?? 'N/A',
+            ]);
 
             $deviceModel = DeviceModel::firstOrCreate([
                 'type_id' => $deviceType->id,
-                'name' => $row[4] ?? 'N/A',
+                'name' => $row[5] ?? 'N/A',
             ]);
 
             $device = Device::firstOrCreate([
