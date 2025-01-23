@@ -31,7 +31,14 @@ class CurrencyExchangeResource extends Resource
 
     protected static ?string $slug = 'currency-exchanges';
 
+    protected static ?string $label = 'Обмен валюты';
+    protected static ?string $pluralLabel = 'Обмен валют';
+
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+
+    protected static ?string $navigationGroup = 'Касса';
+    protected static ?int $navigationSort = 2;
+    protected static ?string $navigationLabel = 'Обмен валют';
 
     public static function form(Form $form): Form
     {

@@ -21,22 +21,30 @@ class CashboxesResource extends Resource
 
     protected static ?string $slug = 'cashboxes';
 
+    protected static ?string $label = 'Касса';
+    protected static ?string $pluralLabel = 'Кассы';
+
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+
+    protected static ?string $navigationGroup = 'Касса';
+    protected static ?int $navigationSort = 7;
+    protected static ?string $navigationLabel = 'Кассы';
 
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
                 TextInput::make('name')
+                    ->label('Название кассы')
                     ->required(),
 
-                Placeholder::make('created_at')
-                    ->label('Created Date')
-                    ->content(fn(?Cashbox $record): string => $record?->created_at?->diffForHumans() ?? '-'),
-
-                Placeholder::make('updated_at')
-                    ->label('Last Modified Date')
-                    ->content(fn(?Cashbox $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
+//                Placeholder::make('created_at')
+//                    ->label('Created Date')
+//                    ->content(fn(?Cashbox $record): string => $record?->created_at?->diffForHumans() ?? '-'),
+//
+//                Placeholder::make('updated_at')
+//                    ->label('Last Modified Date')
+//                    ->content(fn(?Cashbox $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
     }
 
@@ -45,6 +53,7 @@ class CashboxesResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label('Название кассы')
                     ->searchable()
                     ->sortable(),
             ])
@@ -65,9 +74,7 @@ class CashboxesResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\Listcashboxes::route('/'),
-            'create' => Pages\Createcashboxes::route('/create'),
-            'edit' => Pages\Editcashboxes::route('/{record}/edit'),
+            'index' => Pages\ManageCashboxes::route('/'),
         ];
     }
 

@@ -35,7 +35,7 @@ class ExpenseCategoryResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     protected static ?string $navigationGroup = 'Касса';
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 6;
     protected static ?string $navigationLabel = 'Категории расходов';
 
     public static function form(Form $form): Form

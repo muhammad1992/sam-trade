@@ -2,18 +2,19 @@
 
 namespace Modules\Cash\Filament\Resources\CashboxesResource\Pages;
 
-use Filament\Actions\DeleteAction;
-use Filament\Resources\Pages\EditRecord;
+use Filament\Actions\CreateAction;
+use Filament\Resources\Pages\ListRecords;
+use Filament\Resources\Pages\ManageRecords;
 use Modules\Cash\Filament\Resources\CashboxesResource;
 
-class Editcashboxes extends EditRecord
+class ManageCashboxes extends ManageRecords
 {
     protected static string $resource = CashboxesResource::class;
 
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make(),
+            CreateAction::make()->createAnother(false),
         ];
     }
 }

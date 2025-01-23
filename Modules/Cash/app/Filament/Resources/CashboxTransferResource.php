@@ -31,7 +31,14 @@ class CashboxTransferResource extends Resource
 
     protected static ?string $slug = 'cashbox-transfers';
 
+    protected static ?string $label = 'Перевод между кассами';
+    protected static ?string $pluralLabel = 'Переводы между кассами';
+
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+
+    protected static ?string $navigationGroup = 'Касса';
+    protected static ?int $navigationSort = 3;
+    protected static ?string $navigationLabel = 'Переводы между кассами';
 
     public static function form(Form $form): Form
     {
