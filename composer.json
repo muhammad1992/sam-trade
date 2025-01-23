@@ -63,13 +63,14 @@
             "Modules\\Repair\\": "Modules/Repair/app",
             "Modules\\Repair\\Database\\Factories\\": "Modules/Repair/database/factories/",
             "Modules\\Repair\\Database\\Seeders\\": "Modules/Repair/database/seeders/",
-            "Modules\\Trade\\": "Modules/Trade/app",
-            "Modules\\Trade\\Database\\Factories\\": "Modules/Trade/database/factories/",
-            "Modules\\Trade\\Database\\Seeders\\": "Modules/Trade/database/seeders/",
+            "Modules\\Cash\\": "Modules/Cash/app",
+            "Modules\\Cash\\Database\\Seeders\\": "Modules/Cash/database/seeders",
+            "Modules\\Cash\\Database\\Factories\\": "Modules/Cash/database/factories",
             "Modules\\Inventory\\": "Modules/Inventory/app",
             "Modules\\Inventory\\Database\\Seeders\\": "Modules/Inventory/database/seeders",
-            "Modules\\Cash\\": "Modules/Cash/app",
-            "Modules\\Cash\\Database\\Seeders\\": "Modules/Cash/database/seeders"
+            "Modules\\Trade\\": "Modules/Trade/app",
+            "Modules\\Trade\\Database\\Factories\\": "Modules/Trade/database/factories/",
+            "Modules\\Trade\\Database\\Seeders\\": "Modules/Trade/database/seeders/"
         }
     },
     "autoload-dev": {

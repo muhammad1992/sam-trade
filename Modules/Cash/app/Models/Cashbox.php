@@ -4,7 +4,7 @@ namespace Modules\Cash\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Cash\database\factories\CashboxFactory;
+use Modules\Cash\Database\Factories\CashboxFactory;
 
 class Cashbox extends Model
 {

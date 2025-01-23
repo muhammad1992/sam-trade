@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Cash\Providers;
+namespace Modules\Cash\Providers\Filament;
 
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;

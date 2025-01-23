@@ -5,7 +5,7 @@ namespace Modules\Cash\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Modules\Cash\database\factories\ExpenseCategoryFactory;
+use Modules\Cash\Database\Factories\ExpenseCategoryFactory;
 
 class ExpenseCategory extends Model
 {

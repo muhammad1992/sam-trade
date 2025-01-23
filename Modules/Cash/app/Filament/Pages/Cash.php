@@ -20,6 +20,7 @@ class Cash extends Page
     protected static ?string $title = 'Касса';
 
     protected static ?string $navigationGroup = 'Касса';
+    protected static ?int $navigationSort = 1;
 
     public $cashbox_id = -1;
 

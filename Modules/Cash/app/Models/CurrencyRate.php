@@ -4,7 +4,7 @@ namespace Modules\Cash\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Cash\database\factories\CurrencyRateFactory;
+use Modules\Cash\Database\Factories\CurrencyRateFactory;
 
 class CurrencyRate extends Model
 {

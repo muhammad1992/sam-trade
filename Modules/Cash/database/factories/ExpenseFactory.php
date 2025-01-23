@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Cash\database\factories;
+namespace Modules\Cash\Database\Factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
