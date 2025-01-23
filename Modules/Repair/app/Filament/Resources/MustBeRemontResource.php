@@ -270,6 +270,10 @@ class MustBeRemontResource extends Resource
                     ->searchable()
                     ->sortable(),
 
+                TextColumn::make('device.model.type.name')
+                    ->label('Тип счетчика')
+                    ->searchable(),
+
                 TextColumn::make('device.factory_number')
                     ->label('Счетчик')
                     ->description(function ($record) {
