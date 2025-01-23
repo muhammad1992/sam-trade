@@ -153,8 +153,8 @@ const confirmDeleteRow = (prod) => {
             </span>
         </div>
         <template #footer>
-            <Button label="Нет" icon="pi pi-times" severity="contrast" @click="deleteDialog = false"/>
-            <Button label="Да" icon="pi pi-check" severity="danger" @click="deleteRow"/>
+            <Button label="Нет" icon="pi pi-times" severity="contrast" @click="deleteDialog = false"  />
+            <Button label="Да" icon="pi pi-check" severity="danger" @click="deleteRow" />
         </template>
     </Dialog>
 

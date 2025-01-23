@@ -159,15 +159,15 @@ const confirmDeleteRow = (prod) => {
     </div>
 
     <Dialog v-model:visible="deleteDialog" :style="{ width: '450px' }" header="Подтвердить" :modal="true">
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-2">
             <i class="pi pi-exclamation-triangle !text-3xl"/>
             <span v-if="cashFlow">
                 Вы уверены, что хотите удалить <b>{{ cashFlow.amount }} {{cashFlow.currency.name}}</b>?
             </span>
         </div>
         <template #footer>
-            <Button label="Нет" icon="pi pi-times" severity="contrast" @click="deleteDialog = false"/>
-            <Button label="Да" icon="pi pi-check" severity="danger" @click="deleteRow"/>
+            <Button label="Нет" icon="pi pi-times" severity="contrast" @click="deleteDialog = false" class="mr-2" />
+            <Button label="Да" icon="pi pi-check" severity="danger" @click="deleteRow" />
         </template>
     </Dialog>
 </template>
