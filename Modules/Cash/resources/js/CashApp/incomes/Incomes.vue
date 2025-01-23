@@ -45,7 +45,13 @@ onMounted(() => {
         </div>
 
         <div class="mt-8">
-            <IncomesTable :incomes="incomes"/>
+            <IncomesTable
+                :incomes="incomes"
+                :currencies="currencies"
+                :cashbox_id="cashbox_id"
+                :wire="wire"
+                @loadIncomes="loadIncomes()"
+            />
         </div>
     </div>
 </template>

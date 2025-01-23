@@ -6,7 +6,7 @@ import Textarea from "primevue/textarea";
 import InputNumber from "primevue/inputnumber";
 import moment from "moment";
 
-import {computed, defineEmits, reactive} from "vue";
+import {computed, reactive} from "vue";
 
 const props = defineProps({
     currencies: {

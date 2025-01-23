@@ -7,7 +7,9 @@ import InputNumber from "primevue/inputnumber";
 import Textarea from "primevue/textarea";
 import Button from 'primevue/button';
 import moment from "moment";
-import {defineEmits, ref} from "vue";
+import {ref} from "vue";
+import {useToast} from "primevue/usetoast";
+import Dialog from "primevue/dialog";
 
 const props = defineProps({
     expenses: {
@@ -55,6 +57,32 @@ const onRowEditSave = (event) => {
         .catch(error => {
             console.log(error);
         });
+};
+const toast = useToast();
+const deleteDialog = ref(false);
+const cashFlow = ref({});
+const deleteRow = () => {
+    props.wire.deleteExpense(cashFlow.value.id)
+        .then(data => {
+            if (data === 'success') {
+
+                deleteDialog.value = false;
+                cashFlow.value = {};
+                toast.add({severity: 'success', summary: 'Успешно', detail: 'Запись удалена', life: 3000});
+
+                emit('loadExpenses');
+            } else {
+                toast.add({severity: 'error', summary: 'Запись не удалена', detail: data, life: 3000});
+            }
+        })
+        .catch(error => {
+            console.log(error);
+        });
+
+};
+const confirmDeleteRow = (prod) => {
+    cashFlow.value = prod;
+    deleteDialog.value = true;
 };
 </script>
 
@@ -122,13 +150,26 @@ const onRowEditSave = (event) => {
             <column field="link" header="Источник"></Column>
             <Column :rowEditor="true" style="" bodyStyle="text-align:center"></Column>
             <Column field="actions" body-style="white-space:nowrap">
-                <template #body="{ data }">
-                    <!--                    <Button icon="pi pi-pencil" rounded variant="text" severity="info"></Button>-->
-                    <Button icon="pi pi-trash" rounded variant="text" severity="danger"></Button>
+                <template #body="slotProps">
+                    <Button icon="pi pi-trash" variant="text" rounded severity="danger"
+                            @click="confirmDeleteRow(slotProps.data)"/>
                 </template>
             </Column>
         </DataTable>
     </div>
+
+    <Dialog v-model:visible="deleteDialog" :style="{ width: '450px' }" header="Подтвердить" :modal="true">
+        <div class="flex items-center gap-4">
+            <i class="pi pi-exclamation-triangle !text-3xl"/>
+            <span v-if="cashFlow">
+                Вы уверены, что хотите удалить <b>{{ cashFlow.amount }} {{cashFlow.currency.name}}</b>?
+            </span>
+        </div>
+        <template #footer>
+            <Button label="Нет" icon="pi pi-times" severity="contrast" @click="deleteDialog = false"/>
+            <Button label="Да" icon="pi pi-check" severity="danger" @click="deleteRow"/>
+        </template>
+    </Dialog>
 </template>
 
 <style scoped>

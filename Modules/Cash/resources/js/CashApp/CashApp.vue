@@ -5,6 +5,7 @@ import {onBeforeMount, ref} from "vue";
 import DatePicker from "primevue/datepicker";
 import Select from "primevue/select";
 import Divider from 'primevue/divider';
+import Toast from 'primevue/toast';
 
 // const {wire, mingleData} = props
 
@@ -198,6 +199,8 @@ const months = ref([
             <Expenses :wire="wire" :currencies="currencies" :categories="categories" :cashbox_id="cashbox_id"/>
         </div>
     </div>
+
+    <Toast />
 
 </template>
 

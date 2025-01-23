@@ -149,6 +149,18 @@ class CashApp extends Component implements HasMingles
         return 'success';
     }
 
+    public function deleteIncome($id)
+    {
+        $model = Income::find($id);
+
+        if ($model->exists()) {
+            $model->delete();
+            return 'success';
+        } else {
+            return 'not found';
+        }
+    }
+
     public function addExpense($data)
     {
 
@@ -201,5 +213,17 @@ class CashApp extends Component implements HasMingles
         Expense::find($data['id'])->update($validated);
 
         return 'success';
+    }
+
+    public function deleteExpense($id)
+    {
+        $model = Expense::find($id);
+
+        if ($model->exists()) {
+            $model->delete();
+            return 'success';
+        } else {
+            return 'not found';
+        }
     }
 }

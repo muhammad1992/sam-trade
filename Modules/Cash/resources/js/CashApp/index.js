@@ -3,6 +3,7 @@ import {createMingle} from '@mingle/mingleVue'
 import CashApp from './CashApp.vue'
 
 import PrimeVue from 'primevue/config';
+import ToastService from 'primevue/toastservice';
 import Aura from '@primevue/themes/aura';
 import 'primeicons/primeicons.css'
 
@@ -20,6 +21,7 @@ createMingle('Modules/Cash/resources/js/CashApp/index.js', ({createApp, props, e
 // const app = createApp(App);
 // app.use(PrimeVue);
 
+    app.use(ToastService);
     // app.use(PrimeVue, {unstyled: false})
     app.use(PrimeVue, {
         theme: {
