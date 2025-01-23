@@ -50,7 +50,14 @@ onMounted(() => {
 
 
         <div class="mt-8">
-            <ExpensesTable :expenses="expenses"/>
+            <ExpensesTable
+                :expenses="expenses"
+                :currencies="currencies"
+                :categories="categories"
+                :cashbox_id="cashbox_id"
+                :wire="wire"
+                @loadExpenses="loadExpenses()"
+            />
         </div>
     </div>
 

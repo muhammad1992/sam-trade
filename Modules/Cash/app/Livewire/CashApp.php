@@ -123,6 +123,32 @@ class CashApp extends Component implements HasMingles
         return 'success';
     }
 
+    public function updateIncome($data)
+    {
+        $rules = [
+            'id' => 'required',
+            'amount' => 'required',
+            'currency_id' => 'required',
+            'cashbox_id' => 'required',
+            'date' => 'required',
+            'note' => 'nullable|string',
+        ];
+
+        $validator = Validator::make($data, $rules);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $validated = $validator->validated();
+
+        Income::find($data['id'])->update($validated);
+
+        return 'success';
+    }
+
     public function addExpense($data)
     {
 
@@ -146,6 +172,33 @@ class CashApp extends Component implements HasMingles
         $validated = $validator->validated();
 
         Expense::create($validated);
+
+        return 'success';
+    }
+
+    public function updateExpense($data)
+    {
+        $rules = [
+            'id' => 'required',
+            'amount' => 'required',
+            'currency_id' => 'required',
+            'category_id' => 'required',
+            'cashbox_id' => 'required',
+            'date' => 'required',
+            'note' => 'nullable|string',
+        ];
+
+        $validator = Validator::make($data, $rules);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $validated = $validator->validated();
+
+        Expense::find($data['id'])->update($validated);
 
         return 'success';
     }
