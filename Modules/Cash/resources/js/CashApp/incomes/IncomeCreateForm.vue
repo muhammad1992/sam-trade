@@ -135,7 +135,7 @@ async function submitForm() {
         </div>
 
         <div class="text-right block mt-4">
-            <Button type="button" @click="submitForm" label="Сохранить / Добавить" icon="pi pi-save" size="small"
+            <Button type="button" @click="submitForm" label="Добавить" icon="pi pi-plus" size="small"
                     severity="info"/>
         </div>
     </form>
