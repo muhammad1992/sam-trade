@@ -2,14 +2,22 @@
 
 namespace Modules\Repair\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Cash\Models\Currency;
+use Modules\Repair\Database\Factories\RepairPaymentFactory;
 
 class RepairPayment extends Model
 {
+    use HasFactory;
     use SoftDeletes;
+
+    protected static function newFactory(): RepairPaymentFactory
+    {
+        return RepairPaymentFactory::new();
+    }
 
     protected $fillable = [
         'repair_id',

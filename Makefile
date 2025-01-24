@@ -311,3 +311,6 @@ repairman:
 	@php artisan icons:cache
 
 sync: repairman permissions-php
+
+command-payments:
+	@php artisan module:seed Repair --class=SeedFakeRepairPaymentsSeeder

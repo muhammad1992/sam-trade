@@ -45,7 +45,7 @@ class CurrencyRate extends Model
     public static function getRate($date, $currency_id = null)
     {
         if ($currency_id === null)
-            $currency_id = Currency::UZS_ID;
+            $currency_id = Currency::USD_ID;
 
         $rate = CurrencyRate::where('currency_id', $currency_id)
             ->where('date', '<=', $date)
