@@ -27,7 +27,7 @@ class CashboxesResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     protected static ?string $navigationGroup = 'Касса';
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 4;
     protected static ?string $navigationLabel = 'Кассы';
 
     public static function form(Form $form): Form

@@ -33,33 +33,45 @@ class IncomeResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
+    protected static ?string $label = 'Приход';
+    protected static ?string $pluralLabel = 'Приход';
+
+    protected static ?string $navigationGroup = 'Касса';
+    protected static ?int $navigationSort = 7;
+    protected static ?string $navigationLabel = 'Приход';
+
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
                 Select::make('cashbox_id')
                     ->relationship('cashbox', 'name')
+                    ->label('Касса')
                     ->searchable()
                     ->required(),
 
                 TextInput::make('currency_id')
+                    ->label('Валюта')
                     ->required()
                     ->integer(),
 
                 TextInput::make('amount')
+                    ->label('Количество')
                     ->required()
                     ->numeric(),
 
-                TextInput::make('note'),
+                TextInput::make('note')
+                    ->label('Примечание'),
 
-                DatePicker::make('date'),
+                DatePicker::make('date')
+                    ->label('Дата'),
 
                 Placeholder::make('created_at')
-                    ->label('Created Date')
+                    ->label('Дата создания')
                     ->content(fn(?Income $record): string => $record?->created_at?->diffForHumans() ?? '-'),
 
                 Placeholder::make('updated_at')
-                    ->label('Last Modified Date')
+                    ->label('Дата последнего изменения')
                     ->content(fn(?Income $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
     }
@@ -69,16 +81,21 @@ class IncomeResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('cashbox.name')
+                    ->label('Касса')
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('currency_id'),
+                TextColumn::make('currency_id')
+                    ->label('Валюта'),
 
-                TextColumn::make('amount'),
+                TextColumn::make('amount')
+                    ->label('Количество'),
 
-                TextColumn::make('note'),
+                TextColumn::make('note')
+                    ->label('Примечание'),
 
                 TextColumn::make('date')
+                    ->label('Дата')
                     ->date(),
             ])
             ->filters([
