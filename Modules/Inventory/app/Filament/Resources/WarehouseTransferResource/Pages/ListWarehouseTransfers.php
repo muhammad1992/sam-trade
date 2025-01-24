@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Modules\Inventory\Filament\Resources\WarehouseTransferResource;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
+use pxlrbt\FilamentExcel\Actions\Pages\ExportAction;
+use pxlrbt\FilamentExcel\Exports\ExcelExport;
 
 class ListWarehouseTransfers extends ListRecords
 {
@@ -18,6 +20,9 @@ class ListWarehouseTransfers extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            ExportAction::make()->exports([
+                ExcelExport::make('table')->fromTable(),
+            ])->color('success'),
             Actions\CreateAction::make()
                 ->using(function (array $data, string $model): ?Model {
                     [$from, $to] = explode('-', $data['warehouse_transfer']);

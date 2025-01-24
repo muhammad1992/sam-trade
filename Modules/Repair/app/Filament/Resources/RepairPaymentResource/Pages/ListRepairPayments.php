@@ -5,6 +5,8 @@ namespace Modules\Repair\Filament\Resources\RepairPaymentResource\Pages;
 use Modules\Repair\Filament\Resources\RepairPaymentResource;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
+use pxlrbt\FilamentExcel\Actions\Pages\ExportAction;
+use pxlrbt\FilamentExcel\Exports\ExcelExport;
 
 class ListRepairPayments extends ListRecords
 {
@@ -15,6 +17,9 @@ class ListRepairPayments extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            ExportAction::make()->exports([
+                ExcelExport::make('table')->fromTable(),
+            ])->color('success'),
             Actions\CreateAction::make()->createAnother(false),
         ];
     }

@@ -44,36 +44,42 @@ class CashboxTransferResource extends Resource
     {
         return $form
             ->schema([
-                DatePicker::make('date'),
+                DatePicker::make('date')
+                    ->label('Дата'),
 
                 Select::make('from_cashbox_id')
                     ->relationship('fromCashbox', 'name')
+                    ->label('От касса')
                     ->searchable()
                     ->required(),
 
                 Select::make('to_cashbox_id')
                     ->relationship('toCashbox', 'name')
+                    ->label('До касса')
                     ->searchable()
                     ->required(),
 
                 TextInput::make('amount')
+                    ->label('Количество')
                     ->required()
                     ->numeric(),
 
                 Select::make('currency_id')
                     ->relationship('currency', 'name')
+                    ->label('Валюта')
                     ->searchable()
                     ->required(),
 
-                TextInput::make('note'),
+                TextInput::make('note')
+                    ->label('Примечание'),
 
-                Placeholder::make('created_at')
-                    ->label('Created Date')
-                    ->content(fn(?CashboxTransfer $record): string => $record?->created_at?->diffForHumans() ?? '-'),
-
-                Placeholder::make('updated_at')
-                    ->label('Last Modified Date')
-                    ->content(fn(?CashboxTransfer $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
+//                Placeholder::make('created_at')
+//                    ->label('Created Date')
+//                    ->content(fn(?CashboxTransfer $record): string => $record?->created_at?->diffForHumans() ?? '-'),
+//
+//                Placeholder::make('updated_at')
+//                    ->label('Last Modified Date')
+//                    ->content(fn(?CashboxTransfer $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
     }
 
@@ -82,23 +88,29 @@ class CashboxTransferResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('date')
+                    ->label('Дата')
                     ->date(),
 
                 TextColumn::make('fromCashbox.name')
+                    ->label('От касса')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('toCashbox.name')
+                    ->label('До касса')
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('amount'),
+                TextColumn::make('amount')
+                    ->label('Количество'),
 
                 TextColumn::make('currency.name')
+                    ->label('Валюта')
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('note'),
+                TextColumn::make('note')
+                    ->label('Примечание'),
             ])
             ->filters([
                 TrashedFilter::make(),
@@ -121,9 +133,10 @@ class CashboxTransferResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => \Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\ListCashboxTransfers::route('/'),
-            'create' => \Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\CreateCashboxTransfer::route('/create'),
-            'edit' => \Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\EditCashboxTransfer::route('/{record}/edit'),
+//            'index' => \Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\ListCashboxTransfers::route('/'),
+            'index' => \Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\ManageCashboxTransfer::route('/'),
+//            'create' => \Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\CreateCashboxTransfer::route('/create'),
+//            'edit' => \Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\EditCashboxTransfer::route('/{record}/edit'),
         ];
     }
 
