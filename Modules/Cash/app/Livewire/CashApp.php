@@ -55,6 +55,7 @@ class CashApp extends Component implements HasMingles
 
     public function loadIncomes()
     {
+        //todo: repair_payments + casbox_transfers(to_cashbox_id=) + currency_exchanges
         $query = Income::query()
             ->whereYear('date', $this->year)
             ->whereMonth('date', $this->month)
@@ -77,6 +78,9 @@ class CashApp extends Component implements HasMingles
 
     public function loadExpenses()
     {
+
+        //todo:  casbox_transfers(from_cashbox_id=) + currency_exchanges
+
         $query = Expense::query()
             ->whereYear('date', $this->year)
             ->whereMonth('date', $this->month)
