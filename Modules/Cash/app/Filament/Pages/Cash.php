@@ -24,6 +24,11 @@ class Cash extends Page
 
     public $cashbox_id = -1;
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return auth()->user()->hasRole('director');
+    }
+
 //    protected ?string $heading = '';
 
     protected function getHeaderActions(): array

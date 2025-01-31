@@ -31,40 +31,53 @@ class ExpenseResource extends Resource
 
     protected static ?string $slug = 'expenses';
 
+    protected static ?string $label = 'Расходы';
+    protected static ?string $pluralLabel = 'Расходы';
+
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+
+    protected static ?string $navigationGroup = 'Касса';
+    protected static ?int $navigationSort = 6;
+    protected static ?string $navigationLabel = 'Расходы';
 
     public static function form(Form $form): Form
     {
         return $form
             ->schema([
-                DatePicker::make('date'),
+                DatePicker::make('date')
+                    ->label('Дата'),
 
                 Select::make('category_id')
+                    ->label('Категория')
                     ->relationship('category', 'name')
                     ->searchable(),
 
                 Select::make('cashbox_id')
+                    ->label('Касса')
                     ->relationship('cashbox', 'name')
                     ->searchable()
                     ->required(),
 
                 TextInput::make('amount')
+                    ->label('Количество')
                     ->required()
                     ->numeric(),
 
                 Select::make('currency_id')
+                    ->label('Валюта')
                     ->relationship('currency', 'name')
                     ->searchable()
                     ->required(),
 
-                TextInput::make('note'),
+                TextInput::make('note')
+                    ->label('Примечание'),
 
                 Placeholder::make('created_at')
-                    ->label('Created Date')
+                    ->label('Дата создания')
                     ->content(fn(?Expense $record): string => $record?->created_at?->diffForHumans() ?? '-'),
 
                 Placeholder::make('updated_at')
-                    ->label('Last Modified Date')
+                    ->label('Дата последнего изменения')
                     ->content(fn(?Expense $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
     }
@@ -74,23 +87,29 @@ class ExpenseResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('date')
+                    ->label('Дата')
                     ->date(),
 
                 TextColumn::make('category.name')
+                    ->label('Категория')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('cashbox.name')
+                    ->label('Касса')
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('amount'),
+                TextColumn::make('amount')
+                    ->label('Количество'),
 
                 TextColumn::make('currency.name')
+                    ->label('Валюта')
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('note'),
+                TextColumn::make('note')
+                    ->label('Примечание'),
             ])
             ->filters([
                 TrashedFilter::make(),

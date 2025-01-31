@@ -4,12 +4,14 @@ namespace Modules\Repair\Filament\Resources\MustBeRemontResource\Pages;
 
 use App\Export\RepairsExport;
 use App\Imports\RepairImport;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Resources\Components\Tab;
 use Filament\Resources\Pages\ManageRecords;
 use Filament\Notifications\Notification;
+use Filament\Support\Enums\ActionSize;
 use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Facades\Excel;
 use Filament\Actions\Action;
@@ -23,7 +25,27 @@ class ManageMustBeRemont extends ManageRecords
     protected function getHeaderActions(): array
     {
         return [
-            $this->getImportAction(),
+            ActionGroup::make([
+                $this->getImportAction(),
+                Action::make('examplefilament')
+                    ->label('Скачать пример файла')
+                    ->action(function () {
+                        $filePath = public_path('assets/excel/example.xlsx');
+
+                        if (!file_exists($filePath)) {
+                            abort(404, 'Fayl topilmadi');
+                        }
+
+                        return response()->download($filePath, 'example.xlsx');
+                    })
+                    ->icon('heroicon-o-arrow-down-on-square')
+                    ->color('success')
+                    ->outlined(),
+            ])->label('Импорт')
+                ->icon('heroicon-m-ellipsis-vertical')
+                ->size(ActionSize::Small)
+                ->color('success')
+                ->button(),
             CreateAction::make(),
         ];
     }

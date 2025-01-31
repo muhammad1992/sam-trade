@@ -44,36 +44,39 @@ class CurrencyExchangeResource extends Resource
     {
         return $form
             ->schema([
-                DatePicker::make('date'),
+                DatePicker::make('date')
+                    ->label('Дата'),
 
                 TextInput::make('amount')
+                    ->label('Количество')
                     ->required()
                     ->numeric(),
 
                 Select::make('from_currency_id')
                     ->relationship('fromCurrency', 'name')
-                    ->searchable()
+                    ->label('От валюты')
                     ->required(),
 
                 Select::make('to_currency_id')
                     ->relationship('toCurrency', 'name')
-                    ->searchable()
+                    ->label('До валюты')
                     ->required(),
 
                 Select::make('cashbox_id')
                     ->relationship('cashbox', 'name')
-                    ->searchable()
+                    ->label('Касса')
                     ->required(),
 
-                TextInput::make('note'),
+                TextInput::make('note')
+                    ->label('Примечание'),
 
-                Placeholder::make('created_at')
-                    ->label('Created Date')
-                    ->content(fn(?CurrencyExchange $record): string => $record?->created_at?->diffForHumans() ?? '-'),
-
-                Placeholder::make('updated_at')
-                    ->label('Last Modified Date')
-                    ->content(fn(?CurrencyExchange $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
+//                Placeholder::make('created_at')
+//                    ->label('Дата создания')
+//                    ->content(fn(?CurrencyExchange $record): string => $record?->created_at?->diffForHumans() ?? '-'),
+//
+//                Placeholder::make('updated_at')
+//                    ->label('Дата последнего изменения')
+//                    ->content(fn(?CurrencyExchange $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
     }
 
@@ -82,23 +85,29 @@ class CurrencyExchangeResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('date')
+                    ->label('Дата')
                     ->date(),
 
-                TextColumn::make('amount'),
+                TextColumn::make('amount')
+                    ->label('Количество'),
 
                 TextColumn::make('fromCurrency.name')
+                    ->label('От валюты')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('toCurrency.name')
+                    ->label('До валюты')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('cashbox.name')
+                    ->label('Касса')
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('note'),
+                TextColumn::make('note')
+                    ->label('Примечание'),
             ])
             ->filters([
                 TrashedFilter::make(),
@@ -121,9 +130,10 @@ class CurrencyExchangeResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => \Modules\Cash\Filament\Resources\CurrencyExchangeResource\Pages\ListCurrencyExchanges::route('/'),
-            'create' => \Modules\Cash\Filament\Resources\CurrencyExchangeResource\Pages\CreateCurrencyExchange::route('/create'),
-            'edit' => \Modules\Cash\Filament\Resources\CurrencyExchangeResource\Pages\EditCurrencyExchange::route('/{record}/edit'),
+//            'index' => \Modules\Cash\Filament\Resources\CurrencyExchangeResource\Pages\ListCurrencyExchanges::route('/'),
+            'index' => \Modules\Cash\Filament\Resources\CurrencyExchangeResource\Pages\ManageCurrencyExchange::route('/'),
+//            'create' => \Modules\Cash\Filament\Resources\CurrencyExchangeResource\Pages\CreateCurrencyExchange::route('/create'),
+//            'edit' => \Modules\Cash\Filament\Resources\CurrencyExchangeResource\Pages\EditCurrencyExchange::route('/{record}/edit'),
         ];
     }
 

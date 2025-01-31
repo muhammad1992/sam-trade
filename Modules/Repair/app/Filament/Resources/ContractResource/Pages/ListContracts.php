@@ -8,6 +8,8 @@ use Filament\Resources\Components\Tab;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Repair\Filament\Resources\ContractResource;
+use pxlrbt\FilamentExcel\Actions\Pages\ExportAction;
+use pxlrbt\FilamentExcel\Exports\ExcelExport;
 
 class ListContracts extends ListRecords
 {
@@ -16,6 +18,10 @@ class ListContracts extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            ExportAction::make()->exports([
+                ExcelExport::make('table')->fromTable(),
+            ])->color('success'),
+
             CreateAction::make()
                 ->createAnother(false)
                 ->successRedirectUrl(ContractResource::getUrl()),
