@@ -159,52 +159,71 @@ class CashApp extends Component implements HasMingles
     {
 
         //todo:  casbox_transfers(from_cashbox_id=) + currency_exchanges
-        $repairPaymentQuery = RepairPayment::query()
-            ->select([
-                DB::raw('"repair_payments"."id"::TEXT as id'),
-                'date',
-                DB::raw('NULL as currency_id'), // NULL for currency_id
-                DB::raw('NULL as item_id'),
-                'amount',
-                DB::raw('NULL as note'),
-                DB::raw("'repair_payment' as type"),
-            ]);
+        $repairPaymentQuery = RepairPayment::query();
+        if ($this->cashbox_id > 0) {
+            $repairPaymentQuery->where('cashbox_id', $this->cashbox_id);
+        }
+        $repairPaymentQuery->select([
+            DB::raw("'repair_payments' as source"),
+            DB::raw('"repair_payments"."id"::TEXT as id'),
+            'date',
+            DB::raw('NULL as currency_id'),
+            DB::raw('NULL as item_id'),
+            'amount',
+            DB::raw('NULL as note'),
+            DB::raw("'repair_payment' as type"),
+        ])
+            ->whereYear('date', $this->year)
+            ->whereMonth('date', $this->month);
 
-        $cashboxTransferQuery = CashboxTransfer::query()
-            ->where('from_cashbox_id', $this->cashbox_id ?? null)
-            ->select([
-                DB::raw('"cashbox_transfers"."id"::TEXT as id'),
-                'date',
-                'currency_id',
-                DB::raw('NULL as item_id'),
-                'amount',
-                'note',
-                DB::raw("'cashbox_transfer' as type"),
-            ]);
+        $cashboxTransferQuery = CashboxTransfer::query();
+        if ($this->cashbox_id > 0) {
+            $cashboxTransferQuery->where('from_cashbox_id', $this->cashbox_id);
+        }
+        $cashboxTransferQuery->select([
+            DB::raw("'cashbox_transfers' as source"),
+            DB::raw('"cashbox_transfers"."id"::TEXT as id'),
+            'date',
+            'currency_id',
+            DB::raw('NULL as item_id'),
+            'amount',
+            'note',
+            DB::raw("'cashbox_transfer' as type"),
+        ])
+            ->whereYear('date', $this->year)
+            ->whereMonth('date', $this->month);
 
-        $currencyExchangeQuery = CurrencyExchange::query()
-            ->where('from_currency_id', $this->currency_id ?? null)
-            ->where('cashbox_id', $this->cashbox_id)
-            ->select([
-                DB::raw('"currency_exchanges"."id"::TEXT as id'),
-                'date',
-                'to_currency_id as currency_id',
-                DB::raw('NULL as item_id'),
-                'amount',
-                'note',
-                DB::raw("'currency_exchange' as type"),
-            ]);
+        $currencyExchangeQuery = CurrencyExchange::query();
+        if ($this->cashbox_id > 0) {
+            $currencyExchangeQuery->where('cashbox_id', $this->cashbox_id);
+        }
+        $currencyExchangeQuery->select([
+            DB::raw("'currency_exchanges' as source"),
+            DB::raw('"currency_exchanges"."id"::TEXT as id'),
+            'date',
+            'to_currency_id as currency_id',
+            DB::raw('NULL as item_id'),
+            'amount',
+            'note',
+            DB::raw("'currency_exchange' as type"),
+        ])
+            ->whereYear('date', $this->year)
+            ->whereMonth('date', $this->month);
 
-        $expenseQuery = Expense::query()
-            ->select([
-                DB::raw('"expenses"."id"::TEXT as id'),
-                'date',
-                'currency_id',
-                DB::raw('NULL as item_id'),
-                'amount',
-                'note',
-                DB::raw("'expense' as type"),
-            ])
+        $expenseQuery = Expense::query();
+        if ($this->cashbox_id > 0) {
+            $expenseQuery->where('cashbox_id', $this->cashbox_id);
+        }
+        $expenseQuery->select([
+            DB::raw("'expenses' as source"),
+            DB::raw('"expenses"."id"::TEXT as id'),
+            'date',
+            'currency_id',
+            DB::raw('NULL as item_id'),
+            'amount',
+            'note',
+            DB::raw("'expense' as type"),
+        ])
             ->whereYear('date', $this->year)
             ->whereMonth('date', $this->month);
 
