@@ -60,52 +60,71 @@ class CashApp extends Component implements HasMingles
     public function loadIncomes()
     {
         //todo: repair_payments union casbox_transfers(to_cashbox_id=$this->cashbox_id) union currency_exchanges(to_currency_id=currency_id) and (cashbox_id=$this->cashbox_id)
-        $repairPaymentQuery = RepairPayment::query()
-            ->select([
-                DB::raw('"repair_payments"."id"::TEXT as id'),
-                'date',
-                DB::raw('NULL as currency_id'), // NULL for currency_id
-                DB::raw('NULL as item_id'),
-                'amount',
-                DB::raw('NULL as note'),
-                DB::raw("'repair_payment' as type"),
-            ]);
+        $repairPaymentQuery = RepairPayment::query();
+        if ($this->cashbox_id > 0) {
+            $repairPaymentQuery->where('cashbox_id', $this->cashbox_id);
+        }
+        $repairPaymentQuery->select([
+            DB::raw("'repair_payments' as source"),
+            DB::raw('"repair_payments"."id"::TEXT as id'),
+            'date',
+            DB::raw('NULL as currency_id'), // NULL for currency_id
+            DB::raw('NULL as item_id'),
+            'amount',
+            DB::raw('NULL as note'),
+            DB::raw("'repair_payment' as type"),
+        ])
+            ->whereYear('date', $this->year)
+            ->whereMonth('date', $this->month);
 
-        $cashboxTransferQuery = CashboxTransfer::query()
-            ->where('to_cashbox_id', $this->cashbox_id ?? null)
-            ->select([
-                DB::raw('"cashbox_transfers"."id"::TEXT as id'),
-                'date',
-                'currency_id',
-                DB::raw('NULL as item_id'),
-                'amount',
-                'note',
-                DB::raw("'cashbox_transfer' as type"),
-            ]);
+        $cashboxTransferQuery = CashboxTransfer::query();
+        if ($this->cashbox_id > 0) {
+            $cashboxTransferQuery->where('to_cashbox_id', $this->cashbox_id);
+        }
+        $cashboxTransferQuery->select([
+            DB::raw("'cashbox_transfers' as source"),
+            DB::raw('"cashbox_transfers"."id"::TEXT as id'),
+            'date',
+            'currency_id',
+            DB::raw('NULL as item_id'),
+            'amount',
+            'note',
+            DB::raw("'cashbox_transfer' as type"),
+        ])
+            ->whereYear('date', $this->year)
+            ->whereMonth('date', $this->month);
 
-        $currencyExchangeQuery = CurrencyExchange::query()
-            ->where('to_currency_id', $this->currency_id ?? null)
-            ->where('cashbox_id', $this->cashbox_id)
-            ->select([
-                DB::raw('"currency_exchanges"."id"::TEXT as id'),
-                'date',
-                'to_currency_id as currency_id',
-                DB::raw('NULL as item_id'),
-                'amount',
-                'note',
-                DB::raw("'currency_exchange' as type"),
-            ]);
+        $currencyExchangeQuery = CurrencyExchange::query();
+        if ($this->cashbox_id > 0) {
+            $currencyExchangeQuery->where('cashbox_id', $this->cashbox_id);
+        }
+        $currencyExchangeQuery->select([
+            DB::raw("'currency_exchanges' as source"),
+            DB::raw('"currency_exchanges"."id"::TEXT as id'),
+            'date',
+            'to_currency_id as currency_id',
+            DB::raw('NULL as item_id'),
+            'amount',
+            'note',
+            DB::raw("'currency_exchange' as type"),
+        ])
+            ->whereYear('date', $this->year)
+            ->whereMonth('date', $this->month);
 
-        $incomeQuery = Income::query()
-            ->select([
-                DB::raw('"incomes"."id"::TEXT as id'),
-                'date',
-                'currency_id',
-                DB::raw('NULL as item_id'),
-                'amount',
-                'note',
-                DB::raw("'income' as type"),
-            ])
+        $incomeQuery = Income::query();
+        if ($this->cashbox_id > 0) {
+            $incomeQuery->where('cashbox_id', $this->cashbox_id);
+        }
+        $incomeQuery->select([
+            DB::raw("'incomes' as source"),
+            DB::raw('"incomes"."id"::TEXT as id'),
+            'date',
+            'currency_id',
+            DB::raw('NULL as item_id'),
+            'amount',
+            'note',
+            DB::raw("'income' as type"),
+        ])
             ->whereYear('date', $this->year)
             ->whereMonth('date', $this->month);
 
@@ -113,6 +132,8 @@ class CashApp extends Component implements HasMingles
             ->unionAll($cashboxTransferQuery)
             ->unionAll($currencyExchangeQuery)
             ->unionAll($incomeQuery);
+
+//        $unionQuery->ddRawSql();
 
         $results = DB::table(DB::raw("({$unionQuery->toSql()}) as sub"))
             ->mergeBindings($unionQuery->getQuery())
