@@ -84,7 +84,7 @@ class CurrencyExchangeResource extends Resource
 //                Placeholder::make('updated_at')
 //                    ->label('Дата последнего изменения')
 //                    ->content(fn(?CurrencyExchange $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
-            ])->columns(2);
+            ])->columns(4);
     }
 
     public static function table(Table $table): Table
