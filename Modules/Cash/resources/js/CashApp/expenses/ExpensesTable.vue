@@ -185,7 +185,7 @@ const confirmDeleteRow = (prod) => {
             <Column :rowEditor="true" style="" bodyStyle="text-align:center"></Column>
             <Column field="actions" body-style="white-space:nowrap">
                 <template #body="slotProps">
-                    <Button icon="pi pi-trash" variant="text" rounded severity="danger"
+                    <Button v-if="slotProps.data.source==='expenses'" icon="pi pi-trash" variant="text" rounded severity="danger"
                             @click="confirmDeleteRow(slotProps.data)"/>
                 </template>
             </Column>
