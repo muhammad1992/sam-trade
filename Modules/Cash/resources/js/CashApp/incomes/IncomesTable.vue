@@ -140,7 +140,7 @@ const confirmDeleteRow = (prod) => {
                     <Button
                         label="Обмен валюты"
                         v-if="data.source==='currency_exchanges'"
-                        as="a" href="/repair/currency-exchanges/101"
+                        as="a" :href="`/repair/currency-exchanges/${data.id}`"
                         target="_blank"
                         severity="info"
                         variant="text"
