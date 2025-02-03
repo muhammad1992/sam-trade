@@ -10,10 +10,6 @@ import moment from "moment";
 import {ref} from "vue";
 import {useToast} from "primevue/usetoast";
 import Dialog from "primevue/dialog";
-import numeral from "numeral";
-
-import 'numeral/locales/ru.js';
-numeral.locale('ru');
 
 const props = defineProps({
     expenses: {
@@ -38,7 +34,11 @@ const formatDate = (value) => {
     return moment(value).format('DD.MM.YYYY');
 };
 const formatCurrency = (value) => {
-    return numeral(value).format();
+    return new Intl.NumberFormat('ru-RU', {
+        style: 'decimal', // Use 'currency' for currency formatting
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(value);
 };
 
 const editingRows = ref([]);

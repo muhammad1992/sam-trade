@@ -10,10 +10,6 @@ import Textarea from "primevue/textarea";
 import Select from "primevue/select";
 import Dialog from 'primevue/dialog';
 import {useToast} from 'primevue/usetoast';
-import numeral from 'numeral';
-
-import 'numeral/locales/ru.js';
-numeral.locale('ru');
 
 const props = defineProps({
     incomes: {
@@ -34,7 +30,11 @@ const formatDate = (value) => {
     return moment(value).format('DD.MM.YYYY');
 };
 const formatCurrency = (value) => {
-    return numeral(value).format();
+    return new Intl.NumberFormat('ru-RU', {
+        style: 'decimal', // Use 'currency' for currency formatting
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(value);
 };
 
 const editingRows = ref([]);
