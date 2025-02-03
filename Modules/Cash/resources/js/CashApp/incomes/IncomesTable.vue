@@ -149,11 +149,19 @@ const confirmDeleteRow = (prod) => {
 
                     <Button label="Оплата за ремонт"
                             v-if="data.source==='repair_payments'"
-                            severity="info" variant="text" size="small"/>
+                            as="a" :href="`/repair/repair-payments`"
+                            target="_blank"
+                            severity="info"
+                            variant="text"
+                            size="small"/>
 
                     <Button label="Переводы между кассами"
                             v-if="data.source==='cashbox_transfers'"
-                            severity="info" variant="text" size="small"/>
+                            as="a" :href="`/repair/cashbox-transfers`"
+                            target="_blank"
+                            severity="info"
+                            variant="text"
+                            size="small"/>
 
                 </template>
             </Column>

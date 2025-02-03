@@ -147,7 +147,37 @@ const confirmDeleteRow = (prod) => {
                     <Textarea v-model="data[field]" size="small" fluid/>
                 </template>
             </Column>
-            <column field="link" header="Источник"></Column>
+            <column field="link" header="Источник">
+                <template #body="{ data }">
+
+                    <Button
+                        label="Обмен валюты"
+                        v-if="data.source==='currency_exchanges'"
+                        as="a" :href="`/repair/currency-exchanges/${data.id}`"
+                        target="_blank"
+                        severity="info"
+                        variant="text"
+                        size="small"
+                    />
+
+                    <Button label="Оплата за ремонт"
+                            v-if="data.source==='repair_payments'"
+                            as="a" :href="`/repair/repair-payments`"
+                            target="_blank"
+                            severity="info"
+                            variant="text"
+                            size="small"/>
+
+                    <Button label="Переводы между кассами"
+                            v-if="data.source==='cashbox_transfers'"
+                            as="a" :href="`/repair/cashbox-transfers`"
+                            target="_blank"
+                            severity="info"
+                            variant="text"
+                            size="small"/>
+
+                </template>
+            </Column>
             <Column :rowEditor="true" style="" bodyStyle="text-align:center"></Column>
             <Column field="actions" body-style="white-space:nowrap">
                 <template #body="slotProps">
