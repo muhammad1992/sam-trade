@@ -111,9 +111,9 @@ const confirmDeleteRow = (prod) => {
                     <DatePicker v-model="data[field]" size="small" dateFormat="dd.mm.yy"/>
                 </template>
             </Column>
-            <Column field="amount" header="Сумма" dataType="numeric" bodyStyle="text-align:right" frozen>
+            <Column field="amount" header="Сумма" dataType="numeric" bodyStyle="text-align:right;" frozen>
                 <template #body="{ data }">
-                    {{ formatCurrency(data.amount) }}
+                    <span class="whitespace-nowrap">{{ formatCurrency(data.amount) }}</span>
                 </template>
                 <template #editor="{ data, field }">
                     <InputNumber v-model="data[field]" size="small" mode="decimal" maxFractionDigits="2"

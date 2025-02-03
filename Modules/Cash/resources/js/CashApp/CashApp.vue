@@ -6,6 +6,7 @@ import DatePicker from "primevue/datepicker";
 import Select from "primevue/select";
 import Divider from 'primevue/divider';
 import Toast from 'primevue/toast';
+import moment from "moment";
 
 // const {wire, mingleData} = props
 
@@ -27,8 +28,8 @@ const cashbox_id = props.mingleData.cashbox_id;
 const form = ref({
     cashbox_id: cashbox_id,
     date: new Date(),
-    year: '2025',
-    month: 1,
+    year: moment().format('YYYY'),
+    month: moment().format('M'),
 })
 console.log(form.value)
 

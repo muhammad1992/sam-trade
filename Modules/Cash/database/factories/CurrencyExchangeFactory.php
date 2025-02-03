@@ -26,7 +26,8 @@ class CurrencyExchangeFactory extends Factory
 
         return [
             'date' => $this->faker->date(),
-            'amount' => $this->faker->randomFloat(2),
+            'from_amount' => $this->faker->randomFloat(2),
+            'to_amount' => $this->faker->randomFloat(2),
             'note' => $this->faker->word(),
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),

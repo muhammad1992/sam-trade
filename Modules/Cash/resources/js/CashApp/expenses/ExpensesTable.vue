@@ -116,7 +116,7 @@ const confirmDeleteRow = (prod) => {
             </Column>
             <Column field="category_id" header="Категория" dataType="numeric">
                 <template #body="{ data }">
-                    {{ formatCurrency(data.category.name) }}
+                    {{ data.category ? data.category.name : ''}}
                 </template>
                 <template #editor="{ data, field }">
                     <Select v-model="data[field]" :options="props.categories" optionLabel="name" optionValue="id"
@@ -126,7 +126,7 @@ const confirmDeleteRow = (prod) => {
             </Column>
             <Column field="amount" header="Сумма" dataType="numeric" bodyStyle="text-align:right" frozen>
                 <template #body="{ data }">
-                    {{ formatCurrency(data.amount) }}
+                    <span class="whitespace-nowrap">{{ formatCurrency(data.amount) }}</span>
                 </template>
                 <template #editor="{ data, field }">
                     <InputNumber v-model="data[field]" size="small" mode="decimal" maxFractionDigits="2"
