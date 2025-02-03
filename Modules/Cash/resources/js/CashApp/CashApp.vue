@@ -47,26 +47,26 @@ onBeforeMount(() => {
 //     })
 
 const years = ref([
-    {id: 2021, name: '2021'},
-    {id: 2022, name: '2022'},
-    {id: 2023, name: '2023'},
-    {id: 2024, name: '2024'},
-    {id: 2025, name: '2025'},
+    {id: '2021', name: '2021'},
+    {id: '2022', name: '2022'},
+    {id: '2023', name: '2023'},
+    {id: '2024', name: '2024'},
+    {id: '2025', name: '2025'},
 ])
 
 const months = ref([
-    {id: 1, name: 'Январь'},
-    {id: 2, name: 'Февраль'},
-    {id: 3, name: 'Март'},
-    {id: 4, name: 'Апрель'},
-    {id: 5, name: 'Май'},
-    {id: 6, name: 'Июнь'},
-    {id: 7, name: 'Июль'},
-    {id: 8, name: 'Август'},
-    {id: 9, name: 'Сентябрь'},
-    {id: 10, name: 'Октябрь'},
-    {id: 11, name: 'Ноябрь'},
-    {id: 12, name: 'Декабрь'},
+    {id: '1', name: 'Январь'},
+    {id: '2', name: 'Февраль'},
+    {id: '3', name: 'Март'},
+    {id: '4', name: 'Апрель'},
+    {id: '5', name: 'Май'},
+    {id: '6', name: 'Июнь'},
+    {id: '7', name: 'Июль'},
+    {id: '8', name: 'Август'},
+    {id: '9', name: 'Сентябрь'},
+    {id: '10', name: 'Октябрь'},
+    {id: '11', name: 'Ноябрь'},
+    {id: '12', name: 'Декабрь'},
 ])
 
 </script>
@@ -143,7 +143,7 @@ const months = ref([
 
                     <div class="flex-1 grid gap-y-1">
                         <label for="integeronly" class="font-bold block">Год</label>
-                        <Select v-model="form.year" :options="years" option-label="id" option-value="name"
+                        <Select v-model="form.year" :options="years" option-label="name" option-value="id"
                                 size="small"
                                 input-class="w-full"/>
                     </div>

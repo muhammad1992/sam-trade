@@ -9,6 +9,12 @@ class SeedFakeCurrencyExchangesSeeder extends Seeder
 {
     public function run(): void
     {
-        CurrencyExchange::factory()->count(100)->create();
+        $dates = collect(range(0, 100))->map(fn ($i) => now()->subDays(rand(0, 365)));
+
+        foreach ($dates as $date) {
+            CurrencyExchange::factory()->create([
+                'date' => $date
+            ]);
+        }
     }
 }

@@ -9,11 +9,12 @@ class SeedFakeExpensesSeeder extends Seeder
 {
     public function run(): void
     {
+        $dates = collect(range(0, 100))->map(fn ($i) => now()->subDays(rand(0, 365)));
 
-        $attributes = [
-            'date' => now(),
-        ];
-
-        Expense::factory()->count(100)->create($attributes);
+        foreach ($dates as $date) {
+            Expense::factory()->create([
+                'date' => $date
+            ]);
+        }
     }
 }
