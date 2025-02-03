@@ -10,6 +10,10 @@ import Textarea from "primevue/textarea";
 import Select from "primevue/select";
 import Dialog from 'primevue/dialog';
 import {useToast} from 'primevue/usetoast';
+import numeral from 'numeral';
+
+import 'numeral/locales/ru.js';
+numeral.locale('ru');
 
 const props = defineProps({
     incomes: {
@@ -30,7 +34,7 @@ const formatDate = (value) => {
     return moment(value).format('DD.MM.YYYY');
 };
 const formatCurrency = (value) => {
-    return value.toLocaleString('ru-RU', {style: 'decimal', maxFractionDigits: 2});
+    return numeral(value).format();
 };
 
 const editingRows = ref([]);
