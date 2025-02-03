@@ -158,7 +158,6 @@ class CashApp extends Component implements HasMingles
     public function loadExpenses()
     {
 
-        //todo:  casbox_transfers(from_cashbox_id=) + currency_exchanges
         $repairPaymentQuery = RepairPayment::query();
         if ($this->cashbox_id > 0) {
             $repairPaymentQuery->where('cashbox_id', $this->cashbox_id);
@@ -168,6 +167,7 @@ class CashApp extends Component implements HasMingles
             DB::raw('"repair_payments"."id"::TEXT as id'),
             'date',
             DB::raw('NULL as currency_id'),
+            DB::raw('CAST(NULL AS BIGINT) as category_id'),
             DB::raw('NULL as item_id'),
             'amount',
             DB::raw('NULL as note'),
@@ -185,6 +185,7 @@ class CashApp extends Component implements HasMingles
             DB::raw('"cashbox_transfers"."id"::TEXT as id'),
             'date',
             'currency_id',
+            DB::raw('CAST(NULL AS BIGINT) as category_id'),
             DB::raw('NULL as item_id'),
             'amount',
             'note',
@@ -202,6 +203,7 @@ class CashApp extends Component implements HasMingles
             DB::raw('"currency_exchanges"."id"::TEXT as id'),
             'date',
             'to_currency_id as currency_id',
+            DB::raw('CAST(NULL AS BIGINT) as category_id'),
             DB::raw('NULL as item_id'),
             'amount',
             'note',
@@ -219,6 +221,7 @@ class CashApp extends Component implements HasMingles
             DB::raw('"expenses"."id"::TEXT as id'),
             'date',
             'currency_id',
+            'category_id',
             DB::raw('NULL as item_id'),
             'amount',
             'note',
