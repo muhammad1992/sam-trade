@@ -32,7 +32,7 @@ const formatDate = (value) => {
 const formatCurrency = (value) => {
     return new Intl.NumberFormat('ru-RU', {
         style: 'decimal', // Use 'currency' for currency formatting
-        minimumFractionDigits: 2,
+        minimumFractionDigits: 0,
         maximumFractionDigits: 2,
     }).format(value);
 };
@@ -116,7 +116,7 @@ const confirmDeleteRow = (prod) => {
                     <span class="whitespace-nowrap">{{ formatCurrency(data.amount) }}</span>
                 </template>
                 <template #editor="{ data, field }">
-                    <InputNumber v-model="data[field]" size="small" mode="decimal" maxFractionDigits="2"
+                    <InputNumber v-model="data[field]" size="small" mode="decimal" :maxFractionDigits="2"
                                  locale="ru-RU"/>
                 </template>
             </Column>

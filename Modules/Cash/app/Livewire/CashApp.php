@@ -71,6 +71,8 @@ class CashApp extends Component implements HasMingles
             DB::raw('NULL as item_id'),
             'amount',
             'note',
+            'cashbox_id',
+            'created_at',
             DB::raw("'income' as type"),
         ])
             ->whereYear('date', $this->year)
@@ -89,6 +91,8 @@ class CashApp extends Component implements HasMingles
             DB::raw('NULL as item_id'),
             'amount',
             DB::raw('NULL as note'),
+            'cashbox_id',
+            'created_at',
             DB::raw("'repair_payment' as type"),
         ])
             ->whereYear('date', $this->year)
@@ -106,6 +110,8 @@ class CashApp extends Component implements HasMingles
             DB::raw('NULL as item_id'),
             'amount',
             'note',
+            'to_cashbox_id as cashbox_id',
+            'created_at',
             DB::raw("'cashbox_transfer' as type"),
         ])
             ->whereYear('date', $this->year)
@@ -123,6 +129,8 @@ class CashApp extends Component implements HasMingles
             DB::raw('NULL as item_id'),
             'to_amount as amount',
             'note',
+            'cashbox_id',
+            'created_at',
             DB::raw("'currency_exchange' as type"),
         ])
             ->whereYear('date', $this->year)
@@ -138,6 +146,7 @@ class CashApp extends Component implements HasMingles
         $results = DB::table(DB::raw("({$unionQuery->toSql()}) as sub"))
             ->mergeBindings($unionQuery->getQuery())
             ->orderBy('date', 'desc')
+            ->orderBy('created_at', 'desc')
             ->get();
 
         $currency_ids = $results
@@ -156,10 +165,9 @@ class CashApp extends Component implements HasMingles
             } else {
                 $row->currency = null;
             }
+            $row->amount = (float)$row->amount;
             return $row;
         });
-
-//        dd($incomes);
 
         return [
             'incomes' => $incomes,
@@ -181,6 +189,8 @@ class CashApp extends Component implements HasMingles
             DB::raw('NULL as item_id'),
             'amount',
             'note',
+            'cashbox_id',
+            'created_at',
             DB::raw("'expense' as type"),
         ])
             ->whereYear('date', $this->year)
@@ -199,6 +209,8 @@ class CashApp extends Component implements HasMingles
             DB::raw('NULL as item_id'),
             'amount',
             'note',
+            'from_cashbox_id as cashbox_id',
+            'created_at',
             DB::raw("'cashbox_transfer' as type"),
         ])
             ->whereYear('date', $this->year)
@@ -217,6 +229,8 @@ class CashApp extends Component implements HasMingles
             DB::raw('NULL as item_id'),
             'from_amount as amount',
             'note',
+            'cashbox_id',
+            'created_at',
             DB::raw("'currency_exchange' as type"),
         ])
             ->whereYear('date', $this->year)
@@ -229,6 +243,7 @@ class CashApp extends Component implements HasMingles
         $results = DB::table(DB::raw("({$unionQuery->toSql()}) as sub"))
             ->mergeBindings($unionQuery->getQuery())
             ->orderBy('date', 'desc')
+            ->orderBy('created_at', 'desc')
             ->get();
 
         $currency_ids = $results
@@ -264,6 +279,7 @@ class CashApp extends Component implements HasMingles
             } else {
                 $row->category = null;
             }
+            $row->amount = (float)$row->amount;
             return $row;
         });
 
