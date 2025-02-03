@@ -95,8 +95,11 @@ class CurrencyExchangeResource extends Resource
                     ->label('Дата')
                     ->date(),
 
-                TextColumn::make('amount')
-                    ->label('Количество'),
+                TextColumn::make('from_amount')
+                    ->label('Из Количество'),
+
+                TextColumn::make('to_amount')
+                    ->label('В Количество'),
 
                 TextColumn::make('fromCurrency.name')
                     ->label('Из валюты')
