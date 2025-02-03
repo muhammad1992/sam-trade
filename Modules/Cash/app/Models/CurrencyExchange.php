@@ -20,7 +20,8 @@ class CurrencyExchange extends Model
 
     protected $fillable = [
         'date',
-        'amount',
+        'to_amount',
+        'from_amount',
         'from_currency_id',
         'to_currency_id',
         'cashbox_id',

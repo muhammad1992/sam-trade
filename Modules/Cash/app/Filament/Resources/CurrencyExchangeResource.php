@@ -48,8 +48,17 @@ class CurrencyExchangeResource extends Resource
                 DatePicker::make('date')
                     ->label('Дата'),
 
-                TextInput::make('amount')
-                    ->label('Количество')
+                Select::make('cashbox_id')
+                    ->relationship('cashbox', 'name')
+                    ->label('Касса')
+                    ->required(),
+
+                Textarea::make('note')
+                    ->label('Примечание')
+                    ->columnSpan(2),
+
+                TextInput::make('from_amount')
+                    ->label('Из Количество')
                     ->required()
                     ->numeric(),
 
@@ -58,18 +67,15 @@ class CurrencyExchangeResource extends Resource
                     ->label('Из валюты')
                     ->required(),
 
+                TextInput::make('to_amount')
+                    ->label('В Количество')
+                    ->required()
+                    ->numeric(),
+
                 Select::make('to_currency_id')
                     ->relationship('toCurrency', 'name')
                     ->label('В валюту')
                     ->required(),
-
-                Select::make('cashbox_id')
-                    ->relationship('cashbox', 'name')
-                    ->label('Касса')
-                    ->required(),
-
-                Textarea::make('note')
-                    ->label('Примечание'),
 
 //                Placeholder::make('created_at')
 //                    ->label('Дата создания')

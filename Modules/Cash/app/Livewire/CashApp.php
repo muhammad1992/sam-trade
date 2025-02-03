@@ -104,7 +104,7 @@ class CashApp extends Component implements HasMingles
             'date',
             'to_currency_id as currency_id',
             DB::raw('NULL as item_id'),
-            'amount',
+            'to_amount as amount',
             'note',
             DB::raw("'currency_exchange' as type"),
         ])
@@ -204,10 +204,10 @@ class CashApp extends Component implements HasMingles
             DB::raw("'currency_exchanges' as source"),
             DB::raw('"currency_exchanges"."id"::TEXT as id'),
             'date',
-            'to_currency_id as currency_id',
+            'from_currency_id as currency_id',
             DB::raw('CAST(NULL AS BIGINT) as category_id'),
             DB::raw('NULL as item_id'),
-            'amount',
+            'from_amount as amount',
             'note',
             DB::raw("'currency_exchange' as type"),
         ])
