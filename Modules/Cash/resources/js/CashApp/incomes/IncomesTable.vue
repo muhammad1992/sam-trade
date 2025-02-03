@@ -134,7 +134,29 @@ const confirmDeleteRow = (prod) => {
                     <Textarea v-model="data[field]" size="small" fluid/>
                 </template>
             </Column>
-            <column field="link" header="Источник"></Column>
+            <Column field="link" header="Источник">
+                <template #body="{ data }">
+
+                    <Button
+                        label="Обмен валюты"
+                        v-if="data.source==='currency_exchanges'"
+                        as="a" href="/repair/currency-exchanges/101"
+                        target="_blank"
+                        severity="info"
+                        variant="text"
+                        size="small"
+                    />
+
+                    <Button label="Оплата за ремонт"
+                            v-if="data.source==='repair_payments'"
+                            severity="info" variant="text" size="small"/>
+
+                    <Button label="Переводы между кассами"
+                            v-if="data.source==='cashbox_transfers'"
+                            severity="info" variant="text" size="small"/>
+
+                </template>
+            </Column>
             <Column :rowEditor="true" style="" bodyStyle="text-align:center"></Column>
             <Column field="actions" header="" body-style="white-space:nowrap">
                 <template #body="slotProps">
@@ -149,12 +171,12 @@ const confirmDeleteRow = (prod) => {
         <div class="flex items-center gap-4">
             <i class="pi pi-exclamation-triangle !text-3xl"/>
             <span v-if="cashFlow">
-                Вы уверены, что хотите удалить <b>{{ cashFlow.amount }} {{ cashFlow.currency.name}}</b>?
+                Вы уверены, что хотите удалить <b>{{ cashFlow.amount }} {{ cashFlow.currency.name }}</b>?
             </span>
         </div>
         <template #footer>
-            <Button label="Нет" icon="pi pi-times" severity="contrast" @click="deleteDialog = false"  />
-            <Button label="Да" icon="pi pi-check" severity="danger" @click="deleteRow" />
+            <Button label="Нет" icon="pi pi-times" severity="contrast" @click="deleteDialog = false"/>
+            <Button label="Да" icon="pi pi-check" severity="danger" @click="deleteRow"/>
         </template>
     </Dialog>
 

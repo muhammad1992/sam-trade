@@ -150,6 +150,8 @@ class CashApp extends Component implements HasMingles
             return $row;
         });
 
+//        dd($incomes);
+
         return [
             'incomes' => $incomes,
         ];

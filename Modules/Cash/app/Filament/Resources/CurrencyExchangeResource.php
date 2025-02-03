@@ -2,7 +2,8 @@
 
 namespace Modules\Cash\Filament\Resources;
 
-use App\Filament\Resources\CurrencyExchangeResource\Pages;
+use Filament\Forms\Components\Textarea;
+use Modules\Cash\Filament\Resources\CurrencyExchangeResource\Pages;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
@@ -54,12 +55,12 @@ class CurrencyExchangeResource extends Resource
 
                 Select::make('from_currency_id')
                     ->relationship('fromCurrency', 'name')
-                    ->label('От валюты')
+                    ->label('Из валюты')
                     ->required(),
 
                 Select::make('to_currency_id')
                     ->relationship('toCurrency', 'name')
-                    ->label('До валюты')
+                    ->label('В валюту')
                     ->required(),
 
                 Select::make('cashbox_id')
@@ -67,7 +68,7 @@ class CurrencyExchangeResource extends Resource
                     ->label('Касса')
                     ->required(),
 
-                TextInput::make('note')
+                Textarea::make('note')
                     ->label('Примечание'),
 
 //                Placeholder::make('created_at')
@@ -77,7 +78,7 @@ class CurrencyExchangeResource extends Resource
 //                Placeholder::make('updated_at')
 //                    ->label('Дата последнего изменения')
 //                    ->content(fn(?CurrencyExchange $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
-            ]);
+            ])->columns(2);
     }
 
     public static function table(Table $table): Table
@@ -92,12 +93,12 @@ class CurrencyExchangeResource extends Resource
                     ->label('Количество'),
 
                 TextColumn::make('fromCurrency.name')
-                    ->label('От валюты')
+                    ->label('Из валюты')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('toCurrency.name')
-                    ->label('До валюты')
+                    ->label('В валюту')
                     ->searchable()
                     ->sortable(),
 
@@ -133,7 +134,8 @@ class CurrencyExchangeResource extends Resource
 //            'index' => \Modules\Cash\Filament\Resources\CurrencyExchangeResource\Pages\ListCurrencyExchanges::route('/'),
             'index' => \Modules\Cash\Filament\Resources\CurrencyExchangeResource\Pages\ManageCurrencyExchange::route('/'),
 //            'create' => \Modules\Cash\Filament\Resources\CurrencyExchangeResource\Pages\CreateCurrencyExchange::route('/create'),
-//            'edit' => \Modules\Cash\Filament\Resources\CurrencyExchangeResource\Pages\EditCurrencyExchange::route('/{record}/edit'),
+//            'edit' => EditCurrencyExchange::route('/{record}/edit'),
+            'view' => Pages\ViewCurrencyExchange::route('/{record}'),
         ];
     }
 
