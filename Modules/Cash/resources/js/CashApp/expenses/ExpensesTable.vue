@@ -10,6 +10,10 @@ import moment from "moment";
 import {ref} from "vue";
 import {useToast} from "primevue/usetoast";
 import Dialog from "primevue/dialog";
+import numeral from "numeral";
+
+import 'numeral/locales/ru.js';
+numeral.locale('ru');
 
 const props = defineProps({
     expenses: {
@@ -34,7 +38,7 @@ const formatDate = (value) => {
     return moment(value).format('DD.MM.YYYY');
 };
 const formatCurrency = (value) => {
-    return value.toLocaleString('ru-RU', {style: 'decimal', maxFractionDigits: 2});
+    return numeral(value).format();
 };
 
 const editingRows = ref([]);
@@ -131,7 +135,7 @@ const confirmDeleteRow = (prod) => {
             </Column>
             <Column field="currency_id" header="Валюта" frozen>
                 <template #body="{ data }">
-                    {{ formatCurrency(data.currency.name) }}
+                    {{ data.currency.name }}
                 </template>
                 <template #editor="{ data, field }">
                     <Select v-model="data[field]" :options="props.currencies" optionLabel="name" optionValue="id"
