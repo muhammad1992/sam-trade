@@ -31,14 +31,13 @@ class WarehouseResource extends Resource
 
     protected static ?string $slug = 'warehouses';
 
-    protected static ?int $navigationSort = 9;
-
     protected static ?string $navigationLabel = 'Склады';
     protected static ?string $label = 'Склад';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     protected static ?string $navigationGroup = 'Склад';
+    protected static ?int $navigationSort = 5;
 
     public static function form(Form $form): Form
     {

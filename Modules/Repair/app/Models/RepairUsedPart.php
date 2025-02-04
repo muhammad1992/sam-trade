@@ -31,7 +31,13 @@ class RepairUsedPart extends Model
     {
         return $this->belongsTo(Warehouse::class,'warehouse_id','id');
     }
+
     public function part(): BelongsTo
+    {
+        return $this->belongsTo(DevicePart::class,'part_id','id');
+    }
+
+    public function item(): BelongsTo
     {
         return $this->belongsTo(DevicePart::class,'part_id','id');
     }

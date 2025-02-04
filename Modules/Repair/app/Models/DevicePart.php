@@ -19,7 +19,6 @@ class DevicePart extends Model
     }
 
     protected $fillable = [
-        'type_id',
         'name',
         'price',
         'title_uz',

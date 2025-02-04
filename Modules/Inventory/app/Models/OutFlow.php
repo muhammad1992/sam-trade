@@ -24,6 +24,7 @@ class OutFlow extends Model
     {
         return $this->belongsTo(Warehouse::class,'warehouse_id','id');
     }
+
     public function item(): BelongsTo
     {
         return $this->belongsTo(DevicePart::class,'item_id','id');
