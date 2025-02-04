@@ -30,6 +30,9 @@ class OutFlow extends Model
         'note',
     ];
 
+    protected $casts = [
+        'date' => 'date',
+    ];
 
     public function warehouse(): BelongsTo
     {

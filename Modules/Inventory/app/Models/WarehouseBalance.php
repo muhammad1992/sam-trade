@@ -15,6 +15,10 @@ class WarehouseBalance extends Model
         'amount',
     ];
 
+    protected $casts = [
+        'date' => 'date',
+    ];
+
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);

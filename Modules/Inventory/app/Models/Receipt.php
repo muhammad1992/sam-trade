@@ -31,6 +31,10 @@ class Receipt extends Model
         'note',
     ];
 
+    protected $casts = [
+        'date' => 'date',
+    ];
+
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);

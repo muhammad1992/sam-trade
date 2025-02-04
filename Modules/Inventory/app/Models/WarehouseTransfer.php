@@ -30,6 +30,10 @@ class WarehouseTransfer extends Model
         'note',
     ];
 
+    protected $casts = [
+        'date' => 'date',
+    ];
+
     public function fromWarehouse()
     {
         return $this->belongsTo(Warehouse::class);
