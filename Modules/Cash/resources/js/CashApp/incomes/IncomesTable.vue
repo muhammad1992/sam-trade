@@ -29,11 +29,11 @@ const emit = defineEmits(['loadIncomes']);
 const formatDate = (value) => {
     return moment(value).format('DD.MM.YYYY');
 };
-const formatCurrency = (value) => {
+const formatCurrency = (value, maximumFractionDigits = 2) => {
     return new Intl.NumberFormat('ru-RU', {
         style: 'decimal', // Use 'currency' for currency formatting
         minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
+        maximumFractionDigits: maximumFractionDigits,
     }).format(value);
 };
 
@@ -114,7 +114,7 @@ const confirmDeleteRow = (prod) => {
             </Column>
             <Column field="amount" header="Сумма" dataType="numeric" bodyStyle="text-align:right;" frozen>
                 <template #body="{ data }">
-                    <span class="whitespace-nowrap">{{ formatCurrency(data.amount) }}</span>
+                    <span class="whitespace-nowrap">{{ formatCurrency(data.amount, 0) }}</span>
                 </template>
                 <template #editor="{ data, field }">
                     <InputNumber v-model="data[field]" size="small" mode="decimal" :maxFractionDigits="2"

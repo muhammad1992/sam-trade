@@ -5,6 +5,7 @@ namespace Modules\Cash\Actions;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Modules\Cash\Models\CashboxBalance;
 
 class CalculateCashboxBalanceFromDate
 {
@@ -12,6 +13,10 @@ class CalculateCashboxBalanceFromDate
 
     public function handle($from_date = '0001-01-01')
     {
+        CashboxBalance::query()
+            ->where('date', '>=', $from_date)
+            ->delete();
+
         //do below with using postgres "WINDOW FUNCTION OVER (PARTITION BY cashbox_id, currency_id ORDER BY date)" and "WITH"
 
         //get previous balance (<$from_balance) from cashbox_balance where currency_id=$currency_id
@@ -35,6 +40,7 @@ class CalculateCashboxBalanceFromDate
         $query = "
         WITH previous_balance AS (
             SELECT
+                cashbox_id,
                 currency_id,
                 COALESCE(amount, 0) AS balance
             FROM (
@@ -138,7 +144,9 @@ class CalculateCashboxBalanceFromDate
                  SELECT
                      transactions.*,
                      COALESCE(
-                             (SELECT balance FROM previous_balance), 0
+                             (SELECT balance FROM previous_balance pb
+                              WHERE pb.cashbox_id = transactions.cashbox_id
+                                AND pb.currency_id = transactions.currency_id), 0
                      )
                          +
                      SUM(

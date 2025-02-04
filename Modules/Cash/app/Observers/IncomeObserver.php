@@ -2,33 +2,33 @@
 
 namespace Modules\Cash\Observers;
 
-use Modules\Cash\Actions\CalculateCashboxBalanceForCashbox;
+use Modules\Cash\Actions\CalculateCashboxBalanceFromDate;
 use Modules\Cash\Models\Income;
 
 class IncomeObserver
 {
     public function created(Income $income): void
     {
-        CalculateCashboxBalanceForCashbox::run($income->date, $income->cashbox_id);
+        CalculateCashboxBalanceFromDate::run($income->date->format('Y-m-d'));
     }
 
     public function updated(Income $income): void
     {
-        CalculateCashboxBalanceForCashbox::run($income->date, $income->cashbox_id);
+        CalculateCashboxBalanceFromDate::run($income->date->format('Y-m-d'));
     }
 
     public function deleted(Income $income): void
     {
-        CalculateCashboxBalanceForCashbox::run($income->date, $income->cashbox_id);
+        CalculateCashboxBalanceFromDate::run($income->date->format('Y-m-d'));
     }
 
     public function restored(Income $income): void
     {
-        CalculateCashboxBalanceForCashbox::run($income->date, $income->cashbox_id);
+        CalculateCashboxBalanceFromDate::run($income->date->format('Y-m-d'));
     }
 
     public function forceDeleted(Income $income): void
     {
-        CalculateCashboxBalanceForCashbox::run($income->date, $income->cashbox_id);
+        CalculateCashboxBalanceFromDate::run($income->date->format('Y-m-d'));
     }
 }

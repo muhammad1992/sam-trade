@@ -15,7 +15,7 @@ class CashboxBalance extends Model
     ];
 
     protected $casts = [
-        'date' => 'date',
+        'date' => 'date:Y-m-d',
         'amount' => 'decimal:2'
     ];
 
@@ -28,4 +28,4 @@ class CashboxBalance extends Model
     {
         return $this->belongsTo(Currency::class);
     }
-} 
+}

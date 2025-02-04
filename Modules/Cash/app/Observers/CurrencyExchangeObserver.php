@@ -2,33 +2,33 @@
 
 namespace Modules\Cash\Observers;
 
-use Modules\Cash\Actions\CalculateCashboxBalanceForCashbox;
+use Modules\Cash\Actions\CalculateCashboxBalanceFromDate;
 use Modules\Cash\Models\CurrencyExchange;
 
 class CurrencyExchangeObserver
 {
     public function created(CurrencyExchange $currencyExchange): void
     {
-        CalculateCashboxBalanceForCashbox::run($currencyExchange->date, $currencyExchange->cashbox_id);
+        CalculateCashboxBalanceFromDate::run($currencyExchange->date->format('Y-m-d'));
     }
 
     public function updated(CurrencyExchange $currencyExchange): void
     {
-        CalculateCashboxBalanceForCashbox::run($currencyExchange->date, $currencyExchange->cashbox_id);
+        CalculateCashboxBalanceFromDate::run($currencyExchange->date->format('Y-m-d'));
     }
 
     public function deleted(CurrencyExchange $currencyExchange): void
     {
-        CalculateCashboxBalanceForCashbox::run($currencyExchange->date, $currencyExchange->cashbox_id);
+        CalculateCashboxBalanceFromDate::run($currencyExchange->date->format('Y-m-d'));
     }
 
     public function restored(CurrencyExchange $currencyExchange): void
     {
-        CalculateCashboxBalanceForCashbox::run($currencyExchange->date, $currencyExchange->cashbox_id);
+        CalculateCashboxBalanceFromDate::run($currencyExchange->date->format('Y-m-d'));
     }
 
     public function forceDeleted(CurrencyExchange $currencyExchange): void
     {
-        CalculateCashboxBalanceForCashbox::run($currencyExchange->date, $currencyExchange->cashbox_id);
+        CalculateCashboxBalanceFromDate::run($currencyExchange->date->format('Y-m-d'));
     }
 }

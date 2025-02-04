@@ -12,6 +12,8 @@ const props = defineProps({
     wire: Object
 });
 
+const emit = defineEmits(['loadBalances']);
+
 const incomes = ref([]);
 
 const loadIncomes = () => {
@@ -20,6 +22,8 @@ const loadIncomes = () => {
             console.log(data) // 3
             incomes.value = data.incomes
         })
+
+    emit('loadBalances');
 }
 
 onMounted(() => {

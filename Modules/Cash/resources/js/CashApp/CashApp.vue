@@ -1,7 +1,7 @@
 <script setup>
 import Expenses from "./expenses/Expenses.vue";
 import Incomes from "./incomes/Incomes.vue";
-import {onBeforeMount, ref, watch, onMounted, reactive} from "vue";
+import {onBeforeMount, onMounted, reactive, ref, watch} from "vue";
 import DatePicker from "primevue/datepicker";
 import Select from "primevue/select";
 import Divider from 'primevue/divider';
@@ -45,7 +45,11 @@ onBeforeMount(() => {
     console.log('cashapp mounted')
     dates.date_from = form.value.date ? form.value.date[0] : null;
     dates.date_to = form.value.date ? form.value.date[1] : null;
-    wire.setFilters(form.value.year, form.value.month, dates.date_from, dates.date_to)
+    wire.setFilters(
+        form.value.year, form.value.month,
+        moment(dates.date_from).format('YYYY-MM-DD'),
+        moment(dates.date_to).format('YYYY-MM-DD')
+    )
         .then(data => {
             console.log(data)
         })
@@ -75,11 +79,11 @@ const fetchBalances = async () => {
 const formatDate = (value) => {
     return moment(value).format('DD.MM.YYYY');
 };
-const formatCurrency = (value) => {
+const formatCurrency = (value, maximumFractionDigits = 2) => {
     return new Intl.NumberFormat('ru-RU', {
         style: 'decimal', // Use 'currency' for currency formatting
         minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
+        maximumFractionDigits: maximumFractionDigits,
     }).format(value);
 };
 
@@ -135,7 +139,7 @@ const months = ref([
 
                 <div class="grid gap-y-1">
                     <div class="font-bold block">
-                        Баланс на {{formatDate(dates.date_from)}}
+                        Баланс на {{ formatDate(dates.date_from) }}
                     </div>
 
                     <table class="p-datatable-table">
@@ -145,10 +149,10 @@ const months = ref([
                                 {{ balance.cashbox_name }}
                             </td>
                             <td class="whitespace-nowrap">
-                                {{ balance[1] ?? 0 }} sum
+                                {{ formatCurrency(balance[1] ?? 0, 0) }} sum
                             </td>
                             <td class="whitespace-nowrap">
-                                {{ balance[2] ?? 0 }}$
+                                {{ formatCurrency(balance[2] ?? 0, 0) }}$
                             </td>
                         </tr>
                         </tbody>
@@ -156,22 +160,22 @@ const months = ref([
 
 
                     <!--                    <table class="p-datatable-table">-->
-<!--                        <tbody class="p-datatable-tbody">-->
-<!--                        <tr class="p-row-even">-->
-<!--                            <td>Naqd</td>-->
-<!--                            <td class="whitespace-nowrap">85 000 000 sum</td>-->
-<!--                            <td>3000$</td>-->
-<!--                        </tr>-->
-<!--                        <tr class="p-row-odd">-->
-<!--                            <td>Karta</td>-->
-<!--                            <td colspan="2" class="whitespace-nowrap">65 000 000 sum</td>-->
-<!--                        </tr>-->
-<!--                        <tr class="p-row-even">-->
-<!--                            <td>Bank</td>-->
-<!--                            <td colspan="2" class="whitespace-nowrap">150 000 000 sum</td>-->
-<!--                        </tr>-->
-<!--                        </tbody>-->
-<!--                    </table>-->
+                    <!--                        <tbody class="p-datatable-tbody">-->
+                    <!--                        <tr class="p-row-even">-->
+                    <!--                            <td>Naqd</td>-->
+                    <!--                            <td class="whitespace-nowrap">85 000 000 sum</td>-->
+                    <!--                            <td>3000$</td>-->
+                    <!--                        </tr>-->
+                    <!--                        <tr class="p-row-odd">-->
+                    <!--                            <td>Karta</td>-->
+                    <!--                            <td colspan="2" class="whitespace-nowrap">65 000 000 sum</td>-->
+                    <!--                        </tr>-->
+                    <!--                        <tr class="p-row-even">-->
+                    <!--                            <td>Bank</td>-->
+                    <!--                            <td colspan="2" class="whitespace-nowrap">150 000 000 sum</td>-->
+                    <!--                        </tr>-->
+                    <!--                        </tbody>-->
+                    <!--                    </table>-->
                 </div>
             </div>
 
@@ -239,7 +243,7 @@ const months = ref([
                 <div class="grid gap-y-1">
 
                     <div class="font-bold block">
-                        Баланс на {{formatDate(dates.date_to)}}
+                        Баланс на {{ formatDate(dates.date_to) }}
                     </div>
 
                     <table class="p-datatable-table">
@@ -249,10 +253,10 @@ const months = ref([
                                 {{ balance.cashbox_name }}
                             </td>
                             <td class="whitespace-nowrap">
-                                {{ balance[1] ?? 0 }} sum
+                                {{ formatCurrency(balance[1] ?? 0, 0) }} sum
                             </td>
                             <td class="whitespace-nowrap">
-                                {{ balance[2] ?? 0 }}$
+                                {{ formatCurrency(balance[2] ?? 0, 0) }}$
                             </td>
                         </tr>
                         </tbody>
@@ -263,11 +267,12 @@ const months = ref([
 
         <div class="tables flex mt-10">
 
-            <Incomes :currencies="currencies" :cashbox_id="cashbox_id" :wire="wire"/>
+            <Incomes :currencies="currencies" :cashbox_id="cashbox_id" :wire="wire" @loadBalances="fetchBalances()"/>
 
             <Divider layout="vertical"/>
 
-            <Expenses :wire="wire" :currencies="currencies" :categories="categories" :cashbox_id="cashbox_id"/>
+            <Expenses :wire="wire" :currencies="currencies" :categories="categories" :cashbox_id="cashbox_id"
+                      @loadBalances="fetchBalances()"/>
         </div>
     </div>
 

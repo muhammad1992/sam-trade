@@ -12,6 +12,8 @@ class CalculateCashboxBalance
 
     public function handle($from_date, $cashbox_id, $currency_id)
     {
+        //todo: yaxshilab tekshirish kerak to'gri ishlayotganiga
+
         //do below with using postgres "WINDOW FUNCTION OVER (ORDER BY date)" and "WITH"
 
         //get previous balance (<$from_balance) from cashbox_balance where currency_id=$currency_id

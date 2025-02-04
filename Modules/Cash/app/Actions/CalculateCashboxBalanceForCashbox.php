@@ -12,6 +12,8 @@ class CalculateCashboxBalanceForCashbox
 
     public function handle($from_date, $cashbox_id)
     {
+        //todo fix for: SQLSTATE[21000]: Cardinality violation: 7 ERROR: more than one row returned by a subquery used as an expression
+
         //do below with using postgres "WINDOW FUNCTION OVER (PARTITION BY currency_id ORDER BY date)" and "WITH"
 
         //get previous balance (<$from_balance) from cashbox_balance where currency_id=$currency_id
@@ -137,7 +139,8 @@ class CalculateCashboxBalanceForCashbox
                  SELECT
                      transactions.*,
                      COALESCE(
-                             (SELECT balance FROM previous_balance), 0
+                             (SELECT balance FROM previous_balance pb
+                              WHERE pb.currency_id = transactions.currency_id), 0
                      )
                          +
                      SUM(
