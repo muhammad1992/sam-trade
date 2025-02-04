@@ -10,7 +10,7 @@ class CalculateCashboxBalanceFromDate
 {
     use AsAction;
 
-    public function handle($from_date = '0000-01-01')
+    public function handle($from_date = '0001-01-01')
     {
         //do below with using postgres "WINDOW FUNCTION OVER (PARTITION BY cashbox_id, currency_id ORDER BY date)" and "WITH"
 
@@ -53,28 +53,30 @@ class CalculateCashboxBalanceFromDate
             WHERE rn = 1
         ),
              combinations AS (
-                 SELECT date, cashbox_id, currency_id FROM incomes
-                 WHERE date >= :from_date AND deleted_at IS NULL
-                 UNION
-                 SELECT date, cashbox_id, currency_id FROM expenses
-                 WHERE date >= :from_date AND deleted_at IS NULL
-                 UNION
-                 SELECT date, cashbox_id, currency_id FROM repair_payments
-                 WHERE date >= :from_date AND deleted_at IS NULL
-                 UNION
-                 SELECT date, cashbox_id, from_currency_id AS currency_id FROM currency_exchanges
-                 WHERE date >= :from_date AND deleted_at IS NULL
-                 UNION
-                 SELECT date, cashbox_id, to_currency_id AS currency_id FROM currency_exchanges
-                 WHERE date >= :from_date AND deleted_at IS NULL
-                 UNION
-                 SELECT date, from_cashbox_id as cashbox_id, currency_id
-                 FROM cashbox_transfers
-                 WHERE date >= :from_date AND deleted_at IS NULL
-                 UNION
-                 SELECT date, to_cashbox_id as cashbox_id, currency_id
-                 FROM cashbox_transfers
-                 WHERE date >= :from_date AND deleted_at IS NULL
+                 Select DISTINCT date, cashbox_id, currency_id FROM (
+                      SELECT date, cashbox_id, currency_id FROM incomes
+                      WHERE date >= :from_date AND deleted_at IS NULL
+                      UNION
+                      SELECT date, cashbox_id, currency_id FROM expenses
+                      WHERE date >= :from_date AND deleted_at IS NULL
+                      UNION
+                      SELECT date, cashbox_id, currency_id FROM repair_payments
+                      WHERE date >= :from_date AND deleted_at IS NULL
+                      UNION
+                      SELECT date, cashbox_id, from_currency_id AS currency_id FROM currency_exchanges
+                      WHERE date >= :from_date AND deleted_at IS NULL
+                      UNION
+                      SELECT date, cashbox_id, to_currency_id AS currency_id FROM currency_exchanges
+                      WHERE date >= :from_date AND deleted_at IS NULL
+                      UNION
+                      SELECT date, from_cashbox_id as cashbox_id, currency_id
+                      FROM cashbox_transfers
+                      WHERE date >= :from_date AND deleted_at IS NULL
+                      UNION
+                      SELECT date, to_cashbox_id as cashbox_id, currency_id
+                      FROM cashbox_transfers
+                      WHERE date >= :from_date AND deleted_at IS NULL
+                  ) dates
              ),
              transactions AS (
                  SELECT d.date::date AS date,
@@ -95,29 +97,29 @@ class CalculateCashboxBalanceFromDate
                      GROUP BY date, cashbox_id, currency_id
                  ) i ON d.date = i.date AND d.currency_id = i.currency_id and i.cashbox_id=d.cashbox_id
                 LEFT JOIN (
-                     SELECT date, currency_id, SUM(amount) AS amount
+                     SELECT date, cashbox_id, currency_id, SUM(amount) AS amount
                      FROM expenses
                      WHERE deleted_at IS NULL
                      GROUP BY date, cashbox_id, currency_id
-                 ) e ON d.date = e.date AND d.currency_id = e.currency_id
+                 ) e ON d.date = e.date AND d.currency_id = e.currency_id and e.cashbox_id=d.cashbox_id
                 LEFT JOIN (
-                     SELECT date, currency_id, SUM(amount) AS amount
+                     SELECT date, cashbox_id, currency_id, SUM(amount) AS amount
                      FROM repair_payments
                      WHERE deleted_at IS NULL
                      GROUP BY date, cashbox_id, currency_id
-                 ) rp ON d.date = rp.date AND d.currency_id = rp.currency_id
+                 ) rp ON d.date = rp.date AND d.currency_id = rp.currency_id and rp.cashbox_id=d.cashbox_id
                 LEFT JOIN (
                      SELECT date, cashbox_id, from_currency_id AS currency_id, SUM(from_amount) AS amount
                      FROM currency_exchanges
                      WHERE deleted_at IS NULL
                      GROUP BY date, cashbox_id, from_currency_id
-                 ) ce_out ON d.date = ce_out.date AND d.currency_id = ce_out.currency_id
+                 ) ce_out ON d.date = ce_out.date AND d.currency_id = ce_out.currency_id and ce_out.cashbox_id=d.cashbox_id
                 LEFT JOIN (
                      SELECT date, cashbox_id, to_currency_id AS currency_id, SUM(to_amount) AS amount
                      FROM currency_exchanges
                      WHERE deleted_at IS NULL
                      GROUP BY date, cashbox_id, to_currency_id
-                 ) ce_in ON d.date = ce_in.date AND d.currency_id = ce_in.currency_id
+                 ) ce_in ON d.date = ce_in.date AND d.currency_id = ce_in.currency_id and ce_in.cashbox_id=d.cashbox_id
                 LEFT JOIN (
                      SELECT date, to_cashbox_id as cashbox_id, currency_id, SUM(amount) AS amount
                      FROM cashbox_transfers
@@ -140,10 +142,10 @@ class CalculateCashboxBalanceFromDate
                      )
                          +
                      SUM(
-                         income - expense + repair_payment +
-                         exchange_in - exchange_out +
-                         transfer_in - transfer_out
-                    ) OVER (PARTITION BY cashbox_id, currency_id ORDER BY date) as balance
+                     income - expense + repair_payment +
+                     exchange_in - exchange_out +
+                     transfer_in - transfer_out
+                        ) OVER (PARTITION BY cashbox_id, currency_id ORDER BY date) as balance
                  FROM transactions
              )
         -- select
@@ -172,7 +174,7 @@ class CalculateCashboxBalanceFromDate
     public function asCommand(Command $command)
     {
         $this->handle(
-            $command->argument('from_date') ?? '0000-01-01'
+            $command->argument('from_date') ?? '0001-01-01'
         );
 
         $command->info('Cashbox balance has been calculated successfully.');

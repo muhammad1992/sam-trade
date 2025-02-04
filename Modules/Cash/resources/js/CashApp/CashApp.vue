@@ -50,7 +50,7 @@ const balances = ref([]);
 
 const fetchBalances = async () => {
     try {
-        balances.value = await wire.getBalances();
+        balances.value = await wire.getAllBalances();
 
         console.log(balances.value);
     } catch (error) {

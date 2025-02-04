@@ -75,10 +75,9 @@ class CashApp extends Component implements HasMingles
 
         $balanceEnd = [];
 
-
         if ($this->cashbox_id > 0) {
             $balanceBegin = CashboxBalance::query()
-                ->fromRaw('
+                ->fromQuery('
                 SELECT
                 currency_id,
                 COALESCE(amount, 0) AS balance
@@ -96,11 +95,31 @@ class CashApp extends Component implements HasMingles
                        AND date < CAST(:from_date AS DATE)
                  ) AS ranked_balances
             WHERE rn = 1
-            ', ['from_date' => $this->date_from, 'cashbox_id'])
-                ->get();
+            ', ['from_date' => $this->date_from, 'cashbox_id' => $this->cashbox_id]);
+
+            $balanceEnd = CashboxBalance::query()
+                ->fromQuery('
+                SELECT
+                currency_id,
+                COALESCE(amount, 0) AS balance
+            FROM (
+                     SELECT
+                         currency_id,
+                         amount,
+                         ROW_NUMBER() OVER (
+                             PARTITION BY currency_id
+                             ORDER BY date DESC
+                             ) AS rn
+                     FROM cashbox_balances
+                     WHERE
+                         cashbox_id = :cashbox_id
+                       AND date <= CAST(:date AS DATE)
+                 ) AS ranked_balances
+            WHERE rn = 1
+            ', ['date' => $this->date_to, 'cashbox_id' => $this->cashbox_id]);
         } else {
             $balanceBegin = CashboxBalance::query()
-                ->fromRaw('
+                ->fromQuery('
                 SELECT
                 currency_id,
                 COALESCE(amount, 0) AS balance
@@ -114,19 +133,36 @@ class CashApp extends Component implements HasMingles
                              ORDER BY date DESC
                              ) AS rn
                      FROM cashbox_balances
-                     WHERE AND date < CAST(:from_date AS DATE)
+                     WHERE date < CAST(:from_date AS DATE)
                  ) AS ranked_balances
             WHERE rn = 1
-            ', ['from_date' => $this->date_from, 'cashbox_id'])
-                ->get();
+            ', ['from_date' => $this->date_from]);
+
+            $balanceEnd = CashboxBalance::query()
+                ->fromQuery('
+                SELECT
+                cashbox_id,
+                currency_id,
+                COALESCE(amount, 0) AS balance
+            FROM (
+                     SELECT
+                         cashbox_id,
+                         currency_id,
+                         amount,
+                         ROW_NUMBER() OVER (
+                             PARTITION BY cashbox_id, currency_id
+                             ORDER BY date DESC
+                             ) AS rn
+                     FROM cashbox_balances
+                     WHERE date <= CAST(:date AS DATE)
+                 ) AS ranked_balances
+            WHERE rn = 1
+            ', ['date' => $this->date_to]);
         }
 
         return [
             'balance_begin' => $balanceBegin,
-
-            'balance_end' => [
-
-            ]
+            'balance_end' => $balanceEnd
         ];
     }
 
