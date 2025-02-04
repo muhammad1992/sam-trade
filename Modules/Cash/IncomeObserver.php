@@ -29,7 +29,6 @@ class IncomeObserver
 
     public function forceDeleted(Income $income): void
     {
-
         CalculateCashboxBalanceForCashbox::run($income->date, $income->cashbox_id);
     }
 }
