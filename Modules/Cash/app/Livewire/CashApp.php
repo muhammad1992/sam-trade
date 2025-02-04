@@ -24,6 +24,7 @@ class CashApp extends Component implements HasMingles
     public $year = null;
     public $month = null;
 
+    public $date = null;
     public $date_from = null;
     public $date_to = null;
 
@@ -49,10 +50,12 @@ class CashApp extends Component implements HasMingles
         $this->year = $year;
     }
 
-    public function setFilters($year, $month)
+    public function setFilters($year, $month, $date_from, $date_to)
     {
         $this->year = $year;
         $this->month = $month;
+        $this->date_from = $date_from;
+        $this->date_to = $date_to;
 
         return true;
     }
@@ -78,6 +81,14 @@ class CashApp extends Component implements HasMingles
             ->whereYear('date', $this->year)
             ->whereMonth('date', $this->month);
 
+        if (!empty($this->date_from) && !empty($this->date_to)) {
+            $incomeQuery->whereBetween('date', [$this->date_from, $this->date_to]);
+        }
+
+        elseif (!empty($this->date_from)) {
+            $incomeQuery->whereDate('date', '>=', $this->date_from);
+        }
+
         //todo: repair_payments union casbox_transfers(to_cashbox_id=$this->cashbox_id) union currency_exchanges(to_currency_id=currency_id) and (cashbox_id=$this->cashbox_id)
         $repairPaymentQuery = RepairPayment::query();
         if ($this->cashbox_id > 0) {
@@ -98,6 +109,14 @@ class CashApp extends Component implements HasMingles
             ->whereYear('date', $this->year)
             ->whereMonth('date', $this->month);
 
+        if (!empty($this->date_from) && !empty($this->date_to)) {
+            $repairPaymentQuery->whereBetween('date', [$this->date_from, $this->date_to]);
+        }
+
+        elseif (!empty($this->date_from)) {
+            $repairPaymentQuery->whereDate('date', '>=', $this->date_from);
+        }
+
         $cashboxTransferQuery = CashboxTransfer::query();
         if ($this->cashbox_id > 0) {
             $cashboxTransferQuery->where('to_cashbox_id', $this->cashbox_id);
@@ -117,6 +136,14 @@ class CashApp extends Component implements HasMingles
             ->whereYear('date', $this->year)
             ->whereMonth('date', $this->month);
 
+        if (!empty($this->date_from) && !empty($this->date_to)) {
+            $cashboxTransferQuery->whereBetween('date', [$this->date_from, $this->date_to]);
+        }
+
+        elseif (!empty($this->date_from)) {
+            $cashboxTransferQuery->whereDate('date', '>=', $this->date_from);
+        }
+
         $currencyExchangeQuery = CurrencyExchange::query();
         if ($this->cashbox_id > 0) {
             $currencyExchangeQuery->where('cashbox_id', $this->cashbox_id);
@@ -135,6 +162,14 @@ class CashApp extends Component implements HasMingles
         ])
             ->whereYear('date', $this->year)
             ->whereMonth('date', $this->month);
+
+        if (!empty($this->date_from) && !empty($this->date_to)) {
+            $currencyExchangeQuery->whereBetween('date', [$this->date_from, $this->date_to]);
+        }
+
+        elseif (!empty($this->date_from)) {
+            $currencyExchangeQuery->whereDate('date', '>=', $this->date_from);
+        }
 
         $unionQuery = $incomeQuery
             ->unionAll($cashboxTransferQuery)
@@ -159,7 +194,7 @@ class CashApp extends Component implements HasMingles
             ->keyBy('id')
             ->toArray();
 
-        $incomes = $results->map(function ($row) use($currencies) {
+        $incomes = $results->map(function ($row) use ($currencies) {
             if ($row->currency_id) {
                 $row->currency = $currencies[$row->currency_id];
             } else {
@@ -196,6 +231,14 @@ class CashApp extends Component implements HasMingles
             ->whereYear('date', $this->year)
             ->whereMonth('date', $this->month);
 
+        if (!empty($this->date_from) && !empty($this->date_to)) {
+            $expenseQuery->whereBetween('date', [$this->date_from, $this->date_to]);
+        }
+
+        elseif (!empty($this->date_from)) {
+            $expenseQuery->whereDate('date', '>=', $this->date_from);
+        }
+
         $cashboxTransferQuery = CashboxTransfer::query();
         if ($this->cashbox_id > 0) {
             $cashboxTransferQuery->where('from_cashbox_id', $this->cashbox_id);
@@ -216,6 +259,14 @@ class CashApp extends Component implements HasMingles
             ->whereYear('date', $this->year)
             ->whereMonth('date', $this->month);
 
+        if (!empty($this->date_from) && !empty($this->date_to)) {
+            $cashboxTransferQuery->whereBetween('date', [$this->date_from, $this->date_to]);
+        }
+
+        elseif (!empty($this->date_from)) {
+            $cashboxTransferQuery->whereDate('date', '>=', $this->date_from);
+        }
+
         $currencyExchangeQuery = CurrencyExchange::query();
         if ($this->cashbox_id > 0) {
             $currencyExchangeQuery->where('cashbox_id', $this->cashbox_id);
@@ -235,6 +286,14 @@ class CashApp extends Component implements HasMingles
         ])
             ->whereYear('date', $this->year)
             ->whereMonth('date', $this->month);
+
+        if (!empty($this->date_from) && !empty($this->date_to)) {
+            $currencyExchangeQuery->whereBetween('date', [$this->date_from, $this->date_to]);
+        }
+
+        elseif (!empty($this->date_from)) {
+            $currencyExchangeQuery->whereDate('date', '>=', $this->date_from);
+        }
 
         $unionQuery = $expenseQuery
             ->unionAll($cashboxTransferQuery)

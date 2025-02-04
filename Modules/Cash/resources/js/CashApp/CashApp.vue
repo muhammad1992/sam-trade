@@ -1,7 +1,7 @@
 <script setup>
 import Expenses from "./expenses/Expenses.vue";
 import Incomes from "./incomes/Incomes.vue";
-import {onBeforeMount, ref} from "vue";
+import {onBeforeMount, ref, watch} from "vue";
 import DatePicker from "primevue/datepicker";
 import Select from "primevue/select";
 import Divider from 'primevue/divider';
@@ -27,7 +27,10 @@ const cashbox_id = props.mingleData.cashbox_id;
 
 const form = ref({
     cashbox_id: cashbox_id,
-    date: new Date(),
+    date: [
+        new Date(moment().startOf('month').format("YYYY-MM-DD")),
+        new Date(moment().endOf('month').format("YYYY-MM-DD"))
+    ],
     year: moment().format('YYYY'),
     month: moment().format('M'),
 })
@@ -35,11 +38,22 @@ console.log(form.value)
 
 onBeforeMount(() => {
     console.log('cashapp mounted')
-    wire.setFilters(form.value.year, form.value.month)
+    const date_from = form.value.date ? form.value.date[0] : null;
+    const date_to = form.value.date ? form.value.date[1] : null;
+    wire.setFilters(form.value.year, form.value.month, date_from, date_to)
         .then(data => {
             console.log(data)
         })
 })
+
+watch([() => form.value.year, () => form.value.month, () => form.value.date], ([newYear, newMonth, newDate]) => {
+    const date_from = newDate ? newDate[0] : null;
+    const date_to = newDate ? newDate[1] : null;
+    wire.setFilters(newYear, newMonth, date_from, date_to)
+        .then(data => {
+            console.log(data);
+        });
+});
 
 // wire.filterByYear(form.value.year)
 //     .then(data => {
@@ -201,7 +215,7 @@ const months = ref([
         </div>
     </div>
 
-    <Toast />
+    <Toast/>
 
 </template>
 
