@@ -253,14 +253,7 @@ class CashApp extends Component implements HasMingles
             'created_at',
             DB::raw("'income' as type"),
         ])
-            ->whereYear('date', $this->year)
-            ->whereMonth('date', $this->month);
-
-        if (!empty($this->date_from) && !empty($this->date_to)) {
-            $incomeQuery->whereBetween('date', [$this->date_from, $this->date_to]);
-        } elseif (!empty($this->date_from)) {
-            $incomeQuery->whereDate('date', '>=', $this->date_from);
-        }
+            ->whereBetween('date', [$this->date_from, $this->date_to]);
 
         //todo: repair_payments union casbox_transfers(to_cashbox_id=$this->cashbox_id) union currency_exchanges(to_currency_id=currency_id) and (cashbox_id=$this->cashbox_id)
         $repairPaymentQuery = RepairPayment::query();
