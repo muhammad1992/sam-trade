@@ -2,13 +2,16 @@
 
 namespace Modules\Repair\Models;
 
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Cash\Models\Currency;
 use Modules\Repair\Database\Factories\RepairPaymentFactory;
+use Modules\Repair\Observers\RepairPaymentObserver;
 
+#[ObservedBy([RepairPaymentObserver::class])]
 class RepairPayment extends Model
 {
     use HasFactory;

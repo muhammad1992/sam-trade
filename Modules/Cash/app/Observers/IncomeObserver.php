@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Cash;
+namespace Modules\Cash\Observers;
 
 use Modules\Cash\Actions\CalculateCashboxBalanceForCashbox;
 use Modules\Cash\Models\Income;

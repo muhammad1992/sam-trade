@@ -7,6 +7,7 @@ use Ijpatricio\Mingle\Contracts\HasMingles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Component;
+use Modules\Cash\Models\CashboxBalance;
 use Modules\Cash\Models\CashboxTransfer;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyExchange;
@@ -27,6 +28,8 @@ class CashApp extends Component implements HasMingles
     public $date = null;
     public $date_from = null;
     public $date_to = null;
+
+    public $balances = [];
 
     public function component(): string
     {
@@ -50,12 +53,28 @@ class CashApp extends Component implements HasMingles
         $this->year = $year;
     }
 
+    public function getBalances()
+    {
+        return CashboxBalance::where('cashbox_id', $this->cashbox_id ?? 1)
+            ->whereBetween('date', [$this->date_from, $this->date_to])
+            ->get()
+            ->groupBy('currency_id')
+            ->map(function ($items) {
+                return [
+                    'amount' => $items->sum('amount'),
+                    'currency' => $items->first()->currency_id == 1 ? 'UZS' : 'USD',
+                ];
+            });
+    }
+
     public function setFilters($year, $month, $date_from, $date_to)
     {
         $this->year = $year;
         $this->month = $month;
         $this->date_from = $date_from;
         $this->date_to = $date_to;
+
+        $this->balances = $this->getBalances();
 
         return true;
     }
@@ -83,9 +102,7 @@ class CashApp extends Component implements HasMingles
 
         if (!empty($this->date_from) && !empty($this->date_to)) {
             $incomeQuery->whereBetween('date', [$this->date_from, $this->date_to]);
-        }
-
-        elseif (!empty($this->date_from)) {
+        } elseif (!empty($this->date_from)) {
             $incomeQuery->whereDate('date', '>=', $this->date_from);
         }
 
@@ -111,9 +128,7 @@ class CashApp extends Component implements HasMingles
 
         if (!empty($this->date_from) && !empty($this->date_to)) {
             $repairPaymentQuery->whereBetween('date', [$this->date_from, $this->date_to]);
-        }
-
-        elseif (!empty($this->date_from)) {
+        } elseif (!empty($this->date_from)) {
             $repairPaymentQuery->whereDate('date', '>=', $this->date_from);
         }
 
@@ -138,9 +153,7 @@ class CashApp extends Component implements HasMingles
 
         if (!empty($this->date_from) && !empty($this->date_to)) {
             $cashboxTransferQuery->whereBetween('date', [$this->date_from, $this->date_to]);
-        }
-
-        elseif (!empty($this->date_from)) {
+        } elseif (!empty($this->date_from)) {
             $cashboxTransferQuery->whereDate('date', '>=', $this->date_from);
         }
 
@@ -165,9 +178,7 @@ class CashApp extends Component implements HasMingles
 
         if (!empty($this->date_from) && !empty($this->date_to)) {
             $currencyExchangeQuery->whereBetween('date', [$this->date_from, $this->date_to]);
-        }
-
-        elseif (!empty($this->date_from)) {
+        } elseif (!empty($this->date_from)) {
             $currencyExchangeQuery->whereDate('date', '>=', $this->date_from);
         }
 
@@ -233,9 +244,7 @@ class CashApp extends Component implements HasMingles
 
         if (!empty($this->date_from) && !empty($this->date_to)) {
             $expenseQuery->whereBetween('date', [$this->date_from, $this->date_to]);
-        }
-
-        elseif (!empty($this->date_from)) {
+        } elseif (!empty($this->date_from)) {
             $expenseQuery->whereDate('date', '>=', $this->date_from);
         }
 
@@ -261,9 +270,7 @@ class CashApp extends Component implements HasMingles
 
         if (!empty($this->date_from) && !empty($this->date_to)) {
             $cashboxTransferQuery->whereBetween('date', [$this->date_from, $this->date_to]);
-        }
-
-        elseif (!empty($this->date_from)) {
+        } elseif (!empty($this->date_from)) {
             $cashboxTransferQuery->whereDate('date', '>=', $this->date_from);
         }
 
@@ -289,9 +296,7 @@ class CashApp extends Component implements HasMingles
 
         if (!empty($this->date_from) && !empty($this->date_to)) {
             $currencyExchangeQuery->whereBetween('date', [$this->date_from, $this->date_to]);
-        }
-
-        elseif (!empty($this->date_from)) {
+        } elseif (!empty($this->date_from)) {
             $currencyExchangeQuery->whereDate('date', '>=', $this->date_from);
         }
 

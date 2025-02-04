@@ -1,7 +1,7 @@
 <script setup>
 import Expenses from "./expenses/Expenses.vue";
 import Incomes from "./incomes/Incomes.vue";
-import {onBeforeMount, ref, watch} from "vue";
+import {onBeforeMount, ref, watch, onMounted} from "vue";
 import DatePicker from "primevue/datepicker";
 import Select from "primevue/select";
 import Divider from 'primevue/divider';
@@ -46,15 +46,30 @@ onBeforeMount(() => {
         })
 })
 
-watch([() => form.value.year, () => form.value.month, () => form.value.date], ([newYear, newMonth, newDate]) => {
-    const date_from = newDate ? newDate[0] : null;
-    const date_to = newDate ? newDate[1] : null;
-    wire.setFilters(newYear, newMonth, date_from, date_to)
-        .then(data => {
-            console.log(data);
-        });
+const balances = ref([]);
+
+const fetchBalances = async () => {
+    try {
+        balances.value = await wire.getBalances();
+
+        console.log(balances.value);
+    } catch (error) {
+        console.error('Error fetching balances:', error);
+    }
+};
+
+watch([() => form.value.year, () => form.value.month, () => form.value.date], () => {
+    fetchBalances();
 });
 
+onMounted(() => {
+    fetchBalances();
+});
+
+onBeforeMount(() => {
+    console.log('Component mounted');
+    fetchBalances();
+});
 // wire.filterByYear(form.value.year)
 //     .then(data => {
 //         console.log(data) // 4
@@ -95,26 +110,35 @@ const months = ref([
 
                 <div class="grid gap-y-1">
                     <div class="font-bold block">
-                        Баланс на 31.12.2024
+                        Баланс
                     </div>
 
                     <table class="p-datatable-table">
                         <tbody class="p-datatable-tbody">
-                        <tr class="p-row-even">
-                            <td>Naqd</td>
-                            <td class="whitespace-nowrap">85 000 000 sum</td>
-                            <td>3000$</td>
-                        </tr>
-                        <tr class="p-row-odd">
-                            <td>Karta</td>
-                            <td colspan="2" class="whitespace-nowrap">65 000 000 sum</td>
-                        </tr>
-                        <tr class="p-row-even">
-                            <td>Bank</td>
-                            <td colspan="2" class="whitespace-nowrap">150 000 000 sum</td>
+                        <tr v-for="(balance, currency) in balances" :key="currency">
+                            <td>{{ form.cashbox_id === 1 ? 'Naqt' : form.cashbox_id === 2 ? 'Plastik' : 'Bank' }}</td>
+                            <td class="whitespace-nowrap">{{ balance.amount }} {{ balance.currency }}</td>
                         </tr>
                         </tbody>
                     </table>
+
+<!--                    <table class="p-datatable-table">-->
+<!--                        <tbody class="p-datatable-tbody">-->
+<!--                        <tr class="p-row-even">-->
+<!--                            <td>Naqd</td>-->
+<!--                            <td class="whitespace-nowrap">85 000 000 sum</td>-->
+<!--                            <td>3000$</td>-->
+<!--                        </tr>-->
+<!--                        <tr class="p-row-odd">-->
+<!--                            <td>Karta</td>-->
+<!--                            <td colspan="2" class="whitespace-nowrap">65 000 000 sum</td>-->
+<!--                        </tr>-->
+<!--                        <tr class="p-row-even">-->
+<!--                            <td>Bank</td>-->
+<!--                            <td colspan="2" class="whitespace-nowrap">150 000 000 sum</td>-->
+<!--                        </tr>-->
+<!--                        </tbody>-->
+<!--                    </table>-->
                 </div>
             </div>
 
