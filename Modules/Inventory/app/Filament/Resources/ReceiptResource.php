@@ -121,6 +121,7 @@ class ReceiptResource extends Resource
                 TextColumn::make('item.types.name')
                     ->label('Тип устройства')
                     ->wrap()
+                    ->badge()
                     ->searchable()
                     ->sortable(),
 
