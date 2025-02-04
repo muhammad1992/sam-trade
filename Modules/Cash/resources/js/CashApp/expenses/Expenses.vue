@@ -1,5 +1,5 @@
 <script setup>
-import {onMounted, ref} from "vue";
+import {onMounted, ref, watch} from "vue";
 import ExpensesTable from "./ExpensesTable.vue";
 import ExpenseCreateForm from "./ExpenseCreateForm.vue";
 
@@ -12,6 +12,7 @@ const props = defineProps({
         type: Array,
         default: [],
     },
+    date: Date,
     cashbox_id: Number | String,
     wire: Object
 });
@@ -19,6 +20,15 @@ const props = defineProps({
 const emit = defineEmits(['loadBalances']);
 
 const expenses = ref([]);
+
+watch([() => props.date], () => {
+    console.log(props.date, 'props.date')
+
+    props.wire.loadExpenses()
+        .then(data => {
+            expenses.value = data.expenses
+        })
+});
 
 const loadExpenses = () => {
     props.wire.loadExpenses()

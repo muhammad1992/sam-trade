@@ -271,15 +271,7 @@ class CashApp extends Component implements HasMingles
             'cashbox_id',
             'created_at',
             DB::raw("'repair_payment' as type"),
-        ])
-            ->whereYear('date', $this->year)
-            ->whereMonth('date', $this->month);
-
-        if (!empty($this->date_from) && !empty($this->date_to)) {
-            $repairPaymentQuery->whereBetween('date', [$this->date_from, $this->date_to]);
-        } elseif (!empty($this->date_from)) {
-            $repairPaymentQuery->whereDate('date', '>=', $this->date_from);
-        }
+        ])->whereBetween('date', [$this->date_from, $this->date_to]);
 
         $cashboxTransferQuery = CashboxTransfer::query();
         if ($this->cashbox_id > 0) {
@@ -296,15 +288,7 @@ class CashApp extends Component implements HasMingles
             'to_cashbox_id as cashbox_id',
             'created_at',
             DB::raw("'cashbox_transfer' as type"),
-        ])
-            ->whereYear('date', $this->year)
-            ->whereMonth('date', $this->month);
-
-        if (!empty($this->date_from) && !empty($this->date_to)) {
-            $cashboxTransferQuery->whereBetween('date', [$this->date_from, $this->date_to]);
-        } elseif (!empty($this->date_from)) {
-            $cashboxTransferQuery->whereDate('date', '>=', $this->date_from);
-        }
+        ])->whereBetween('date', [$this->date_from, $this->date_to]);
 
         $currencyExchangeQuery = CurrencyExchange::query();
         if ($this->cashbox_id > 0) {
@@ -321,15 +305,7 @@ class CashApp extends Component implements HasMingles
             'cashbox_id',
             'created_at',
             DB::raw("'currency_exchange' as type"),
-        ])
-            ->whereYear('date', $this->year)
-            ->whereMonth('date', $this->month);
-
-        if (!empty($this->date_from) && !empty($this->date_to)) {
-            $currencyExchangeQuery->whereBetween('date', [$this->date_from, $this->date_to]);
-        } elseif (!empty($this->date_from)) {
-            $currencyExchangeQuery->whereDate('date', '>=', $this->date_from);
-        }
+        ])->whereBetween('date', [$this->date_from, $this->date_to]);
 
         $unionQuery = $incomeQuery
             ->unionAll($cashboxTransferQuery)
@@ -387,15 +363,7 @@ class CashApp extends Component implements HasMingles
             'cashbox_id',
             'created_at',
             DB::raw("'expense' as type"),
-        ])
-            ->whereYear('date', $this->year)
-            ->whereMonth('date', $this->month);
-
-        if (!empty($this->date_from) && !empty($this->date_to)) {
-            $expenseQuery->whereBetween('date', [$this->date_from, $this->date_to]);
-        } elseif (!empty($this->date_from)) {
-            $expenseQuery->whereDate('date', '>=', $this->date_from);
-        }
+        ])->whereBetween('date', [$this->date_from, $this->date_to]);
 
         $cashboxTransferQuery = CashboxTransfer::query();
         if ($this->cashbox_id > 0) {
@@ -413,15 +381,7 @@ class CashApp extends Component implements HasMingles
             'from_cashbox_id as cashbox_id',
             'created_at',
             DB::raw("'cashbox_transfer' as type"),
-        ])
-            ->whereYear('date', $this->year)
-            ->whereMonth('date', $this->month);
-
-        if (!empty($this->date_from) && !empty($this->date_to)) {
-            $cashboxTransferQuery->whereBetween('date', [$this->date_from, $this->date_to]);
-        } elseif (!empty($this->date_from)) {
-            $cashboxTransferQuery->whereDate('date', '>=', $this->date_from);
-        }
+        ])->whereBetween('date', [$this->date_from, $this->date_to]);
 
         $currencyExchangeQuery = CurrencyExchange::query();
         if ($this->cashbox_id > 0) {
@@ -439,15 +399,7 @@ class CashApp extends Component implements HasMingles
             'cashbox_id',
             'created_at',
             DB::raw("'currency_exchange' as type"),
-        ])
-            ->whereYear('date', $this->year)
-            ->whereMonth('date', $this->month);
-
-        if (!empty($this->date_from) && !empty($this->date_to)) {
-            $currencyExchangeQuery->whereBetween('date', [$this->date_from, $this->date_to]);
-        } elseif (!empty($this->date_from)) {
-            $currencyExchangeQuery->whereDate('date', '>=', $this->date_from);
-        }
+        ])->whereBetween('date', [$this->date_from, $this->date_to]);
 
         $unionQuery = $expenseQuery
             ->unionAll($cashboxTransferQuery)
