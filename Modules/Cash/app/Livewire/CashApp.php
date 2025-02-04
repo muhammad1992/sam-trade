@@ -55,12 +55,13 @@ class CashApp extends Component implements HasMingles
 
     public function getBalances()
     {
-        return CashboxBalance::where('cashbox_id', $this->cashbox_id ?? 1)
-            ->whereBetween('date', [$this->date_from, $this->date_to])
+        return CashboxBalance::where('cashbox_id', $this->cashbox_id)
+//            ->whereBetween('date', [$this->date_from, $this->date_to])
             ->get()
             ->groupBy('currency_id')
             ->map(function ($items) {
                 return [
+                    'cashbox_id' => $items->first()->cashbox_id,
                     'amount' => $items->sum('amount'),
                     'currency' => $items->first()->currency_id == 1 ? 'UZS' : 'USD',
                 ];
