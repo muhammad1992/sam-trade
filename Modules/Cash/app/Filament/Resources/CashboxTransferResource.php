@@ -44,7 +44,9 @@ class CashboxTransferResource extends Resource
         return $form
             ->schema([
                 DatePicker::make('date')
-                    ->label('Дата'),
+                    ->label('Дата')
+                    ->default(date('Y-m-d'))
+                    ->required(),
 
                 Select::make('from_cashbox_id')
                     ->relationship('fromCashbox', 'name')

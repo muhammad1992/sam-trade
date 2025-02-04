@@ -38,7 +38,7 @@ class Cash extends Page
                 ->options(function () {
                     $options =  Cashbox::all()->pluck('name', 'id');
 
-                    $options->prepend('Barcha kassa bo\'yicha', -1);
+                    $options->prepend('Выбрать: Всех', -1);
 
                     return $options->toArray();
                 })
