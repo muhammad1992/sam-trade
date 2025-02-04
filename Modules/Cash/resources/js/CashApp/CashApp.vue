@@ -66,7 +66,7 @@ const fetchBalances = async () => {
             moment(dates.date_to).format('YYYY-MM-DD')
         );
 
-        const { balances_begin, balances_end } = await wire.getAllBalances();
+        const {balances_begin, balances_end} = await wire.getAllBalances();
         balancesBegin.value = balances_begin;
         balancesEnd.value = balances_end;
 
@@ -90,8 +90,12 @@ const formatCurrency = (value, maximumFractionDigits = 2) => {
 };
 
 watch([() => form.value.year, () => form.value.month, () => form.value.date], () => {
+    console.log(form.value.date, 'form.value.date')
     dates.date_from = form.value.date ? form.value.date[0] : null;
     dates.date_to = form.value.date ? form.value.date[1] : null;
+    if (dates.date_to == null) {
+        dates.date_to = dates.date_from
+    }
 
     wire.setFilters(
         form.value.year, form.value.month,
