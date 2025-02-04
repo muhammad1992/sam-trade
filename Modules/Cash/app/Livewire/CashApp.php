@@ -79,10 +79,12 @@ class CashApp extends Component implements HasMingles
             $balanceBegin = CashboxBalance::query()
                 ->fromQuery('
                 SELECT
+                cashbox_id,
                 currency_id,
                 COALESCE(amount, 0) AS balance
             FROM (
                      SELECT
+                         cashbox_id,
                          currency_id,
                          amount,
                          ROW_NUMBER() OVER (
@@ -95,48 +97,19 @@ class CashApp extends Component implements HasMingles
                        AND date < CAST(:from_date AS DATE)
                  ) AS ranked_balances
             WHERE rn = 1
-            ', ['from_date' => $this->date_from, 'cashbox_id' => $this->cashbox_id]);
-
-            $balanceEnd = CashboxBalance::query()
-                ->fromQuery('
-                SELECT
-                currency_id,
-                COALESCE(amount, 0) AS balance
-            FROM (
-                     SELECT
-                         currency_id,
-                         amount,
-                         ROW_NUMBER() OVER (
-                             PARTITION BY currency_id
-                             ORDER BY date DESC
-                             ) AS rn
-                     FROM cashbox_balances
-                     WHERE
-                         cashbox_id = :cashbox_id
-                       AND date <= CAST(:date AS DATE)
-                 ) AS ranked_balances
-            WHERE rn = 1
-            ', ['date' => $this->date_to, 'cashbox_id' => $this->cashbox_id]);
-        } else {
-            $balanceBegin = CashboxBalance::query()
-                ->fromQuery('
-                SELECT
-                currency_id,
-                COALESCE(amount, 0) AS balance
-            FROM (
-                     SELECT
-                         cashbox_id,
-                         currency_id,
-                         amount,
-                         ROW_NUMBER() OVER (
-                             PARTITION BY cashbox_id, currency_id
-                             ORDER BY date DESC
-                             ) AS rn
-                     FROM cashbox_balances
-                     WHERE date < CAST(:from_date AS DATE)
-                 ) AS ranked_balances
-            WHERE rn = 1
-            ', ['from_date' => $this->date_from]);
+            ', ['from_date' => $this->date_from, 'cashbox_id' => $this->cashbox_id])
+                ->groupBy('cashbox_id')
+                ->map(function ($item) {
+                    $amounts = $item->pluck('balance', 'currency_id');
+                    $res = [
+                        'cashbox_id' => $item->value('cashbox_id'),
+                        'cashbox_name' => $item->value('cashbox_name'),
+                    ];
+                    foreach ($amounts as $currency_id => $amount) {
+                        $res[$currency_id] = $amount;
+                    }
+                    return $res;
+                })->toArray();
 
             $balanceEnd = CashboxBalance::query()
                 ->fromQuery('
@@ -150,19 +123,103 @@ class CashApp extends Component implements HasMingles
                          currency_id,
                          amount,
                          ROW_NUMBER() OVER (
+                             PARTITION BY currency_id
+                             ORDER BY date DESC
+                             ) AS rn
+                     FROM cashbox_balances
+                     WHERE
+                         cashbox_id = :cashbox_id
+                       AND date <= CAST(:date AS DATE)
+                 ) AS ranked_balances
+            WHERE rn = 1
+            ', ['date' => $this->date_to, 'cashbox_id' => $this->cashbox_id])
+                ->groupBy('cashbox_id')
+                ->map(function ($item) {
+                    $amounts = $item->pluck('balance', 'currency_id');
+                    $res = [
+                        'cashbox_id' => $item->value('cashbox_id'),
+                        'cashbox_name' => $item->value('cashbox_name'),
+                    ];
+                    foreach ($amounts as $currency_id => $amount) {
+                        $res[$currency_id] = $amount;
+                    }
+                    return $res;
+                })->toArray();
+        } else {
+            $balanceBegin = CashboxBalance::query()
+                ->fromQuery('
+                SELECT
+                cashbox_id,
+                currency_id,
+                COALESCE(amount, 0) AS balance,
+                cashboxes.name as cashbox_name
+            FROM (
+                     SELECT
+                         cashbox_id,
+                         currency_id,
+                         amount,
+                         ROW_NUMBER() OVER (
+                             PARTITION BY cashbox_id, currency_id
+                             ORDER BY date DESC
+                             ) AS rn
+                     FROM cashbox_balances
+                     WHERE date < CAST(:from_date AS DATE)
+                 ) AS ranked_balances
+            left join cashboxes on cashboxes.id=ranked_balances.cashbox_id
+            WHERE rn = 1
+            ', ['from_date' => $this->date_from])
+                ->groupBy('cashbox_id')
+                ->map(function ($item) {
+                    $amounts = $item->pluck('balance', 'currency_id');
+                    $res = [
+                        'cashbox_id' => $item->value('cashbox_id'),
+                        'cashbox_name' => $item->value('cashbox_name'),
+                    ];
+                    foreach ($amounts as $currency_id => $amount) {
+                        $res[$currency_id] = $amount;
+                    }
+                    return $res;
+                })->toArray();
+
+            $balanceEnd = CashboxBalance::query()
+                ->fromQuery('
+                SELECT
+                cashbox_id,
+                currency_id,
+                COALESCE(amount, 0) AS balance,
+                cashboxes.name as cashbox_name
+            FROM (
+                     SELECT
+                         cashbox_id,
+                         currency_id,
+                         amount,
+                         ROW_NUMBER() OVER (
                              PARTITION BY cashbox_id, currency_id
                              ORDER BY date DESC
                              ) AS rn
                      FROM cashbox_balances
                      WHERE date <= CAST(:date AS DATE)
                  ) AS ranked_balances
+            left join cashboxes on cashboxes.id=ranked_balances.cashbox_id
             WHERE rn = 1
-            ', ['date' => $this->date_to]);
+            ', ['date' => $this->date_to])
+                ->groupBy('cashbox_id')
+                ->map(function ($item) {
+                    $amounts = $item->pluck('balance', 'currency_id');
+                    $res = [
+                        'cashbox_id' => $item->value('cashbox_id'),
+                        'cashbox_name' => $item->value('cashbox_name'),
+                    ];
+                    foreach ($amounts as $currency_id => $amount) {
+                        $res[$currency_id] = $amount;
+                    }
+                    return $res;
+                })->toArray();
         }
 
         return [
-            'balance_begin' => $balanceBegin,
-            'balance_end' => $balanceEnd
+            'balances_begin' => array_values($balanceBegin),
+            'balances_end' => array_values($balanceEnd)
         ];
     }
 

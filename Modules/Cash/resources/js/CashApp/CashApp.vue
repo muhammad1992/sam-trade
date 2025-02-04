@@ -1,7 +1,7 @@
 <script setup>
 import Expenses from "./expenses/Expenses.vue";
 import Incomes from "./incomes/Incomes.vue";
-import {onBeforeMount, ref, watch, onMounted} from "vue";
+import {onBeforeMount, ref, watch, onMounted, reactive} from "vue";
 import DatePicker from "primevue/datepicker";
 import Select from "primevue/select";
 import Divider from 'primevue/divider';
@@ -36,26 +36,51 @@ const form = ref({
 })
 console.log(form.value)
 
+const dates = reactive({
+    date_from: null,
+    date_to: null,
+});
+
 onBeforeMount(() => {
     console.log('cashapp mounted')
-    const date_from = form.value.date ? form.value.date[0] : null;
-    const date_to = form.value.date ? form.value.date[1] : null;
-    wire.setFilters(form.value.year, form.value.month, date_from, date_to)
+    dates.date_from = form.value.date ? form.value.date[0] : null;
+    dates.date_to = form.value.date ? form.value.date[1] : null;
+    wire.setFilters(form.value.year, form.value.month, dates.date_from, dates.date_to)
         .then(data => {
             console.log(data)
         })
 })
 
-const balances = ref([]);
+const balancesBegin = ref([]);
+const balancesEnd = ref([]);
 
 const fetchBalances = async () => {
     try {
-        balances.value = await wire.getAllBalances();
 
-        console.log(balances.value);
+        // const balances = await wire.getAllBalances();
+        // console.log({balances})
+        const {balances_begin, balances_end} = await wire.getAllBalances();
+        console.log({balances_begin, balances_end})
+        balancesBegin.value = balances_begin
+        balancesEnd.value = balances_end;
+
+        console.log(balances_begin.value)
+        console.log(balances_end.value)
+
     } catch (error) {
         console.error('Error fetching balances:', error);
     }
+};
+
+const formatDate = (value) => {
+    return moment(value).format('DD.MM.YYYY');
+};
+const formatCurrency = (value) => {
+    return new Intl.NumberFormat('ru-RU', {
+        style: 'decimal', // Use 'currency' for currency formatting
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+    }).format(value);
 };
 
 watch([() => form.value.year, () => form.value.month, () => form.value.date], () => {
@@ -110,20 +135,20 @@ const months = ref([
 
                 <div class="grid gap-y-1">
                     <div class="font-bold block">
-                        Баланс
+                        Баланс на {{formatDate(dates.date_from)}}
                     </div>
 
                     <table class="p-datatable-table">
                         <tbody class="p-datatable-tbody">
-                        <tr v-for="(balance, index) in balances" :key="index">
-                            <td>
-                                {{ balance.cashbox_id === 1 ? 'Naqt' : balance.cashbox_id === 2 ? 'Plastik' : 'Bank' }}
+                        <tr v-for="(balance, index) in balancesBegin" :key="index">
+                            <td v-if="cashbox_id < 1">
+                                {{ balance.cashbox_name }}
                             </td>
                             <td class="whitespace-nowrap">
-                                {{ balance.sum_amount }} sum
+                                {{ balance[1] ?? 0 }} sum
                             </td>
                             <td class="whitespace-nowrap">
-                                {{ balance.usd_amount }}$
+                                {{ balance[2] ?? 0 }}$
                             </td>
                         </tr>
                         </tbody>
@@ -212,24 +237,23 @@ const months = ref([
             <div class="shrink summary  overflow-x-auto">
 
                 <div class="grid gap-y-1">
+
                     <div class="font-bold block">
-                        Баланс на 31.12.2024
+                        Баланс на {{formatDate(dates.date_to)}}
                     </div>
 
                     <table class="p-datatable-table">
                         <tbody class="p-datatable-tbody">
-                        <tr class="p-row-even">
-                            <td>Naqd</td>
-                            <td class="whitespace-nowrap">85 000 000 sum</td>
-                            <td>3000$</td>
-                        </tr>
-                        <tr class="p-row-odd">
-                            <td>Karta</td>
-                            <td colspan="2" class="whitespace-nowrap">65 000 000 sum</td>
-                        </tr>
-                        <tr class="p-row-even">
-                            <td>Bank</td>
-                            <td colspan="2" class="whitespace-nowrap">150 000 000 sum</td>
+                        <tr v-for="(balance, index) in balancesEnd" :key="index">
+                            <td v-if="cashbox_id < 1">
+                                {{ balance.cashbox_name }}
+                            </td>
+                            <td class="whitespace-nowrap">
+                                {{ balance[1] ?? 0 }} sum
+                            </td>
+                            <td class="whitespace-nowrap">
+                                {{ balance[2] ?? 0 }}$
+                            </td>
                         </tr>
                         </tbody>
                     </table>
