@@ -29,6 +29,8 @@ use Filament\Tables\Actions\ForceDeleteBulkAction;
 use Filament\Tables\Actions\RestoreAction;
 use Filament\Tables\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -404,8 +406,22 @@ class ContractResource extends Resource
 //                    ->sortable(),
             ])
             ->filters([
+                Filter::make('dates')
+                    ->columns(2)
+                    ->form([
+                        DatePicker::make('date_from')->label('От'),
+                        DatePicker::make('date_to')->label('До')
+                    ])
+                    ->query(function ($query, $data) {
+                        if ($data['date_from']) {
+                            $query->where('date', '>=', $data['date_from']);
+                        }
+                        if ($data['date_to']) {
+                            $query->where('date', '<=', $data['date_to']);
+                        }
+                    }),
                 TrashedFilter::make()
-            ])
+            ], FiltersLayout::AboveContent)
             ->actions([
 
                 //print
