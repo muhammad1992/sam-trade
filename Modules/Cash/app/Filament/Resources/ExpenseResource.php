@@ -32,14 +32,14 @@ class ExpenseResource extends Resource
 
     protected static ?string $slug = 'expenses';
 
-    protected static ?string $label = 'Расходы';
-    protected static ?string $pluralLabel = 'Расходы';
+    protected static ?string $label = 'Расход';
+    protected static ?string $pluralLabel = 'Расход';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     protected static ?string $navigationGroup = 'Касса';
     protected static ?int $navigationSort = 6;
-    protected static ?string $navigationLabel = 'Расходы';
+    protected static ?string $navigationLabel = 'Расход';
 
     public static function form(Form $form): Form
     {

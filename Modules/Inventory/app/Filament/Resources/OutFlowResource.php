@@ -6,7 +6,6 @@ use Filament\Forms;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -20,7 +19,6 @@ use Illuminate\Support\Facades\DB;
 use Modules\Inventory\Filament\Resources\OutFlowResource\Pages;
 use Modules\Inventory\Filament\Resources\OutFlowResource\RelationManagers;
 use Modules\Inventory\Models\OutFlow;
-use Modules\Inventory\Repositories\OutflowRepair;
 use Modules\Repair\Models\DevicePart;
 use Modules\Repair\Models\DeviceType;
 use Modules\Repair\Models\RepairUsedPart;
@@ -31,9 +29,9 @@ class OutFlowResource extends Resource
 
     protected static ?string $modelLabel = 'Расход';
 
-    protected static ?string $breadcrumb = 'Расходы';
+    protected static ?string $breadcrumb = 'Расход';
 
-    protected static ?string $navigationLabel = 'Расходы';
+    protected static ?string $navigationLabel = 'Расход';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 

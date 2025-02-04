@@ -185,7 +185,7 @@ class CalculateCashboxBalanceFromDate
             $command->argument('from_date') ?? '0001-01-01'
         );
 
-        $command->info('Cashbox balance has been calculated successfully.');
+        $command->info('Cashboxes balances has been calculated successfully.');
     }
 
 }

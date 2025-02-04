@@ -2,12 +2,23 @@
 
 namespace Modules\Inventory\Models;
 
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Inventory\Database\Factories\ReceiptFactory;
+use Modules\Inventory\Observers\ReceiptObserver;
 use Modules\Repair\Models\DevicePart;
 
+#[ObservedBy([ReceiptObserver::class])]
 class Receipt extends Model
 {
+    use HasFactory;
+
+    protected static function newFactory(): ReceiptFactory
+    {
+        return ReceiptFactory::new();
+    }
 
     protected $table = 'receipts';
 
@@ -24,8 +35,9 @@ class Receipt extends Model
     {
         return $this->belongsTo(Warehouse::class);
     }
+
     public function item(): BelongsTo
     {
-        return $this->belongsTo(DevicePart::class,'item_id');
+        return $this->belongsTo(DevicePart::class, 'item_id');
     }
 }

@@ -2,13 +2,24 @@
 
 namespace Modules\Inventory\Models;
 
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\DB;
+use Modules\Inventory\Database\Factories\OutFlowFactory;
+use Modules\Inventory\Observers\OutFlowObserver;
 use Modules\Repair\Models\DevicePart;
 
+#[ObservedBy([OutFlowObserver::class])]
 class OutFlow extends Model
 {
+    use HasFactory;
+
+    protected static function newFactory(): OutFlowFactory
+    {
+        return OutFlowFactory::new();
+    }
+
     protected $table = 'outflow';
 
     protected $fillable = [
@@ -22,12 +33,12 @@ class OutFlow extends Model
 
     public function warehouse(): BelongsTo
     {
-        return $this->belongsTo(Warehouse::class,'warehouse_id','id');
+        return $this->belongsTo(Warehouse::class, 'warehouse_id', 'id');
     }
 
     public function item(): BelongsTo
     {
-        return $this->belongsTo(DevicePart::class,'item_id','id');
+        return $this->belongsTo(DevicePart::class, 'item_id', 'id');
     }
 //
 

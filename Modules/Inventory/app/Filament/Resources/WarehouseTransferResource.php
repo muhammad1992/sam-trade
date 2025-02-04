@@ -6,14 +6,12 @@ use Filament\Forms;
 use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Form;
-use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
-use Illuminate\Support\Facades\DB;
 use Modules\Inventory\Filament\Resources\WarehouseTransferResource\Pages;
 use Modules\Inventory\Filament\Resources\WarehouseTransferResource\RelationManagers;
 use Modules\Inventory\Models\Warehouse;
@@ -32,7 +30,7 @@ class WarehouseTransferResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     protected static ?string $navigationGroup = 'Склад';
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 4;
 
     public static function form(Form $form): Form
     {
@@ -344,26 +342,6 @@ class WarehouseTransferResource extends Resource
 //            'create' => Pages\CreateWarehouseTransfer::route('/create'),
 //            'edit' => Pages\EditWarehouseTransfer::route('/{record}/edit'),
         ];
-    }
-
-    public function calculateOstatka($itemId, $fromWarehouseId)
-    {
-        $receipts = DB::table('receipts')
-            ->where('warehouse_id', $fromWarehouseId)
-            ->where('item_id', $itemId)
-            ->sum('amount');
-
-        $outflows = DB::table('outflow')
-            ->where('warehouse_id', $fromWarehouseId)
-            ->where('item_id', $itemId)
-            ->sum('amount');
-
-        $transfers = DB::table('warehouse_transfers')
-            ->where('from_warehouse_id', $fromWarehouseId)
-            ->where('item_id', $itemId)
-            ->sum('amount');
-
-        return $receipts - $outflows - $transfers; // Umumiy ostatka miqdori
     }
 
 }
