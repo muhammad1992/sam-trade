@@ -1,13 +1,15 @@
 <script setup>
 import IncomesTable from "./IncomesTable.vue";
-import {onMounted, ref} from 'vue';
+import {onMounted, reactive, ref, watch} from 'vue';
 import IncomeCreateForm from "./IncomeCreateForm.vue";
+import moment from "moment/moment.js";
 
 const props = defineProps({
     currencies: {
         type: Array,
         default: [],
     },
+    date: Date,
     cashbox_id: Number | String,
     wire: Object
 });
@@ -15,6 +17,15 @@ const props = defineProps({
 const emit = defineEmits(['loadBalances']);
 
 const incomes = ref([]);
+
+watch([() => props.date], () => {
+    console.log(props.date, 'props.date')
+
+    props.wire.loadIncomes()
+        .then(data => {
+            incomes.value = data.incomes
+        })
+});
 
 const loadIncomes = () => {
     props.wire.loadIncomes()

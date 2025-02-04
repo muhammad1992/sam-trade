@@ -283,12 +283,12 @@ const months = ref([
 
         <div class="tables flex mt-10">
 
-            <Incomes :currencies="currencies" :cashbox_id="cashbox_id" :wire="wire" @loadBalances="fetchBalances()"/>
+            <Incomes :currencies="currencies" :cashbox_id="cashbox_id" :wire="wire" @loadBalances="fetchBalances()" :date="form.date"/>
 
             <Divider layout="vertical"/>
 
             <Expenses :wire="wire" :currencies="currencies" :categories="categories" :cashbox_id="cashbox_id"
-                      @loadBalances="fetchBalances()"/>
+                      @loadBalances="fetchBalances()" :date="form.date"/>
         </div>
     </div>
 
