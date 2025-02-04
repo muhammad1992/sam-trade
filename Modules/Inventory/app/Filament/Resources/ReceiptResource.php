@@ -142,15 +142,15 @@ class ReceiptResource extends Resource
 //                    ->numeric()
 //                    ->sortable(),
 
-                TextColumn::make('summa')
-                    ->label('Сумма')
-                    ->getStateUsing(function (Receipt $record) {
-                        return $record->amount * $record->cost;
-                    })
-                    ->numeric()
-//                    ->summarize(Sum::make('summa')->label('Сумма')->numeric())
-                    ->wrap()
-                    ->sortable(),
+//                TextColumn::make('summa')
+//                    ->label('Сумма')
+//                    ->getStateUsing(function (Receipt $record) {
+//                        return $record->amount * $record->cost;
+//                    })
+//                    ->numeric()
+////                    ->summarize(Sum::make('summa')->label('Сумма')->numeric())
+//                    ->wrap()
+//                    ->sortable(),
 
                 TextColumn::make('note')
                     ->label('Примечание')
