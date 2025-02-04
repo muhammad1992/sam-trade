@@ -280,7 +280,9 @@ class WarehouseTransferResource extends Resource
                             ->options(function (Forms\Get $get) {
                                 $typeId = $get('type_id');
                                 if ($typeId) {
-                                    return DevicePart::where('type_id', $typeId)->pluck('name', 'id');
+                                    return DeviceType::find($typeId)->parts()
+                                        ->select('device_parts.id', 'device_parts.name')
+                                        ->pluck('name', 'id');
                                 }
                                 return [];
                             })
@@ -288,7 +290,9 @@ class WarehouseTransferResource extends Resource
                     ->query(function ($query, $data) {
                         if ($data['type_id']) {
                             $query->whereHas('item', function ($q) use ($data) {
-                                $q->where('type_id', $data['type_id']);
+                                $q->whereHas('types', function ($q) use ($data) {
+                                    $q->where('device_types.id', $data['type_id']);
+                                });
                             });
                         }
                         if ($data['type_id'] && $data['item_id']) {

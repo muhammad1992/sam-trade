@@ -43,11 +43,6 @@ class ReceiptResource extends Resource
             ->schema([
                 Grid::make(3)
                     ->schema([
-                        Forms\Components\Select::make('warehouse_id')
-                            ->label('Склад')
-                            ->relationship('warehouse', 'name')
-                            ->required(),
-
                         Select::make('type_id')
                             ->label('Тип устройства')
                             ->searchable()
@@ -76,14 +71,19 @@ class ReceiptResource extends Resource
                             ->label('Количество')
                             ->required(),
 
-                        Forms\Components\TextInput::make('cost')
-                            ->label('Цена')
-                            ->numeric()
-                            ->required(),
+//                        Forms\Components\TextInput::make('cost')
+//                            ->label('Цена')
+//                            ->numeric()
+//                            ->required(),
 
                         DatePicker::make('date')
                             ->label('Дата создания')
                             ->default(now()),
+
+                        Forms\Components\Select::make('warehouse_id')
+                            ->label('Склад')
+                            ->relationship('warehouse', 'name')
+                            ->required(),
 
                         Grid::make(1)
                             ->columnSpan(3)
@@ -136,11 +136,11 @@ class ReceiptResource extends Resource
                     ->summarize(Sum::make()->label('Сумма')->numeric())
                     ->sortable(),
 
-                TextColumn::make('cost')
-                    ->label('Цена')
-                    ->wrap()
-                    ->numeric()
-                    ->sortable(),
+//                TextColumn::make('cost')
+//                    ->label('Цена')
+//                    ->wrap()
+//                    ->numeric()
+//                    ->sortable(),
 
                 TextColumn::make('summa')
                     ->label('Сумма')

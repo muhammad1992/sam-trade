@@ -46,10 +46,6 @@ class OutFlowResource extends Resource
             ->schema([
                 Grid::make(3)
                     ->schema([
-                        Forms\Components\Select::make('warehouse_id')
-                            ->label('Склад')
-                            ->relationship('warehouse', 'name')
-                            ->required(),
 
                         Select::make('type_id')
                             ->label('Тип устройства')
@@ -74,24 +70,27 @@ class OutFlowResource extends Resource
                                     ->pluck('name', 'id');
                             })
                             ->default(fn($record) => $record?->item_id),
-                        Grid::make(2)
-                            ->schema([
-                                Forms\Components\TextInput::make('amount')
-                                    ->label('Количество')
-                                    ->required(),
 
-                                DatePicker::make('date')
-                                    ->label('Дата создания')
-                                    ->default(now()),
-                            ]),
+                        Forms\Components\TextInput::make('amount')
+                            ->label('Количество')
+                            ->required(),
+
+                        DatePicker::make('date')
+                            ->label('Дата создания')
+                            ->default(now()),
+                        Forms\Components\Select::make('warehouse_id')
+                            ->label('Склад')
+                            ->relationship('warehouse', 'name')
+                            ->required(),
 
                         Grid::make(1)
                             ->columnSpan(3)
                             ->schema([
                                 Forms\Components\Textarea::make('note')
                                     ->label('Примечание')
-                            ])
-                    ])
+                            ]),
+
+                    ])->columns(3)
             ]);
     }
 
