@@ -28,17 +28,17 @@ const cashbox_id = props.mingleData.cashbox_id;
 const form = ref({
     cashbox_id: cashbox_id,
     date: [
-        new Date(moment().startOf('month').format("YYYY-MM-DD")),
-        new Date(moment().endOf('month').format("YYYY-MM-DD"))
+        moment().startOf('month').toDate(),
+        moment().endOf('month').toDate()
     ],
     year: moment().format('YYYY'),
     month: moment().format('M'),
-})
+});
 console.log(form.value)
 
 const dates = reactive({
-    date_from: null,
-    date_to: null,
+    date_from: moment(form.value.date[0]).format('YYYY-MM-DD'),
+    date_to: moment(form.value.date[1]).format('YYYY-MM-DD'),
 });
 
 onBeforeMount(() => {
@@ -60,16 +60,18 @@ const balancesEnd = ref([]);
 
 const fetchBalances = async () => {
     try {
+        await wire.setFilters(
+            form.value.year, form.value.month,
+            moment(dates.date_from).format('YYYY-MM-DD'),
+            moment(dates.date_to).format('YYYY-MM-DD')
+        );
 
-        // const balances = await wire.getAllBalances();
-        // console.log({balances})
-        const {balances_begin, balances_end} = await wire.getAllBalances();
-        console.log({balances_begin, balances_end})
-        balancesBegin.value = balances_begin
+        const { balances_begin, balances_end } = await wire.getAllBalances();
+        balancesBegin.value = balances_begin;
         balancesEnd.value = balances_end;
 
-        console.log(balances_begin.value)
-        console.log(balances_end.value)
+        console.log(balances_begin.value);
+        console.log(balances_end.value);
 
     } catch (error) {
         console.error('Error fetching balances:', error);
@@ -88,10 +90,20 @@ const formatCurrency = (value, maximumFractionDigits = 2) => {
 };
 
 watch([() => form.value.year, () => form.value.month, () => form.value.date], () => {
-    fetchBalances();
+    dates.date_from = form.value.date ? form.value.date[0] : null;
+    dates.date_to = form.value.date ? form.value.date[1] : null;
+
+    wire.setFilters(
+        form.value.year, form.value.month,
+        moment(dates.date_from).format('YYYY-MM-DD'),
+        moment(dates.date_to).format('YYYY-MM-DD')
+    ).then(() => {
+        fetchBalances();
+    });
 });
 
 onMounted(() => {
+    console.log('Component mounted');
     fetchBalances();
 });
 
