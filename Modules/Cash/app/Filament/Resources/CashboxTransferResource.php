@@ -50,13 +50,11 @@ class CashboxTransferResource extends Resource
                 Select::make('from_cashbox_id')
                     ->relationship('fromCashbox', 'name')
                     ->label('От касса')
-                    ->searchable()
                     ->required(),
 
                 Select::make('to_cashbox_id')
                     ->relationship('toCashbox', 'name')
                     ->label('До касса')
-                    ->searchable()
                     ->required(),
 
                 TextInput::make('amount')
@@ -67,7 +65,6 @@ class CashboxTransferResource extends Resource
                 Select::make('currency_id')
                     ->relationship('currency', 'name')
                     ->label('Валюта')
-                    ->searchable()
                     ->required(),
 
                 TextInput::make('note')
