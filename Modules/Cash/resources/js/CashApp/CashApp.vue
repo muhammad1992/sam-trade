@@ -115,14 +115,22 @@ const months = ref([
 
                     <table class="p-datatable-table">
                         <tbody class="p-datatable-tbody">
-                        <tr v-for="(balance, currency) in balances" :key="currency">
-                            <td>{{ balance.cashbox_id === 1 ? 'Naqt' : balance.cashbox_id === 2 ? 'Plastik' : 'Bank' }}</td>
-                            <td class="whitespace-nowrap">{{ balance.amount }} {{ balance.currency }}</td>
+                        <tr v-for="(balance, index) in balances" :key="index">
+                            <td>
+                                {{ balance.cashbox_id === 1 ? 'Naqt' : balance.cashbox_id === 2 ? 'Plastik' : 'Bank' }}
+                            </td>
+                            <td class="whitespace-nowrap">
+                                {{ balance.sum_amount }} sum
+                            </td>
+                            <td class="whitespace-nowrap">
+                                {{ balance.usd_amount }}$
+                            </td>
                         </tr>
                         </tbody>
                     </table>
 
-<!--                    <table class="p-datatable-table">-->
+
+                    <!--                    <table class="p-datatable-table">-->
 <!--                        <tbody class="p-datatable-tbody">-->
 <!--                        <tr class="p-row-even">-->
 <!--                            <td>Naqd</td>-->
