@@ -24,9 +24,15 @@ class ExpenseFactory extends Factory
         //category_id
         $category = ExpenseCategory::inRandomOrder()->first();
 
+        if ($currency->id == Currency::UZS_ID) {
+            $amount = $this->faker->randomFloat(0, max: 100) * 1000;
+        } else {
+            $amount = $this->faker->randomFloat(2, max: 200);
+        }
+
         return [
             'date' => $this->faker->date(),
-            'amount' => $this->faker->randomFloat(2),
+            'amount' => $amount,
             'note' => $this->faker->word(),
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),

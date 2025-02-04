@@ -4,6 +4,9 @@ namespace Modules\Cash\Providers;
 
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
+use Modules\Cash\Actions\CalculateCashboxBalance;
+use Modules\Cash\Actions\CalculateCashboxBalanceForCashbox;
+use Modules\Cash\Actions\CalculateCashboxBalanceFromDate;
 use Modules\Cash\Providers\Filament\CashPanelProvider;
 use Nwidart\Modules\Traits\PathNamespace;
 use RecursiveDirectoryIterator;
@@ -45,7 +48,11 @@ class CashServiceProvider extends ServiceProvider
      */
     protected function registerCommands(): void
     {
-        // $this->commands([]);
+        $this->commands([
+            CalculateCashboxBalance::class,
+            CalculateCashboxBalanceForCashbox::class,
+            CalculateCashboxBalanceFromDate::class,
+        ]);
     }
 
     /**
