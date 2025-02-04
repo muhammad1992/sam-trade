@@ -140,10 +140,10 @@ class CalculateCashboxBalanceFromDate
                      )
                          +
                      SUM(
-                     income - expense + repair_payment +
-                     exchange_in - exchange_out +
-                     transfer_in - transfer_out
-                        ) OVER (PARTITION BY cashbox_id, currency_id ORDER BY date) as balance
+                         income - expense + repair_payment +
+                         exchange_in - exchange_out +
+                         transfer_in - transfer_out
+                    ) OVER (PARTITION BY cashbox_id, currency_id ORDER BY date) as balance
                  FROM transactions
              )
         -- select
