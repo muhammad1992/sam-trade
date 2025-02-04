@@ -92,6 +92,7 @@ const confirmDeleteRow = (prod) => {
     <div class="card">
 
         <DataTable
+            ref="dt"
             v-model:editingRows="editingRows" editMode="row" dataKey="id" @row-edit-save="onRowEditSave"
             :pt="{
                 column: {
