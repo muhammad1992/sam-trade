@@ -93,7 +93,8 @@ class CurrencyExchangeResource extends Resource
             ->columns([
                 TextColumn::make('date')
                     ->label('Дата')
-                    ->date(),
+                    ->date()
+                    ->sortable(),
 
                 TextColumn::make('from_amount')
                     ->label('Из Количество'),
@@ -134,7 +135,7 @@ class CurrencyExchangeResource extends Resource
                     RestoreBulkAction::make(),
                     ForceDeleteBulkAction::make(),
                 ]),
-            ]);
+            ])->defaultSort('date', 'desc');
     }
 
     public static function getPages(): array

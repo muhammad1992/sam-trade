@@ -4,7 +4,6 @@ namespace Modules\Cash\Filament\Resources;
 
 use App\Filament\Resources\CashboxTransferResource\Pages;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
@@ -89,7 +88,8 @@ class CashboxTransferResource extends Resource
             ->columns([
                 TextColumn::make('date')
                     ->label('Дата')
-                    ->date(),
+                    ->date()
+                    ->sortable(),
 
                 TextColumn::make('fromCashbox.name')
                     ->label('От касса')
@@ -127,7 +127,8 @@ class CashboxTransferResource extends Resource
                     RestoreBulkAction::make(),
                     ForceDeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->defaultSort('date', 'desc');
     }
 
     public static function getPages(): array
