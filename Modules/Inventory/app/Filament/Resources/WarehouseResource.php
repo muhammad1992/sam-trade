@@ -31,8 +31,8 @@ class WarehouseResource extends Resource
 
     protected static ?string $slug = 'warehouses';
 
-    protected static ?string $navigationLabel = 'Склады';
-    protected static ?string $label = 'Склад';
+    protected static ?string $navigationLabel = 'Список складов';
+    protected static ?string $label = 'Список складов';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 

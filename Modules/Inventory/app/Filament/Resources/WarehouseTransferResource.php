@@ -29,9 +29,9 @@ class WarehouseTransferResource extends Resource
 {
     protected static ?string $model = WarehouseTransfer::class;
 
-    protected static ?string $navigationLabel = "Складские перевозки";
-    protected static ?string $breadcrumb = 'Складские перевозки';
-    protected static ?string $label = 'Складской трансфер';
+    protected static ?string $navigationLabel = "Перевозки между складами";
+    protected static ?string $breadcrumb = 'Перевозки между складами';
+    protected static ?string $label = 'Перевозки между складами';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
