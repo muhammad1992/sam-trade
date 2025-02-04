@@ -52,6 +52,7 @@ class WarehouseResource extends Resource
 
                         Toggle::make('status')
                             ->label('Статус')
+                            ->default(true)
                             ->required(),
                     ])
 
@@ -75,17 +76,17 @@ class WarehouseResource extends Resource
                 TextColumn::make('created_at')->label('date')->date('d.m.Y')
             ])
             ->filters([
-                Filter::make('name')
-                    ->form([
-                        TextInput::make('value')->label('name'),
-                    ])
-                    ->query(function (Builder $query, array $data): Builder {
-                        return $query
-                            ->when(
-                                $data['value'],
-                                fn(Builder $query, $value): Builder => $query->where('name', 'like', '%' . $value . '%')
-                            );
-                    }),
+//                Filter::make('name')
+//                    ->form([
+//                        TextInput::make('value')->label('name'),
+//                    ])
+//                    ->query(function (Builder $query, array $data): Builder {
+//                        return $query
+//                            ->when(
+//                                $data['value'],
+//                                fn(Builder $query, $value): Builder => $query->where('name', 'like', '%' . $value . '%')
+//                            );
+//                    }),
 
                 SelectFilter::make('status')
                     ->options(options: [
@@ -100,7 +101,7 @@ class WarehouseResource extends Resource
                                 fn(Builder $query, $value): Builder => $query->where('status', $value == 2 ? 0 : 1)
                             );
                     }),
-            ],FiltersLayout::AboveContent)
+            ])
             ->actions([
                 EditAction::make(),
                 DeleteAction::make(),
