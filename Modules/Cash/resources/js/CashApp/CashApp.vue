@@ -116,7 +116,7 @@ const months = ref([
                     <table class="p-datatable-table">
                         <tbody class="p-datatable-tbody">
                         <tr v-for="(balance, currency) in balances" :key="currency">
-                            <td>{{ form.cashbox_id === 1 ? 'Naqt' : form.cashbox_id === 2 ? 'Plastik' : 'Bank' }}</td>
+                            <td>{{ balance.cashbox_id === 1 ? 'Naqt' : balance.cashbox_id === 2 ? 'Plastik' : 'Bank' }}</td>
                             <td class="whitespace-nowrap">{{ balance.amount }} {{ balance.currency }}</td>
                         </tr>
                         </tbody>
