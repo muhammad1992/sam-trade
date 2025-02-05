@@ -2,15 +2,18 @@
 
 namespace Modules\Cash\Models;
 
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Cash\Database\Factories\SalesFactory;
+use Modules\Cash\Observers\SaleObserver;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Repair\Models\DevicePart;
 
 // use Modules\Cash\Database\Factories\SalesFactory;
 
+#[ObservedBy([SaleObserver::class])]
 class Sales extends Model
 {
     use HasFactory;
