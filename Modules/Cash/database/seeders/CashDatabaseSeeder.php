@@ -29,6 +29,7 @@ class CashDatabaseSeeder extends Seeder
 
                 SeedFakeCurrencyExchangesSeeder::class,
                 SeedFakeCashboxTransfersSeeder::class,
+                SeedFakeSalesSeeder::class,
             ]);
         }
     }
