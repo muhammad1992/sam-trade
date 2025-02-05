@@ -2,11 +2,9 @@
 
 namespace Modules\Cash\Filament\Resources;
 
-use Filament\Forms\Components\Textarea;
-use Modules\Cash\Filament\Resources\CurrencyExchangeResource\Pages;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -24,6 +22,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Modules\Cash\Filament\Resources\CurrencyExchangeResource\Pages;
 use Modules\Cash\Models\CurrencyExchange;
 
 class CurrencyExchangeResource extends Resource
@@ -46,7 +45,9 @@ class CurrencyExchangeResource extends Resource
         return $form
             ->schema([
                 DatePicker::make('date')
-                    ->label('Дата'),
+                    ->label('Дата')
+                    ->default(date('Y-m-d'))
+                    ->required(),
 
                 Select::make('cashbox_id')
                     ->relationship('cashbox', 'name')
@@ -99,13 +100,13 @@ class CurrencyExchangeResource extends Resource
                 TextColumn::make('from_amount')
                     ->label('Из Количество'),
 
-                TextColumn::make('to_amount')
-                    ->label('В Количество'),
-
                 TextColumn::make('fromCurrency.name')
                     ->label('Из валюты')
                     ->searchable()
                     ->sortable(),
+
+                TextColumn::make('to_amount')
+                    ->label('В Количество'),
 
                 TextColumn::make('toCurrency.name')
                     ->label('В валюту')

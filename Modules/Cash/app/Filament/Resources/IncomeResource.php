@@ -2,10 +2,9 @@
 
 namespace Modules\Cash\Filament\Resources;
 
-use Modules\Cash\Filament\Resources\IncomeResource\Pages;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -23,6 +22,8 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Modules\Cash\Filament\Resources\IncomeResource\Pages;
+use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Income;
 
 class IncomeResource extends Resource
@@ -44,59 +45,66 @@ class IncomeResource extends Resource
     {
         return $form
             ->schema([
-                Select::make('cashbox_id')
-                    ->relationship('cashbox', 'name')
-                    ->label('Касса')
-                    ->searchable()
-                    ->required(),
-
-                TextInput::make('currency_id')
-                    ->label('Валюта')
-                    ->required()
-                    ->integer(),
 
                 TextInput::make('amount')
                     ->label('Количество')
                     ->required()
                     ->numeric(),
 
-                TextInput::make('note')
-                    ->label('Примечание'),
+                Select::make('currency_id')
+                    ->label('Валюта')
+                    ->relationship('currency', 'name')
+                    ->required(),
 
                 DatePicker::make('date')
-                    ->label('Дата'),
+                    ->label('Дата')
+                    ->default(date('Y-m-d'))
+                    ->required(),
 
-                Placeholder::make('created_at')
-                    ->label('Дата создания')
-                    ->content(fn(?Income $record): string => $record?->created_at?->diffForHumans() ?? '-'),
+                Textarea::make('note')
+                    ->label('Примечание'),
 
-                Placeholder::make('updated_at')
-                    ->label('Дата последнего изменения')
-                    ->content(fn(?Income $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
-            ]);
+                Select::make('cashbox_id')
+                    ->relationship('cashbox', 'name')
+                    ->label('Касса')
+                    ->default(Cashbox::min('id'))
+                    ->required(),
+
+//                Placeholder::make('created_at')
+//                    ->label('Дата создания')
+//                    ->content(fn(?Income $record): string => $record?->created_at?->diffForHumans() ?? '-'),
+//
+//                Placeholder::make('updated_at')
+//                    ->label('Дата последнего изменения')
+//                    ->content(fn(?Income $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
+            ])->columns(3);
     }
 
     public static function table(Table $table): Table
     {
         return $table
             ->columns([
-                TextColumn::make('cashbox.name')
-                    ->label('Касса')
-                    ->searchable()
-                    ->sortable(),
-
-                TextColumn::make('currency_id')
-                    ->label('Валюта'),
-
-                TextColumn::make('amount')
-                    ->label('Количество'),
-
-                TextColumn::make('note')
-                    ->label('Примечание'),
 
                 TextColumn::make('date')
                     ->label('Дата')
                     ->date(),
+
+                TextColumn::make('amount')
+                    ->label('Сумма'),
+
+                TextColumn::make('currency.name')
+                    ->label('Валюта')
+                    ->searchable()
+                    ->sortable(),
+
+                TextColumn::make('note')
+                    ->toggleable()
+                    ->label('Примечание'),
+
+                TextColumn::make('cashbox.name')
+                    ->label('Касса')
+                    ->searchable()
+                    ->sortable(),
             ])
             ->filters([
                 TrashedFilter::make(),

@@ -31,14 +31,13 @@ class WarehouseResource extends Resource
 
     protected static ?string $slug = 'warehouses';
 
-    protected static ?int $navigationSort = 9;
-
-    protected static ?string $navigationLabel = 'Склады';
-    protected static ?string $label = 'Склад';
+    protected static ?string $navigationLabel = 'Список складов';
+    protected static ?string $label = 'Список складов';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     protected static ?string $navigationGroup = 'Склад';
+    protected static ?int $navigationSort = 5;
 
     public static function form(Form $form): Form
     {
@@ -52,6 +51,7 @@ class WarehouseResource extends Resource
 
                         Toggle::make('status')
                             ->label('Статус')
+                            ->default(true)
                             ->required(),
                     ])
 
@@ -75,17 +75,17 @@ class WarehouseResource extends Resource
                 TextColumn::make('created_at')->label('date')->date('d.m.Y')
             ])
             ->filters([
-                Filter::make('name')
-                    ->form([
-                        TextInput::make('value')->label('name'),
-                    ])
-                    ->query(function (Builder $query, array $data): Builder {
-                        return $query
-                            ->when(
-                                $data['value'],
-                                fn(Builder $query, $value): Builder => $query->where('name', 'like', '%' . $value . '%')
-                            );
-                    }),
+//                Filter::make('name')
+//                    ->form([
+//                        TextInput::make('value')->label('name'),
+//                    ])
+//                    ->query(function (Builder $query, array $data): Builder {
+//                        return $query
+//                            ->when(
+//                                $data['value'],
+//                                fn(Builder $query, $value): Builder => $query->where('name', 'like', '%' . $value . '%')
+//                            );
+//                    }),
 
                 SelectFilter::make('status')
                     ->options(options: [
@@ -100,7 +100,7 @@ class WarehouseResource extends Resource
                                 fn(Builder $query, $value): Builder => $query->where('status', $value == 2 ? 0 : 1)
                             );
                     }),
-            ],FiltersLayout::AboveContent)
+            ])
             ->actions([
                 EditAction::make(),
                 DeleteAction::make(),

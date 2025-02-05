@@ -14,7 +14,12 @@ class InventoryDatabaseSeeder extends Seeder
         if (app()->environment('production')) {
             $this->call([WarehouseSeeder::class]);
         } else {
-            $this->call([WarehouseSeeder::class]);
+            $this->call([
+                WarehouseSeeder::class,
+                SeedFakeWarehouseTransfersSeeder::class,
+                SeedFakeReceiptsSeeder::class,
+                SeedFakeOutFlowsSeeder::class,
+            ]);
         }
     }
 }

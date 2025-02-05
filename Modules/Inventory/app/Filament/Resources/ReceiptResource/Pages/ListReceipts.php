@@ -12,7 +12,7 @@ class ListReceipts extends ListRecords
 {
     protected static string $resource = ReceiptResource::class;
 
-    protected static ?string $title = 'Приходи';
+    protected static ?string $title = 'Приход';
 
     protected function getHeaderActions(): array
     {

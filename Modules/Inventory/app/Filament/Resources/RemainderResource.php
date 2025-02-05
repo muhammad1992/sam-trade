@@ -26,11 +26,13 @@ class RemainderResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static ?string $navigationLabel = "Остаток";
-    protected static ?string $breadcrumb = 'Остаток';
-    protected static ?string $label = 'Остаток';
+    protected static ?string $navigationLabel = "Остаток1";
+    protected static ?string $breadcrumb = 'Остаток1';
+    protected static ?string $label = 'Остаток1';
 
     protected static ?string $navigationGroup = 'Склад';
+
+    protected static bool $shouldRegisterNavigation = false;
 
     public static function form(Form $form): Form
     {

@@ -6,7 +6,6 @@ use Filament\Forms;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -20,7 +19,6 @@ use Illuminate\Support\Facades\DB;
 use Modules\Inventory\Filament\Resources\OutFlowResource\Pages;
 use Modules\Inventory\Filament\Resources\OutFlowResource\RelationManagers;
 use Modules\Inventory\Models\OutFlow;
-use Modules\Inventory\Repositories\OutflowRepair;
 use Modules\Repair\Models\DevicePart;
 use Modules\Repair\Models\DeviceType;
 use Modules\Repair\Models\RepairUsedPart;
@@ -31,13 +29,14 @@ class OutFlowResource extends Resource
 
     protected static ?string $modelLabel = 'Расход';
 
-    protected static ?string $breadcrumb = 'Расходы';
+    protected static ?string $breadcrumb = 'Расход';
 
-    protected static ?string $navigationLabel = 'Расходы';
+    protected static ?string $navigationLabel = 'Расход';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
     protected static ?string $navigationGroup = 'Склад';
+    protected static ?int $navigationSort = 2;
 
     public static function form(Form $form): Form
     {
@@ -45,10 +44,6 @@ class OutFlowResource extends Resource
             ->schema([
                 Grid::make(3)
                     ->schema([
-                        Forms\Components\Select::make('warehouse_id')
-                            ->label('Склад')
-                            ->relationship('warehouse', 'name')
-                            ->required(),
 
                         Select::make('type_id')
                             ->label('Тип устройства')
@@ -68,35 +63,39 @@ class OutFlowResource extends Resource
                                 if (!$typeId) {
                                     return []; // Agar type tanlanmagan bo‘lsa, bo‘sh array
                                 }
-                                return DevicePart::where('type_id', $typeId)->pluck('name', 'id');
+                                return DeviceType::find($typeId)->parts()
+                                    ->select('device_parts.id', 'device_parts.name')
+                                    ->pluck('name', 'id');
                             })
                             ->default(fn($record) => $record?->item_id),
-                        Grid::make(2)
-                            ->schema([
-                                Forms\Components\TextInput::make('amount')
-                                    ->label('Количество')
-                                    ->required(),
 
-                                DatePicker::make('date')
-                                    ->label('Дата создания')
-                                    ->default(now()),
-                            ]),
+                        Forms\Components\TextInput::make('amount')
+                            ->label('Количество')
+                            ->required(),
+
+                        DatePicker::make('date')
+                            ->label('Дата создания')
+                            ->default(now()),
+                        Forms\Components\Select::make('warehouse_id')
+                            ->label('Склад')
+                            ->relationship('warehouse', 'name')
+                            ->required(),
 
                         Grid::make(1)
                             ->columnSpan(3)
                             ->schema([
                                 Forms\Components\Textarea::make('note')
                                     ->label('Примечание')
-                                    ->required()
-                            ])
-                    ])
+                            ]),
+
+                    ])->columns(3)
             ]);
     }
 
     public static function table(Table $table): Table
     {
         return $table
-            ->defaultGroup('date')
+//            ->defaultGroup('date')
             ->groupingDirectionSettingHidden()
             ->groups([
                 Group::make('date')
@@ -108,14 +107,17 @@ class OutFlowResource extends Resource
             ])
             ->columns([
                 TextColumn::make('date')->label('Дата')->date('d.m.Y'),
+
                 TextColumn::make('warehouse.name')
                     ->label('Склад')
                     ->wrap()
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('item.type.name')
+
+                TextColumn::make('item.types.name')
                     ->label('Тип устройства')
                     ->wrap()
+                    ->badge()
                     ->searchable()
                     ->sortable(),
 
@@ -153,17 +155,21 @@ class OutFlowResource extends Resource
                             ->options(function (Forms\Get $get) {
                                 $typeId = $get('type_id');
                                 if ($typeId) {
-                                    return DevicePart::where('type_id', $typeId)->pluck('name', 'id');
+                                    return DevicePart::whereHas('types', function ($q) use ($typeId) {
+                                        $q->where('device_types.id', $typeId);
+                                    })
+                                        ->select(['device_parts.id', 'device_parts.name'])
+                                        ->pluck('name', 'id');
                                 }
                                 return [];
                             })
                     ])->columns(2)
                     ->query(function ($query, $data) {
-////                        dd($query->get());
-//                        dd($query->toSql(), $query->getBindings());
-                        if ($data['type_id'] && !$data['item_id']) {
+                        if ($data['type_id']) {
                             $query->whereHas('item', function ($q) use ($data) {
-                                $q->where('type_id', $data['type_id']);
+                                $q->whereHas('types', function ($q) use ($data) {
+                                    $q->where('device_types.id', $data['type_id']);
+                                });
                             });
                         }
                         if ($data['item_id']) {
@@ -173,21 +179,21 @@ class OutFlowResource extends Resource
                                 });
                         }
                     }),
-                Filter::make('type')
-                    ->form([
-                        Toggle::make('type')
-                            ->label('Ремонт')
-                            ->reactive()
-                            ->afterStateUpdated(function ($state, callable $set) {
-                                if ($state) {
-                                    $set('type', true); // Agar o‘chirib qo‘yilsa, qiymatni tozalang
-                                }
-                            }),
-                        ])->query(function ($query, $data) {
-                            if ($data['type']) {
-                                $query->whereNull('note');
-                            }
-                    })
+//                Filter::make('type')
+//                    ->form([
+//                        Toggle::make('type')
+//                            ->label('Ремонт')
+//                            ->reactive()
+//                            ->afterStateUpdated(function ($state, callable $set) {
+//                                if ($state) {
+//                                    $set('type', true); // Agar o‘chirib qo‘yilsa, qiymatni tozalang
+//                                }
+//                            }),
+//                    ])->query(function ($query, $data) {
+//                        if ($data['type']) {
+//                            $query->where('type', 'repair');
+//                        }
+//                    })
 //                Filter::make('date')
 //                    ->form([
 //                        DatePicker::make('date')
@@ -204,21 +210,21 @@ class OutFlowResource extends Resource
                     ->mutateRecordDataUsing(function (array $data): array {
                         $data['type_id'] = DevicePart::whereId($data['item_id'])->first()->type_id;
                         return $data;
-                    })->visible(function ($record){
+                    })->visible(function ($record) {
                         return $record->type == 'outflow';
                     }),
                 Tables\Actions\DeleteAction::make()
-                    ->visible(function ($record){
+                    ->visible(function ($record) {
                         return $record->type == 'outflow';
-                }),
+                    }),
 
                 Tables\Actions\Action::make('remont')
                     ->label('Remont')
-                    ->url(fn($record) => url('repair/certificate-page?repair_id='.$record->id))
+                    ->url(fn($record) => url('repair/certificate-page?repair_id=' . $record->id))
                     ->openUrlInNewTab()
-                ->visible(function ($record){
-                    return $record->type == 'repair';
-                })
+                    ->visible(function ($record) {
+                        return $record->type == 'repair';
+                    })
 
 
             ])
@@ -251,6 +257,7 @@ class OutFlowResource extends Resource
         $modelAQuery = OutFlow::query()->select([
             DB::raw('"outflow"."id"::TEXT as id'),
             'date',
+            'warehouse_id',
             'item_id as item_id',
             'amount',
             'note as note',
@@ -263,6 +270,7 @@ class OutFlowResource extends Resource
             ->select([
                 DB::raw('("repairs"."id" || \'r\') as id'),
                 DB::raw('repairs.repaired_at as date'),
+                'warehouse_id',
                 'part_id as item_id',
                 'amount',
                 DB::raw('repairs.seal_number as note'),
