@@ -334,7 +334,7 @@
             <div style="font-size: 12.5px; text-align: justify">Model: {{ $contract->repair->device->model->name }}</div>
             <br>
             <br>
-            <div style="font-size: 12.5px; text-align: justify">Kamchiliklar: {{ $contract->repair?->defect }}</div>
+            <div style="font-size: 12.5px; text-align: justify">Kamchiliklar: {{ implode(', ', $contract->repair?->defect??[]) }}</div>
         </div>
         <div style="width: 48%; float: left; margin: 0 1%; box-sizing: border-box;">
             <div style="text-align: center; margin-bottom: 15px; font-size: 12.5px; font-weight: bold">Ijrochi</div>
