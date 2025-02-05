@@ -495,7 +495,7 @@ class ContractResource extends Resource
                             ->extraAttributes([
                                 'class' => 'text-right font-bold',
                             ])
-                            ->content(fn($record) => "Оплата: " . number_format($record->repair->payments->sum('amount_uzs'), 2, thousands_separator: ' ')),
+                            ->content(fn($record) => "Оплата: " . number_format($record->repair->payments->sum('amount'), 2, thousands_separator: ' ')),
                         Fieldset::make('Оплата за диагностику')
                             ->columns(4)
                             ->schema([
