@@ -3,6 +3,7 @@
 namespace Modules\Repair\Filament\Resources;
 
 use App\Models\CurrencyInnerRate;
+use Carbon\Carbon;
 use Cheesegrits\FilamentPhoneNumbers\Forms\Components\PhoneNumber;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Fieldset;
@@ -36,6 +37,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Str;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
 use Modules\Repair\Enums\RepairStatusesEnum;
@@ -221,6 +223,21 @@ class ContractResource extends Resource
 
                             TextInput::make('number')
                                 ->label('Номер договора')
+                                ->default(function () {
+                                    $currentMonth = Carbon::now()->format('m');
+
+                                    $lastRecord = Contract::where('created_at', '>=', Carbon::now()->startOfMonth())
+                                        ->latest('created_at')
+                                        ->first();
+
+                                    if ($lastRecord && preg_match('/(\d+)$/', $lastRecord->number, $matches)) {
+                                        $nextNumber = (int)$matches[1] + 1;
+                                        $paddedNumber = Str::padLeft($nextNumber, 3, '0');
+                                        return $currentMonth . '/' . $paddedNumber;
+                                    }
+
+                                    return $currentMonth . '/001';
+                                })
                                 ->required(),
 
                             DatePicker::make('date')
