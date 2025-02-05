@@ -64,6 +64,7 @@ const onRowEditSave = (event) => {
 };
 const toast = useToast();
 const deleteDialog = ref(false);
+const editDialog = ref(false);
 const cashFlow = ref({});
 const deleteRow = () => {
     props.wire.deleteExpense(cashFlow.value.id)
@@ -87,6 +88,30 @@ const deleteRow = () => {
 const confirmDeleteRow = (prod) => {
     cashFlow.value = prod;
     deleteDialog.value = true;
+};
+
+const editExpense = (prod) => {
+    cashFlow.value = { ...prod };
+    editDialog.value = true;
+};
+
+const saveEditedExpense = () => {
+    if (cashFlow.value.date) {
+        cashFlow.value.date = moment(cashFlow.value.date).format('YYYY-MM-DD');
+    }
+
+    props.wire.updateExpense(cashFlow.value)
+        .then(data => {
+            if (data === 'success') {
+                emit('loadExpenses');
+                editDialog.value = false;
+                toast.add({severity: 'success', summary: 'Muvaffaqiyatli', detail: 'Ma\'lumotlar saqlandi', life: 3000});
+            }
+        })
+        .catch(error => {
+            console.log(error);
+            toast.add({severity: 'error', summary: 'Xatolik', detail: 'Ma\'lumotlar saqlanmadi', life: 3000});
+        });
 };
 </script>
 
@@ -151,11 +176,12 @@ const confirmDeleteRow = (prod) => {
                     <Textarea v-model="data[field]" size="small" fluid/>
                 </template>
             </Column>
-            <column field="link" header="Источник">
+            <column field="link">
                 <template #body="{ data }">
 
                     <Button
                         label="Обмен валюты"
+                        icon="pi pi-arrow-up-right"
                         v-if="data.source==='currency_exchanges'"
                         as="a" :href="`/repair/currency-exchanges/${data.id}`"
                         target="_blank"
@@ -165,6 +191,7 @@ const confirmDeleteRow = (prod) => {
                     />
 
                     <Button label="Оплата за ремонт"
+                            icon="pi pi-arrow-up-right"
                             v-if="data.source==='repair_payments'"
                             as="a" :href="`/repair/repair-payments`"
                             target="_blank"
@@ -173,6 +200,7 @@ const confirmDeleteRow = (prod) => {
                             size="small"/>
 
                     <Button label="Переводы между кассами"
+                            icon="pi pi-arrow-up-right"
                             v-if="data.source==='cashbox_transfers'"
                             as="a" :href="`/repair/cashbox-transfers`"
                             target="_blank"
@@ -180,13 +208,10 @@ const confirmDeleteRow = (prod) => {
                             variant="text"
                             size="small"/>
 
-                </template>
-            </Column>
-            <Column :rowEditor="true" style="" bodyStyle="text-align:center"></Column>
-            <Column field="actions" body-style="white-space:nowrap">
-                <template #body="slotProps">
-                    <Button v-if="slotProps.data.source==='expenses'" icon="pi pi-trash" variant="text" rounded severity="danger"
-                            @click="confirmDeleteRow(slotProps.data)"/>
+                    <Button v-if="data.source==='expenses'" icon="pi pi-pencil" outlined rounded class="mr-2" @click="editExpense(data)" />
+                    <Button v-if="data.source==='expenses'" icon="pi pi-trash" variant="text" outlined rounded severity="danger"
+                            @click="confirmDeleteRow(data)"/>
+
                 </template>
             </Column>
         </DataTable>
@@ -202,6 +227,45 @@ const confirmDeleteRow = (prod) => {
         <template #footer>
             <Button label="Нет" icon="pi pi-times" severity="contrast" @click="deleteDialog = false" class="mr-2" />
             <Button label="Да" icon="pi pi-check" severity="danger" @click="deleteRow" />
+        </template>
+    </Dialog>
+
+    <Dialog v-model:visible="editDialog" :style="{ width: '450px' }" header="Tahrirlash" :modal="true">
+        <div class="flex flex-col gap-4">
+            <!-- Date -->
+            <div>
+                <label for="date" class="block font-bold mb-2">Sana</label>
+                <DatePicker id="date" v-model="cashFlow.date" dateFormat="dd.mm.yy" size="small" fluid />
+            </div>
+
+            <!-- Category -->
+            <div>
+                <label for="category" class="block font-bold mb-2">Kategoriya</label>
+                <Select id="category" v-model="cashFlow.category_id" :options="props.categories" optionLabel="name" optionValue="id" placeholder="Kategoriya tanlang" size="small" fluid />
+            </div>
+
+            <!-- Amount -->
+            <div>
+                <label for="amount" class="block font-bold mb-2">Summa</label>
+                <InputNumber id="amount" v-model="cashFlow.amount" mode="decimal" maxFractionDigits="2" locale="ru-RU" size="small" fluid />
+            </div>
+
+            <!-- Currency -->
+            <div>
+                <label for="currency" class="block font-bold mb-2">Valyuta</label>
+                <Select id="currency" v-model="cashFlow.currency_id" :options="props.currencies" optionLabel="name" optionValue="id" placeholder="Valyuta tanlang" size="small" fluid />
+            </div>
+
+            <!-- Note -->
+            <div>
+                <label for="note" class="block font-bold mb-2">Izoh</label>
+                <Textarea id="note" v-model="cashFlow.note" rows="3" cols="20" size="small" fluid />
+            </div>
+        </div>
+
+        <template #footer>
+            <Button label="Bekor qilish" icon="pi pi-times" severity="secondary" @click="editDialog = false" />
+            <Button label="Saqlash" icon="pi pi-check" severity="primary" @click="saveEditedExpense" />
         </template>
     </Dialog>
 </template>
