@@ -97,7 +97,6 @@ class RepairPanelProvider extends PanelProvider
                     ->label('Управление пользователями')
                     ->icon('heroicon-o-users')
                     ->collapsed(),
-
 //                NavigationGroup::make()
 //                    ->label('Настройки')
 //                    ->icon('heroicon-o-cog-6-tooth')
