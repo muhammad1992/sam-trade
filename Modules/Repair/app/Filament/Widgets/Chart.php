@@ -15,6 +15,11 @@ class Chart extends ChartWidget
         return 'line';
     }
 
+    public static function canView(): bool
+    {
+        return auth()->user()->hasRole('director');
+    }
+
     protected function getData(): array
     {
         return [

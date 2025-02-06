@@ -13,6 +13,11 @@ class Items extends BaseWidget
 
     protected static ?int $sort = 2;
 
+    public static function canView(): bool
+    {
+        return auth()->user()->hasRole('director');
+    }
+
     public function table(Table $table): Table
     {
         return $table

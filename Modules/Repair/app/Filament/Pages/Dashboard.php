@@ -15,7 +15,13 @@ class Dashboard extends BaseDashboard
     public function filtersForm(Form $form): Form
     {
         return $form
-            ->schema([
+            ->schema($this->schema());
+    }
+
+    public function schema(): array
+    {
+        if (auth()->user()->hasRole('director')) {
+            return [
                 Section::make()
                     ->schema([
                         Select::make('month')
@@ -41,6 +47,9 @@ class Dashboard extends BaseDashboard
                             ->maxDate(now()),
                     ])
                     ->columns(2),
-            ]);
+            ];
+        } else {
+            return [];
+        }
     }
 }

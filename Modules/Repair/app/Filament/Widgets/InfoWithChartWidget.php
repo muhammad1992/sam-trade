@@ -12,6 +12,11 @@ class InfoWithChartWidget extends Widget
 
     protected static string $view = 'repair::filament.widgets.info-with-chart-widget';
 
+    public static function canView(): bool
+    {
+        return auth()->user()->hasRole('director');
+    }
+
     public function getData(): array
     {
         return [
