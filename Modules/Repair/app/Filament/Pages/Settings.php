@@ -14,6 +14,11 @@ class Settings extends BaseSettings
         return 'Настройки';
     }
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return auth()->user()->hasRole('director');
+    }
+
     public static function getNavigationLabel(): string
     {
         return 'Настройки';
