@@ -64,6 +64,9 @@ class RepairPanelProvider extends PanelProvider
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
             ])
+            ->resources([
+                UserResource::class,
+            ])
             ->authMiddleware([
                 Authenticate::class,
             ])
@@ -111,9 +114,6 @@ class RepairPanelProvider extends PanelProvider
                 RepairPlugin::make(),
                 CashPlugin::make(),
                 InventoryPlugin::make(),
-            ])
-            ->resources([
-                UserResource::class,
             ])
             ->viteTheme('resources/css/filament/repair/theme.css');
     }
