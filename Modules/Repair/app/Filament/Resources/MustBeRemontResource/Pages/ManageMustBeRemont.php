@@ -58,20 +58,20 @@ class ManageMustBeRemont extends ManageRecords
         ];
     }
 
-    public function getTabs(): array
-    {
-        return [
-            'Новый' => Tab::make()->query(fn($query) => $query->whereNull('repaired_at')),
-            'Отремонтировано' => Tab::make()
-                ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereNotNull('repaired_at')
-                    ->whereNull('certified_at')),
-            'Сертифицированный' => Tab::make()
-                ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereNotNull('certified_at')
-                    ->whereNull('issued_at')),
-            'Закрыто' => Tab::make()
-                ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereNotNull('issued_at')),
-        ];
-    }
+//    public function getTabs(): array
+//    {
+//        return [
+//            'Новый' => Tab::make()->query(fn($query) => $query->whereNull('repaired_at')),
+//            'Отремонтировано' => Tab::make()
+//                ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereNotNull('repaired_at')
+//                    ->whereNull('certified_at')),
+//            'Сертифицированный' => Tab::make()
+//                ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereNotNull('certified_at')
+//                    ->whereNull('issued_at')),
+//            'Закрыто' => Tab::make()
+//                ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereNotNull('issued_at')),
+//        ];
+//    }
 
     private function getImportAction(): Action
     {
