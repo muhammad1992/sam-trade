@@ -9,7 +9,7 @@ class DevicePartObserver
     public function deleting(DevicePart $devicePart): void
     {
         if ($devicePart->types()->exists()) {
-            $devicePart->types()->delete();
+            $devicePart->types()->detach();
         }
     }
 }
