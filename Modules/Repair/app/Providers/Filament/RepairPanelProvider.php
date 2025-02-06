@@ -2,6 +2,7 @@
 
 namespace Modules\Repair\Providers\Filament;
 
+use App\Filament\Resources\UserResource;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
@@ -110,6 +111,9 @@ class RepairPanelProvider extends PanelProvider
                 RepairPlugin::make(),
                 CashPlugin::make(),
                 InventoryPlugin::make(),
+            ])
+            ->resources([
+                UserResource::class,
             ])
             ->viteTheme('resources/css/filament/repair/theme.css');
     }
