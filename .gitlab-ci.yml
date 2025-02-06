@@ -8,7 +8,5 @@ deploy:
   only:
     - main
   script:
-    - git config --global user.name "$CI_GITLAB_USERNAME"
-    - git config --global user.password "$CI_PERSONAL_ACCESS_TOKEN"
     - cd /var/www/sam-hisob
     - make deploy

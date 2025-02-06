@@ -108,7 +108,6 @@ class RepairPanelProvider extends PanelProvider
 
                 FilamentShieldPlugin::make(),
 //                ModulesPlugin::make(),
-
                 RepairPlugin::make(),
                 CashPlugin::make(),
                 InventoryPlugin::make(),
