@@ -114,19 +114,19 @@ const confirmDeleteRow = (prod) => {
 };
 
 const editIncome = (prod) => {
-    cashFlow.value = { ...prod };
+    cashFlow.value = {...prod};
     editDialog.value = true;
 };
 
 watch(cashFlow, () => {
     validateForm();
-}, { deep: true });
+}, {deep: true});
 
 const saveEditedIncome = () => {
     validateForm();
 
     if (!isValidForm.value) {
-        toast.add({ severity: "error", summary: "Ошибка", detail: "Пожалуйста, заполните все поля", life: 3000 });
+        toast.add({severity: "error", summary: "Ошибка", detail: "Пожалуйста, заполните все поля", life: 3000});
         return;
     }
 
@@ -233,8 +233,10 @@ const saveEditedIncome = () => {
                             variant="text"
                             size="small"/>
 
-                    <Button v-if="data.source==='incomes'" icon="pi pi-pencil" outlined rounded class="mr-2" @click="editIncome(data)" />
-                    <Button v-if="data.source==='incomes'" outlined icon="pi pi-trash" variant="text" rounded severity="danger"
+                    <Button v-if="data.source==='incomes'" icon="pi pi-pencil" outlined rounded class="mr-2"
+                            @click="editIncome(data)"/>
+                    <Button v-if="data.source==='incomes'" outlined icon="pi pi-trash" variant="text" rounded
+                            severity="danger"
                             @click="confirmDeleteRow(data)"/>
 
                 </template>
@@ -255,39 +257,42 @@ const saveEditedIncome = () => {
         </template>
     </Dialog>
 
-    <Dialog v-model:visible="editDialog" :style="{ width: '450px' }" header="Tahrirlash" :modal="true">
+    <Dialog v-model:visible="editDialog" :style="{ width: '450px' }" header="Редактировать" :modal="true">
         <div class="flex flex-col gap-4">
-            <div>
-                <label for="amount" class="block font-bold mb-2">Количество</label>
-                <InputNumber id="amount" v-model="cashFlow.amount" mode="decimal" maxFractionDigits="2" locale="ru-RU" size="small" fluid />
-                <small class="text-red-500" v-if="errors.amount">{{ errors.amount }}</small>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label for="amount" class="block font-bold mb-2">Количество</label>
+                    <InputNumber id="amount" v-model="cashFlow.amount" mode="decimal" maxFractionDigits="2"
+                                 locale="ru-RU" size="small" fluid/>
+                    <small class="text-red-500" v-if="errors.amount">{{ errors.amount }}</small>
+                </div>
+
+                <div>
+                    <label for="currency" class="block font-bold mb-2">Валюта</label>
+                    <Select id="currency" v-model="cashFlow.currency_id" :options="props.currencies" optionLabel="name"
+                            optionValue="id" placeholder="Valyuta tanlang" size="small" fluid/>
+                    <small class="text-red-500" v-if="errors.currency_id">{{ errors.currency_id }}</small>
+                </div>
             </div>
 
-            <div>
-                <label for="currency" class="block font-bold mb-2">Валюта</label>
-                <Select id="currency" v-model="cashFlow.currency_id" :options="props.currencies" optionLabel="name" optionValue="id" placeholder="Valyuta tanlang" size="small" fluid />
-                <small class="text-red-500" v-if="errors.currency_id">{{ errors.currency_id }}</small>
-            </div>
-
-            <!-- Date -->
-            <div>
+            <div class="w-1/2">
                 <label for="date" class="block font-bold mb-2">Дата</label>
-                <DatePicker id="date" v-model="cashFlow.date" dateFormat="dd.mm.yy" size="small" fluid />
+                <DatePicker id="date" v-model="cashFlow.date" dateFormat="dd.mm.yy" size="small" fluid/>
                 <small class="text-red-500" v-if="errors.date">{{ errors.date }}</small>
             </div>
 
-            <!-- Note -->
             <div>
                 <label for="note" class="block font-bold mb-2">Примечание</label>
-                <Textarea id="note" v-model="cashFlow.note" rows="3" cols="20" size="small" fluid />
+                <Textarea id="note" v-model="cashFlow.note" rows="3" cols="20" size="small" fluid/>
             </div>
         </div>
 
         <template #footer>
-            <Button label="Отмена" icon="pi pi-times" severity="secondary" @click="editDialog = false" />
-            <Button label="Сохранять" icon="pi pi-check" severity="primary" @click="saveEditedIncome" />
+            <Button label="Отмена" icon="pi pi-times" severity="secondary" @click="editDialog = false"/>
+            <Button label="Сохранять" icon="pi pi-check" severity="primary" @click="saveEditedIncome"/>
         </template>
     </Dialog>
+
 
 </template>
 
