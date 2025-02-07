@@ -2,6 +2,7 @@
 
 namespace Modules\Cash\Filament\Resources;
 
+use Filament\Forms\Components\Select;
 use Modules\Cash\Filament\Resources\SalesResource\Pages;
 use Modules\Cash\Filament\Resources\SalesResource\RelationManagers;
 use Modules\Cash\Models\Sales;
@@ -12,6 +13,7 @@ use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Modules\Repair\Models\DeviceType;
 
 class SalesResource extends Resource
 {
@@ -40,9 +42,29 @@ class SalesResource extends Resource
                     ->label('Склад')
                     ->relationship('warehouse', 'name')
                     ->required(),
+                Select::make('type_id')
+                    ->label('Тип устройства')
+                    ->searchable()
+                    ->reactive()
+                    ->options(DeviceType::all()->pluck('name', 'id'))
+                    ->afterStateUpdated(fn(callable $set) => $set('item_id', null))
+                    ->default(fn($record) => $record?->item?->type_id)
+                    ->required(),
+
                 Forms\Components\Select::make('item_id')
                     ->label('Запчасть')
-                    ->relationship('item', 'name')
+                    ->reactive()
+                    ->searchable()
+                    ->options(function (callable $get) {
+                        $typeId = $get('type_id');
+                        if (!$typeId) {
+                            return [];
+                        }
+                        return DeviceType::find($typeId)->parts()
+                            ->select('device_parts.id', 'device_parts.name')
+                            ->pluck('name', 'id');
+                    })
+                    ->default(fn($record) => $record?->item_id)
                     ->required(),
                 Forms\Components\TextInput::make('price')
                     ->label('Цена')
