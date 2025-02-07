@@ -50,7 +50,6 @@ class SalesResource extends Resource
                     ->afterStateUpdated(fn(callable $set) => $set('item_id', null))
                     ->default(fn($record) => $record?->item?->type_id)
                     ->required(),
-
                 Forms\Components\Select::make('item_id')
                     ->label('Запчасть')
                     ->reactive()
