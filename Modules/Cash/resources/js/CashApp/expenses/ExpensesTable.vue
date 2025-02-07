@@ -7,7 +7,7 @@ import InputNumber from "primevue/inputnumber";
 import Textarea from "primevue/textarea";
 import Button from 'primevue/button';
 import moment from "moment";
-import {ref} from "vue";
+import {ref, watch, computed} from "vue";
 import {useToast} from "primevue/usetoast";
 import Dialog from "primevue/dialog";
 
@@ -35,7 +35,7 @@ const formatDate = (value) => {
 };
 const formatCurrency = (value, maximumFractionDigits = 2) => {
     return new Intl.NumberFormat('ru-RU', {
-        style: 'decimal', // Use 'currency' for currency formatting
+        style: 'decimal',
         minimumFractionDigits: 0,
         maximumFractionDigits: maximumFractionDigits,
     }).format(value);
@@ -66,6 +66,35 @@ const toast = useToast();
 const deleteDialog = ref(false);
 const editDialog = ref(false);
 const cashFlow = ref({});
+const errors = ref({});
+
+const isValidForm = computed(() => {
+    return (
+        !errors.value.date &&
+        !errors.value.category_id &&
+        !errors.value.amount &&
+        !errors.value.currency_id
+    );
+});
+
+const validateField = (field) => {
+    if (field === "date") {
+        errors.value.date = !cashFlow.value.date ? "Дата обязательна" : "";
+    } else if (field === "category_id") {
+        errors.value.category_id = !cashFlow.value.category_id ? "Категория обязательна" : "";
+    } else if (field === "amount") {
+        errors.value.amount = !cashFlow.value.amount || cashFlow.value.amount <= 0 ? "Сумма должна быть больше 0" : "";
+    } else if (field === "currency_id") {
+        errors.value.currency_id = !cashFlow.value.currency_id ? "Валюта обязательна" : "";
+    }
+};
+
+const validateForm = () => {
+    validateField("date");
+    validateField("category_id");
+    validateField("amount");
+    validateField("currency_id");
+};
 const deleteRow = () => {
     props.wire.deleteExpense(cashFlow.value.id)
         .then(data => {
@@ -95,7 +124,18 @@ const editExpense = (prod) => {
     editDialog.value = true;
 };
 
+watch(cashFlow, () => {
+    validateForm();
+}, { deep: true });
+
 const saveEditedExpense = () => {
+    validateForm();
+
+    if (!isValidForm.value) {
+        toast.add({ severity: "error", summary: "Ошибка", detail: "Пожалуйста, заполните все поля", life: 3000 });
+        return;
+    }
+
     if (cashFlow.value.date) {
         cashFlow.value.date = moment(cashFlow.value.date).format('YYYY-MM-DD');
     }
@@ -105,12 +145,12 @@ const saveEditedExpense = () => {
             if (data === 'success') {
                 emit('loadExpenses');
                 editDialog.value = false;
-                toast.add({severity: 'success', summary: 'Muvaffaqiyatli', detail: 'Ma\'lumotlar saqlandi', life: 3000});
+                toast.add({severity: 'success', summary: 'Успешный', detail: 'Данные сохранены', life: 3000});
             }
         })
         .catch(error => {
             console.log(error);
-            toast.add({severity: 'error', summary: 'Xatolik', detail: 'Ma\'lumotlar saqlanmadi', life: 3000});
+            toast.add({severity: 'error', summary: 'Ошибка', detail: 'Данные не сохранены', life: 3000});
         });
 };
 </script>
@@ -232,40 +272,39 @@ const saveEditedExpense = () => {
 
     <Dialog v-model:visible="editDialog" :style="{ width: '450px' }" header="Tahrirlash" :modal="true">
         <div class="flex flex-col gap-4">
-            <!-- Date -->
             <div>
-                <label for="date" class="block font-bold mb-2">Sana</label>
-                <DatePicker id="date" v-model="cashFlow.date" dateFormat="dd.mm.yy" size="small" fluid />
-            </div>
-
-            <!-- Category -->
-            <div>
-                <label for="category" class="block font-bold mb-2">Kategoriya</label>
-                <Select id="category" v-model="cashFlow.category_id" :options="props.categories" optionLabel="name" optionValue="id" placeholder="Kategoriya tanlang" size="small" fluid />
-            </div>
-
-            <!-- Amount -->
-            <div>
-                <label for="amount" class="block font-bold mb-2">Summa</label>
+                <label for="amount" class="block font-bold mb-2">Количество</label>
                 <InputNumber id="amount" v-model="cashFlow.amount" mode="decimal" maxFractionDigits="2" locale="ru-RU" size="small" fluid />
+                <small class="text-red-500" v-if="errors.amount">{{ errors.amount }}</small>
             </div>
 
-            <!-- Currency -->
             <div>
-                <label for="currency" class="block font-bold mb-2">Valyuta</label>
+                <label for="currency" class="block font-bold mb-2">Валюта</label>
                 <Select id="currency" v-model="cashFlow.currency_id" :options="props.currencies" optionLabel="name" optionValue="id" placeholder="Valyuta tanlang" size="small" fluid />
+                <small class="text-red-500" v-if="errors.currency_id">{{ errors.currency_id }}</small>
             </div>
 
-            <!-- Note -->
             <div>
-                <label for="note" class="block font-bold mb-2">Izoh</label>
+                <label for="date" class="block font-bold mb-2">Дата</label>
+                <DatePicker id="date" v-model="cashFlow.date" dateFormat="dd.mm.yy" size="small" fluid />
+                <small class="text-red-500" v-if="errors.date">{{ errors.date }}</small>
+            </div>
+
+            <div>
+                <label for="note" class="block font-bold mb-2">Примечание</label>
                 <Textarea id="note" v-model="cashFlow.note" rows="3" cols="20" size="small" fluid />
+            </div>
+
+            <div>
+                <label for="category" class="block font-bold mb-2">Категория</label>
+                <Select id="category" v-model="cashFlow.category_id" :options="props.categories" optionLabel="name" optionValue="id" placeholder="Kategoriya tanlang" size="small" fluid />
+                <small class="text-red-500" v-if="errors.category_id">{{ errors.category_id }}</small>
             </div>
         </div>
 
         <template #footer>
-            <Button label="Bekor qilish" icon="pi pi-times" severity="secondary" @click="editDialog = false" />
-            <Button label="Saqlash" icon="pi pi-check" severity="primary" @click="saveEditedExpense" />
+            <Button label="Отмена" icon="pi pi-times" severity="secondary" @click="editDialog = false" />
+            <Button label="Сохранять" icon="pi pi-check" severity="primary" @click="saveEditedExpense" />
         </template>
     </Dialog>
 </template>

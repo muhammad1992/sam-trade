@@ -3,7 +3,7 @@ import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import Button from 'primevue/button';
 import moment from "moment";
-import {ref} from "vue";
+import {computed, ref, watch} from "vue";
 import DatePicker from "primevue/datepicker";
 import InputNumber from "primevue/inputnumber";
 import Textarea from "primevue/textarea";
@@ -31,7 +31,7 @@ const formatDate = (value) => {
 };
 const formatCurrency = (value, maximumFractionDigits = 2) => {
     return new Intl.NumberFormat('ru-RU', {
-        style: 'decimal', // Use 'currency' for currency formatting
+        style: 'decimal',
         minimumFractionDigits: 0,
         maximumFractionDigits: maximumFractionDigits,
     }).format(value);
@@ -63,6 +63,32 @@ const toast = useToast();
 const deleteDialog = ref(false);
 const editDialog = ref(false);
 const cashFlow = ref({});
+const errors = ref({});
+
+const isValidForm = computed(() => {
+    return (
+        !errors.value.date &&
+        !errors.value.amount &&
+        !errors.value.currency_id
+    );
+});
+
+const validateField = (field) => {
+    if (field === "date") {
+        errors.value.date = !cashFlow.value.date ? "Дата обязательна" : "";
+    } else if (field === "amount") {
+        errors.value.amount = !cashFlow.value.amount || cashFlow.value.amount <= 0 ? "Сумма должна быть больше 0" : "";
+    } else if (field === "currency_id") {
+        errors.value.currency_id = !cashFlow.value.currency_id ? "Валюта обязательна" : "";
+    }
+};
+
+const validateForm = () => {
+    validateField("date");
+    validateField("amount");
+    validateField("currency_id");
+};
+
 const deleteRow = () => {
     props.wire.deleteIncome(cashFlow.value.id)
         .then(data => {
@@ -92,7 +118,18 @@ const editIncome = (prod) => {
     editDialog.value = true;
 };
 
+watch(cashFlow, () => {
+    validateForm();
+}, { deep: true });
+
 const saveEditedIncome = () => {
+    validateForm();
+
+    if (!isValidForm.value) {
+        toast.add({ severity: "error", summary: "Ошибка", detail: "Пожалуйста, заполните все поля", life: 3000 });
+        return;
+    }
+
     if (cashFlow.value.date) {
         cashFlow.value.date = moment(cashFlow.value.date).format('YYYY-MM-DD');
     }
@@ -100,14 +137,14 @@ const saveEditedIncome = () => {
     props.wire.updateIncome(cashFlow.value)
         .then(data => {
             if (data === 'success') {
-                emit('loadIncome');
+                emit('loadIncomes');
                 editDialog.value = false;
-                toast.add({severity: 'success', summary: 'Muvaffaqiyatli', detail: 'Ma\'lumotlar saqlandi', life: 3000});
+                toast.add({severity: 'success', summary: 'Успешный', detail: 'Данные сохранены', life: 3000});
             }
         })
         .catch(error => {
             console.log(error);
-            toast.add({severity: 'error', summary: 'Xatolik', detail: 'Ma\'lumotlar saqlanmadi', life: 3000});
+            toast.add({severity: 'error', summary: 'Ошибка', detail: 'Данные не сохранены', life: 3000});
         });
 };
 
@@ -215,6 +252,40 @@ const saveEditedIncome = () => {
         <template #footer>
             <Button label="Нет" icon="pi pi-times" severity="contrast" @click="deleteDialog = false"/>
             <Button label="Да" icon="pi pi-check" severity="danger" @click="deleteRow"/>
+        </template>
+    </Dialog>
+
+    <Dialog v-model:visible="editDialog" :style="{ width: '450px' }" header="Tahrirlash" :modal="true">
+        <div class="flex flex-col gap-4">
+            <div>
+                <label for="amount" class="block font-bold mb-2">Количество</label>
+                <InputNumber id="amount" v-model="cashFlow.amount" mode="decimal" maxFractionDigits="2" locale="ru-RU" size="small" fluid />
+                <small class="text-red-500" v-if="errors.amount">{{ errors.amount }}</small>
+            </div>
+
+            <div>
+                <label for="currency" class="block font-bold mb-2">Валюта</label>
+                <Select id="currency" v-model="cashFlow.currency_id" :options="props.currencies" optionLabel="name" optionValue="id" placeholder="Valyuta tanlang" size="small" fluid />
+                <small class="text-red-500" v-if="errors.currency_id">{{ errors.currency_id }}</small>
+            </div>
+
+            <!-- Date -->
+            <div>
+                <label for="date" class="block font-bold mb-2">Дата</label>
+                <DatePicker id="date" v-model="cashFlow.date" dateFormat="dd.mm.yy" size="small" fluid />
+                <small class="text-red-500" v-if="errors.date">{{ errors.date }}</small>
+            </div>
+
+            <!-- Note -->
+            <div>
+                <label for="note" class="block font-bold mb-2">Примечание</label>
+                <Textarea id="note" v-model="cashFlow.note" rows="3" cols="20" size="small" fluid />
+            </div>
+        </div>
+
+        <template #footer>
+            <Button label="Отмена" icon="pi pi-times" severity="secondary" @click="editDialog = false" />
+            <Button label="Сохранять" icon="pi pi-check" severity="primary" @click="saveEditedIncome" />
         </template>
     </Dialog>
 
