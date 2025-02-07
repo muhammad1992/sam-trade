@@ -2,9 +2,10 @@
 
 namespace Modules\Cash\Filament\Resources\CurrencyRateResource\Pages;
 
-use Modules\Cash\Filament\Resources\CurrencyRateResource;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
+use Modules\Cash\Filament\Resources\CurrencyRateResource;
+use Modules\Cash\Models\Currency;
 
 class ListCurrencyRates extends ListRecords
 {
@@ -13,7 +14,12 @@ class ListCurrencyRates extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Actions\CreateAction::make(),
+            Actions\CreateAction::make()
+                ->mutateFormDataUsing(function (array $data): array {
+                    $data['currency_id'] = Currency::USD_ID;
+
+                    return $data;
+                })->createAnother(false),
         ];
     }
 }

@@ -2,15 +2,16 @@
 
 namespace Modules\Cash\Filament\Resources;
 
-use Modules\Cash\Filament\Resources\CurrencyRateResource\Pages;
-
-//use Modules\Cash\Filament\Resources\CurrencyRateResource\RelationManagers;
-use Modules\Cash\Models\CurrencyRate;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Modules\Cash\Filament\Resources\CurrencyRateResource\Pages;
+use Modules\Cash\Models\Currency;
+use Modules\Cash\Models\CurrencyRate;
+
+//use Modules\Cash\Filament\Resources\CurrencyRateResource\RelationManagers;
 
 class CurrencyRateResource extends Resource
 {
@@ -20,12 +21,15 @@ class CurrencyRateResource extends Resource
 
     protected static ?string $slug = 'currency-rate';
 
-    protected static ?string $label = 'Курс валюты';
-    protected static ?string $pluralLabel = 'Курс валюты';
+//    protected static ?string $label = 'Курс валюты';
+    protected static ?string $label = 'Курс';
+//    protected static ?string $pluralLabel = 'Курс валюты';
+    protected static ?string $pluralLabel = 'Курс';
 
     protected static ?string $navigationGroup = 'Касса';
     protected static ?int $navigationSort = 8;
-    protected static ?string $navigationLabel = 'Курс валюты';
+//    protected static ?string $navigationLabel = 'Курс валюты';
+    protected static ?string $navigationLabel = 'Курс';
 
     public static function form(Form $form): Form
     {
@@ -34,15 +38,19 @@ class CurrencyRateResource extends Resource
                 Forms\Components\Select::make('currency_id')
                     ->label('Валюта')
                     ->relationship('currency', 'name')
-                    ->required(),
-                Forms\Components\DatePicker::make('date')
-                    ->label('Дата')
-                    ->native(false)
+                    ->hidden()
+                    ->default(Currency::USD_ID)
                     ->required(),
                 Forms\Components\TextInput::make('rate')
                     ->label('Курс')
                     ->required()
                     ->numeric(),
+                Forms\Components\DatePicker::make('date')
+                    ->label('Дата')
+                    ->default(date('Y-m-d'))
+                    ->closeOnDateSelection()
+                    ->native(false)
+                    ->required(),
             ]);
     }
 
@@ -50,28 +58,30 @@ class CurrencyRateResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('currency.name')
-                    ->label('Валюта')
-                    ->numeric()
-                    ->sortable(),
+//                Tables\Columns\TextColumn::make('currency.name')
+//                    ->label('Валюта')
+//                    ->numeric()
+//                    ->sortable(),
+
                 Tables\Columns\TextColumn::make('date')
                     ->label('Дата')
                     ->date()
                     ->sortable(),
+
                 Tables\Columns\TextColumn::make('rate')
                     ->label('Курс')
                     ->numeric()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('created_at')
-                    ->label('Дата создания')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                Tables\Columns\TextColumn::make('updated_at')
-                    ->label('Дата изменения')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+//                Tables\Columns\TextColumn::make('created_at')
+//                    ->label('Дата создания')
+//                    ->dateTime()
+//                    ->sortable()
+//                    ->toggleable(isToggledHiddenByDefault: true),
+//                Tables\Columns\TextColumn::make('updated_at')
+//                    ->label('Дата изменения')
+//                    ->dateTime()
+//                    ->sortable()
+//                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 //
@@ -84,7 +94,7 @@ class CurrencyRateResource extends Resource
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])->defaultSort('date', 'desc');
     }
 
     public static function getRelations(): array
