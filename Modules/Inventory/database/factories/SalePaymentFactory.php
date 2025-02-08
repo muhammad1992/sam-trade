@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Inventory\Database\Factories;
+namespace Modules\Inventory\database\factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
@@ -48,6 +48,7 @@ class SalePaymentFactory extends Factory
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),
 
+            'date' => $date,
             'sale_id' => $sale_id,
             'currency_id' => $currency_id,
             'cashbox_id' => $cashbox_id,

@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Inventory\Database\Factories;
+namespace Modules\Inventory\database\factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
@@ -16,7 +16,7 @@ class ReceiptFactory extends Factory
     {
         // warehouse_id
         $warehouse = Warehouse::inRandomOrder()->first();
-        
+
         // item_id (DevicePart)
         $item = DevicePart::inRandomOrder()->first();
 
@@ -32,4 +32,4 @@ class ReceiptFactory extends Factory
             'item_id' => $item->id,
         ];
     }
-} 
+}

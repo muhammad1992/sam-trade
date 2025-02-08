@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Inventory\Database\Factories;
+namespace Modules\Inventory\database\factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
@@ -35,4 +35,4 @@ class WarehouseTransferFactory extends Factory
             'item_id' => $item->id,
         ];
     }
-} 
+}

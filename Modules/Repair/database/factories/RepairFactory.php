@@ -49,6 +49,7 @@ class RepairFactory extends Factory
             'issued_at' => $this->faker->boolean(30) ? $this->faker->dateTime() : null,
             'seal_number' => $this->faker->word(),
             'gost_payment' => $this->faker->randomNumber(),
+            'payment' => $this->faker->randomNumber(),
             'comment' => $this->faker->word(),
             'created_at' => Carbon::now(),
             'updated_at' => Carbon::now(),

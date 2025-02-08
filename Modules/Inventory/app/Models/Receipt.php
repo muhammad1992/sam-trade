@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Modules\Inventory\Database\Factories\ReceiptFactory;
+use Modules\Inventory\database\factories\ReceiptFactory;
 use Modules\Inventory\Observers\ReceiptObserver;
 use Modules\Repair\Models\DevicePart;
 

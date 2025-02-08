@@ -33,6 +33,7 @@ class Repair extends Model
         'device_id',
         'result',
         'counter_from',
+        'payment',
         'status',
         'repaired_at',
         'repaired_by',
@@ -47,6 +48,15 @@ class Repair extends Model
         'updated_by',
         'deleted_by',
     ];
+
+    protected $appends = ['debt'];
+
+    public function getDebtAttribute()
+    {
+        $totalPayments = $this->payments()->sum('amount');
+
+        return max($totalPayments - $this->payment, 0);
+    }
 
     protected function casts(): array
     {

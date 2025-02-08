@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Cash\Models\Currency;
-use Modules\Inventory\Database\Factories\SalePaymentFactory;
+use Modules\Inventory\database\factories\SalePaymentFactory;
 use Modules\Inventory\Observers\SalePaymentObserver;
 
 #[ObservedBy([SalePaymentObserver::class])]

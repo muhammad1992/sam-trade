@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Inventory\Database\Factories;
+namespace Modules\Inventory\database\factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
@@ -29,4 +29,4 @@ class OutFlowFactory extends Factory
             'item_id' => $item->id ?? DevicePart::factory(),
         ];
     }
-} 
+}

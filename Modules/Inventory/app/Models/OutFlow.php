@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Modules\Inventory\Database\Factories\OutFlowFactory;
+use Modules\Inventory\database\factories\OutFlowFactory;
 use Modules\Inventory\Observers\OutFlowObserver;
 use Modules\Repair\Models\DevicePart;
 

@@ -5,7 +5,7 @@ namespace Modules\Inventory\Models;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Inventory\Database\Factories\WarehouseTransferFactory;
+use Modules\Inventory\database\factories\WarehouseTransferFactory;
 use Modules\Inventory\Observers\WarehouseTransferObserver;
 use Modules\Repair\Models\DevicePart;
 
