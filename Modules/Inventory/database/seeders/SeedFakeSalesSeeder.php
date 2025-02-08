@@ -1,9 +1,9 @@
 <?php
 
-namespace Modules\Cash\Database\Seeders;
+namespace Modules\Inventory\Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Modules\Cash\Models\Sales;
+use Modules\Inventory\Models\Sales;
 
 class SeedFakeSalesSeeder extends Seeder
 {

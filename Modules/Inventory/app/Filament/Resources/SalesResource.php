@@ -1,18 +1,24 @@
 <?php
 
-namespace Modules\Cash\Filament\Resources;
+namespace Modules\Inventory\Filament\Resources;
 
-use Filament\Forms\Components\Select;
-use Modules\Cash\Filament\Resources\SalesResource\Pages;
-use Modules\Cash\Filament\Resources\SalesResource\RelationManagers;
-use Modules\Cash\Models\Sales;
+use App\Models\CurrencyInnerRate;
 use Filament\Forms;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Fieldset;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
+use Filament\Support\Enums\Alignment;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Modules\Cash\Models\Currency;
+use Modules\Inventory\Filament\Resources\SalesResource\Pages;
+use Modules\Inventory\Models\Sales;
+use Modules\Repair\Models\Cashbox;
 use Modules\Repair\Models\DeviceType;
 
 class SalesResource extends Resource
@@ -34,6 +40,13 @@ class SalesResource extends Resource
     {
         return $form
             ->schema([
+                Forms\Components\TextInput::make('amount')
+                    ->label('Количество')
+                    ->required()
+                    ->numeric(),
+                Forms\Components\TextInput::make('price')
+                    ->label('Цена')
+                    ->numeric(),
                 Forms\Components\DatePicker::make('date')
                     ->label('Дата создания')
                     ->native(false)
@@ -48,12 +61,11 @@ class SalesResource extends Resource
                     ->reactive()
                     ->options(DeviceType::all()->pluck('name', 'id'))
                     ->afterStateUpdated(fn(callable $set) => $set('item_id', null))
-                    ->default(fn($record) => $record?->item?->type_id)
-                    ->required(),
+                    ->default(fn($record) => $record?->item?->type_id),
                 Forms\Components\Select::make('item_id')
+                    ->relationship('item', 'name')
                     ->label('Запчасть')
                     ->reactive()
-                    ->searchable()
                     ->options(function (callable $get) {
                         $typeId = $get('type_id');
                         if (!$typeId) {
@@ -63,19 +75,72 @@ class SalesResource extends Resource
                             ->select('device_parts.id', 'device_parts.name')
                             ->pluck('name', 'id');
                     })
-                    ->default(fn($record) => $record?->item_id)
                     ->required(),
-                Forms\Components\TextInput::make('price')
-                    ->label('Цена')
-                    ->numeric(),
-                Forms\Components\TextInput::make('amount')
-                    ->label('Количество')
-                    ->required()
-                    ->numeric(),
-                Forms\Components\TextInput::make('note')
+                Forms\Components\Textarea::make('note')
                     ->label('Примечание')
-                    ->required()
-                    ->numeric(),
+                    ->columnSpan(2),
+
+                Fieldset::make('Оплата за диагностику')
+                    ->schema([
+                        Repeater::make('payments')
+                            ->label('')
+                            ->relationship('payments')
+                            ->addActionLabel('Добавить')
+                            ->addActionAlignment(Alignment::Start)
+                            ->reorderable(false)
+                            ->reactive()
+                            ->columnSpan(4)
+                            ->columns(4)
+                            ->schema([
+                                TextInput::make('amount')
+                                    ->label('Сумма')
+                                    ->numeric()
+                                    ->reactive()
+                                    ->required(),
+
+                                Select::make('currency_id')
+                                    ->label('Валюта')
+                                    ->reactive()
+                                    ->options(Currency::query()->pluck('name', 'id'))
+                                    ->required(),
+
+                                Select::make('cashbox_id')
+                                    ->label('Касса')
+                                    ->reactive()
+                                    ->options(fn() => Cashbox::query()->pluck('name', 'id'))
+                                    ->required(),
+
+                                DatePicker::make('date')
+                                    ->native(false)
+                                    ->label('Дата')
+                                    ->reactive()
+                                    ->required(),
+
+                                Placeholder::make('total_sum')
+                                    ->label('')
+                                    ->content(function ($get, $record) {
+                                        $totalSum = 0;
+                                        $amount = $get('amount') ?? 0;
+                                        if ($amount > 0 && $get('date') != '') {
+                                            $currencyId = $get('currency_id') ?? 1;
+
+                                            if ($currencyId == Currency::UZS_ID) {
+                                                $totalSum += $amount;
+                                            } elseif ($currencyId == Currency::USD_ID) {
+                                                $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
+                                                $totalSum += $amount * $currencyRate;
+                                            }
+                                        }
+
+                                        return "Сум: " . number_format($totalSum, 2, '.', ' ');
+                                    })
+                                    ->columnSpan(4)
+                                    ->extraAttributes([
+                                        'class' => 'text-right font-bold',
+                                    ]),
+                            ]),
+                    ])->columns(2)->columnSpan(2),
+
             ]);
     }
 
@@ -139,7 +204,7 @@ class SalesResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListSales::route('/'),
+            'index' => \Modules\Inventory\Filament\Resources\SalesResource\Pages\ListSales::route('/'),
 //            'create' => Pages\CreateSales::route('/create'),
 //            'edit' => Pages\EditSales::route('/{record}/edit'),
         ];

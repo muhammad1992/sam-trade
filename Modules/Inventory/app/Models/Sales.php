@@ -1,14 +1,14 @@
 <?php
 
-namespace Modules\Cash\Models;
+namespace Modules\Inventory\Models;
 
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Modules\Cash\Database\Factories\SalesFactory;
-use Modules\Cash\Observers\SaleObserver;
-use Modules\Inventory\Models\Warehouse;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Modules\Inventory\database\factories\SalesFactory;
+use Modules\Inventory\Observers\SaleObserver;
 use Modules\Repair\Models\DevicePart;
 
 // use Modules\Cash\Database\Factories\SalesFactory;
@@ -43,5 +43,10 @@ class Sales extends Model
     public function item(): BelongsTo
     {
         return $this->belongsTo(DevicePart::class, 'item_id');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(SalePayment::class, 'sale_id');
     }
 }

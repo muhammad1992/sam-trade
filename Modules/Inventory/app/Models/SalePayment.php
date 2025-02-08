@@ -1,0 +1,44 @@
+<?php
+
+namespace Modules\Inventory\Models;
+
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Cash\Models\Currency;
+use Modules\Inventory\Database\Factories\SalePaymentFactory;
+use Modules\Inventory\Observers\SalePaymentObserver;
+
+#[ObservedBy([SalePaymentObserver::class])]
+class SalePayment extends Model
+{
+    use HasFactory;
+
+    /**
+     * The attributes that are mass assignable.
+     */
+    protected $fillable = [
+        'sale_id',
+        'date',
+        'currency_id',
+        'amount',
+        'cashbox_id',
+        'amount_uzs',
+    ];
+
+    protected static function newFactory(): SalePaymentFactory
+    {
+        return SalePaymentFactory::new();
+    }
+
+    public function sale(): BelongsTo
+    {
+        return $this->belongsTo(Sales::class, 'sale_id');
+    }
+
+    public function currency(): BelongsTo
+    {
+        return $this->belongsTo(Currency::class);
+    }
+}

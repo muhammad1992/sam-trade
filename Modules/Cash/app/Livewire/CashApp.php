@@ -14,6 +14,7 @@ use Modules\Cash\Models\CurrencyExchange;
 use Modules\Cash\Models\Expense;
 use Modules\Cash\Models\ExpenseCategory;
 use Modules\Cash\Models\Income;
+use Modules\Inventory\Models\SalePayment;
 use Modules\Repair\Models\RepairPayment;
 
 class CashApp extends Component implements HasMingles
@@ -307,9 +308,27 @@ class CashApp extends Component implements HasMingles
             DB::raw("'currency_exchange' as type"),
         ])->whereBetween('date', [$this->date_from, $this->date_to]);
 
+        $salePaymentQuery = SalePayment::query();
+        if ($this->cashbox_id > 0) {
+            $salePaymentQuery->where('cashbox_id', $this->cashbox_id);
+        }
+        $salePaymentQuery->select([
+            DB::raw("'sale_payments' as source"),
+            DB::raw('"sale_payments"."id"::TEXT as id'),
+            'date',
+            'currency_id',
+            DB::raw('NULL as item_id'),
+            'amount',
+            DB::raw('NULL as note'),
+            'cashbox_id',
+            'created_at',
+            DB::raw("'sale_payment' as type"),
+        ])->whereBetween('date', [$this->date_from, $this->date_to]);
+
         $unionQuery = $incomeQuery
             ->unionAll($cashboxTransferQuery)
             ->unionAll($currencyExchangeQuery)
+            ->unionAll($salePaymentQuery)
             ->unionAll($repairPaymentQuery);
 
 //        $unionQuery->ddRawSql();
@@ -401,8 +420,27 @@ class CashApp extends Component implements HasMingles
             DB::raw("'currency_exchange' as type"),
         ])->whereBetween('date', [$this->date_from, $this->date_to]);
 
+        $salePaymentQuery = SalePayment::query();
+        if ($this->cashbox_id > 0) {
+            $salePaymentQuery->where('cashbox_id', $this->cashbox_id);
+        }
+        $salePaymentQuery->select([
+            DB::raw("'sale_payments' as source"),
+            DB::raw('"sale_payments"."id"::TEXT as id'),
+            'date',
+            'currency_id',
+            DB::raw('CAST(NULL AS BIGINT) as category_id'),
+            DB::raw('NULL as item_id'),
+            'amount',
+            DB::raw('NULL as note'),
+            'cashbox_id',
+            'created_at',
+            DB::raw("'sale_payment' as type"),
+        ])->whereBetween('date', [$this->date_from, $this->date_to]);
+
         $unionQuery = $expenseQuery
             ->unionAll($cashboxTransferQuery)
+            ->unionAll($salePaymentQuery)
             ->unionAll($currencyExchangeQuery);
 
         $results = DB::table(DB::raw("({$unionQuery->toSql()}) as sub"))

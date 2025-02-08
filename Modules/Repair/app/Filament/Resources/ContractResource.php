@@ -279,7 +279,7 @@ class ContractResource extends Resource
                                 ->hint(function ($state) {
                                     if ($state) {
                                         $account_number = AccountNumber::find($state);
-                                        return "МФО: {$account_number->mfo}";
+                                        return "МФО: {$account_number?->mfo}";
                                     } else {
                                         return '';
                                     }
@@ -305,25 +305,52 @@ class ContractResource extends Resource
                                     TextInput::make('amount')
                                         ->label('Сумма')
                                         ->numeric()
+                                        ->reactive()
                                         ->required(),
 
                                     Select::make('currency_id')
                                         ->label('Валюта')
+                                        ->reactive()
                                         ->default(1)
                                         ->options(Currency::query()->pluck('name', 'id'))
                                         ->required(),
 
                                     Select::make('cashbox_id')
                                         ->label('Касса')
+                                        ->reactive()
                                         ->default(1)
-                                        ->options(Cashbox::query()->pluck('name', 'id'))
+                                        ->options(fn() => Cashbox::query()->pluck('name', 'id'))
                                         ->required(),
 
                                     DatePicker::make('date')
                                         ->default(date('Y-m-d'))
                                         ->native(false)
+                                        ->reactive()
                                         ->label('Дата')
-                                        ->required()
+                                        ->required(),
+
+                                    Placeholder::make('total_sum')
+                                        ->label('')
+                                        ->content(function ($get, $record) {
+                                            $totalSum = 0;
+                                            $amount = $get('amount') ?? 0;
+                                            if ($amount > 0 && $get('date') != '') {
+                                                $currencyId = $get('currency_id') ?? 1;
+
+                                                if ($currencyId == Currency::UZS_ID) {
+                                                    $totalSum += $amount;
+                                                } elseif ($currencyId == Currency::USD_ID) {
+                                                    $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
+                                                    $totalSum += $amount * $currencyRate;
+                                                }
+                                            }
+
+                                            return "Сум: " . number_format($totalSum, 2, '.', ' ');
+                                        })
+                                        ->columnSpan(4)
+                                        ->extraAttributes([
+                                            'class' => 'text-right font-bold',
+                                        ]),
                                 ]),
 //                        ]),
                         ])->columns(2)->columnSpan(4),
@@ -566,13 +593,38 @@ class ContractResource extends Resource
                                         Select::make('cashbox_id')
                                             ->label('Касса')
                                             ->default(1)
-                                            ->options(Cashbox::query()->pluck('name', 'id'))
+                                            ->reactive()
+                                            ->options(fn() => Cashbox::query()->pluck('name', 'id'))
                                             ->required(),
                                         DatePicker::make('date')
                                             ->default(date('Y-m-d'))
                                             ->native(false)
+                                            ->reactive()
                                             ->label('Дата')
                                             ->required(),
+
+                                        Placeholder::make('total_sum')
+                                            ->label('')
+                                            ->content(function ($get, $record) {
+                                                $totalSum = 0;
+                                                $amount = $get('amount') ?? 0;
+                                                if ($amount > 0 && $get('date') != '') {
+                                                    $currencyId = $get('currency_id') ?? 1;
+
+                                                    if ($currencyId == Currency::UZS_ID) {
+                                                        $totalSum += $amount;
+                                                    } elseif ($currencyId == Currency::USD_ID) {
+                                                        $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
+                                                        $totalSum += $amount * $currencyRate;
+                                                    }
+                                                }
+
+                                                return "Сум: " . number_format($totalSum, 2, '.', ' ');
+                                            })
+                                            ->columnSpan(4)
+                                            ->extraAttributes([
+                                                'class' => 'text-right font-bold',
+                                            ]),
                                     ])
                                     ->reactive(),
                             ])

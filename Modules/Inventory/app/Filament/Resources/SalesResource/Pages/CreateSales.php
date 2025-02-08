@@ -1,10 +1,9 @@
 <?php
 
-namespace Modules\Cash\Filament\Resources\SalesResource\Pages;
+namespace Modules\Inventory\Filament\Resources\SalesResource\Pages;
 
-use Modules\Cash\Filament\Resources\SalesResource;
-use Filament\Actions;
 use Filament\Resources\Pages\CreateRecord;
+use Modules\Inventory\Filament\Resources\SalesResource;
 
 class CreateSales extends CreateRecord
 {

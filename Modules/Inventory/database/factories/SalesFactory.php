@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Cash\Database\Factories;
+namespace Modules\Inventory\database\factories;
 
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
@@ -12,7 +12,7 @@ class SalesFactory extends Factory
     /**
      * The name of the factory's corresponding model.
      */
-    protected $model = \Modules\Cash\Models\Sales::class;
+    protected $model = \Modules\Inventory\Models\Sales::class;
 
     /**
      * Define the model's default state.
