@@ -34,7 +34,7 @@ class SalePayment extends Model
 
     public function sale(): BelongsTo
     {
-        return $this->belongsTo(Sales::class, 'sale_id');
+        return $this->belongsTo(Sale::class, 'sale_id');
     }
 
     public function currency(): BelongsTo

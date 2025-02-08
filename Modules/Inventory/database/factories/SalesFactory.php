@@ -12,7 +12,7 @@ class SalesFactory extends Factory
     /**
      * The name of the factory's corresponding model.
      */
-    protected $model = \Modules\Inventory\Models\Sales::class;
+    protected $model = \Modules\Inventory\Models\Sale::class;
 
     /**
      * Define the model's default state.

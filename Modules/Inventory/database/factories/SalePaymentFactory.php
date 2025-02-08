@@ -7,7 +7,7 @@ use Illuminate\Support\Carbon;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
-use Modules\Inventory\Models\Sales;
+use Modules\Inventory\Models\Sale;
 
 class SalePaymentFactory extends Factory
 {
@@ -21,7 +21,7 @@ class SalePaymentFactory extends Factory
      */
     public function definition(): array
     {
-        $sale_id = Sales::count() ? Sales::orderBy('id')->inRandomOrder()->value('id') : Sales::factory();
+        $sale_id = Sale::count() ? Sale::orderBy('id')->inRandomOrder()->value('id') : Sale::factory();
 
         $currency_id = Currency::orderBy('id')->inRandomOrder()->value('id');
 

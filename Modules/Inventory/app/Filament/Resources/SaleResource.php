@@ -15,15 +15,16 @@ use Filament\Resources\Resource;
 use Filament\Support\Enums\Alignment;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
+use Modules\Cash\Models\CurrencyRate;
 use Modules\Inventory\Filament\Resources\SalesResource\Pages;
-use Modules\Inventory\Models\Sales;
-use Modules\Repair\Models\Cashbox;
+use Modules\Inventory\Models\Sale;
 use Modules\Repair\Models\DeviceType;
 
-class SalesResource extends Resource
+class SaleResource extends Resource
 {
-    protected static ?string $model = Sales::class;
+    protected static ?string $model = Sale::class;
 
     protected static ?string $navigationLabel = "Продажи";
 
@@ -46,6 +47,7 @@ class SalesResource extends Resource
                     ->numeric(),
                 Forms\Components\TextInput::make('price')
                     ->label('Цена')
+                    ->required()
                     ->numeric(),
                 Forms\Components\DatePicker::make('date')
                     ->label('Дата создания')
@@ -80,7 +82,7 @@ class SalesResource extends Resource
                     ->label('Примечание')
                     ->columnSpan(2),
 
-                Fieldset::make('Оплата за диагностику')
+                Fieldset::make('Оплата')
                     ->schema([
                         Repeater::make('payments')
                             ->label('')
@@ -95,7 +97,7 @@ class SalesResource extends Resource
                                 TextInput::make('amount')
                                     ->label('Сумма')
                                     ->numeric()
-                                    ->reactive()
+                                    ->debounce()
                                     ->afterStateUpdated(function ($state, callable $set, callable $get) {
                                         $totalSum = 0;
                                         $amount = $get('amount') ?? 0;
@@ -106,7 +108,7 @@ class SalesResource extends Resource
                                             if ($currencyId == Currency::UZS_ID) {
                                                 $totalSum += $amount;
                                             } elseif ($currencyId == Currency::USD_ID) {
-                                                $currencyRate = (int) CurrencyInnerRate::getRate($get('date'));
+                                                $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
                                                 $totalSum += $amount * $currencyRate;
                                             }
                                         }
@@ -116,7 +118,7 @@ class SalesResource extends Resource
                                     ->required(),
 
                                 TextInput::make('amount_uzs')
-                                    ->label('amunt uzs')
+                                    ->label('amount uzs')
                                     ->numeric()
                                     ->reactive()
                                     ->hidden()
@@ -124,6 +126,7 @@ class SalesResource extends Resource
 
                                 Select::make('currency_id')
                                     ->label('Валюта')
+                                    ->default(Currency::UZS_ID)
                                     ->reactive()
                                     ->afterStateUpdated(function ($state, callable $set, callable $get) {
                                         $totalSum = 0;
@@ -135,7 +138,7 @@ class SalesResource extends Resource
                                             if ($currencyId == Currency::UZS_ID) {
                                                 $totalSum += $amount;
                                             } elseif ($currencyId == Currency::USD_ID) {
-                                                $currencyRate = (int) CurrencyInnerRate::getRate($get('date'));
+                                                $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
                                                 $totalSum += $amount * $currencyRate;
                                             }
                                         }
@@ -148,6 +151,7 @@ class SalesResource extends Resource
                                 Select::make('cashbox_id')
                                     ->label('Касса')
                                     ->reactive()
+                                    ->default(Cashbox::DEFAULT_ID)
                                     ->afterStateUpdated(function ($state, callable $set, callable $get) {
                                         $totalSum = 0;
                                         $amount = $get('amount') ?? 0;
@@ -158,7 +162,7 @@ class SalesResource extends Resource
                                             if ($currencyId == Currency::UZS_ID) {
                                                 $totalSum += $amount;
                                             } elseif ($currencyId == Currency::USD_ID) {
-                                                $currencyRate = (int) CurrencyInnerRate::getRate($get('date'));
+                                                $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
                                                 $totalSum += $amount * $currencyRate;
                                             }
                                         }
@@ -171,6 +175,7 @@ class SalesResource extends Resource
                                 DatePicker::make('date')
                                     ->native(false)
                                     ->label('Дата')
+                                    ->default(date('Y-m-d'))
                                     ->afterStateUpdated(function ($state, callable $set, callable $get) {
                                         $totalSum = 0;
                                         $amount = $get('amount') ?? 0;
@@ -181,7 +186,7 @@ class SalesResource extends Resource
                                             if ($currencyId == Currency::UZS_ID) {
                                                 $totalSum += $amount;
                                             } elseif ($currencyId == Currency::USD_ID) {
-                                                $currencyRate = (int) CurrencyInnerRate::getRate($get('date'));
+                                                $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
                                                 $totalSum += $amount * $currencyRate;
                                             }
                                         }
@@ -203,12 +208,12 @@ class SalesResource extends Resource
                                             if ($currencyId == Currency::UZS_ID) {
                                                 $totalSum += $amount;
                                             } elseif ($currencyId == Currency::USD_ID) {
-                                                $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
+                                                $currencyRate = (int)CurrencyRate::getRate($get('date'));
                                                 $totalSum += $amount * $currencyRate;
                                             }
                                         }
 
-                                        return "Сум: " . number_format($totalSum, 2, '.', ' ');
+                                        return "Сум: " . number_format($totalSum, 0, '.', ' ');
                                     })
                                     ->columnSpan(4)
                                     ->extraAttributes([
@@ -280,7 +285,7 @@ class SalesResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => \Modules\Inventory\Filament\Resources\SalesResource\Pages\ListSales::route('/'),
+            'index' => Pages\ListSales::route('/'),
 //            'create' => Pages\CreateSales::route('/create'),
 //            'edit' => Pages\EditSales::route('/{record}/edit'),
         ];

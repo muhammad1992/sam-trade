@@ -10,6 +10,8 @@ class Cashbox extends Model
 {
     use HasFactory;
 
+    const int DEFAULT_ID = 1;
+
      protected static function newFactory(): CashboxFactory
      {
           return CashboxFactory::new();

@@ -14,7 +14,7 @@ use Modules\Repair\Models\DevicePart;
 // use Modules\Cash\Database\Factories\SalesFactory;
 
 #[ObservedBy([SaleObserver::class])]
-class Sales extends Model
+class Sale extends Model
 {
     use HasFactory;
 
