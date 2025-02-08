@@ -88,9 +88,8 @@ class CalculateWarehouseBalanceFromDate
                         COALESCE(o.amount, 0) AS outflow,
                         COALESCE(rp.amount, 0) AS repair_used,
                         COALESCE(wt_in.amount, 0) AS transfer_in,
-                        COALESCE(wt_out.amount, 0) AS transfer_out
-                        COALESCE(s.amount, 0) AS sales_amount,
-                        COALESCE(s.price, 0) AS sales_price
+                        COALESCE(wt_out.amount, 0) AS transfer_out,
+                        COALESCE(s.amount, 0) AS sales_amount
                  FROM combinations d
                 LEFT JOIN (
                      SELECT date, warehouse_id, item_id, SUM(amount) AS amount
@@ -123,8 +122,8 @@ class CalculateWarehouseBalanceFromDate
                      WHERE deleted_at IS NULL
                      GROUP BY date, from_warehouse_id, item_id
                  ) wt_out ON d.date = wt_out.date AND d.item_id = wt_out.item_id AND wt_out.warehouse_id = d.warehouse_id
-                 LEFT JOIN (
-                     SELECT date, warehouse_id, item_id, SUM(amount) AS amount, AVG(price) AS price
+                          LEFT JOIN (
+                     SELECT date, warehouse_id, item_id, SUM(amount) AS amount
                      FROM sales
                      WHERE deleted_at IS NULL
                      GROUP BY date, warehouse_id, item_id
