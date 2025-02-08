@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('repairs', function (Blueprint $table) {
-            $table->float('payment')->after('status');
+            $table->float('payment')->nullable()->after('status');
         });
     }
 
