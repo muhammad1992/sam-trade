@@ -96,29 +96,105 @@ class SalesResource extends Resource
                                     ->label('Сумма')
                                     ->numeric()
                                     ->reactive()
+                                    ->afterStateUpdated(function ($state, callable $set, callable $get) {
+                                        $totalSum = 0;
+                                        $amount = $get('amount') ?? 0;
+
+                                        if ($amount > 0 && $get('date') != '') {
+                                            $currencyId = $get('currency_id') ?? 1;
+
+                                            if ($currencyId == Currency::UZS_ID) {
+                                                $totalSum += $amount;
+                                            } elseif ($currencyId == Currency::USD_ID) {
+                                                $currencyRate = (int) CurrencyInnerRate::getRate($get('date'));
+                                                $totalSum += $amount * $currencyRate;
+                                            }
+                                        }
+
+                                        $set('amount_uzs', $totalSum);
+                                    })
+                                    ->required(),
+
+                                TextInput::make('amount_uzs')
+                                    ->label('amunt uzs')
+                                    ->numeric()
+                                    ->reactive()
+                                    ->hidden()
                                     ->required(),
 
                                 Select::make('currency_id')
                                     ->label('Валюта')
                                     ->reactive()
+                                    ->afterStateUpdated(function ($state, callable $set, callable $get) {
+                                        $totalSum = 0;
+                                        $amount = $get('amount') ?? 0;
+
+                                        if ($amount > 0 && $get('date') != '') {
+                                            $currencyId = $get('currency_id') ?? 1;
+
+                                            if ($currencyId == Currency::UZS_ID) {
+                                                $totalSum += $amount;
+                                            } elseif ($currencyId == Currency::USD_ID) {
+                                                $currencyRate = (int) CurrencyInnerRate::getRate($get('date'));
+                                                $totalSum += $amount * $currencyRate;
+                                            }
+                                        }
+
+                                        $set('amount_uzs', $totalSum);
+                                    })
                                     ->options(Currency::query()->pluck('name', 'id'))
                                     ->required(),
 
                                 Select::make('cashbox_id')
                                     ->label('Касса')
                                     ->reactive()
+                                    ->afterStateUpdated(function ($state, callable $set, callable $get) {
+                                        $totalSum = 0;
+                                        $amount = $get('amount') ?? 0;
+
+                                        if ($amount > 0 && $get('date') != '') {
+                                            $currencyId = $get('currency_id') ?? 1;
+
+                                            if ($currencyId == Currency::UZS_ID) {
+                                                $totalSum += $amount;
+                                            } elseif ($currencyId == Currency::USD_ID) {
+                                                $currencyRate = (int) CurrencyInnerRate::getRate($get('date'));
+                                                $totalSum += $amount * $currencyRate;
+                                            }
+                                        }
+
+                                        $set('amount_uzs', $totalSum);
+                                    })
                                     ->options(fn() => Cashbox::query()->pluck('name', 'id'))
                                     ->required(),
 
                                 DatePicker::make('date')
                                     ->native(false)
                                     ->label('Дата')
+                                    ->afterStateUpdated(function ($state, callable $set, callable $get) {
+                                        $totalSum = 0;
+                                        $amount = $get('amount') ?? 0;
+
+                                        if ($amount > 0 && $get('date') != '') {
+                                            $currencyId = $get('currency_id') ?? 1;
+
+                                            if ($currencyId == Currency::UZS_ID) {
+                                                $totalSum += $amount;
+                                            } elseif ($currencyId == Currency::USD_ID) {
+                                                $currencyRate = (int) CurrencyInnerRate::getRate($get('date'));
+                                                $totalSum += $amount * $currencyRate;
+                                            }
+                                        }
+
+                                        $set('amount_uzs', $totalSum);
+                                    })
                                     ->reactive()
                                     ->required(),
 
+
                                 Placeholder::make('total_sum')
                                     ->label('')
-                                    ->content(function ($get, $record) {
+                                    ->content(function ($get) {
                                         $totalSum = 0;
                                         $amount = $get('amount') ?? 0;
                                         if ($amount > 0 && $get('date') != '') {

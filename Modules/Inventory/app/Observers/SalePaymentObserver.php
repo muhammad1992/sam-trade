@@ -11,23 +11,26 @@ class SalePaymentObserver
 {
     public function created(SalePayment $salePayment): void
     {
-        if ($salePayment->currency_id == Currency::USD_ID) {
-            $salePayment->amount_uzs *= CurrencyRate::getRate($salePayment->date);
-        } else {
-            $salePayment->amount_uzs = $salePayment->amount;
-        }
 
-//        $salePayment->save();
     }
 
     public function updated(SalePayment $salePayment): void
     {
-        if ($salePayment->currency_id == Currency::USD_ID) {
-            $salePayment->amount_uzs = $salePayment->amount * CurrencyRate::getRate($salePayment->date);
-        } else {
-            $salePayment->amount_uzs = $salePayment->amount;
-        }
+        CalculateWarehouseBalanceFromDate::run($salePayment->date);
+    }
 
-//        $salePayment->save();
+    public function deleted(SalePayment $salePayment): void
+    {
+        CalculateWarehouseBalanceFromDate::run($salePayment->date);
+    }
+
+    public function restored(SalePayment $salePayment): void
+    {
+        CalculateWarehouseBalanceFromDate::run($salePayment->date);
+    }
+
+    public function forceDeleted(SalePayment $salePayment): void
+    {
+        CalculateWarehouseBalanceFromDate::run($salePayment->date);
     }
 }
