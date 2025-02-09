@@ -285,9 +285,10 @@ class SaleResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListSales::route('/'),
-//            'create' => Pages\CreateSales::route('/create'),
-//            'edit' => Pages\EditSales::route('/{record}/edit'),
+            'index' => Pages\ListSale::route('/'),
+//            'create' => Pages\CreateSale::route('/create'),
+//            'edit' => Pages\EditSale::route('/{record}/edit'),
+            'view' => Pages\ViewSale::class::route('/{record}'),
         ];
     }
 }

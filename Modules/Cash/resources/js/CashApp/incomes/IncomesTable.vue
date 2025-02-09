@@ -233,16 +233,16 @@ const saveEditedIncome = () => {
                             variant="text"
                             size="small"/>
 
-                    <Button label="Оплата продажи"
+                    <Button label="Оплата за продажи"
                             icon="pi pi-arrow-up-right"
                             v-if="data.source==='sale_payments'"
-                            as="a" :href="`/repair/sales`"
+                            as="a" :href="`/repair/sales/${data.id}`"
                             target="_blank"
                             severity="info"
                             variant="text"
                             size="small"/>
 
-                    <Button v-if="data.source==='incomes'" icon="pi pi-pencil" outlined rounded class="mr-2"
+                    <Button v-if="data.source==='incomes'" icon="pi pi-pencil" variant="text" rounded class="mr-2"
                             @click="editIncome(data)"/>
                     <Button v-if="data.source==='incomes'" outlined icon="pi pi-trash" variant="text" rounded
                             severity="danger"

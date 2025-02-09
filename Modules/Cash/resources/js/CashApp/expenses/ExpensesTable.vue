@@ -248,18 +248,9 @@ const saveEditedExpense = () => {
                             variant="text"
                             size="small"/>
 
-                    <Button label="Оплата продажи"
-                            icon="pi pi-arrow-up-right"
-                            v-if="data.source==='sale_payments'"
-                            as="a" :href="`/repair/sales`"
-                            target="_blank"
-                            severity="info"
-                            variant="text"
-                            size="small"/>
-
-                    <Button v-if="data.source==='expenses'" icon="pi pi-pencil" outlined rounded class="mr-2"
+                    <Button v-if="data.source==='expenses'" icon="pi pi-pencil" variant="text" rounded class="mr-2"
                             @click="editExpense(data)"/>
-                    <Button v-if="data.source==='expenses'" icon="pi pi-trash" variant="text" outlined rounded
+                    <Button v-if="data.source==='expenses'" icon="pi pi-trash" variant="text" rounded
                             severity="danger"
                             @click="confirmDeleteRow(data)"/>
 
