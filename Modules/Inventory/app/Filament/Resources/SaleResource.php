@@ -52,6 +52,7 @@ class SaleResource extends Resource
                 Forms\Components\DatePicker::make('date')
                     ->label('Дата создания')
                     ->native(false)
+                    ->default(date('Y-m-d'))
                     ->required(),
                 Forms\Components\Select::make('warehouse_id')
                     ->label('Склад')

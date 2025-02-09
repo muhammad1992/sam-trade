@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Cash\Models\Currency;
 use Modules\Inventory\database\factories\SalePaymentFactory;
 use Modules\Inventory\Observers\SalePaymentObserver;
@@ -14,6 +15,7 @@ use Modules\Inventory\Observers\SalePaymentObserver;
 class SalePayment extends Model
 {
     use HasFactory;
+    use SoftDeletes;
 
     /**
      * The attributes that are mass assignable.
@@ -25,6 +27,11 @@ class SalePayment extends Model
         'amount',
         'cashbox_id',
         'amount_uzs',
+    ];
+
+    protected $casts = [
+        'amount_uzs' => 'float',
+        'date' => 'date:Y-m-d',
     ];
 
     protected static function newFactory(): SalePaymentFactory

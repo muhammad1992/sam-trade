@@ -317,7 +317,7 @@ class CashApp extends Component implements HasMingles
             DB::raw('"sale_payments"."id"::TEXT as id'),
             'date',
             'currency_id',
-            DB::raw('NULL as item_id'),
+            DB::raw('"sale_payments"."sale_id"::TEXT as item_id'),
             'amount',
             DB::raw('NULL as note'),
             'cashbox_id',

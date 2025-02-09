@@ -236,7 +236,7 @@ const saveEditedIncome = () => {
                     <Button label="Оплата за продажи"
                             icon="pi pi-arrow-up-right"
                             v-if="data.source==='sale_payments'"
-                            as="a" :href="`/repair/sales/${data.id}`"
+                            as="a" :href="`/repair/sales/${data.item_id}`"
                             target="_blank"
                             severity="info"
                             variant="text"
