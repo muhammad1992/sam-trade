@@ -57,9 +57,15 @@ class SaleResource extends Resource
 
                         $item = DevicePart::find($state);
 
-                        if ($get('date') != '') {
-                            $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
-                            $totalSum += $item->price * $currencyRate;
+                        if ($get('date') != '' && $item) {
+                            $currencyId = $get('currency_id') ?? 1;
+
+                            if ($currencyId == Currency::UZS_ID) {
+                                $totalSum += $item->price;
+                            } elseif ($currencyId == Currency::USD_ID) {
+                                $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
+                                $totalSum += $item->price * $currencyRate;
+                            }
                         }
 
                         $set('price', $totalSum);
@@ -94,10 +100,46 @@ class SaleResource extends Resource
                     ->label('Валюта')
                     ->default(Currency::UZS_ID)
                     ->reactive()
+                    ->afterStateUpdated(function ($state, callable $set, callable $get) {
+                        $totalSum = 0;
+
+                        $item = DevicePart::find($get('item_id'));
+
+                        if ($get('date') != '' && $item) {
+                            $currencyId = $get('currency_id') ?? 1;
+
+                            if ($currencyId == Currency::UZS_ID) {
+                                $totalSum += $item->price;
+                            } elseif ($currencyId == Currency::USD_ID) {
+                                $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
+                                $totalSum += $item->price * $currencyRate;
+                            }
+                        }
+
+                        $set('price', $totalSum);
+                    })
                     ->options(Currency::query()->pluck('name', 'id'))
                     ->required(),
                 Forms\Components\DatePicker::make('date')
                     ->label('Дата создания')
+                    ->afterStateUpdated(function ($state, callable $set, callable $get) {
+                        $totalSum = 0;
+
+                        $item = DevicePart::find($get('item_id'));
+
+                        if ($get('date') != '' && $item) {
+                            $currencyId = $get('currency_id') ?? 1;
+
+                            if ($currencyId == Currency::UZS_ID) {
+                                $totalSum += $item->price;
+                            } elseif ($currencyId == Currency::USD_ID) {
+                                $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
+                                $totalSum += $item->price * $currencyRate;
+                            }
+                        }
+
+                        $set('price', $totalSum);
+                    })
                     ->native(false)
                     ->reactive()
                     ->default(date('Y-m-d'))
