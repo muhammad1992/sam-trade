@@ -54,6 +54,7 @@ class CreateMustBeRemont extends CreateRecord
             'region_id' => $data['region_id'],
             'province_id' => $data['province_id'],
             'comment' => $data['comment'],
+            'payment' => 0,
             'defect' => $data['defect'],
             'device_id' => $device->id,
         ];

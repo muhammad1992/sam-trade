@@ -176,7 +176,7 @@ class MustBeRemontResource extends Resource
                                 })
                                 ->required(),
 
-                            Select::make('repair.defect')
+                            Select::make('defect')
                                 ->multiple()
                                 ->options(DefectOption::orderBy('name')->pluck('name', 'name')->toArray())
                                 ->optionsLimit(200)
@@ -255,14 +255,17 @@ class MustBeRemontResource extends Resource
             ->columns([
                 TextColumn::make('contract.number')
                     ->label('Договор')
+                    ->sortable()
                     ->searchable(),
 
                 TextColumn::make('receipt_date')
                     ->label('Дата приема')
+                    ->sortable()
                     ->date(),
 
                 TextColumn::make('contract.contragent.name')
                     ->label('Абонент')
+                    ->sortable()
                     ->description(function ($record) {
                         return $record->contract?->contragent?->phone;
                     })
@@ -272,16 +275,19 @@ class MustBeRemontResource extends Resource
 
                 TextColumn::make('device.model.type.name')
                     ->label('Тип счетчика')
+                    ->sortable()
                     ->searchable(),
 
                 TextColumn::make('device.factory_number')
                     ->label('Счетчик')
+                    ->sortable()
                     ->description(function ($record) {
                         return $record->device->model->name;
                     })
                     ->searchable(),
 
                 TextColumn::make('defect')
+                    ->sortable()
                     ->searchable()
                     ->label('Неисправности и деффекты')
                     ->toggleable(isToggledHiddenByDefault: true)
@@ -289,6 +295,7 @@ class MustBeRemontResource extends Resource
 
                 TextColumn::make('comment')
                     ->label('Комментарий')
+                    ->sortable()
                     ->searchable()
                     ->toggleable()
                     ->wrap(),
