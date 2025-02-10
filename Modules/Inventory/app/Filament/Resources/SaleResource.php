@@ -43,14 +43,20 @@ class SaleResource extends Resource
             ->schema([
                 Forms\Components\TextInput::make('amount')
                     ->label('Количество')
+                    ->numeric()
                     ->required()
-                    ->reactive()
-                    ->numeric(),
+                    ->reactive(),
                 Forms\Components\TextInput::make('price')
                     ->label('Цена')
+                    ->numeric()
                     ->required()
+                    ->reactive(),
+                Select::make('currency_id')
+                    ->label('Валюта')
+                    ->default(Currency::UZS_ID)
                     ->reactive()
-                    ->numeric(),
+                    ->options(Currency::query()->pluck('name', 'id'))
+                    ->required(),
                 Forms\Components\DatePicker::make('date')
                     ->label('Дата создания')
                     ->native(false)
@@ -92,13 +98,20 @@ class SaleResource extends Resource
                         $totalSum = 0;
                         $amount = $get('amount') ?? 0;
                         $price = $get('price') ?? 0;
-                        if ($amount > 0 && $get('date') != '') {
-                            $currencyRate = (int)CurrencyRate::getRate($get('date'));
-                            $totalSum += $amount * $price * $currencyRate;
+                        if ($amount > 0 && $price > 0 && $get('date') != '') {
+                            $currencyId = $get('currency_id') ?? 1;
+
+                            if ($currencyId == Currency::UZS_ID) {
+                                $totalSum += $amount * $price;
+                            } elseif ($currencyId == Currency::USD_ID) {
+                                $currencyRate = (int)CurrencyRate::getRate($get('date'));
+                                $totalSum += $amount * $price * $currencyRate;
+                            }
                         }
 
                         return "Сумма: " . number_format($totalSum, 0, '.', ' ');
                     })
+                    ->columnSpan(3)
                     ->extraAttributes([
                         'class' => 'text-right font-bold',
                     ]),
@@ -141,8 +154,8 @@ class SaleResource extends Resource
                                 TextInput::make('amount_uzs')
                                     ->label('amount uzs')
                                     ->numeric()
-                                    ->reactive()
                                     ->hidden()
+                                    ->reactive()
                                     ->required(),
 
                                 Select::make('currency_id')
@@ -246,14 +259,14 @@ class SaleResource extends Resource
                             ->label('')
                             ->content(function ($get) {
                                 $payments = $get('payments') ?? [];
-                                $totalSum = array_sum(array_column($payments, 'amount'));
+                                $totalSum = array_sum(array_map(fn($payment) => $payment['amount_uzs'] ?? $payment['amount'] ?? 0, $payments));
 
                                 return "Общая сумма платежа: " . number_format($totalSum, 0, '.', ' ');
                             })
                             ->columnSpan(4)
                             ->extraAttributes([
                                 'class' => 'text-right font-bold',
-                            ]),
+                            ])
                     ])->columns(2)->columnSpan(3),
 
             ]);

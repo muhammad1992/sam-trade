@@ -76,7 +76,7 @@ class ContractResource extends Resource
                     Fieldset::make('Абонент')
                         ->schema([
                             TextInput::make('contragent.name')
-                                ->label('Имя')
+                                ->label('Ф.И.О')
                                 ->required(),
 
                             PhoneNumber::make('contragent.phone')
