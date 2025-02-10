@@ -2,35 +2,33 @@
 
 namespace Modules\Inventory\Observers;
 
-use Modules\Cash\Models\Currency;
-use Modules\Cash\Models\CurrencyRate;
-use Modules\Inventory\Actions\CalculateWarehouseBalanceFromDate;
+use Modules\Cash\Actions\CalculateCashboxBalanceFromDate;
 use Modules\Inventory\Models\SalePayment;
 
 class SalePaymentObserver
 {
     public function created(SalePayment $salePayment): void
     {
-
+        CalculateCashboxBalanceFromDate::run($salePayment->date->format('Y-m-d'));
     }
 
     public function updated(SalePayment $salePayment): void
     {
-        CalculateWarehouseBalanceFromDate::run($salePayment->date);
+        CalculateCashboxBalanceFromDate::run($salePayment->date->format('Y-m-d'));
     }
 
     public function deleted(SalePayment $salePayment): void
     {
-        CalculateWarehouseBalanceFromDate::run($salePayment->date);
+        CalculateCashboxBalanceFromDate::run($salePayment->date->format('Y-m-d'));
     }
 
     public function restored(SalePayment $salePayment): void
     {
-        CalculateWarehouseBalanceFromDate::run($salePayment->date);
+        CalculateCashboxBalanceFromDate::run($salePayment->date->format('Y-m-d'));
     }
 
     public function forceDeleted(SalePayment $salePayment): void
     {
-        CalculateWarehouseBalanceFromDate::run($salePayment->date);
+        CalculateCashboxBalanceFromDate::run($salePayment->date->format('Y-m-d'));
     }
 }
