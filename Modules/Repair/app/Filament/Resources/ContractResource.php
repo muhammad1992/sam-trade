@@ -7,6 +7,7 @@ use Carbon\Carbon;
 use Cheesegrits\FilamentPhoneNumbers\Forms\Components\PhoneNumber;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Fieldset;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -354,8 +355,40 @@ class ContractResource extends Resource
                                 ]),
 //                        ]),
                         ])->columns(2)->columnSpan(4),
-
                 ])->columnSpan(4),
+
+//                Split::make([
+//                    Fieldset::make('Документы')
+//                        ->schema([
+//                            Repeater::make('documents')
+//                                ->label('')
+//                                ->relationship()
+//                                ->itemLabel('')
+//                                ->schema([
+//                                    TextInput::make('name')
+//                                        ->required()
+//                                        ->label('Название документа'),
+//
+//                                    FileUpload::make('file')
+//                                        ->label('Документ')
+//                                        ->directory('contractFiles')
+//                                        ->disk('public')
+//                                        ->multiple(false)
+//                                        ->openable(),
+//
+//                                    Textarea::make('note')
+//                                        ->label('Примечание')
+//                                        ->columnSpanFull()
+//                                        ->maxLength(255)
+//                                        ->rows(3),
+//                                ])
+//                                ->columns(2)
+//                                ->columnSpanFull(),
+////                        ]),
+//                        ])->columns(2)->columnSpan(2),
+//                ])->columnSpan(1),
+
+
             ]);
     }
 

@@ -7,6 +7,7 @@ use Filament\Actions\CreateAction;
 use Filament\Resources\Components\Tab;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Repair\Enums\RepairStatusesEnum;
 use Modules\Repair\Filament\Resources\ContractResource;
 use pxlrbt\FilamentExcel\Actions\Pages\ExportAction;
 use pxlrbt\FilamentExcel\Exports\ExcelExport;
@@ -48,6 +49,11 @@ class ListContracts extends ListRecords
                 ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereHas('repair',
                     fn(Builder $q) => $q->whereNotNull('certified_at')
                         ->whereNull('issued_at')
+                )),
+
+            'Возвраты' => Tab::make()
+                ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereHas('repair',
+                    fn(Builder $q) => $q->where('status', RepairStatusesEnum::UNFIXABLE)
                 )),
 
             'Закрыто' => Tab::make()

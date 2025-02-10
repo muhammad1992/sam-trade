@@ -11,11 +11,13 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Repair\Database\Factories\ContractFactory;
 use Modules\Repair\Observers\ContractObserver;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
 #[ObservedBy([ContractObserver::class])]
-class Contract extends Model
+class Contract extends Model implements HasMedia
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, InteractsWithMedia, SoftDeletes;
 
     protected static function newFactory(): ContractFactory
     {
@@ -28,6 +30,11 @@ class Contract extends Model
         'contragent_id',
         'account_number_id',
     ];
+
+    public function documents(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Document::class, 'contract_id');
+    }
 
     public function contragent(): BelongsTo
     {
