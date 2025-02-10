@@ -42,23 +42,6 @@ class SaleResource extends Resource
     {
         return $form
             ->schema([
-                Forms\Components\TextInput::make('amount')
-                    ->label('Количество')
-                    ->default(1)
-                    ->numeric()
-                    ->required()
-                    ->reactive(),
-                Forms\Components\TextInput::make('price')
-                    ->label('Цена')
-                    ->numeric(2, ',', ' ')
-                    ->required()
-                    ->reactive(),
-                Select::make('currency_id')
-                    ->label('Валюта')
-                    ->default(Currency::UZS_ID)
-                    ->reactive()
-                    ->options(Currency::query()->pluck('name', 'id'))
-                    ->required(),
                 Select::make('type_id')
                     ->label('Тип устройства')
                     ->searchable()
@@ -95,6 +78,23 @@ class SaleResource extends Resource
                 Forms\Components\Select::make('warehouse_id')
                     ->label('Склад')
                     ->relationship('warehouse', 'name')
+                    ->required(),
+                Forms\Components\TextInput::make('amount')
+                    ->label('Количество')
+                    ->default(1)
+                    ->numeric()
+                    ->required()
+                    ->reactive(),
+                Forms\Components\TextInput::make('price')
+                    ->label('Цена')
+                    ->numeric(2, ',', ' ')
+                    ->required()
+                    ->reactive(),
+                Select::make('currency_id')
+                    ->label('Валюта')
+                    ->default(Currency::UZS_ID)
+                    ->reactive()
+                    ->options(Currency::query()->pluck('name', 'id'))
                     ->required(),
                 Forms\Components\DatePicker::make('date')
                     ->label('Дата создания')
