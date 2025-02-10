@@ -75,7 +75,8 @@ class SaleResource extends Resource
                         $item = DevicePart::find($state);
 
                         if ($get('date') != '') {
-                            $totalSum += $item->price;
+                            $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
+                            $totalSum += $item->price * $currencyRate;
                         }
 
                         $set('price', $totalSum);
