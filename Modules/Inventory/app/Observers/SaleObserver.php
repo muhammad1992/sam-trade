@@ -41,8 +41,10 @@ class SaleObserver
     public function restoring(Sale $sale): void
     {
         if ($sale->payments()->exists()) {
-            $sale->payments()->each(function (SalePayment $payment) {
-                $payment->restore();
+            $sale->payments()->each(function (SalePayment $salePayment) use ($sale) {
+                if ($sale->deleted_at === $salePayment->deleted_at) {
+                    $salePayment->restore();
+                }
             });
         }
     }

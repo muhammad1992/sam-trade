@@ -3,6 +3,9 @@
 namespace Modules\Repair\Observers;
 
 use Modules\Repair\Models\Repair;
+use Modules\Repair\Models\RepairPayment;
+use Modules\Repair\Models\RepairUsedPart;
+use Modules\Repair\Models\RepairUsedService;
 
 class RepairObserver
 {
@@ -38,15 +41,21 @@ class RepairObserver
         }
 
         if ($repair->payments()->exists()) {
-            $repair->payments()->delete();
+            $repair->payments()->each(function (RepairPayment $payment) {
+                $payment->delete();
+            });
         }
 
         if ($repair->usedParts()->exists()) {
-            $repair->usedParts()->delete();
+            $repair->usedParts()->each(function (RepairUsedPart $usedPart) {
+                $usedPart->delete();
+            });
         }
 
         if ($repair->usedServices()->exists()) {
-            $repair->usedServices()->delete();
+            $repair->usedServices()->each(function (RepairUsedService $usedService) {
+                $usedService->delete();
+            });
         }
     }
 
@@ -58,6 +67,31 @@ class RepairObserver
         $user_id = auth()->id();
         if ($user_id)
             $repair->updated_by = $user_id;
+
+
+        if ($repair->payments()->exists()) {
+            $repair->payments()->each(function (RepairPayment $repairPayment) use ($repair) {
+                if ($repair->deleted_at === $repairPayment->deleted_at) {
+                    $repairPayment->restore();
+                }
+            });
+        }
+
+        if ($repair->usedParts()->exists()) {
+            $repair->usedParts()->each(function (RepairUsedPart $usedPart) use ($repair) {
+                if ($repair->deleted_at === $usedPart->deleted_at) {
+                    $usedPart->restore();
+                }
+            });
+        }
+
+        if ($repair->usedServices()->exists()) {
+            $repair->usedServices()->each(function (RepairUsedService $usedService) use ($repair) {
+                if ($repair->deleted_at === $usedService->deleted_at) {
+                    $usedService->restore();
+                }
+            });
+        }
     }
 
     /**
@@ -66,15 +100,21 @@ class RepairObserver
     public function forceDeleting(Repair $repair): void
     {
         if ($repair->payments()->withTrashed()->exists()) {
-            $repair->payments()->withTrashed()->forceDelete();
+            $repair->payments()->withTrashed()->each(function (RepairPayment $payment) {
+                $payment->forceDelete();
+            });
         }
 
         if ($repair->usedParts()->withTrashed()->exists()) {
-            $repair->usedParts()->withTrashed()->forceDelete();
+            $repair->usedParts()->withTrashed()->each(function (RepairUsedPart $repairUsedPart) {
+                $repairUsedPart->forceDelete();
+            });
         }
 
         if ($repair->usedServices()->withTrashed()->exists()) {
-            $repair->usedServices()->withTrashed()->forceDelete();
+            $repair->usedServices()->withTrashed()->each(function (RepairUsedService $repairUsedService) {
+                $repairUsedService->forceDelete();
+            });
         }
     }
 
