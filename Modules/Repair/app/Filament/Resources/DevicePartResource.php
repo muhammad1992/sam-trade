@@ -2,7 +2,7 @@
 
 namespace Modules\Repair\Filament\Resources;
 
-use App\Filament\Resources\DevicePartResource\Pages;
+use Modules\Repair\Filament\Resources\DevicePartResource\Pages;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -31,14 +31,15 @@ class DevicePartResource extends Resource
 {
     protected static ?string $model = DevicePart::class;
 
+    protected static ?string $label = 'Запчасть';
+    protected static ?string $pluralLabel = 'Запчасти';
+
     protected static ?string $slug = 'device-parts';
 
     protected static ?string $navigationGroup = 'Данные';
 
     protected static ?int $navigationSort = 6;
-
     protected static ?string $navigationLabel = 'Запчасти';
-    protected static ?string $label = 'Запчасть';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
@@ -176,7 +177,7 @@ class DevicePartResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => \Modules\Repair\Filament\Resources\DevicePartResource\Pages\ListDeviceParts::route('/'),
+            'index' => Pages\ListDeviceParts::route('/'),
         ];
     }
 
