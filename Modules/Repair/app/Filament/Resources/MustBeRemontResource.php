@@ -366,6 +366,10 @@ class MustBeRemontResource extends Resource
                             })
                             ->required(),
 
+                        Textarea::make('comment')
+                            ->label('Комментарий')
+                            ->nullable(),
+
                         Select::make('status')
                             ->default(fn($record) => $record->status)
                             ->label('Статус')
@@ -392,6 +396,7 @@ class MustBeRemontResource extends Resource
                             'counter_from' => data_get($data, 'counter_from'),
                             'result' => data_get($data, 'result'),
                             'status' => data_get($data, 'status'),
+                            'comment' => data_get($data, 'comment'),
                             'repaired_at' => $repaired_at,
                             'repaired_by' => auth()->id(),
                         ]);
