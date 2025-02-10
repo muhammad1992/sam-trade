@@ -20,6 +20,7 @@ use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
 use Modules\Inventory\Filament\Resources\SalesResource\Pages;
 use Modules\Inventory\Models\Sale;
+use Modules\Repair\Models\DevicePart;
 use Modules\Repair\Models\DeviceType;
 
 class SaleResource extends Resource
@@ -43,6 +44,7 @@ class SaleResource extends Resource
             ->schema([
                 Forms\Components\TextInput::make('amount')
                     ->label('Количество')
+                    ->default(1)
                     ->numeric()
                     ->required()
                     ->reactive(),
@@ -67,6 +69,17 @@ class SaleResource extends Resource
                 Forms\Components\Select::make('item_id')
                     ->relationship('item', 'name')
                     ->label('Запчасть')
+                    ->afterStateUpdated(function ($state, callable $set, callable $get) {
+                        $totalSum = 0;
+
+                        $item = DevicePart::find($state);
+
+                        if ($get('date') != '') {
+                            $totalSum += $item->price;
+                        }
+
+                        $set('price', $totalSum);
+                    })
                     ->reactive()
                     ->options(function (callable $get) {
                         $typeId = $get('type_id');
@@ -140,7 +153,7 @@ class SaleResource extends Resource
                                             if ($currencyId == Currency::UZS_ID) {
                                                 $totalSum += $amount;
                                             } elseif ($currencyId == Currency::USD_ID) {
-                                                $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
+                                                $currencyRate = (int)CurrencyRate::getRate($get('date'));
                                                 $totalSum += $amount * $currencyRate;
                                             }
                                         }
@@ -170,7 +183,7 @@ class SaleResource extends Resource
                                             if ($currencyId == Currency::UZS_ID) {
                                                 $totalSum += $amount;
                                             } elseif ($currencyId == Currency::USD_ID) {
-                                                $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
+                                                $currencyRate = (int)CurrencyRate::getRate($get('date'));
                                                 $totalSum += $amount * $currencyRate;
                                             }
                                         }
@@ -194,7 +207,7 @@ class SaleResource extends Resource
                                             if ($currencyId == Currency::UZS_ID) {
                                                 $totalSum += $amount;
                                             } elseif ($currencyId == Currency::USD_ID) {
-                                                $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
+                                                $currencyRate = (int)CurrencyRate::getRate($get('date'));
                                                 $totalSum += $amount * $currencyRate;
                                             }
                                         }
@@ -218,7 +231,7 @@ class SaleResource extends Resource
                                             if ($currencyId == Currency::UZS_ID) {
                                                 $totalSum += $amount;
                                             } elseif ($currencyId == Currency::USD_ID) {
-                                                $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
+                                                $currencyRate = (int)CurrencyRate::getRate($get('date'));
                                                 $totalSum += $amount * $currencyRate;
                                             }
                                         }
