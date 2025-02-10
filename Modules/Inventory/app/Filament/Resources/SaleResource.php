@@ -44,14 +44,17 @@ class SaleResource extends Resource
                 Forms\Components\TextInput::make('amount')
                     ->label('Количество')
                     ->required()
+                    ->reactive()
                     ->numeric(),
                 Forms\Components\TextInput::make('price')
                     ->label('Цена')
                     ->required()
+                    ->reactive()
                     ->numeric(),
                 Forms\Components\DatePicker::make('date')
                     ->label('Дата создания')
                     ->native(false)
+                    ->reactive()
                     ->required(),
                 Forms\Components\Select::make('warehouse_id')
                     ->label('Склад')
@@ -81,6 +84,23 @@ class SaleResource extends Resource
                 Forms\Components\Textarea::make('note')
                     ->label('Примечание')
                     ->columnSpan(2),
+
+                Placeholder::make('total_sum')
+                    ->label('')
+                    ->content(function ($get) {
+                        $totalSum = 0;
+                        $amount = $get('amount') ?? 0;
+                        $price = $get('price') ?? 0;
+                        if ($amount > 0 && $get('date') != '') {
+                            $currencyRate = (int)CurrencyRate::getRate($get('date'));
+                            $totalSum += $amount * $price * $currencyRate;
+                        }
+
+                        return "Сумма: " . number_format($totalSum, 0, '.', ' ');
+                    })
+                    ->extraAttributes([
+                        'class' => 'text-right font-bold',
+                    ]),
 
                 Fieldset::make('Оплата')
                     ->schema([
@@ -213,14 +233,27 @@ class SaleResource extends Resource
                                             }
                                         }
 
-                                        return "Сум: " . number_format($totalSum, 0, '.', ' ');
+                                        return "Сумма платежа: " . number_format($totalSum, 0, '.', ' ');
                                     })
                                     ->columnSpan(4)
                                     ->extraAttributes([
                                         'class' => 'text-right font-bold',
                                     ]),
                             ]),
-                    ])->columns(2)->columnSpan(2),
+
+                        Placeholder::make('payment_total_sum')
+                            ->label('')
+                            ->content(function ($get) {
+                                $payments = $get('payments') ?? [];
+                                $totalSum = array_sum(array_column($payments, 'amount'));
+
+                                return "Общая сумма платежа: " . number_format($totalSum, 0, '.', ' ');
+                            })
+                            ->columnSpan(4)
+                            ->extraAttributes([
+                                'class' => 'text-right font-bold',
+                            ]),
+                    ])->columns(2)->columnSpan(3),
 
             ]);
     }
