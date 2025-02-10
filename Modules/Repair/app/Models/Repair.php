@@ -35,6 +35,7 @@ class Repair extends Model
         'counter_from',
         'payment',
         'status',
+        'mr_teibo',
         'repaired_at',
         'repaired_by',
         'seal_number',

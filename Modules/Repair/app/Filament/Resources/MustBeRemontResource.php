@@ -23,8 +23,10 @@ use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Actions\ForceDeleteBulkAction;
 use Filament\Tables\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -300,6 +302,10 @@ class MustBeRemontResource extends Resource
                     ->toggleable()
                     ->wrap(),
 
+                ToggleColumn::make('mr_teibo')
+                    ->label('Mr. Teibo')
+                    ->afterStateUpdated(fn ($record, $state) => $record->update(['mr_teibo' => $state])),
+
                 //diagnostics_payment
                 TextColumn::make('payments_sum_amount')
                     ->sum(['payments' => function ($query) {
@@ -324,6 +330,12 @@ class MustBeRemontResource extends Resource
                         }
                     }),
                 TrashedFilter::make(),
+                TernaryFilter::make('mr_teibo')
+                    ->label('Mr.Tiebo')
+                    ->nullable()
+                    ->placeholder('Все')
+                    ->trueLabel('только Mr.Tiebo')
+                    ->falseLabel('кроме Mr.Tiebo')
             ])
             ->actions([
                 EditAction::make(),
