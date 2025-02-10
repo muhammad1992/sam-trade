@@ -133,6 +133,8 @@ class RepairPaymentResource extends Resource
     {
         return [
             'index' => Pages\ListRepairPayments::route('/'),
+            'create' => Pages\CreateRepairPayment::route('/create'),
+            'edit' => Pages\EditRepairPayment::route('/{record}/edit'),
         ];
     }
 }

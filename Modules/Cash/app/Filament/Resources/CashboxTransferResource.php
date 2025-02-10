@@ -135,8 +135,8 @@ class CashboxTransferResource extends Resource
         return [
 //            'index' => \Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\ListCashboxTransfers::route('/'),
             'index' => \Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\ManageCashboxTransfer::route('/'),
-//            'create' => \Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\CreateCashboxTransfer::route('/create'),
-//            'edit' => \Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\EditCashboxTransfer::route('/{record}/edit'),
+            'create' => \Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\CreateCashboxTransfer::route('/create'),
+            'edit' => \Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\EditCashboxTransfer::route('/{record}/edit'),
         ];
     }
 

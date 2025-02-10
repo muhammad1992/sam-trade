@@ -144,7 +144,7 @@ class CurrencyExchangeResource extends Resource
         return [
 //            'index' => \Modules\Cash\Filament\Resources\CurrencyExchangeResource\Pages\ListCurrencyExchanges::route('/'),
             'index' => \Modules\Cash\Filament\Resources\CurrencyExchangeResource\Pages\ManageCurrencyExchange::route('/'),
-//            'create' => \Modules\Cash\Filament\Resources\CurrencyExchangeResource\Pages\CreateCurrencyExchange::route('/create'),
+            'create' => \Modules\Cash\Filament\Resources\CurrencyExchangeResource\Pages\CreateCurrencyExchange::route('/create'),
 //            'edit' => EditCurrencyExchange::route('/{record}/edit'),
             'view' => Pages\ViewCurrencyExchange::route('/{record}'),
         ];
