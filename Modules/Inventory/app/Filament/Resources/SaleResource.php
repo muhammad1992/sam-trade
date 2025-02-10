@@ -57,16 +57,6 @@ class SaleResource extends Resource
                     ->reactive()
                     ->options(Currency::query()->pluck('name', 'id'))
                     ->required(),
-                Forms\Components\DatePicker::make('date')
-                    ->label('Дата создания')
-                    ->native(false)
-                    ->reactive()
-                    ->default(date('Y-m-d'))
-                    ->required(),
-                Forms\Components\Select::make('warehouse_id')
-                    ->label('Склад')
-                    ->relationship('warehouse', 'name')
-                    ->required(),
                 Select::make('type_id')
                     ->label('Тип устройства')
                     ->searchable()
@@ -88,9 +78,18 @@ class SaleResource extends Resource
                             ->pluck('name', 'id');
                     })
                     ->required(),
+                Forms\Components\Select::make('warehouse_id')
+                    ->label('Склад')
+                    ->relationship('warehouse', 'name')
+                    ->required(),
+                Forms\Components\DatePicker::make('date')
+                    ->label('Дата создания')
+                    ->native(false)
+                    ->reactive()
+                    ->default(date('Y-m-d'))
+                    ->required(),
                 Forms\Components\Textarea::make('note')
-                    ->label('Примечание')
-                    ->columnSpan(2),
+                    ->label('Примечание'),
 
                 Placeholder::make('total_sum')
                     ->label('')
@@ -111,7 +110,6 @@ class SaleResource extends Resource
 
                         return "Сумма: " . number_format($totalSum, 0, '.', ' ');
                     })
-                    ->columnSpan(3)
                     ->extraAttributes([
                         'class' => 'text-right font-bold',
                     ]),
