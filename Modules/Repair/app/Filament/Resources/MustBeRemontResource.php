@@ -35,13 +35,18 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Carbon;
 use Modules\Cash\Models\Currency;
 use Modules\Repair\Enums\RepairStatusesEnum;
+use Modules\Repair\Enums\WarehousesEnum;
 use Modules\Repair\Filament\Resources\MustBeRemontResource\Pages;
 use Modules\Repair\Models\Cashbox;
 use Modules\Repair\Models\DefectOption;
 use Modules\Repair\Models\DeviceModel;
+use Modules\Repair\Models\DevicePart;
 use Modules\Repair\Models\DeviceType;
 use Modules\Repair\Models\Repair;
+use Modules\Repair\Models\RepairUsedPart;
+use Modules\Repair\Models\RepairUsedService;
 use Modules\Repair\Models\ResultOption;
+use Modules\Repair\Models\Service;
 
 class MustBeRemontResource extends Resource
 {
@@ -304,7 +309,7 @@ class MustBeRemontResource extends Resource
 
                 ToggleColumn::make('mr_teibo')
                     ->label('Mr. Teibo')
-                    ->afterStateUpdated(fn ($record, $state) => $record->update(['mr_teibo' => $state])),
+                    ->afterStateUpdated(fn($record, $state) => $record->update(['mr_teibo' => $state])),
 
                 //diagnostics_payment
                 TextColumn::make('payments_sum_amount')
@@ -351,19 +356,26 @@ class MustBeRemontResource extends Resource
                             ->required(),
 
                         Select::make('result')
-                            ->default(fn($record) => $record->result)
                             ->multiple()
-                            ->options(ResultOption::orderBy('name')->pluck('name', 'name')->toArray())
+                            ->options(function () {
+                                $services = Service::orderBy('name')->get();
+                                $deviceParts = DevicePart::orderBy('name')->get();
+
+                                $options = [];
+
+                                foreach ($services as $service) {
+                                    $options['s_' . $service->id] = $service->name;
+                                }
+
+                                foreach ($deviceParts as $devicePart) {
+                                    $options['p_' . $devicePart->id] = $devicePart->name;
+                                }
+
+                                return $options;
+                            })
                             ->optionsLimit(200)
                             ->searchable()
                             ->label('Результат')
-                            ->createOptionForm([
-                                TextInput::make('name')
-                                    ->label('Результат')
-                                    ->required(),
-                            ])->createOptionUsing(function ($data) {
-                                return ResultOption::create($data)->name;
-                            })
                             ->required(),
 
                         Textarea::make('comment')
@@ -392,14 +404,46 @@ class MustBeRemontResource extends Resource
                             $repaired_at = $repaired_date;
                         }
 
+                        $selectedResults = data_get($data, 'result', []);
+
+                        $serviceIds = [];
+                        $devicePartIds = [];
+                        foreach ($selectedResults as $id) {
+                            if (str_starts_with($id, 's_')) {
+                                $serviceIds[] = str_replace('s_', '', $id);
+                            } elseif (str_starts_with($id, 'p_')) {
+                                $devicePartIds[] = str_replace('p_', '', $id);
+                            }
+                        }
+
+                        $services = Service::whereIn('id', $serviceIds)->get();
+                        $deviceParts = DevicePart::whereIn('id', $devicePartIds)->get();
+
                         $record->update([
                             'counter_from' => data_get($data, 'counter_from'),
-                            'result' => data_get($data, 'result'),
                             'status' => data_get($data, 'status'),
                             'comment' => data_get($data, 'comment'),
                             'repaired_at' => $repaired_at,
                             'repaired_by' => auth()->id(),
                         ]);
+
+                        foreach ($services as $service) {
+                            $record->usedServices()->create([
+                                'service_id' => $service->id,
+                                'price' => $service->price,
+                                'amount' => 1,
+                            ]);
+                        }
+
+                        foreach ($deviceParts as $devicePart) {
+                            $record->usedParts()->create([
+                                'warehouse_id' => WarehousesEnum::OFFICE,
+                                'part_id' => $devicePart->id,
+                                'price' => $devicePart->price,
+                                'amount' => 1,
+                            ]);
+                        }
+
                         Notification::make()
                             ->title('Data saved successfully!')
                             ->success()
