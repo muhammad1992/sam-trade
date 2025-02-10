@@ -50,7 +50,7 @@ class SaleResource extends Resource
                     ->reactive(),
                 Forms\Components\TextInput::make('price')
                     ->label('Цена')
-                    ->numeric()
+                    ->numeric(2, ',', ' ')
                     ->required()
                     ->reactive(),
                 Select::make('currency_id')
