@@ -267,19 +267,23 @@ class SaleResource extends Resource
                     ->label('Дата создания')
                     ->date()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('warehouse.name')
-                    ->label('Склад')
+                Tables\Columns\TextColumn::make('item.deviceType.name')
+                    ->label('Тип устройства')
                     ->numeric()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('item.name')
                     ->label('Запчасть')
                     ->numeric()
                     ->sortable(),
+                Tables\Columns\TextColumn::make('amount')
+                    ->label('Количество')
+                    ->numeric()
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('price')
                     ->label('Цена')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('amount')
-                    ->label('Количество')
+                Tables\Columns\TextColumn::make('warehouse.name')
+                    ->label('Склад')
                     ->numeric()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('note')
