@@ -96,6 +96,7 @@ class SaleResource extends Resource
                     ->numeric(2, ',', ' ')
                     ->required()
                     ->reactive(),
+
                 Select::make('currency_id')
                     ->label('Валюта')
                     ->default(Currency::UZS_ID)
@@ -120,6 +121,7 @@ class SaleResource extends Resource
                     })
                     ->options(Currency::query()->pluck('name', 'id'))
                     ->required(),
+
                 Forms\Components\DatePicker::make('date')
                     ->label('Дата создания')
                     ->afterStateUpdated(function ($state, callable $set, callable $get) {
