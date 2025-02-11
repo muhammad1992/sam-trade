@@ -357,8 +357,13 @@ class MustBeRemontResource extends Resource
 
                         Select::make('result')
                             ->multiple()
+                            //todo: default
                             ->options(function () {
+
+                                //todo get by repair.device.model.type_id
                                 $services = Service::orderBy('name')->get();
+
+                                //todo get by repair.device.model.type_id
                                 $deviceParts = DevicePart::orderBy('name')->get();
 
                                 $options = [];
@@ -379,6 +384,7 @@ class MustBeRemontResource extends Resource
                             ->required(),
 
                         Textarea::make('comment')
+                            ->default(fn($record) => $record->comment)
                             ->label('Комментарий')
                             ->nullable(),
 
@@ -416,10 +422,13 @@ class MustBeRemontResource extends Resource
                             }
                         }
 
+
+                        //todo fix
                         $services = Service::whereIn('id', $serviceIds)
                             ->where('type_id', $record->device->model->type_id)
                             ->get();
 
+                        //todo fix
                         $deviceParts = DevicePart::whereHas('types', function ($query) use ($record) {
                             $query->where('device_types.id', $record->device->model->type_id);
                         })->get();
@@ -433,6 +442,8 @@ class MustBeRemontResource extends Resource
                             'repaired_by' => auth()->id(),
                         ]);
 
+                        //todo yo'qlarini qo'shish
+                        //todo kerak emaslarni o'chirish
                         foreach ($services as $service) {
                             $record->usedServices()->create([
                                 'service_id' => $service->id,
