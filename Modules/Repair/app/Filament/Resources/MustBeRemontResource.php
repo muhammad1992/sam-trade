@@ -534,7 +534,10 @@ class MustBeRemontResource extends Resource
     {
         return parent::getEloquentQuery()
             ->whereNull('repaired_at')
-            ->where('status', '!=', RepairStatusesEnum::UNFIXABLE)
+            ->where(function (Builder $query) {
+                $query->where('status', '!=', RepairStatusesEnum::UNFIXABLE)
+                    ->orWhereNull('status');
+            })
             ->withoutGlobalScope(SoftDeletingScope::class);
     }
 

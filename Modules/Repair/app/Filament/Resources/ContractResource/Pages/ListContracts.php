@@ -44,14 +44,20 @@ class ListContracts extends ListRecords
                     fn(Builder $q) => $q->whereNotNull('repaired_at')
                         ->whereNull('issued_at')
                         ->whereNull('certified_at')
-                        ->where('status', '!=', RepairStatusesEnum::UNFIXABLE)
+                        ->where(function (Builder $query) {
+                            $query->where('status', '!=', RepairStatusesEnum::UNFIXABLE)
+                                ->orWhereNull('status');
+                        })
                 )),
 
             'Сертифицированный' => Tab::make()
                 ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereHas('repair',
                     fn(Builder $q) => $q->whereNotNull('certified_at')
                         ->whereNull('issued_at')
-                        ->where('status', '!=', RepairStatusesEnum::UNFIXABLE)
+                        ->where(function (Builder $query) {
+                            $query->where('status', '!=', RepairStatusesEnum::UNFIXABLE)
+                                ->orWhereNull('status');
+                        })
                 )),
 
             'Возвраты' => Tab::make()
