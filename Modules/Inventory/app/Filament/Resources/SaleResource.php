@@ -60,11 +60,11 @@ class SaleResource extends Resource
                         if ($get('date') != '' && $item) {
                             $currencyId = $get('currency_id') ?? 1;
 
-                            if ($currencyId == Currency::UZS_ID) {
-                                $totalSum += $item->price;
-                            } elseif ($currencyId == Currency::USD_ID) {
+                            if ($currencyId == Currency::USD_ID) {
+                                $totalSum = $item->price;
+                            } elseif ($currencyId == Currency::UZS_ID) {
                                 $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
-                                $totalSum += $item->price * $currencyRate;
+                                $totalSum = $item->price * $currencyRate;
                             }
                         }
 
@@ -108,11 +108,11 @@ class SaleResource extends Resource
                         if ($get('date') != '' && $item) {
                             $currencyId = $get('currency_id') ?? 1;
 
-                            if ($currencyId == Currency::UZS_ID) {
-                                $totalSum += $item->price;
-                            } elseif ($currencyId == Currency::USD_ID) {
+                            if ($currencyId == Currency::USD_ID) {
+                                $totalSum = $item->price;
+                            } elseif ($currencyId == Currency::UZS_ID) {
                                 $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
-                                $totalSum += $item->price * $currencyRate;
+                                $totalSum = $item->price * $currencyRate;
                             }
                         }
 
@@ -130,11 +130,11 @@ class SaleResource extends Resource
                         if ($get('date') != '' && $item) {
                             $currencyId = $get('currency_id') ?? 1;
 
-                            if ($currencyId == Currency::UZS_ID) {
-                                $totalSum += $item->price;
-                            } elseif ($currencyId == Currency::USD_ID) {
+                            if ($currencyId == Currency::USD_ID) {
+                                $totalSum = $item->price;
+                            } elseif ($currencyId == Currency::UZS_ID) {
                                 $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
-                                $totalSum += $item->price * $currencyRate;
+                                $totalSum = $item->price * $currencyRate;
                             }
                         }
 
@@ -157,10 +157,10 @@ class SaleResource extends Resource
                             $currencyId = $get('currency_id') ?? 1;
 
                             if ($currencyId == Currency::UZS_ID) {
-                                $totalSum += $amount * $price;
+                                $totalSum = $amount * $price;
                             } elseif ($currencyId == Currency::USD_ID) {
                                 $currencyRate = (int)CurrencyRate::getRate($get('date'));
-                                $totalSum += $amount * $price * $currencyRate;
+                                $totalSum = $amount * $price * $currencyRate;
                             }
                         }
 
