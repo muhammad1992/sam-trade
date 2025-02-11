@@ -371,6 +371,7 @@ class ContractResource extends Resource
                                     FileUpload::make('file')
                                         ->label('Документ')
                                         ->directory('contractFiles')
+                                        ->downloadable()
                                         ->disk('public')
                                         ->multiple(false)
                                         ->openable(),
@@ -722,9 +723,9 @@ class ContractResource extends Resource
                         Select::make('status')
                             ->default(fn($record) => $record->repair->status)
                             ->options([
-                                RepairStatusesEnum::FIXED->value => 'Зафиксированный',
+                                RepairStatusesEnum::FIXED->value => 'Исправлено',
                                 RepairStatusesEnum::CHECKED->value => 'Проверено',
-                                RepairStatusesEnum::UNFIXABLE->value => 'Неисправимо',
+                                RepairStatusesEnum::UNFIXABLE->value => 'Не исправимо',
                             ])
                             ->label('Статус')
                             ->native(false)
