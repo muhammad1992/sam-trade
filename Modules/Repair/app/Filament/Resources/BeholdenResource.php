@@ -174,13 +174,13 @@ class BeholdenResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->withoutGlobalScope(SoftDeletingScope::class)
             ->whereNotNull('issued_at')
             ->whereRaw('
-            (SELECT COALESCE(SUM(repair_payments.amount), 0) - repairs.payment
-             FROM repair_payments
-             WHERE repair_payments.repair_id = repairs.id) > 0
-        ');
+                (SELECT repairs.payment - COALESCE(SUM(repair_payments.amount), 0)
+                FROM repair_payments
+                WHERE repair_payments.repair_id = repairs.id) > 0
+            ')
+            ->whereNull('deleted_at');
     }
 
     public static function getPages(): array

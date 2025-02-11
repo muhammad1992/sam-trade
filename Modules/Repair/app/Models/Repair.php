@@ -56,7 +56,7 @@ class Repair extends Model
     {
         $totalPayments = $this->payments()->sum('amount');
 
-        return max($totalPayments - $this->payment, 0);
+        return max($this->payment - $totalPayments, 0);
     }
 
     protected function casts(): array
