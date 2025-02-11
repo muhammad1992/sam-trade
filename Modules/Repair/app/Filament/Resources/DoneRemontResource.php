@@ -206,6 +206,7 @@ class DoneRemontResource extends Resource
     {
         return parent::getEloquentQuery()
             ->whereNotNull('repaired_at')
+            ->where('status', '!=', RepairStatusesEnum::UNFIXABLE)
             ->withoutGlobalScope(SoftDeletingScope::class);
     }
 

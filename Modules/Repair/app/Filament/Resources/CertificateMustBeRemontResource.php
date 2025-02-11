@@ -16,6 +16,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Modules\Repair\Enums\RepairStatusesEnum;
 use Modules\Repair\Filament\Pages\CertificatePage;
 use Modules\Repair\Filament\Resources\CertificateMustBeRemontResource\Pages;
 use Modules\Repair\Models\Certificate;
@@ -145,6 +146,7 @@ class CertificateMustBeRemontResource extends Resource
     {
         return parent::getEloquentQuery()
             ->whereNotNull('repaired_at')
+            ->where('status', '!=', RepairStatusesEnum::UNFIXABLE)
             ->whereNull('certified_at')
             ->withoutGlobalScope(SoftDeletingScope::class);
     }

@@ -173,6 +173,7 @@ class BeholdenResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
+        // todo: deleted at
         return parent::getEloquentQuery()
             ->whereNotNull('issued_at')
             ->whereRaw('
