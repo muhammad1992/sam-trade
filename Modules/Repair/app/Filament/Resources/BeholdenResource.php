@@ -179,8 +179,7 @@ class BeholdenResource extends Resource
                 (SELECT repairs.payment - COALESCE(SUM(repair_payments.amount), 0)
                 FROM repair_payments
                 WHERE repair_payments.repair_id = repairs.id) > 0
-            ')
-            ->whereNull('deleted_at');
+            ');
     }
 
     public static function getPages(): array
