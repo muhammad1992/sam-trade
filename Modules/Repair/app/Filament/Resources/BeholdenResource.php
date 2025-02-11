@@ -179,7 +179,7 @@ class BeholdenResource extends Resource
             ->whereRaw('
                 (SELECT repairs.payment - COALESCE(SUM(repair_payments.amount), 0)
                 FROM repair_payments
-                WHERE repair_payments.repair_id = repairs.id) > 0
+                WHERE repair_payments.repair_id = repairs.id and repair_payments.deleted_at is null) > 0
             ');
     }
 
