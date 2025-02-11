@@ -358,13 +358,34 @@ class MustBeRemontResource extends Resource
                         Select::make('result')
                             ->multiple()
                             //todo: default
-                            ->options(function () {
+                            ->default(function ($record) {
+                                $selectedServices = $record->usedServices()->pluck('service_id')->toArray();
+                                $selectedParts = $record->usedParts()->pluck('part_id')->toArray();
+
+                                $defaultValues = [];
+
+                                foreach ($selectedServices as $serviceId) {
+                                    $defaultValues[] = 's_' . $serviceId;
+                                }
+
+                                foreach ($selectedParts as $partId) {
+                                    $defaultValues[] = 'p_' . $partId;
+                                }
+
+                                return $defaultValues;
+                            })
+                            ->options(function ($record) {
+                                //todo get by repair.device.model.type_id
+                                $services = Service::where('type_id', $record->device->model->type_id)
+                                    ->orderBy('name')
+                                    ->get();
 
                                 //todo get by repair.device.model.type_id
-                                $services = Service::orderBy('name')->get();
-
-                                //todo get by repair.device.model.type_id
-                                $deviceParts = DevicePart::orderBy('name')->get();
+                                $deviceParts = DevicePart::whereHas('types', function ($query) use ($record) {
+                                    $query->where('device_types.id', $record->device->model->type_id);
+                                })
+                                    ->orderBy('name')
+                                    ->get();
 
                                 $options = [];
 
@@ -414,6 +435,7 @@ class MustBeRemontResource extends Resource
 
                         $serviceIds = [];
                         $devicePartIds = [];
+
                         foreach ($selectedResults as $id) {
                             if (str_starts_with($id, 's_')) {
                                 $serviceIds[] = str_replace('s_', '', $id);
@@ -422,16 +444,14 @@ class MustBeRemontResource extends Resource
                             }
                         }
 
+                        $existingServiceIds = $record->usedServices()->pluck('service_id')->toArray();
+                        $existingPartIds = $record->usedParts()->pluck('part_id')->toArray();
 
                         //todo fix
-                        $services = Service::whereIn('id', $serviceIds)
-                            ->where('type_id', $record->device->model->type_id)
-                            ->get();
+                        $services = Service::whereIn('id', $serviceIds)->get();
 
                         //todo fix
-                        $deviceParts = DevicePart::whereHas('types', function ($query) use ($record) {
-                            $query->where('device_types.id', $record->device->model->type_id);
-                        })->get();
+                        $deviceParts = DevicePart::whereIn('id', $devicePartIds)->get();
 
 
                         $record->update([
@@ -443,22 +463,43 @@ class MustBeRemontResource extends Resource
                         ]);
 
                         //todo yo'qlarini qo'shish
+                        $newServiceIds = array_diff($serviceIds, $existingServiceIds);
                         //todo kerak emaslarni o'chirish
-                        foreach ($services as $service) {
-                            $record->usedServices()->create([
-                                'service_id' => $service->id,
-                                'price' => $service->price,
-                                'amount' => 1,
-                            ]);
+                        $removedServiceIds = array_diff($existingServiceIds, $serviceIds);
+
+
+                        $newPartIds = array_diff($devicePartIds, $existingPartIds);
+                        $removedPartIds = array_diff($existingPartIds, $devicePartIds);
+
+                        if (!empty($removedServiceIds)) {
+                            $record->usedServices()->whereIn('service_id', $removedServiceIds)->delete();
                         }
 
-                        foreach ($deviceParts as $devicePart) {
-                            $record->usedParts()->create([
-                                'warehouse_id' => WarehousesEnum::OFFICE,
-                                'part_id' => $devicePart->id,
-                                'price' => $devicePart->price,
-                                'amount' => 1,
-                            ]);
+                        foreach ($newServiceIds as $serviceId) {
+                            $service = $services->firstWhere('id', $serviceId);
+                            if ($service) {
+                                $record->usedServices()->create([
+                                    'service_id' => $service->id,
+                                    'price' => $service->price,
+                                    'amount' => 1,
+                                ]);
+                            }
+                        }
+
+                        if (!empty($removedPartIds)) {
+                            $record->usedParts()->whereIn('part_id', $removedPartIds)->delete();
+                        }
+
+                        foreach ($newPartIds as $partId) {
+                            $devicePart = $deviceParts->firstWhere('id', $partId);
+                            if ($devicePart) {
+                                $record->usedParts()->create([
+                                    'warehouse_id' => WarehousesEnum::OFFICE,
+                                    'part_id' => $devicePart->id,
+                                    'price' => $devicePart->price,
+                                    'amount' => 1,
+                                ]);
+                            }
                         }
 
                         Notification::make()
