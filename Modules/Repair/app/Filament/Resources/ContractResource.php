@@ -366,7 +366,6 @@ class ContractResource extends Resource
                                 ->itemLabel('')
                                 ->schema([
                                     TextInput::make('name')
-                                        ->required()
                                         ->label('Название документа'),
 
                                     FileUpload::make('file')
@@ -383,6 +382,7 @@ class ContractResource extends Resource
                                         ->rows(3),
                                 ])
                                 ->columns(2)
+                                ->defaultItems(0)
                                 ->columnSpanFull(),
 //                        ]),
                         ])->columns(2)->columnSpan(2),
