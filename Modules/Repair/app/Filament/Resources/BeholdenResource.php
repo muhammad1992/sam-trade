@@ -175,6 +175,7 @@ class BeholdenResource extends Resource
     {
         return parent::getEloquentQuery()
             ->withoutGlobalScope(SoftDeletingScope::class)
+            ->whereNotNull('issued_at')
             ->whereRaw('
             (SELECT COALESCE(SUM(repair_payments.amount), 0) - repairs.payment
              FROM repair_payments

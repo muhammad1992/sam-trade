@@ -416,8 +416,14 @@ class MustBeRemontResource extends Resource
                             }
                         }
 
-                        $services = Service::whereIn('id', $serviceIds)->get();
-                        $deviceParts = DevicePart::whereIn('id', $devicePartIds)->get();
+                        $services = Service::whereIn('id', $serviceIds)
+                            ->where('type_id', $record->device->model->type_id)
+                            ->get();
+
+                        $deviceParts = DevicePart::whereHas('types', function ($query) use ($record) {
+                            $query->where('device_types.id', $record->device->model->type_id);
+                        })->get();
+
 
                         $record->update([
                             'counter_from' => data_get($data, 'counter_from'),

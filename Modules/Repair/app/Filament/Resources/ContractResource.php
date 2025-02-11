@@ -708,6 +708,7 @@ class ContractResource extends Resource
                     ->action(function ($record, $data) {
                         $record->update([
                             'date' => $data['date'],
+                            'status' => $data['status'],
                         ]);
                     })
                     ->form([
@@ -716,6 +717,17 @@ class ContractResource extends Resource
                             ->label('Дата')
                             ->native(false)
 //                            ->default(date('Y-m-d'))
+                            ->required(),
+
+                        Select::make('status')
+                            ->default(fn($record) => $record->repair->status)
+                            ->options([
+                                RepairStatusesEnum::FIXED->value => 'Зафиксированный',
+                                RepairStatusesEnum::CHECKED->value => 'Проверено',
+                                RepairStatusesEnum::UNFIXABLE->value => 'Неисправимо',
+                            ])
+                            ->label('Статус')
+                            ->native(false)
                             ->required(),
                     ]),
 

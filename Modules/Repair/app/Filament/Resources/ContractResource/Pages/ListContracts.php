@@ -52,9 +52,10 @@ class ListContracts extends ListRecords
                 )),
 
             'Возвраты' => Tab::make()
-                ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereHas('repair',
-                    fn(Builder $q) => $q->where('status', RepairStatusesEnum::UNFIXABLE)
-                )),
+                ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereNull('date')
+                    ->whereHas('repair', fn(Builder $q) => $q->where('status', RepairStatusesEnum::UNFIXABLE)
+//                        ->whereNull('certified_at')
+                    )),
 
             'Закрыто' => Tab::make()
                 ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereHas('repair',
