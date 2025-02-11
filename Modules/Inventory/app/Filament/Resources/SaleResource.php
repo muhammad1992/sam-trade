@@ -60,11 +60,11 @@ class SaleResource extends Resource
                         if ($get('date') != '' && $item) {
                             $currencyId = $get('currency_id') ?? 1;
 
-                            if ($currencyId == Currency::UZS_ID) {
-                                $totalSum += $item->price;
-                            } elseif ($currencyId == Currency::USD_ID) {
+                            if ($currencyId == Currency::USD_ID) {
+                                $totalSum = $item->price;
+                            } elseif ($currencyId == Currency::UZS_ID) {
                                 $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
-                                $totalSum += $item->price * $currencyRate;
+                                $totalSum = $item->price * $currencyRate;
                             }
                         }
 
@@ -96,6 +96,7 @@ class SaleResource extends Resource
                     ->numeric(2, ',', ' ')
                     ->required()
                     ->reactive(),
+
                 Select::make('currency_id')
                     ->label('Валюта')
                     ->default(Currency::UZS_ID)
@@ -108,9 +109,9 @@ class SaleResource extends Resource
                         if ($get('date') != '' && $item) {
                             $currencyId = $get('currency_id') ?? 1;
 
-                            if ($currencyId == Currency::UZS_ID) {
-                                $totalSum += $item->price;
-                            } elseif ($currencyId == Currency::USD_ID) {
+                            if ($currencyId == Currency::USD_ID) {
+                                $totalSum = $item->price;
+                            } elseif ($currencyId == Currency::UZS_ID) {
                                 $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
                                 $totalSum += $item->price * $currencyRate;
                             }
@@ -120,6 +121,7 @@ class SaleResource extends Resource
                     })
                     ->options(Currency::query()->pluck('name', 'id'))
                     ->required(),
+
                 Forms\Components\DatePicker::make('date')
                     ->label('Дата создания')
                     ->afterStateUpdated(function ($state, callable $set, callable $get) {
@@ -130,11 +132,11 @@ class SaleResource extends Resource
                         if ($get('date') != '' && $item) {
                             $currencyId = $get('currency_id') ?? 1;
 
-                            if ($currencyId == Currency::UZS_ID) {
-                                $totalSum += $item->price;
-                            } elseif ($currencyId == Currency::USD_ID) {
+                            if ($currencyId == Currency::USD_ID) {
+                                $totalSum = $item->price;
+                            } elseif ($currencyId == Currency::UZS_ID) {
                                 $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
-                                $totalSum += $item->price * $currencyRate;
+                                $totalSum = $item->price * $currencyRate;
                             }
                         }
 
