@@ -37,7 +37,8 @@ class ListContracts extends ListRecords
     {
         return [
 
-            'Новый' => Tab::make()->query(fn($query) => $query->whereHas('repair', fn(Builder $q) => $q->whereNull('repaired_at'))),
+            'Новый' => Tab::make()->query(fn($query) => $query->whereHas('repair', fn(Builder $q) => $q->whereNull('issued_at')
+                ->whereNull('repaired_at'))),
 
             'Отремонтировано' => Tab::make()
                 ->modifyQueryUsing(fn(Builder $query): Builder => $query->whereHas('repair',

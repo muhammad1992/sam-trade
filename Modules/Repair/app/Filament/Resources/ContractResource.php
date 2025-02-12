@@ -708,12 +708,8 @@ class ContractResource extends Resource
                     ->color('info')
                     ->label('Дата выдачи')
                     ->action(function ($record, $data) {
-                        // todo: bu date qilinadimi o'zi
-                        $record->update([
-                            'date' => $data['date'],
-                        ]);
-
                         $record->repair->update([
+                            'issued_at' => $data['date'],
                             'status' => $data['status'],
                         ]);
 
