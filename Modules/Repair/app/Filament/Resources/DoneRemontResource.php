@@ -84,8 +84,14 @@ class DoneRemontResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Неисправности и деффекты'),
 
-                TextColumn::make('result')
-                    ->wrap()
+                TextColumn::make('results')
+                    ->default(function ($record) {
+                        $selectedServices = $record->repair->usedServices()->with('service')->get()->pluck('service.name')->toArray();
+
+                        $selectedParts = $record->repair->usedParts()->with('part')->get()->pluck('part.name')->toArray();
+
+                        return array_merge($selectedServices, $selectedParts);
+                    })
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Результат'),
@@ -116,6 +122,7 @@ class DoneRemontResource extends Resource
                 TextColumn::make('repaired_at')
                     ->label('Отремонтировано')
                     ->since()
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->dateTooltip(),
             ])
             ->filters([
