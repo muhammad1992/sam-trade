@@ -89,7 +89,6 @@ class CertificateDoneRemontResource extends Resource
                         return array_merge($selectedServices, $selectedParts);
                     })
                     ->wrap()
-                    ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Результат'),
 

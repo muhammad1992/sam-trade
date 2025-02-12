@@ -439,7 +439,6 @@ class ContractResource extends Resource
 
                         return array_merge($selectedServices, $selectedParts);
                     })
-                    ->searchable()
                     ->visible(fn($livewire) => $livewire->activeTab === 'Отремонтировано' || $livewire->activeTab === 'Сертифицированный' || $livewire->activeTab === 'Закрыто')
                     ->label('Результат')
                     ->toggleable(isToggledHiddenByDefault: true)
