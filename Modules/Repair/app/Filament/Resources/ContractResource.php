@@ -710,6 +710,7 @@ class ContractResource extends Resource
                     ->action(function ($record, $data) {
                         $record->repair->update([
                             'issued_at' => $data['date'],
+                            'issued_by' => auth()->user()->id,
                             'status' => $data['status'],
                         ]);
 
