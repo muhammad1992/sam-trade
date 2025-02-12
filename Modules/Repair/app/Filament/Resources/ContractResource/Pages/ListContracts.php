@@ -64,7 +64,7 @@ class ListContracts extends ListRecords
             'Возвраты' => Tab::make()
                 ->modifyQueryUsing(fn(Builder $query): Builder => $query
                     ->whereHas('repair', fn(Builder $q) => $q->where('status', RepairStatusesEnum::UNFIXABLE)
-                        ->whereNotNull('issued_at')
+                        ->whereNull('issued_at')
                     )),
 
             'Закрыто' => Tab::make()
