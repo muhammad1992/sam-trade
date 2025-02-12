@@ -18,6 +18,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Forms\Set;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Enums\Alignment;
 use Filament\Tables\Actions\Action;
@@ -707,10 +708,19 @@ class ContractResource extends Resource
                     ->color('info')
                     ->label('Дата выдачи')
                     ->action(function ($record, $data) {
+                        // todo: bu date qilinadimi o'zi
                         $record->update([
                             'date' => $data['date'],
+                        ]);
+
+                        $record->repair->update([
                             'status' => $data['status'],
                         ]);
+
+                        Notification::make()
+                            ->title('успешно завершен')
+                            ->success()
+                            ->send();
                     })
                     ->form([
                         DatePicker::make('date')
