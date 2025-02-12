@@ -58,10 +58,12 @@ class DoneRemontResource extends Resource
             ->columns([
                 TextColumn::make('contract.number')
                     ->label('Договор')
+                    ->sortable()
                     ->searchable(),
 
                 TextColumn::make('receipt_date')
                     ->label('Дата приема')
+                    ->sortable()
                     ->date(),
 
                 TextColumn::make('contract.contragent.name')
@@ -78,11 +80,13 @@ class DoneRemontResource extends Resource
                     ->description(function ($record) {
                         return $record->device->model->name;
                     })
+                    ->sortable()
                     ->searchable(),
 
                 TextColumn::make('defect')
                     ->wrap()
                     ->searchable()
+                    ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Неисправности и деффекты'),
 
@@ -110,12 +114,14 @@ class DoneRemontResource extends Resource
                     ->formatStateUsing(function ($state) {
                         return RepairStatusesEnum::tryFrom($state)->label();
                     })
+                    ->sortable()
                     ->searchable()
                     ->label('Статус'),
 
                 TextColumn::make('comment')
                     ->label('Комментарий')
                     ->searchable()
+                    ->sortable()
                     ->toggleable()
                     ->wrap(),
 
@@ -132,6 +138,7 @@ class DoneRemontResource extends Resource
                 TextColumn::make('repaired_at')
                     ->label('Отремонтировано')
                     ->since()
+                    ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->dateTooltip(),
             ])

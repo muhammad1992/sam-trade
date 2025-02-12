@@ -111,7 +111,7 @@ class CertificateMustBeRemontResource extends Resource
             ])
             ->actions([
                 Action::make('download')
-                    ->label('Barcha fayllarni yuklab olish')
+                    ->label('Скачать')
                     ->color('primary')
                     ->button()
                     ->action(function ($record) {
