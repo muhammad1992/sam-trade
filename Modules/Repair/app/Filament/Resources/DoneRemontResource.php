@@ -21,10 +21,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Carbon;
 use Modules\Repair\Enums\RepairStatusesEnum;
-use Modules\Repair\Models\DefectOption;
-use Modules\Repair\Models\Repair;
+use Modules\Repair\Enums\WarehousesEnum;
 use Modules\Repair\Filament\Resources\DoneRemontResource\Pages;
+use Modules\Repair\Models\DevicePart;
+use Modules\Repair\Models\Repair;
 use Modules\Repair\Models\ResultOption;
+use Modules\Repair\Models\Service;
 
 class DoneRemontResource extends Resource
 {
@@ -85,13 +87,21 @@ class DoneRemontResource extends Resource
                     ->label('Неисправности и деффекты'),
 
                 TextColumn::make('results')
-                    ->default(function ($record) {
+//                    ->default(function ($record) {
+//                        $selectedServices = $record->usedServices()->with('service')->get()->pluck('service.name')->toArray();
+//
+//                        $selectedParts = $record->usedParts()->with('part')->get()->pluck('part.name')->toArray();
+//
+//                        return array_merge($selectedServices, $selectedParts);
+//                    })
+                    ->getStateUsing(function ($record) {
                         $selectedServices = $record->usedServices()->with('service')->get()->pluck('service.name')->toArray();
 
                         $selectedParts = $record->usedParts()->with('part')->get()->pluck('part.name')->toArray();
 
                         return array_merge($selectedServices, $selectedParts);
                     })
+                    ->wrap()
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Результат'),
@@ -140,9 +150,46 @@ class DoneRemontResource extends Resource
                             ->required(),
 
                         Select::make('result')
-                            ->default(fn($record) => $record->result)
+                            ->default(function ($record) {
+                                $res = [];
+
+                                $existingServiceIds = $record->usedServices()->pluck('service_id')->toArray();
+                                $existingPartIds = $record->usedParts()->pluck('part_id')->toArray();
+
+                                foreach ($existingPartIds as $partId) {
+                                    $res[] = 'p_' . $partId;
+                                }
+                                foreach ($existingServiceIds as $serviceId) {
+                                    $res[] = 's_' . $serviceId;
+                                }
+                                return $res;
+                            })
                             ->multiple()
-                            ->options(ResultOption::orderBy('name')->pluck('name', 'name')->toArray())
+                            ->options(function ($record) {
+                                //todo get by repair.device.model.type_id
+                                $services = Service::where('type_id', $record->device->model->type_id)
+                                    ->orderBy('name')
+                                    ->get();
+
+                                //todo get by repair.device.model.type_id
+                                $deviceParts = DevicePart::whereHas('types', function ($query) use ($record) {
+                                    $query->where('device_types.id', $record->device->model->type_id);
+                                })
+                                    ->orderBy('name')
+                                    ->get();
+
+                                $options = [];
+
+                                foreach ($services as $service) {
+                                    $options['s_' . $service->id] = $service->name;
+                                }
+
+                                foreach ($deviceParts as $devicePart) {
+                                    $options['p_' . $devicePart->id] = $devicePart->name;
+                                }
+
+                                return $options;
+                            })
                             ->optionsLimit(200)
                             ->searchable()
                             ->label('Результат')
@@ -177,13 +224,77 @@ class DoneRemontResource extends Resource
                             $repaired_at = $repaired_date;
                         }
 
+                        $selectedResults = data_get($data, 'result', []);
+
+                        $serviceIds = [];
+                        $devicePartIds = [];
+
+                        foreach ($selectedResults as $id) {
+                            if (str_starts_with($id, 's_')) {
+                                $serviceIds[] = str_replace('s_', '', $id);
+                            } elseif (str_starts_with($id, 'p_')) {
+                                $devicePartIds[] = str_replace('p_', '', $id);
+                            }
+                        }
+
+                        $existingServiceIds = $record->usedServices()->pluck('service_id')->toArray();
+                        $existingPartIds = $record->usedParts()->pluck('part_id')->toArray();
+
+                        //todo fix
+                        $services = Service::whereIn('id', $serviceIds)->get();
+
+                        //todo fix
+                        $deviceParts = DevicePart::whereIn('id', $devicePartIds)->get();
+
+
                         $record->update([
                             'counter_from' => data_get($data, 'counter_from'),
-                            'result' => data_get($data, 'result'),
                             'status' => data_get($data, 'status'),
+                            'comment' => data_get($data, 'comment'),
                             'repaired_at' => $repaired_at,
                             'repaired_by' => auth()->id(),
                         ]);
+
+                        //todo yo'qlarini qo'shish
+                        $newServiceIds = array_diff($serviceIds, $existingServiceIds);
+                        //todo kerak emaslarni o'chirish
+                        $removedServiceIds = array_diff($existingServiceIds, $serviceIds);
+
+
+                        $newPartIds = array_diff($devicePartIds, $existingPartIds);
+                        $removedPartIds = array_diff($existingPartIds, $devicePartIds);
+
+                        if (!empty($removedServiceIds)) {
+                            $record->usedServices()->whereIn('service_id', $removedServiceIds)->delete();
+                        }
+
+                        foreach ($newServiceIds as $serviceId) {
+                            $service = $services->firstWhere('id', $serviceId);
+                            if ($service) {
+                                $record->usedServices()->create([
+                                    'service_id' => $service->id,
+                                    'price' => $service->price,
+                                    'amount' => 1,
+                                ]);
+                            }
+                        }
+
+                        if (!empty($removedPartIds)) {
+                            $record->usedParts()->whereIn('part_id', $removedPartIds)->delete();
+                        }
+
+                        foreach ($newPartIds as $partId) {
+                            $devicePart = $deviceParts->firstWhere('id', $partId);
+                            if ($devicePart) {
+                                $record->usedParts()->create([
+                                    'warehouse_id' => WarehousesEnum::OFFICE,
+                                    'part_id' => $devicePart->id,
+                                    'price' => $devicePart->price,
+                                    'amount' => 1,
+                                ]);
+                            }
+                        }
+
                         Notification::make()
                             ->title('Data saved successfully!')
                             ->success()
