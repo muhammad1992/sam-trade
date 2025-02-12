@@ -3,6 +3,7 @@
 namespace Modules\Repair\Filament\Resources;
 
 use Filament\Forms\Form;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables\Actions\Action;
 use Filament\Tables\Actions\BulkActionGroup;
@@ -16,11 +17,14 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Facades\Response;
+use Illuminate\Support\Facades\Storage;
 use Modules\Repair\Enums\RepairStatusesEnum;
 use Modules\Repair\Filament\Pages\CertificatePage;
 use Modules\Repair\Filament\Resources\CertificateMustBeRemontResource\Pages;
 use Modules\Repair\Models\Certificate;
 use Modules\Repair\Models\Repair;
+use ZipArchive;
 
 class CertificateMustBeRemontResource extends Resource
 {
@@ -106,6 +110,52 @@ class CertificateMustBeRemontResource extends Resource
                 TrashedFilter::make(),
             ])
             ->actions([
+                Action::make('download')
+                    ->label('Barcha fayllarni yuklab olish')
+                    ->color('primary')
+                    ->button()
+                    ->action(function ($record) {
+                        if (!$record->contract || $record->contract->documents->isEmpty()) {
+                            Notification::make()
+                                ->title('Fayllar topilmadi!')
+                                ->danger()
+                                ->send();
+                            return;
+                        }
+
+                        $zipFileName = 'documents_' . now()->timestamp . '.zip';
+                        $zipFilePath = storage_path('app/' . $zipFileName);
+
+                        $zip = new ZipArchive();
+                        if ($zip->open($zipFilePath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+                            Notification::make()
+                                ->title('ZIP yaratib bo‘lmadi!')
+                                ->danger()
+                                ->send();
+                            return;
+                        }
+
+                        $addedFiles = 0;
+                        foreach ($record->contract->documents as $document) {
+                            if (file_exists($document->file)) {
+                                $zip->addFile($document->file, basename($document->file));
+                                $addedFiles++;
+                            }
+                        }
+
+                        $zip->close();
+
+                        if ($addedFiles === 0) {
+                            Notification::make()
+                                ->title('ZIP bo‘sh, hech qanday fayl qo‘shilmadi!')
+                                ->danger()
+                                ->send();
+                            return;
+                        }
+
+                        return Response::download($zipFilePath)->deleteFileAfterSend(true);
+                    }),
+
                 Action::make('calculation')
                     ->icon('heroicon-o-calculator')
                     ->color(function ($record) {
