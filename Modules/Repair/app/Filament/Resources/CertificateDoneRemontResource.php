@@ -80,7 +80,14 @@ class CertificateDoneRemontResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Неисправности и деффекты'),
 
-                TextColumn::make('result')
+                TextColumn::make('results')
+                    ->getStateUsing(function ($record) {
+                        $selectedServices = $record->usedServices()->with('service')->get()->pluck('service.name')->toArray();
+
+                        $selectedParts = $record->usedParts()->with('part')->get()->pluck('part.name')->toArray();
+
+                        return array_merge($selectedServices, $selectedParts);
+                    })
                     ->wrap()
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true)
