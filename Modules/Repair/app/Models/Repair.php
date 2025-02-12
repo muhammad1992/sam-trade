@@ -2,6 +2,7 @@
 
 namespace Modules\Repair\Models;
 
+use App\Models\CurrencyInnerRate;
 use App\Models\Province;
 use App\Models\Region;
 use App\Models\User;
@@ -65,6 +66,7 @@ class Repair extends Model
             'receipt_date' => 'date',
             'result' => 'array',
             'defect' => 'array',
+            'repaired_at' => 'datetime'
         ];
     }
 
@@ -133,50 +135,30 @@ class Repair extends Model
         return $this->belongsTo(User::class, 'deleted_by');
     }
 
-    public function totalContactSum()
+    public function totalContractSum(): int
     {
         $items_total = 0;
-//      $currency_rate = (int)CurrencyInnerRate::getRate($this->repaired_at);
 
-        $used_items = [
-            'services' => [],
-            'parts' => [],
-        ];
+        if ($this->repaired_at) {
 
-        $this->usedServices->each(function (RepairUsedService $service) use (&$used_items) {
-            $type = $service->service->type_id ? 'services' : 'top_services';
+            $rate = CurrencyInnerRate::getRate($this->repaired_at->format('Y-m-d')) ?? 0;
 
-            $used_items[$type][$service->service_id] = [
-                'amount' => $service->amount,
-                'price' => $service->price,
-            ];
-        });
+            $this->usedServices->each(function (RepairUsedService $service) use (&$items_total, $rate) {
+                $items_total += $service->amount * $service->price * $rate;
+            });
 
-        $this->usedParts->each(function (RepairUsedPart $part) use (&$used_items) {
-            $used_items['parts'][$part->part_id] = [
-                'amount' => $part->amount,
-                'price' => $part->price,
-            ];
-        });
-
-
-        foreach ($used_items['services'] as $service) {
-            $items_total += $service['amount'] * $service['price'];
+            $this->usedParts->each(function (RepairUsedPart $part) use (&$items_total, $rate) {
+                $items_total += $part->amount * $part->price * $rate;
+            });
         }
 
-        foreach ($used_items['parts'] as $part) {
-            $items_total += $part['amount'] * $part['price'];
-        }
-
-//      $items_total_in_sum = $items_total * $currency_rate;
-
-        return $items_total + $this->gost_payment;
+        return (int)($items_total + $this->gost_payment);
     }
 
     public function diagnosticsPayment()
     {
         return $this->payments()->withoutTrashed()
             ->where('for_diagnostics', true)
-            ->sum('amount');
+            ->sum('amount_uzs');
     }
 }

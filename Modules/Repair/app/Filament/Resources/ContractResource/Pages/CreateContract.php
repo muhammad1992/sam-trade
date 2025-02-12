@@ -4,6 +4,7 @@ namespace Modules\Repair\Filament\Resources\ContractResource\Pages;
 
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
 use Modules\Repair\Filament\Resources\ContractResource;
 use Modules\Repair\Models\Contract;
@@ -80,7 +81,7 @@ class CreateContract extends CreateRecord
                     'currency_id' => $paymentItem['currency_id'],
                     'cashbox_id' => $paymentItem['cashbox_id'],
                     'amount' => $paymentItem['amount'],
-                    'amount_uzs' => $paymentItem['amount'] * CurrencyRate::getRate($paymentItem['date'], $paymentItem['currency_id']),
+                    'amount_uzs' => $paymentItem['currency_id'] == Currency::USD_ID ? ($paymentItem['amount'] * CurrencyRate::getRate($paymentItem['date'])) : $paymentItem['amount'],
                 ]);
             }
         }

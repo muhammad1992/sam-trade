@@ -2,7 +2,6 @@
 
 namespace Modules\Repair\Filament\Resources;
 
-use App\Models\CurrencyInnerRate;
 use Carbon\Carbon;
 use Cheesegrits\FilamentPhoneNumbers\Forms\Components\PhoneNumber;
 use Filament\Forms\Components\DatePicker;
@@ -52,8 +51,6 @@ use Modules\Repair\Models\DefectOption;
 use Modules\Repair\Models\DeviceModel;
 use Modules\Repair\Models\DeviceType;
 use Modules\Repair\Models\RepairPayment;
-use Modules\Repair\Models\RepairUsedPart;
-use Modules\Repair\Models\RepairUsedService;
 
 class ContractResource extends Resource
 {
@@ -344,12 +341,12 @@ class ContractResource extends Resource
                                                 if ($currencyId == Currency::UZS_ID) {
                                                     $totalSum += $amount;
                                                 } elseif ($currencyId == Currency::USD_ID) {
-                                                    $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
+                                                    $currencyRate = (int)CurrencyRate::getRate(substr($get('date'), 0, 10));
                                                     $totalSum += $amount * $currencyRate;
                                                 }
                                             }
 
-                                            return "Сум: " . number_format($totalSum, 2, '.', ' ');
+                                            return "Сум: " . number_format($totalSum, 0, '.', ' ');
                                         })
                                         ->columnSpan(4)
                                         ->extraAttributes([
@@ -550,6 +547,7 @@ class ContractResource extends Resource
                     ->action(function ($record, $data) {
                         $existing_payment_ids = collect($data['payment'])->pluck('id')->filter()->toArray();
                         RepairPayment::whereNotIn('id', $existing_payment_ids)
+                            ->where('for_diagnostics', false)
                             ->where('repair_id', $record->repair->id)
                             ->delete();
 
@@ -559,21 +557,21 @@ class ContractResource extends Resource
                                 $repair_payment->update([
                                     'repair_id' => $record->repair->id,
                                     'date' => $payment['date'],
-                                    'for_diagnostics' => true,
+                                    'for_diagnostics' => false,
                                     'currency_id' => $payment['currency_id'],
                                     'cashbox_id' => $payment['cashbox_id'],
                                     'amount' => $payment['amount'],
-                                    'amount_uzs' => $payment['amount'] * CurrencyRate::getRate($payment['date'], $payment['currency_id']),
+                                    'amount_uzs' => $payment['currency_id'] == Currency::USD_ID ? ($payment['amount'] * CurrencyRate::getRate($payment['date'])) : $payment['amount'],
                                 ]);
                             } else {
                                 RepairPayment::create([
                                     'repair_id' => $record->repair->id,
                                     'date' => $payment['date'],
-                                    'for_diagnostics' => true,
+                                    'for_diagnostics' => false,
                                     'currency_id' => $payment['currency_id'],
                                     'cashbox_id' => $payment['cashbox_id'],
                                     'amount' => $payment['amount'],
-                                    'amount_uzs' => $payment['amount'] * CurrencyRate::getRate($payment['date'], $payment['currency_id']),
+                                    'amount_uzs' => $payment['currency_id'] == Currency::USD_ID ? ($payment['amount'] * CurrencyRate::getRate($payment['date'])) : $payment['amount'],
                                 ]);
                             }
                         }
@@ -584,16 +582,16 @@ class ContractResource extends Resource
                             ->extraAttributes([
                                 'class' => 'text-right font-bold',
                             ])
-                            ->content(function ($record) {
+                            ->content(function (Contract $record) {
                                 $repair = $record->repair;
 
                                 if (!$repair) {
                                     return 'Repair not found';
                                 }
 
-                                $repair_total = $repair->totalContactSum();
+                                $repair_total = $repair->totalContractSum();
 
-                                return 'Сумма Дагавора: ' . number_format($repair_total, 2, thousands_separator: ' ');
+                                return 'Сумма договора: ' . number_format($repair_total, 0, thousands_separator: ' ');
                             }),
 
 
@@ -602,15 +600,16 @@ class ContractResource extends Resource
                             ->extraAttributes([
                                 'class' => 'text-right font-bold',
                             ])
-                            ->content(fn($record) => "Оплата: " . number_format($record->repair->payments->sum('amount'), 2, thousands_separator: ' ')),
-                        Fieldset::make('Оплата за диагностику')
+                            ->content(fn(Contract $record) => "Оплата за диагностику: " . number_format($record->repair->diagnosticsPayment(), 0, thousands_separator: ' ')),
+
+                        Fieldset::make('Оплата')
                             ->columns(4)
                             ->schema([
                                 Repeater::make('payment')
                                     ->default(function ($record) {
                                         return RepairPayment::with('currency')
                                             ->where('repair_id', $record->repair->id)
-                                            ->where('for_diagnostics', true)
+                                            ->where('for_diagnostics', false)
                                             ->orderBy('created_at')->get()
                                             ->map(function ($payment) {
                                                 return [
@@ -622,7 +621,7 @@ class ContractResource extends Resource
                                                 ];
                                             })->toArray();
                                     })
-                                    ->label('Платежи')
+                                    ->label('')
                                     ->columnSpan(4)
                                     ->columns(4)
                                     ->schema([
@@ -659,14 +658,14 @@ class ContractResource extends Resource
                                                     $currencyId = $get('currency_id') ?? 1;
 
                                                     if ($currencyId == Currency::UZS_ID) {
-                                                        $totalSum += $amount;
+                                                        $totalSum = $amount;
                                                     } elseif ($currencyId == Currency::USD_ID) {
-                                                        $currencyRate = (int)CurrencyInnerRate::getRate($get('date'));
-                                                        $totalSum += $amount * $currencyRate;
+                                                        $currencyRate = (int)CurrencyRate::getRate(substr($get('date'), 0, 10));
+                                                        $totalSum = $amount * $currencyRate;
                                                     }
                                                 }
 
-                                                return "Сум: " . number_format($totalSum, 2, '.', ' ');
+                                                return "Сум: " . number_format($totalSum, 0, '.', ' ');
                                             })
                                             ->columnSpan(4)
                                             ->extraAttributes([
@@ -680,7 +679,7 @@ class ContractResource extends Resource
                             ]),
                         Placeholder::make('total_sum')
                             ->label('')
-                            ->content(function ($get, $record) {
+                            ->content(function ($get, Contract $record) {
                                 $repair = $record->repair;
 
                                 if (!$repair) {
@@ -688,28 +687,29 @@ class ContractResource extends Resource
                                 }
 
                                 $payments = $get('payment') ?? [];
-                                $totalSum = 0;
+                                $totalPayment = 0;
 
                                 foreach ($payments as $payment) {
                                     $amount = $payment['amount'] ?? 0;
                                     if ($amount > 0) {
                                         $currencyId = $payment['currency_id'] ?? 1;
 
-                                        if ($currencyId == 1) {
-                                            $totalSum -= $amount;
-                                        } elseif ($currencyId == 2) {
-                                            $currencyRate = (int)CurrencyInnerRate::getRate($repair->repaired_at);
-                                            $totalSum -= $amount * $currencyRate;
+                                        if ($currencyId == Currency::UZS_ID) {
+                                            $totalPayment += $amount;
+                                        } elseif ($currencyId == Currency::USD_ID) {
+                                            $currencyRate = (int)CurrencyRate::getRate(substr($payment['date'], 0, 10));
+//                                            dd($currencyRate, $amount);
+                                            $totalPayment += ($amount * $currencyRate);
                                         }
                                     }
                                 }
 
-                                $diagnosticsPayment = $record->repair->payments->sum('amount_uzs');
-                                $contractSum = $repair->totalContactSum();
+                                $diagnosticsPayment = $record->repair->diagnosticsPayment();
+                                $contractSum = $repair->totalContractSum();
 
-                                $totalSum += $diagnosticsPayment + $contractSum;
+                                $debt = $contractSum - $diagnosticsPayment - $totalPayment;
 
-                                return "Общая сумма: " . number_format($totalSum, 2, '.', ' ');
+                                return "Долг: " . number_format($debt, 0, '.', ' ');
                             })
                             ->extraAttributes([
                                 'class' => 'text-right font-bold',
