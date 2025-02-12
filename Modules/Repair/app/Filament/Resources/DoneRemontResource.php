@@ -86,9 +86,9 @@ class DoneRemontResource extends Resource
 
                 TextColumn::make('results')
                     ->default(function ($record) {
-                        $selectedServices = $record->repair->usedServices()->with('service')->get()->pluck('service.name')->toArray();
+                        $selectedServices = $record->usedServices()->with('service')->get()->pluck('service.name')->toArray();
 
-                        $selectedParts = $record->repair->usedParts()->with('part')->get()->pluck('part.name')->toArray();
+                        $selectedParts = $record->usedParts()->with('part')->get()->pluck('part.name')->toArray();
 
                         return array_merge($selectedServices, $selectedParts);
                     })
