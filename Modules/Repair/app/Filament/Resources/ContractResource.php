@@ -52,6 +52,8 @@ use Modules\Repair\Models\DefectOption;
 use Modules\Repair\Models\DeviceModel;
 use Modules\Repair\Models\DeviceType;
 use Modules\Repair\Models\RepairPayment;
+use Modules\Repair\Models\RepairUsedPart;
+use Modules\Repair\Models\RepairUsedService;
 
 class ContractResource extends Resource
 {
@@ -429,7 +431,14 @@ class ContractResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->wrap(),
 
-                TextColumn::make('repair.result')
+                TextColumn::make('repair.results')
+                    ->default(function ($record) {
+                        $selectedServices = $record->repair->usedServices()->with('service')->get()->pluck('service.name')->toArray();
+
+                        $selectedParts = $record->repair->usedParts()->with('part')->get()->pluck('part.name')->toArray();
+
+                        return array_merge($selectedServices, $selectedParts);
+                    })
                     ->searchable()
                     ->visible(fn($livewire) => $livewire->activeTab === 'Отремонтировано' || $livewire->activeTab === 'Сертифицированный' || $livewire->activeTab === 'Закрыто')
                     ->label('Результат')
