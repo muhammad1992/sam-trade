@@ -441,6 +441,7 @@ class ContractResource extends Resource
                     ->formatStateUsing(function ($state) {
                         return RepairStatusesEnum::tryFrom($state)->label();
                     })
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->badge()
                     ->visible(fn($livewire) => $livewire->activeTab === 'Отремонтировано' || $livewire->activeTab === 'Сертифицированный' || $livewire->activeTab === 'Закрыто')
                     ->color(function ($state) {
@@ -464,18 +465,21 @@ class ContractResource extends Resource
                     ->sum(['payments' => function ($query) {
                         $query->where('for_diagnostics', true);
                     }], 'amount')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Диагностика')
                     ->alignCenter()
                     ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
 
                 TextColumn::make('repair.comment')
                     ->label('Комментарий')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->searchable()
                     ->toggleable()
                     ->wrap(),
 
                 TextColumn::make('repair.seal_number')
                     ->label('№ пломбы')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->visible(fn($livewire) => $livewire->activeTab === 'Сертифицированный' || $livewire->activeTab === 'Закрыто')
                     ->searchable(),
 
