@@ -265,7 +265,7 @@ class CashApp extends Component implements HasMingles
             DB::raw("'repair_payments' as source"),
             DB::raw('"repair_payments"."id"::TEXT as id'),
             'date',
-            DB::raw('NULL as currency_id'), // NULL for currency_id
+            'currency_id',
             DB::raw('NULL as item_id'),
             'amount',
             DB::raw('NULL as note'),
