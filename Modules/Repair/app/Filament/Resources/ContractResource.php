@@ -538,11 +538,11 @@ class ContractResource extends Resource
                 ])->icon('heroicon-o-printer')
                     ->link()
                     ->color('success')
-                    ->label('Печать'),
+                    ->label(''),
 
                 Action::make('payment')
-                    ->label('Оплата')
-                    ->color('secondary')
+                    ->label('')
+                    ->color('info')
                     ->icon('heroicon-o-banknotes')
                     ->action(function ($record, $data) {
                         $existing_payment_ids = collect($data['payment'])->pluck('id')->filter()->toArray();
@@ -621,6 +621,7 @@ class ContractResource extends Resource
                                                 ];
                                             })->toArray();
                                     })
+                                    ->addActionLabel('Добавить оплату')
                                     ->label('')
                                     ->columnSpan(4)
                                     ->columns(4)
@@ -718,7 +719,9 @@ class ContractResource extends Resource
 
                 Action::make('sumbit')
                     ->color('info')
-                    ->label('Дата выдачи')
+                    ->icon('heroicon-o-arrow-uturn-left')
+//                    ->label('Дата выдачи')
+                    ->label('')
                     ->action(function ($record, $data) {
                         $record->repair->update([
                             'issued_at' => $data['date'],
