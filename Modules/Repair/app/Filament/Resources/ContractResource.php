@@ -465,6 +465,14 @@ class ContractResource extends Resource
 //                    ->alignCenter()
 //                    ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
 
+                TextColumn::make('repair.payment')
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->label('Плата за услугу')
+                    ->sortable()
+                    ->alignRight()
+                    ->visible(fn($livewire) => $livewire->activeTab === 'Сертифицированный' || $livewire->activeTab === 'Отремонтировано' || $livewire->activeTab === 'Закрыто')
+                    ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
+
                 //diagnostics_payment
                 TextColumn::make('payments_sum_amount')
                     ->sum(['payments' => function ($query) {
@@ -475,9 +483,9 @@ class ContractResource extends Resource
                     ->alignCenter()
                     ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
 
-                TextColumn::make('repair.payment')
+                TextColumn::make('repair.debt')
                     ->toggleable(isToggledHiddenByDefault: false)
-                    ->label('Сумма')
+                    ->label('Долг')
                     ->alignRight()
                     ->visible(fn($livewire) => $livewire->activeTab === 'Сертифицированный' || $livewire->activeTab === 'Отремонтировано')
                     ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
@@ -568,7 +576,6 @@ class ContractResource extends Resource
                                     'currency_id' => $payment['currency_id'],
                                     'cashbox_id' => $payment['cashbox_id'],
                                     'amount' => $payment['amount'],
-                                    'amount_uzs' => $payment['currency_id'] == Currency::USD_ID ? ($payment['amount'] * CurrencyRate::getRate($payment['date'])) : $payment['amount'],
                                 ]);
                             } else {
                                 RepairPayment::create([
@@ -578,7 +585,6 @@ class ContractResource extends Resource
                                     'currency_id' => $payment['currency_id'],
                                     'cashbox_id' => $payment['cashbox_id'],
                                     'amount' => $payment['amount'],
-                                    'amount_uzs' => $payment['currency_id'] == Currency::USD_ID ? ($payment['amount'] * CurrencyRate::getRate($payment['date'])) : $payment['amount'],
                                 ]);
                             }
                         }

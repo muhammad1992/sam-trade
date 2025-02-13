@@ -114,7 +114,6 @@ class EditMustBeRemontRegion extends EditRecord
                     'currency_id' => $paymentItem['currency_id'],
                     'cashbox_id' => $paymentItem['cashbox_id'],
                     'amount' => $paymentItem['amount'],
-                    'amount_uzs' => $paymentItem['amount'] * CurrencyRate::getRate($paymentItem['date'], $paymentItem['currency_id']),
                 ])
                     ->save();
 

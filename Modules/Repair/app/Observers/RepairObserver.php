@@ -9,7 +9,6 @@ use Modules\Repair\Models\RepairUsedService;
 
 class RepairObserver
 {
-
     /**
      * Handle the Repair "creating" event.
      */

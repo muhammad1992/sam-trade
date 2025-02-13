@@ -60,7 +60,7 @@ class Repair extends Model
 
     public function getDebtAttribute()
     {
-        $totalPayments = $this->payments()->sum('amount');
+        $totalPayments = $this->payments()->sum('amount_uzs');
 
         return max($this->payment - $totalPayments, 0);
     }
