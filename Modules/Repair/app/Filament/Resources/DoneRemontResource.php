@@ -110,13 +110,6 @@ class DoneRemontResource extends Resource
                     ->searchable()
                     ->label('Статус'),
 
-                TextColumn::make('comment')
-                    ->label('Комментарий')
-                    ->searchable()
-                    ->sortable()
-                    ->toggleable()
-                    ->wrap(),
-
                 //diagnostics_payment
                 TextColumn::make('payments_sum_amount')
                     ->sum(['payments' => function ($query) {
@@ -125,6 +118,19 @@ class DoneRemontResource extends Resource
                     ->label('Диагностика')
                     ->alignCenter()
                     ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
+
+                TextColumn::make('payment')
+                    ->toggleable(isToggledHiddenByDefault: false)
+                    ->label('Сумма')
+                    ->alignRight()
+                    ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
+
+                TextColumn::make('comment')
+                    ->label('Комментарий')
+                    ->searchable()
+                    ->sortable()
+                    ->toggleable()
+                    ->wrap(),
 
                 //repaired_at
                 TextColumn::make('repaired_at')

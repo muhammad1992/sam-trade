@@ -475,6 +475,13 @@ class ContractResource extends Resource
                     ->alignCenter()
                     ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
 
+                TextColumn::make('repair.payment')
+                    ->toggleable(isToggledHiddenByDefault: false)
+                    ->label('Сумма')
+                    ->alignRight()
+                    ->visible(fn($livewire) => $livewire->activeTab === 'Сертифицированный' || $livewire->activeTab === 'Отремонтировано')
+                    ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
+
                 TextColumn::make('repair.comment')
                     ->label('Комментарий')
                     ->toggleable(isToggledHiddenByDefault: true)

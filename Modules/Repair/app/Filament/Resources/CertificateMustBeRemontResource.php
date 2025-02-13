@@ -104,12 +104,6 @@ class CertificateMustBeRemontResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Результат'),
 
-                TextColumn::make('comment')
-                    ->label('Комментарий')
-                    ->searchable()
-                    ->toggleable()
-                    ->wrap(),
-
                 //diagnostics_payment
                 TextColumn::make('payments_sum_amount')
                     ->sum(['payments' => function ($query) {
@@ -118,6 +112,18 @@ class CertificateMustBeRemontResource extends Resource
                     ->label('Диагностика')
                     ->alignCenter()
                     ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
+
+                TextColumn::make('payment')
+                    ->toggleable(isToggledHiddenByDefault: false)
+                    ->label('Сумма')
+                    ->alignRight()
+                    ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
+
+                TextColumn::make('comment')
+                    ->label('Комментарий')
+                    ->searchable()
+                    ->toggleable()
+                    ->wrap(),
             ])
             ->filters([
                 TrashedFilter::make(),

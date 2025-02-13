@@ -300,13 +300,6 @@ class MustBeRemontResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->wrap(),
 
-                TextColumn::make('comment')
-                    ->label('Комментарий')
-                    ->sortable()
-                    ->searchable()
-                    ->toggleable()
-                    ->wrap(),
-
                 ToggleColumn::make('mr_teibo')
                     ->label('Mr. Teibo')
                     ->afterStateUpdated(fn($record, $state) => $record->update(['mr_teibo' => $state])),
@@ -319,6 +312,13 @@ class MustBeRemontResource extends Resource
                     ->label('Диагностика')
                     ->alignCenter()
                     ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
+
+                TextColumn::make('comment')
+                    ->label('Комментарий')
+                    ->sortable()
+                    ->searchable()
+                    ->toggleable()
+                    ->wrap(),
             ])
             ->filters([
                 SelectFilter::make('type_id')

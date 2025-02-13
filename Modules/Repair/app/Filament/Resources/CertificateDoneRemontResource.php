@@ -98,17 +98,17 @@ class CertificateDoneRemontResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Результат'),
 
-                TextColumn::make('comment')
-                    ->label('Комментарий')
-                    ->searchable()
-                    ->toggleable()
-                    ->wrap(),
-
                 //paid
                 TextColumn::make('payments_sum_amount')
                     ->sum('payments', 'amount')
                     ->label('Оплата, сум')
                     ->alignCenter()
+                    ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
+
+                TextColumn::make('payment')
+                    ->toggleable(isToggledHiddenByDefault: false)
+                    ->label('Сумма')
+                    ->alignRight()
                     ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
 
                 //diagnostics_payment
@@ -119,6 +119,12 @@ class CertificateDoneRemontResource extends Resource
                     ->label('Диагностика')
                     ->alignCenter()
                     ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
+
+                TextColumn::make('comment')
+                    ->label('Комментарий')
+                    ->searchable()
+                    ->toggleable()
+                    ->wrap(),
 
                 //certified_at
                 TextColumn::make('certified_at')
