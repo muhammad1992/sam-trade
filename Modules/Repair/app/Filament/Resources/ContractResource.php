@@ -553,10 +553,12 @@ class ContractResource extends Resource
                 ])->icon('heroicon-o-printer')
                     ->link()
                     ->color('success')
+                    ->tooltip('Печать')
                     ->label(''),
 
                 Action::make('payment')
                     ->label('')
+                    ->tooltip('Оплата')
                     ->color('info')
                     ->icon('heroicon-o-banknotes')
                     ->action(function ($record, $data) {
@@ -730,9 +732,18 @@ class ContractResource extends Resource
                             ]),
                     ]),
 
+                Action::make('certificate')
+                    ->color('success')
+                    ->tooltip('Сертификат')
+                    ->icon('tni-certificate-o')
+                    ->visible(fn($livewire, Contract $record) => ($livewire->activeTab === 'Сертифицированный' || $livewire->activeTab === 'Закрыто') && !!$record->repair->certificate_url)
+                    ->url(fn(Contract $record) => $record->repair->certificate_url, true)
+                    ->label(''),
+
                 Action::make('sumbit')
                     ->color('info')
-                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->tooltip('Выдача')
+                    ->icon('fas-person-arrow-up-from-line')
 //                    ->label('Дата выдачи')
                     ->label('')
                     ->action(function ($record, $data) {
