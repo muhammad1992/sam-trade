@@ -16,6 +16,9 @@ use Modules\Repair\Database\Factories\RepairFactory;
 use Modules\Repair\Observers\RepairObserver;
 
 #[ObservedBy([RepairObserver::class])]
+/**
+ * @mixin IdeHelperRepair
+ */
 class Repair extends Model
 {
     use HasFactory, SoftDeletes;
@@ -50,6 +53,7 @@ class Repair extends Model
         'created_by',
         'updated_by',
         'deleted_by',
+        'currency_rate',
     ];
 
     protected $appends = ['debt'];
@@ -138,22 +142,26 @@ class Repair extends Model
 
     public function totalContractSum(): int
     {
-        $items_total = 0;
+        $total = 0;
 
         if ($this->repaired_at) {
 
-            $rate = CurrencyInnerRate::getRate($this->repaired_at->format('Y-m-d')) ?? 0;
+            if ($this->currency_rate) {
+                $rate = (int)$this->currency_rate;
+            } else {
+                $rate = (int)CurrencyInnerRate::getRate($this->repaired_at->format('Y-m-d')) ?? 0;
+            }
 
-            $this->usedServices->each(function (RepairUsedService $service) use (&$items_total, $rate) {
-                $items_total += $service->amount * $service->price * $rate;
+            $this->usedServices->each(function (RepairUsedService $service) use (&$total, $rate) {
+                $total += $service->amount * $service->price * $rate;
             });
 
-            $this->usedParts->each(function (RepairUsedPart $part) use (&$items_total, $rate) {
-                $items_total += $part->amount * $part->price * $rate;
+            $this->usedParts->each(function (RepairUsedPart $part) use (&$total, $rate) {
+                $total += $part->amount * $part->price * $rate;
             });
         }
 
-        return (int)($items_total + $this->gost_payment);
+        return (int)($total + (int)$this->gost_payment);
     }
 
     public function diagnosticsPayment()
@@ -161,5 +169,10 @@ class Repair extends Model
         return $this->payments()->withoutTrashed()
             ->where('for_diagnostics', true)
             ->sum('amount_uzs');
+    }
+
+    public function calculatePayment(): void
+    {
+        Repair::find($this->id)->updateQuietly(['payment' => $this->totalContractSum()]);
     }
 }

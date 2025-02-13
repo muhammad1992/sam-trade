@@ -4,6 +4,9 @@ namespace Modules\Cash\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @mixin IdeHelperCurrency
+ */
 class Currency extends Model
 {
     public $table = 'currencies';

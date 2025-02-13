@@ -12,6 +12,9 @@ use Modules\Cash\Observers\ExpenseObserver;
 use Modules\Repair\Models\Cashbox;
 
 #[ObservedBy([ExpenseObserver::class])]
+/**
+ * @mixin IdeHelperExpense
+ */
 class Expense extends Model
 {
     use HasFactory, SoftDeletes;

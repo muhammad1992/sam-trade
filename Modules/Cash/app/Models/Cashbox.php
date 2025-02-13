@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Cash\Database\Factories\CashboxFactory;
 
+/**
+ * @mixin IdeHelperCashbox
+ */
 class Cashbox extends Model
 {
     use HasFactory;

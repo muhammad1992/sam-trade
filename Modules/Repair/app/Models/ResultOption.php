@@ -8,6 +8,9 @@ use Modules\Repair\Database\Factories\ResultOptionFactory;
 
 // use Modules\Repair\Database\Factories\ResultOptionsFactory;
 
+/**
+ * @mixin IdeHelperResultOption
+ */
 class ResultOption extends Model
 {
     use HasFactory;

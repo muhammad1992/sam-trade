@@ -131,6 +131,7 @@ return [
         'Route' => Illuminate\Support\Facades\Route::class,
         'Arr' => Illuminate\Support\Arr::class,
         'DB' => Illuminate\Support\Facades\DB::class,
+        'Eloquent' => Illuminate\Database\Eloquent\Model::class,
     ],
 
 ];

@@ -5,6 +5,9 @@ namespace Modules\Cash\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @mixin IdeHelperCashboxBalance
+ */
 class CashboxBalance extends Model
 {
     protected $fillable = [

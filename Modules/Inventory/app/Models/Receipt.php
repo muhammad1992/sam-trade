@@ -11,6 +11,9 @@ use Modules\Inventory\Observers\ReceiptObserver;
 use Modules\Repair\Models\DevicePart;
 
 #[ObservedBy([ReceiptObserver::class])]
+/**
+ * @mixin IdeHelperReceipt
+ */
 class Receipt extends Model
 {
     use HasFactory;

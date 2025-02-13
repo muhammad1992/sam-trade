@@ -11,6 +11,9 @@ use Modules\Inventory\Observers\OutFlowObserver;
 use Modules\Repair\Models\DevicePart;
 
 #[ObservedBy([OutFlowObserver::class])]
+/**
+ * @mixin IdeHelperOutFlow
+ */
 class OutFlow extends Model
 {
     use HasFactory;

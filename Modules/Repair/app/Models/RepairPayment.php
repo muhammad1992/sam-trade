@@ -12,6 +12,9 @@ use Modules\Repair\Database\Factories\RepairPaymentFactory;
 use Modules\Repair\Observers\RepairPaymentObserver;
 
 #[ObservedBy([RepairPaymentObserver::class])]
+/**
+ * @mixin IdeHelperRepairPayment
+ */
 class RepairPayment extends Model
 {
     use HasFactory;

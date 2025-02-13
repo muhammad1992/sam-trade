@@ -10,6 +10,9 @@ use Modules\Inventory\Models\Warehouse;
 use Modules\Repair\Observers\RepairUsedPartObserver;
 
 #[ObservedBy([RepairUsedPartObserver::class])]
+/**
+ * @mixin IdeHelperRepairUsedPart
+ */
 class RepairUsedPart extends Model
 {
     use SoftDeletes;

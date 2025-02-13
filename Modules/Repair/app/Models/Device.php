@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Repair\Database\Factories\DeviceFactory;
 
+/**
+ * @mixin IdeHelperDevice
+ */
 class Device extends Model
 {
     use HasFactory;

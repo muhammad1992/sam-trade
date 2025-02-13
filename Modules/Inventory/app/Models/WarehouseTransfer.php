@@ -10,6 +10,9 @@ use Modules\Inventory\Observers\WarehouseTransferObserver;
 use Modules\Repair\Models\DevicePart;
 
 #[ObservedBy([WarehouseTransferObserver::class])]
+/**
+ * @mixin IdeHelperWarehouseTransfer
+ */
 class WarehouseTransfer extends Model
 {
     use HasFactory;

@@ -12,6 +12,9 @@ use Modules\Repair\Database\Factories\DevicePartFactory;
 use Modules\Repair\Observers\DevicePartObserver;
 
 #[ObservedBy([DevicePartObserver::class])]
+/**
+ * @mixin IdeHelperDevicePart
+ */
 class DevicePart extends Model
 {
     use HasFactory, SortOrder;

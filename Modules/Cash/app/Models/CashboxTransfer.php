@@ -12,6 +12,9 @@ use Modules\Cash\Observers\CashboxTransferObserver;
 use Modules\Repair\Models\Cashbox;
 
 #[ObservedBy([CashboxTransferObserver::class])]
+/**
+ * @mixin IdeHelperCashboxTransfer
+ */
 class CashboxTransfer extends Model
 {
     use HasFactory, SoftDeletes;

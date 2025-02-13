@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Inventory\database\factories\WarehouseFactory;
 
+/**
+ * @mixin IdeHelperWarehouse
+ */
 class Warehouse extends Model
 {
     use HasFactory;

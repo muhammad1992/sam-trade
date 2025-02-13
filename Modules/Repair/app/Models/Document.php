@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Repair\Database\Factories\DocumentFactory;
 
+/**
+ * @mixin IdeHelperDocument
+ */
 class Document extends Model
 {
     use HasFactory;

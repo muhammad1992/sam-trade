@@ -12,6 +12,9 @@ use Modules\Inventory\database\factories\SalePaymentFactory;
 use Modules\Inventory\Observers\SalePaymentObserver;
 
 #[ObservedBy([SalePaymentObserver::class])]
+/**
+ * @mixin IdeHelperSalePayment
+ */
 class SalePayment extends Model
 {
     use HasFactory;

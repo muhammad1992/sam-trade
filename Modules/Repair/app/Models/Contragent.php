@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Repair\Database\Factories\ContragentFactory;
 
+/**
+ * @mixin IdeHelperContragent
+ */
 class Contragent extends Model
 {
     use HasFactory;

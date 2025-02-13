@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Repair\Database\Factories\ServiceFactory;
 
+/**
+ * @mixin IdeHelperService
+ */
 class Service extends Model
 {
     use HasFactory, SortOrder;

@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Repair\Database\Factories\CompanyFactory;
 
+/**
+ * @mixin IdeHelperCompany
+ */
 class Company extends Model
 {
     use HasFactory;

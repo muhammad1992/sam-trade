@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Cash\Database\Factories\CurrencyRateFactory;
 
+/**
+ * @mixin IdeHelperCurrencyRate
+ */
 class CurrencyRate extends Model
 {
     use HasFactory;

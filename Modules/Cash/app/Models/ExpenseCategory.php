@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Cash\Database\Factories\ExpenseCategoryFactory;
 
+/**
+ * @mixin IdeHelperExpenseCategory
+ */
 class ExpenseCategory extends Model
 {
     use HasFactory;

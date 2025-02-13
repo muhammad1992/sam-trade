@@ -12,6 +12,9 @@ use Modules\Cash\Observers\IncomeObserver;
 use Modules\Repair\Models\Cashbox;
 
 #[ObservedBy([IncomeObserver::class])]
+/**
+ * @mixin IdeHelperIncome
+ */
 class Income extends Model
 {
     use HasFactory, SoftDeletes;

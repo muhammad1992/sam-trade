@@ -15,6 +15,9 @@ use Modules\Repair\Models\DevicePart;
 // use Modules\Cash\Database\Factories\SalesFactory;
 
 #[ObservedBy([SaleObserver::class])]
+/**
+ * @mixin IdeHelperSale
+ */
 class Sale extends Model
 {
     use HasFactory;

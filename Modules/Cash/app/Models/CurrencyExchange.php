@@ -12,6 +12,9 @@ use Modules\Cash\Observers\CurrencyExchangeObserver;
 use Modules\Repair\Models\Cashbox;
 
 #[ObservedBy([CurrencyExchangeObserver::class])]
+/**
+ * @mixin IdeHelperCurrencyExchange
+ */
 class CurrencyExchange extends Model
 {
     use HasFactory, SoftDeletes;

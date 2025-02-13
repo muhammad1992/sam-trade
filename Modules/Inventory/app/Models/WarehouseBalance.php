@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Repair\Models\DevicePart;
 
+/**
+ * @mixin IdeHelperWarehouseBalance
+ */
 class WarehouseBalance extends Model
 {
     protected $fillable = [

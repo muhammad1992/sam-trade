@@ -15,6 +15,9 @@ use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
 #[ObservedBy([ContractObserver::class])]
+/**
+ * @mixin IdeHelperContract
+ */
 class Contract extends Model implements HasMedia
 {
     use HasFactory, InteractsWithMedia, SoftDeletes;
