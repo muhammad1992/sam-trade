@@ -2,6 +2,10 @@
 
 namespace Modules\Repair\Filament\Resources;
 
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -17,12 +21,15 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\HtmlString;
 use Modules\Repair\Enums\RepairStatusesEnum;
 use Modules\Repair\Filament\Pages\CertificatePage;
 use Modules\Repair\Filament\Resources\CertificateMustBeRemontResource\Pages;
 use Modules\Repair\Models\Certificate;
+use Modules\Repair\Models\Contract;
 use Modules\Repair\Models\Repair;
 use ZipArchive;
 
@@ -170,6 +177,37 @@ class CertificateMustBeRemontResource extends Resource
                     ->button()
                     ->label('Калькуляция')
                     ->url(fn($record) => CertificatePage::getUrl(['repair_id' => $record->id])),
+
+                Action::make('certificate')
+                    ->color('info')
+                    ->button()
+                    ->icon('heroicon-o-link')
+//                    ->label('Дата выдачи')
+                    ->label('')
+                    ->action(function (Repair $record, $data) {
+                        $record->update([
+                            'certificate_url' => $data['certificate_url'],
+                            'certified_at' => Carbon::now(),
+                            'certified_by' => auth()->id(),
+                        ]);
+
+                        Notification::make()
+                            ->title('Успешно завершен')
+                            ->success()
+                            ->send();
+                    })
+                    ->form([
+                        TextInput::make('certificate_url')
+                            ->default(fn(Repair $record) => $record->certificate_url)
+                            ->label('Ссылка на сертификат')
+                            ->required(),
+
+                        Placeholder::make('Сертификат')
+                            ->visible(fn(Repair $record) => $record->certificate_url)
+                            ->content(function ($record) {
+                                return new HtmlString("<a href='$record->certificate_url' target='_blank' style='color: #497adb; font-weight: bold;'>Открыть сертификат</a>");
+                            })
+                    ]),
 
                 Action::make('sumbit')
                     ->icon('tni-certificate-o')

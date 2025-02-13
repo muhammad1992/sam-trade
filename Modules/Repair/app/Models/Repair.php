@@ -42,6 +42,7 @@ class Repair extends Model
         'seal_number',
         'gost_payment',
         'comment',
+        'certificate_url',
         'certified_at',
         'certified_by',
         'issued_at',

@@ -736,8 +736,8 @@ class ContractResource extends Resource
                     })
                     ->form([
                         DatePicker::make('date')
-                            ->default(fn($record) => $record->date)
-                            ->label('Дата')
+                            ->default(fn(Contract $record) => substr($record->issued_at, 0, 10))
+                            ->label('Дата выдачи')
                             ->native(false)
 //                            ->default(date('Y-m-d'))
                             ->required(),
