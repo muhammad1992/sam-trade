@@ -30,17 +30,6 @@ class CreateMustBeRemont extends CreateRecord
 
     protected function handleRecordCreation(array $data): Model
     {
-        //contragent
-        $contragentData = [
-            'address' => $data['contract']['contragent']['address'],
-            'name' => $data['contract']['contragent']['name'],
-            'phone' => $data['contract']['contragent']['phone'],
-        ];
-
-        $contragent = Contragent::create($contragentData);
-
-        $data['contragent_id'] = $contragent->id;
-
         //device
         $deviceData = [
             'factory_number' => $data['device']['factory_number'],

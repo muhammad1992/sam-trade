@@ -72,13 +72,6 @@ class MustBeRemontResource extends Resource
                 Split::make([
                     Fieldset::make('Абонент')
                         ->schema([
-                            TextInput::make('contract.contragent.name')
-                                ->label('Имя'),
-
-                            PhoneNumber::make('contract.contragent.phone')
-//                                ->placeholder('+998 (XX) XXX-XXXX')
-                                ->label('Телефон'),
-
                             Select::make('province_id')
                                 ->optionsLimit(200)
                                 ->relationship('province', 'name', modifyQueryUsing: function ($query) {
@@ -134,10 +127,6 @@ class MustBeRemontResource extends Resource
                                 ->label('Регион / ЭСП')
                                 ->required()
                                 ->reactive(),
-
-                            Textarea::make('contract.contragent.address')
-                                ->label('Адрес')
-                                ->columnSpan(2),
                         ])
                         ->extraAttributes([
                             'class' => 'bg-white dark:bg-gray-900',

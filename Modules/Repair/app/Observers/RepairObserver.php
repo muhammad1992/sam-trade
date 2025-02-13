@@ -18,7 +18,10 @@ class RepairObserver
         $user_id = auth()->id();
         if ($user_id)
             $repair->created_by = $user_id;
+    }
 
+    public function created(Repair $repair): void
+    {
         $repair->calculatePayment();
     }
 
@@ -30,7 +33,10 @@ class RepairObserver
         $user_id = auth()->id();
         if ($user_id)
             $repair->updated_by = $user_id;
+    }
 
+    public function updated(Repair $repair): void
+    {
         if ($repair->wasChanged(['repaired_at', 'currency_rate'])) {
             $repair->calculatePayment();
         }
@@ -98,6 +104,11 @@ class RepairObserver
                 }
             });
         }
+    }
+
+    public function restored(Repair $repair): void
+    {
+        $repair->calculatePayment();
     }
 
     /**
