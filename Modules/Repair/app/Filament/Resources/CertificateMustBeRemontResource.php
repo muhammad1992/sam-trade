@@ -182,7 +182,6 @@ class CertificateMustBeRemontResource extends Resource
                     ->color('info')
                     ->button()
                     ->icon('heroicon-o-link')
-//                    ->label('Дата выдачи')
                     ->label('')
                     ->action(function (Repair $record, $data) {
                         $record->update([
