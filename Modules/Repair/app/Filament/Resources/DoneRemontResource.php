@@ -4,6 +4,7 @@ namespace Modules\Repair\Filament\Resources;
 
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Form;
 use Filament\Notifications\Notification;
@@ -213,6 +214,11 @@ class DoneRemontResource extends Resource
                                 return ResultOption::create($data)->name;
                             })
                             ->required(),
+
+                        Textarea::make('comment')
+                            ->default(fn($record) => $record->comment)
+                            ->label('Комментарий')
+                            ->nullable(),
 
                         Select::make('status')
                             ->default(fn($record) => $record->status)
