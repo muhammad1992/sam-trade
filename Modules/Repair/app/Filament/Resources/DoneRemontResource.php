@@ -151,14 +151,6 @@ class DoneRemontResource extends Resource
                     ->sortable()
                     ->toggleable()
                     ->wrap(),
-
-                //repaired_at
-//                TextColumn::make('repaired_at')
-//                    ->label('Отремонтировано')
-//                    ->since()
-//                    ->sortable()
-//                    ->toggleable(isToggledHiddenByDefault: true)
-//                    ->dateTooltip(),
             ])
             ->filters([
                 TrashedFilter::make(),
