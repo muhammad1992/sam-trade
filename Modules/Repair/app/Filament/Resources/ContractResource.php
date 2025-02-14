@@ -399,10 +399,12 @@ class ContractResource extends Resource
             ->columns([
                 TextColumn::make('number')
                     ->label('Номер')
+                    ->sortable()
                     ->searchable(),
 
                 TextColumn::make('date')
                     ->label('Дата')
+                    ->sortable()
                     ->date(),
 
                 TextColumn::make('contragent.name')
@@ -419,10 +421,12 @@ class ContractResource extends Resource
                     ->description(function ($record) {
                         return $record->repair->device->model->name;
                     })
+                    ->sortable()
                     ->searchable(),
 
                 TextColumn::make('repair.defect')
                     ->searchable()
+                    ->sortable()
                     ->visible(fn($livewire) => $livewire->activeTab === 'Отремонтировано' || $livewire->activeTab === 'Сертифицированный' || $livewire->activeTab === 'Закрыто')
                     ->label('Неисправности и деффекты')
                     ->toggleable(isToggledHiddenByDefault: true)
@@ -443,6 +447,7 @@ class ContractResource extends Resource
 
                 TextColumn::make('repair.status')
                     ->label('Статус')
+                    ->sortable()
                     ->formatStateUsing(function ($state) {
                         return RepairStatusesEnum::tryFrom($state)->label();
                     })
@@ -495,10 +500,12 @@ class ContractResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->searchable()
                     ->toggleable()
+                    ->sortable()
                     ->wrap(),
 
                 TextColumn::make('repair.seal_number')
                     ->label('№ пломбы')
+                    ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->visible(fn($livewire) => $livewire->activeTab === 'Сертифицированный' || $livewire->activeTab === 'Закрыто')
                     ->searchable(),

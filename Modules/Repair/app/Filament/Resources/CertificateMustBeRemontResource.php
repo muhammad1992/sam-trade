@@ -64,10 +64,12 @@ class CertificateMustBeRemontResource extends Resource
             ->columns([
                 TextColumn::make('contract.number')
                     ->label('Договор')
+                    ->sortable()
                     ->searchable(),
 
                 TextColumn::make('receipt_date')
                     ->label('Дата приема')
+                    ->sortable()
                     ->date(),
 
                 TextColumn::make('contract.contragent.name')
@@ -84,11 +86,13 @@ class CertificateMustBeRemontResource extends Resource
                     ->description(function ($record) {
                         return $record->device->model->name;
                     })
+                    ->sortable()
                     ->searchable(),
 
                 TextColumn::make('defect')
                     ->wrap()
                     ->searchable()
+                    ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Неисправности и деффекты'),
 
@@ -129,6 +133,7 @@ class CertificateMustBeRemontResource extends Resource
                 TextColumn::make('comment')
                     ->label('Комментарий')
                     ->searchable()
+                    ->sortable()
                     ->toggleable()
                     ->wrap(),
             ])

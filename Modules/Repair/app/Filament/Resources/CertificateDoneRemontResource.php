@@ -58,10 +58,12 @@ class CertificateDoneRemontResource extends Resource
             ->columns([
                 TextColumn::make('contract.number')
                     ->label('Договор')
+                    ->sortable()
                     ->searchable(),
 
                 TextColumn::make('receipt_date')
                     ->label('Дата приема')
+                    ->sortable()
                     ->date(),
 
                 TextColumn::make('contract.contragent.name')
@@ -70,6 +72,7 @@ class CertificateDoneRemontResource extends Resource
                         return $record->contract?->contragent?->phone;
                     })
                     ->searchable()
+                    ->sortable()
                     ->wrap()
                     ->sortable(),
 
@@ -78,11 +81,13 @@ class CertificateDoneRemontResource extends Resource
                     ->description(function ($record) {
                         return $record->device->model->name;
                     })
+                    ->sortable()
                     ->searchable(),
 
                 TextColumn::make('defect')
                     ->wrap()
                     ->searchable()
+                    ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Неисправности и деффекты'),
 
@@ -132,6 +137,7 @@ class CertificateDoneRemontResource extends Resource
                 TextColumn::make('comment')
                     ->label('Комментарий')
                     ->searchable()
+                    ->sortable()
                     ->toggleable()
                     ->wrap(),
 
@@ -139,6 +145,7 @@ class CertificateDoneRemontResource extends Resource
                 TextColumn::make('certified_at')
                     ->label('Сертифицировано')
                     ->since()
+                    ->sortable()
                     ->dateTooltip(),
             ])
             ->filters([
