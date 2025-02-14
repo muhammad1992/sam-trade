@@ -146,7 +146,7 @@ class CertificateDoneRemontResource extends Resource
                     ->label('Сертифицировано')
                     ->since()
                     ->sortable()
-                    ->dateTooltip(),
+                    ->dateTimeTooltip(),
             ])
             ->filters([
                 TrashedFilter::make(),

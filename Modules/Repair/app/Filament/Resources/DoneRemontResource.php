@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
 use Modules\Repair\Enums\RepairStatusesEnum;
 use Modules\Repair\Enums\WarehousesEnum;
 use Modules\Repair\Filament\Resources\DoneRemontResource\Pages;
+use Modules\Repair\Models\Contract;
 use Modules\Repair\Models\DevicePart;
 use Modules\Repair\Models\Repair;
 use Modules\Repair\Models\ResultOption;
@@ -110,6 +111,17 @@ class DoneRemontResource extends Resource
                     ->sortable()
                     ->searchable()
                     ->label('Статус'),
+
+                //repaired_at
+                TextColumn::make('repaired_at')
+                    ->label('Отремонтировано')
+                    ->since()
+                    ->sortable()
+                    ->description(function (Repair $record) {
+                        return $record->repairedBy?->name;
+                    })
+                    ->toggleable()
+                    ->dateTimeTooltip(),
 
                 TextColumn::make('payment')
                     ->toggleable(isToggledHiddenByDefault: true)

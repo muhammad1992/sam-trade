@@ -463,6 +463,31 @@ class ContractResource extends Resource
                         };
                     }),
 
+                //repaired_at
+                TextColumn::make('repair.repaired_at')
+                    ->label('Отремонтировано')
+                    ->since()
+                    ->sortable()
+                    ->description(function (Contract $record) {
+                        return $record->repair->repairedBy?->name;
+                    })
+                    ->visible(fn($livewire) => $livewire->activeTab === 'Отремонтировано' || $livewire->activeTab === 'Сертифицированный' || $livewire->activeTab === 'Закрыто')
+                    ->toggleable()
+                    ->dateTimeTooltip(),
+
+                //certified_at
+                TextColumn::make('repair.certified_at')
+                    ->label('Сертифицировано')
+                    ->since()
+                    ->sortable()
+                    ->description(function (Contract $record) {
+                        return $record->repair->certifiedBy?->name;
+                    })
+                    ->visible(fn($livewire) => $livewire->activeTab === 'Сертифицированный' || $livewire->activeTab === 'Закрыто')
+                    ->toggleable()
+                    ->dateTimeTooltip(),
+
+
                 //diagnostics_payment
 //                TextColumn::make('payments_sum_amount')
 //                    ->sum('payments', 'amount')
