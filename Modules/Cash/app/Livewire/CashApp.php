@@ -73,13 +73,12 @@ class CashApp extends Component implements HasMingles
     public function getAllBalances()
     {
         $balanceBegin = [];
-
         $balanceEnd = [];
 
         if ($this->cashbox_id > 0) {
             $balanceBegin = CashboxBalance::query()
                 ->fromQuery('
-                SELECT
+            SELECT
                 cashbox_id,
                 currency_id,
                 COALESCE(amount, 0) AS balance
@@ -112,9 +111,17 @@ class CashApp extends Component implements HasMingles
                     return $res;
                 })->toArray();
 
+            if (empty($balanceBegin)) {
+                $balanceBegin[] = [
+                    'cashbox_id' => $this->cashbox_id,
+                    'cashbox_name' => null,
+                    'balance' => 0
+                ];
+            }
+
             $balanceEnd = CashboxBalance::query()
                 ->fromQuery('
-                SELECT
+            SELECT
                 cashbox_id,
                 currency_id,
                 COALESCE(amount, 0) AS balance
@@ -146,10 +153,18 @@ class CashApp extends Component implements HasMingles
                     }
                     return $res;
                 })->toArray();
+
+            if (empty($balanceEnd)) {
+                $balanceEnd[] = [
+                    'cashbox_id' => $this->cashbox_id,
+                    'cashbox_name' => null,
+                    'balance' => 0
+                ];
+            }
         } else {
             $balanceBegin = CashboxBalance::query()
                 ->fromQuery('
-                SELECT
+            SELECT
                 cashbox_id,
                 currency_id,
                 COALESCE(amount, 0) AS balance,
@@ -166,7 +181,7 @@ class CashApp extends Component implements HasMingles
                      FROM cashbox_balances
                      WHERE date < CAST(:from_date AS DATE)
                  ) AS ranked_balances
-            left join cashboxes on cashboxes.id=ranked_balances.cashbox_id
+            LEFT JOIN cashboxes ON cashboxes.id = ranked_balances.cashbox_id
             WHERE rn = 1
             ', ['from_date' => $this->date_from])
                 ->groupBy('cashbox_id')
@@ -182,9 +197,17 @@ class CashApp extends Component implements HasMingles
                     return $res;
                 })->toArray();
 
+            if (empty($balanceBegin)) {
+                $balanceBegin[] = [
+                    'cashbox_id' => null,
+                    'cashbox_name' => null,
+                    'balance' => 0
+                ];
+            }
+
             $balanceEnd = CashboxBalance::query()
                 ->fromQuery('
-                SELECT
+            SELECT
                 cashbox_id,
                 currency_id,
                 COALESCE(amount, 0) AS balance,
@@ -201,7 +224,7 @@ class CashApp extends Component implements HasMingles
                      FROM cashbox_balances
                      WHERE date <= CAST(:date AS DATE)
                  ) AS ranked_balances
-            left join cashboxes on cashboxes.id=ranked_balances.cashbox_id
+            LEFT JOIN cashboxes ON cashboxes.id = ranked_balances.cashbox_id
             WHERE rn = 1
             ', ['date' => $this->date_to])
                 ->groupBy('cashbox_id')
@@ -216,6 +239,14 @@ class CashApp extends Component implements HasMingles
                     }
                     return $res;
                 })->toArray();
+
+            if (empty($balanceEnd)) {
+                $balanceEnd[] = [
+                    'cashbox_id' => null,
+                    'cashbox_name' => null,
+                    'balance' => 0
+                ];
+            }
         }
 
         return [
