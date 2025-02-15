@@ -57,6 +57,7 @@ onBeforeMount(() => {
 
 const balancesBegin = ref([]);
 const balancesEnd = ref([]);
+const totalIncome = ref([]);
 
 const fetchBalances = async () => {
     try {
@@ -66,12 +67,14 @@ const fetchBalances = async () => {
             moment(dates.date_to).format('YYYY-MM-DD')
         );
 
-        const {balances_begin, balances_end} = await wire.getAllBalances();
+        const {balances_begin, balances_end, total_income} = await wire.getAllBalances();
         balancesBegin.value = balances_begin;
         balancesEnd.value = balances_end;
+        totalIncome.value = total_income;
 
         console.log(balances_begin.value);
         console.log(balances_end.value);
+        console.log(total_income.value);
 
     } catch (error) {
         console.error('Error fetching balances:', error);
@@ -154,15 +157,43 @@ const months = ref([
             <div class="shrink summary  overflow-x-auto">
 
                 <div class="grid gap-y-1">
-                    <div class="font-bold block">
-                        Баланс на {{ formatDate(dates.date_from) }}
-                    </div>
 
                     <table class="p-datatable-table">
+                        <thead>
+                        <tr>
+                            <th v-if="cashbox_id < 1">Касса</th>
+                            <th>{{ formatDate(dates.date_from) }}</th>
+                            <th></th>
+                            <th>Приход</th>
+                            <th></th>
+                            <th>Расход</th>
+                            <th></th>
+                            <th>{{ formatDate(dates.date_from) }}</th>
+                            <th></th>
+                        </tr>
+                        </thead>
                         <tbody class="p-datatable-tbody">
-                        <tr v-for="(balance, index) in balancesBegin" :key="index">
+                        <tr v-for="(balance, index) in balancesEnd" :key="index">
                             <td v-if="cashbox_id < 1">
                                 {{ balance.cashbox_name }}
+                            </td>
+                            <td class="whitespace-nowrap">
+                                {{ formatCurrency(balancesBegin[index]?.[1] ?? 0, 0) }} sum
+                            </td>
+                            <td class="whitespace-nowrap">
+                                {{ formatCurrency(balancesBegin[index]?.[2] ?? 0, 0) }}$
+                            </td>
+                            <td class="whitespace-nowrap">
+                                {{ formatCurrency(totalIncome[1] ?? 0, 0) }} sum
+                            </td>
+                            <td class="whitespace-nowrap">
+                                {{ formatCurrency(totalIncome[2] ?? 0, 0) }}$
+                            </td>
+                            <td class="whitespace-nowrap">
+                                {{ formatCurrency(balance[1] ?? 0, 0) }} sum
+                            </td>
+                            <td class="whitespace-nowrap">
+                                {{ formatCurrency(balance[2] ?? 0, 0) }}$
                             </td>
                             <td class="whitespace-nowrap">
                                 {{ formatCurrency(balance[1] ?? 0, 0) }} sum
@@ -173,25 +204,6 @@ const months = ref([
                         </tr>
                         </tbody>
                     </table>
-
-
-                    <!--                    <table class="p-datatable-table">-->
-                    <!--                        <tbody class="p-datatable-tbody">-->
-                    <!--                        <tr class="p-row-even">-->
-                    <!--                            <td>Naqd</td>-->
-                    <!--                            <td class="whitespace-nowrap">85 000 000 sum</td>-->
-                    <!--                            <td>3000$</td>-->
-                    <!--                        </tr>-->
-                    <!--                        <tr class="p-row-odd">-->
-                    <!--                            <td>Karta</td>-->
-                    <!--                            <td colspan="2" class="whitespace-nowrap">65 000 000 sum</td>-->
-                    <!--                        </tr>-->
-                    <!--                        <tr class="p-row-even">-->
-                    <!--                            <td>Bank</td>-->
-                    <!--                            <td colspan="2" class="whitespace-nowrap">150 000 000 sum</td>-->
-                    <!--                        </tr>-->
-                    <!--                        </tbody>-->
-                    <!--                    </table>-->
                 </div>
             </div>
 
@@ -258,11 +270,13 @@ const months = ref([
 
                 <div class="grid gap-y-1">
 
-                    <div class="font-bold block">
-                        Баланс на {{ formatDate(dates.date_to) }}
-                    </div>
-
                     <table class="p-datatable-table">
+                        <thead>
+                        <tr>
+                            <th>Категория</th>
+                            <th>Расход</th>
+                        </tr>
+                        </thead>
                         <tbody class="p-datatable-tbody">
                         <tr v-for="(balance, index) in balancesEnd" :key="index">
                             <td v-if="cashbox_id < 1">

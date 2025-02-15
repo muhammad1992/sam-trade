@@ -74,6 +74,7 @@ class CashApp extends Component implements HasMingles
     {
         $balanceBegin = [];
         $balanceEnd = [];
+        $totalIncome = 0;
 
         if ($this->cashbox_id > 0) {
             $balanceBegin = CashboxBalance::query()
@@ -247,11 +248,33 @@ class CashApp extends Component implements HasMingles
                     'balance' => 0
                 ];
             }
+
+            $incomes = Income::where('cashbox_id', $this->cashbox_id)
+                ->whereBetween('date', [$this->date_from, $this->date_to])
+                ->selectRaw('currency_id, SUM(amount) as total_amount')
+                ->groupBy('currency_id')
+                ->get();
+
+            $totalIncome = [
+                'cashbox_id' => $this->cashbox_id,
+                'cashbox_name' => null,
+            ];
+
+            foreach ($incomes as $income) {
+                $totalIncome[$income->currency_id] = $income->total_amount;
+            }
+
+            if (count($incomes) === 0) {
+                $totalIncome['balance'] = 0;
+            }
+
+            $totalIncome = [$totalIncome];
         }
 
         return [
             'balances_begin' => array_values($balanceBegin),
-            'balances_end' => array_values($balanceEnd)
+            'balances_end' => array_values($balanceEnd),
+            'total_income' => array_values($totalIncome),
         ];
     }
 
