@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::table('currency_exchanges', function (Blueprint $table) {
             $table->renameColumn('amount', 'to_amount');
-            $table->decimal('from_amount', 14, 2)->after('to_amount')->nullable();
+            $table->decimal('from_amount', 20, 2)->after('to_amount')->nullable();
         });
     }
 

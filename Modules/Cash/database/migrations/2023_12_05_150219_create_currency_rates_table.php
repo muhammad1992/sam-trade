@@ -18,7 +18,7 @@ return new class extends Migration {
             //date
             $table->date('date');
             //rate
-            $table->decimal('rate', 10, 2)->comment('1 currency_id qancha sum buladi');
+            $table->decimal('rate', 20, 2)->comment('1 currency_id qancha sum buladi');
 
             $table->unique(['currency_id', 'date']);
 

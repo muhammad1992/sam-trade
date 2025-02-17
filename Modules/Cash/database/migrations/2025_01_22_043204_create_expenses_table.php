@@ -15,7 +15,7 @@ return new class extends Migration {
             $table->date('date');
             $table->foreignIdFor(ExpenseCategory::class, 'category_id')->nullable();
             $table->foreignIdFor(Cashbox::class);
-            $table->decimal('amount', 14, 2);
+            $table->decimal('amount', 20, 2);
             $table->foreignIdFor(Currency::class);
             $table->text('note')->nullable();
             $table->timestamps();

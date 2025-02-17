@@ -13,7 +13,7 @@ return new class extends Migration
             $table->date('date');
             $table->foreignId('cashbox_id')->constrained('cashboxes')->onDelete('cascade');
             $table->foreignId('currency_id')->constrained('currencies')->onDelete('cascade');
-            $table->decimal('amount', 15, 2);
+            $table->decimal('amount', 20, 2);
             $table->timestamps();
 
             // Create unique compound index
@@ -25,4 +25,4 @@ return new class extends Migration
     {
         Schema::dropIfExists('cashbox_balances');
     }
-}; 
+};
