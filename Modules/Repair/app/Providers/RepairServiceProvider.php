@@ -5,6 +5,7 @@ namespace Modules\Repair\Providers;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use Modules\Repair\Actions\CalculateRepairsPayment;
+use Modules\Repair\Actions\FixRepairUsedServices;
 use Modules\Repair\Console\Commands\GivePermissionsToCertifierRole;
 use Modules\Repair\Console\Commands\GivePermissionsToDirectorRole;
 use Modules\Repair\Console\Commands\GivePermissionsToOperatorRole;
@@ -58,6 +59,8 @@ class RepairServiceProvider extends ServiceProvider
             GivePermissionsToRepairmanRole::class,
             GivePermissionsToDirectorRole::class,
             GivePermissionsToCertifierRole::class,
+            CalculateRepairsPayment::class,
+            FixRepairUsedServices::class,
         ]);
     }
 
@@ -70,10 +73,6 @@ class RepairServiceProvider extends ServiceProvider
         //     $schedule = $this->app->make(Schedule::class);
         //     $schedule->command('inspire')->hourly();
         // });
-
-        $this->commands([
-            CalculateRepairsPayment::class,
-        ]);
     }
 
     /**

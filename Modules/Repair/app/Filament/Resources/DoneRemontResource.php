@@ -238,7 +238,7 @@ class DoneRemontResource extends Resource
                             ->label('Дата проверки')
                             ->required(),
                     ])
-                    ->action(function (array $data, $record) {
+                    ->action(function (array $data, Repair $record) {
                         $repaired_date = data_get($data, 'repaired_date');
 
                         if ($repaired_date == Carbon::today()->format('Y-m-d')) {
