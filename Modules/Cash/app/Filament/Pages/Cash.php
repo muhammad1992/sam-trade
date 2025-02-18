@@ -5,6 +5,9 @@ namespace Modules\Cash\Filament\Pages;
 use Filament\Actions;
 use Filament\Pages\Page;
 use Filament\Support\Enums\ActionSize;
+use Filament\Support\Facades\FilamentView;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Support\Facades\Blade;
 use Modules\Cash\Models\Cashbox;
 
 class Cash extends Page
@@ -45,5 +48,13 @@ class Cash extends Page
                 ->size(ActionSize::ExtraLarge)
                 ->label('Выберите кассу'),
         ];
+    }
+
+    public function mount()
+    {
+        FilamentView::registerRenderHook(
+            name: PanelsRenderHook::HEAD_START,
+            hook: fn() => Blade::render('@mingles'),
+        );
     }
 }

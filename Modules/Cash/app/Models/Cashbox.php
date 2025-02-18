@@ -2,9 +2,13 @@
 
 namespace Modules\Cash\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Modules\Cash\Database\Factories\CashboxFactory;
+use Modules\Inventory\Models\SalePayment;
+use Modules\Repair\Models\RepairPayment;
 
 /**
  * @mixin IdeHelperCashbox
@@ -23,4 +27,162 @@ class Cashbox extends Model
     protected $fillable = [
         'name',
     ];
+
+    public static function incomesQuery($date_from, $date_to, $cashboxId = null): Builder
+    {
+        $incomeQuery = Income::query();
+        if ($cashboxId) {
+            $incomeQuery->where('cashbox_id', $cashboxId);
+        }
+        $incomeQuery->select([
+            DB::raw("'incomes' as source"),
+            DB::raw('"incomes"."id"::TEXT as id'),
+            'date',
+            'currency_id',
+            DB::raw('NULL as item_id'),
+            'amount',
+            'note',
+            'cashbox_id',
+            'created_at',
+            DB::raw("'income' as type"),
+        ])
+            ->whereBetween('date', [$date_from, $date_to]);
+
+        $repairPaymentQuery = RepairPayment::query();
+        if ($cashboxId) {
+            $repairPaymentQuery->where('cashbox_id', $cashboxId);
+        }
+        $repairPaymentQuery->select([
+            DB::raw("'repair_payments' as source"),
+            DB::raw('"repair_payments"."id"::TEXT as id'),
+            'date',
+            'currency_id',
+            DB::raw('NULL as item_id'),
+            'amount',
+            DB::raw('NULL as note'),
+            'cashbox_id',
+            'created_at',
+            DB::raw("'repair_payment' as type"),
+        ])->whereBetween('date', [$date_from, $date_to]);
+
+        $cashboxTransferQuery = CashboxTransfer::query();
+        if ($cashboxId) {
+            $cashboxTransferQuery->where('to_cashbox_id', $cashboxId);
+        }
+        $cashboxTransferQuery->select([
+            DB::raw("'cashbox_transfers' as source"),
+            DB::raw('"cashbox_transfers"."id"::TEXT as id'),
+            'date',
+            'currency_id',
+            DB::raw('NULL as item_id'),
+            'amount',
+            'note',
+            'to_cashbox_id as cashbox_id',
+            'created_at',
+            DB::raw("'cashbox_transfer' as type"),
+        ])->whereBetween('date', [$date_from, $date_to]);
+
+        $currencyExchangeQuery = CurrencyExchange::query();
+        if ($cashboxId) {
+            $currencyExchangeQuery->where('cashbox_id', $cashboxId);
+        }
+        $currencyExchangeQuery->select([
+            DB::raw("'currency_exchanges' as source"),
+            DB::raw('"currency_exchanges"."id"::TEXT as id'),
+            'date',
+            'to_currency_id as currency_id',
+            DB::raw('NULL as item_id'),
+            'to_amount as amount',
+            'note',
+            'cashbox_id',
+            'created_at',
+            DB::raw("'currency_exchange' as type"),
+        ])->whereBetween('date', [$date_from, $date_to]);
+
+        $salePaymentQuery = SalePayment::query();
+        if ($cashboxId) {
+            $salePaymentQuery->where('cashbox_id', $cashboxId);
+        }
+        $salePaymentQuery->select([
+            DB::raw("'sale_payments' as source"),
+            DB::raw('"sale_payments"."id"::TEXT as id'),
+            'date',
+            'currency_id',
+            DB::raw('"sale_payments"."sale_id"::TEXT as item_id'),
+            'amount',
+            DB::raw('NULL as note'),
+            'cashbox_id',
+            'created_at',
+            DB::raw("'sale_payment' as type"),
+        ])->whereBetween('date', [$date_from, $date_to]);
+
+        return $incomeQuery
+            ->unionAll($cashboxTransferQuery)
+            ->unionAll($currencyExchangeQuery)
+            ->unionAll($salePaymentQuery)
+            ->unionAll($repairPaymentQuery);
+    }
+
+    public static function expensesQuery($date_from, $date_to, $cashboxId = null): Builder
+    {
+        $expenseQuery = Expense::query();
+        if ($cashboxId) {
+            $expenseQuery->where('cashbox_id', $cashboxId);
+        }
+        $expenseQuery->select([
+            DB::raw("'expenses' as source"),
+            DB::raw('"expenses"."id"::TEXT as id'),
+            'date',
+            'currency_id',
+            'category_id',
+            DB::raw('NULL as item_id'),
+            'amount',
+            'note',
+            'cashbox_id',
+            'created_at',
+            DB::raw("'expense' as type"),
+        ])->whereBetween('date', [$date_from, $date_to]);
+
+        $cashboxTransferQuery = CashboxTransfer::query();
+        if ($cashboxId) {
+            $cashboxTransferQuery->where('from_cashbox_id', $cashboxId);
+        }
+        $cashboxTransferQuery->select([
+            DB::raw("'cashbox_transfers' as source"),
+            DB::raw('"cashbox_transfers"."id"::TEXT as id'),
+            'date',
+            'currency_id',
+            DB::raw('CAST(NULL AS BIGINT) as category_id'),
+            DB::raw('NULL as item_id'),
+            'amount',
+            'note',
+            'from_cashbox_id as cashbox_id',
+            'created_at',
+            DB::raw("'cashbox_transfer' as type"),
+        ])->whereBetween('date', [$date_from, $date_to]);
+
+        $currencyExchangeQuery = CurrencyExchange::query();
+        if ($cashboxId) {
+            $currencyExchangeQuery->where('cashbox_id', $cashboxId);
+        }
+        $currencyExchangeQuery->select([
+            DB::raw("'currency_exchanges' as source"),
+            DB::raw('"currency_exchanges"."id"::TEXT as id'),
+            'date',
+            'from_currency_id as currency_id',
+            DB::raw('CAST(NULL AS BIGINT) as category_id'),
+            DB::raw('NULL as item_id'),
+            'from_amount as amount',
+            'note',
+            'cashbox_id',
+            'created_at',
+            DB::raw("'currency_exchange' as type"),
+        ])->whereBetween('date', [$date_from, $date_to]);
+
+        $unionQuery = $expenseQuery
+            ->unionAll($cashboxTransferQuery)
+            ->unionAll($currencyExchangeQuery);
+
+        return $unionQuery;
+    }
 }

@@ -55,9 +55,8 @@ onBeforeMount(() => {
         })
 })
 
-const balancesBegin = ref([]);
-const balancesEnd = ref([]);
-const totalIncome = ref([]);
+const summaries = ref([]);
+const totalExpenses = ref([]);
 
 const fetchBalances = async () => {
     try {
@@ -67,14 +66,10 @@ const fetchBalances = async () => {
             moment(dates.date_to).format('YYYY-MM-DD')
         );
 
-        const {balances_begin, balances_end, total_income} = await wire.getAllBalances();
-        balancesBegin.value = balances_begin;
-        balancesEnd.value = balances_end;
-        totalIncome.value = total_income;
+        summaries.value = await wire.getSummaries();
+        totalExpenses.value = await wire.getTotalExpenses();
 
-        console.log(balances_begin.value);
-        console.log(balances_end.value);
-        console.log(total_income.value);
+        console.log(summaries.value);
 
     } catch (error) {
         console.error('Error fetching balances:', error);
@@ -152,61 +147,7 @@ const months = ref([
 
     <div v-bind="$attrs">
 
-        <div class="summary-container grid grid-cols-3 gap-4 justify-items-stretch">
-
-            <div class="shrink summary  overflow-x-auto">
-
-                <div class="grid gap-y-1">
-
-                    <table class="p-datatable-table">
-                        <thead>
-                        <tr>
-                            <th v-if="cashbox_id < 1">Касса</th>
-                            <th>{{ formatDate(dates.date_from) }}</th>
-                            <th></th>
-                            <th>Приход</th>
-                            <th></th>
-                            <th>Расход</th>
-                            <th></th>
-                            <th>{{ formatDate(dates.date_from) }}</th>
-                            <th></th>
-                        </tr>
-                        </thead>
-                        <tbody class="p-datatable-tbody">
-                        <tr v-for="(balance, index) in balancesEnd" :key="index">
-                            <td v-if="cashbox_id < 1">
-                                {{ balance.cashbox_name }}
-                            </td>
-                            <td class="whitespace-nowrap">
-                                {{ formatCurrency(balancesBegin[index]?.[1] ?? 0, 0) }} sum
-                            </td>
-                            <td class="whitespace-nowrap">
-                                {{ formatCurrency(balancesBegin[index]?.[2] ?? 0, 0) }}$
-                            </td>
-                            <td class="whitespace-nowrap">
-                                {{ formatCurrency(totalIncome[1] ?? 0, 0) }} sum
-                            </td>
-                            <td class="whitespace-nowrap">
-                                {{ formatCurrency(totalIncome[2] ?? 0, 0) }}$
-                            </td>
-                            <td class="whitespace-nowrap">
-                                {{ formatCurrency(balance[1] ?? 0, 0) }} sum
-                            </td>
-                            <td class="whitespace-nowrap">
-                                {{ formatCurrency(balance[2] ?? 0, 0) }}$
-                            </td>
-                            <td class="whitespace-nowrap">
-                                {{ formatCurrency(balance[1] ?? 0, 0) }} sum
-                            </td>
-                            <td class="whitespace-nowrap">
-                                {{ formatCurrency(balance[2] ?? 0, 0) }}$
-                            </td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
+        <div>
             <div class="justify-self-center summary-controls">
 
                 <!--                <div class="font-bold">Выбор периода</div>-->
@@ -265,39 +206,155 @@ const months = ref([
 
                 </div>
             </div>
+        </div>
+
+        <div class="summary-container mt-10 flex justify-between gap-4">
 
             <div class="shrink summary  overflow-x-auto">
 
                 <div class="grid gap-y-1">
 
-                    <table class="p-datatable-table">
-                        <thead>
-                        <tr>
-                            <th>Категория</th>
-                            <th>Расход</th>
-                        </tr>
-                        </thead>
-                        <tbody class="p-datatable-tbody">
-                        <tr v-for="(balance, index) in balancesEnd" :key="index">
-                            <td v-if="cashbox_id < 1">
-                                {{ balance.cashbox_name }}
-                            </td>
-                            <td class="whitespace-nowrap">
-                                {{ formatCurrency(balance[1] ?? 0, 0) }} sum
-                            </td>
-                            <td class="whitespace-nowrap">
-                                {{ formatCurrency(balance[2] ?? 0, 0) }}$
-                            </td>
-                        </tr>
-                        </tbody>
-                    </table>
+                    <div class="p-datatable p-component p-datatable-gridlines">
+                        <div class="p-datatable-table-container">
+
+                            <table class="p-datatable-table">
+                                <thead class="p-datatable-thead">
+                                <tr>
+                                    <th v-if="cashbox_id < 1" class="p-datatable-header-cell">
+                                        <div class="p-datatable-column-header-content">
+                                            <span class="p-datatable-column-title">Касса</span>
+                                        </div>
+                                    </th>
+                                    <th class="p-datatable-header-cell" colspan="2">
+                                        <!--                                        <div class="p-datatable-column-header-content">-->
+                                        <div class="p-datatable-column-title text-center">
+                                            {{ formatDate(dates.date_from) }}
+                                        </div>
+                                        <div class="text-center">(в начале дня)</div>
+                                        <!--                                        </div>-->
+                                    </th>
+                                    <th class="p-datatable-header-cell" colspan="2">
+                                        <!--                                        <div class="p-datatable-column-header-content">-->
+                                        <div class="p-datatable-column-title text-center">Приход</div>
+                                        <div class="text-center">(общий)</div>
+                                        <!--                                        </div>-->
+                                    </th>
+                                    <th class="p-datatable-header-cell" colspan="2">
+                                        <!--                                        <div class="p-datatable-column-header-content">-->
+                                        <div class="p-datatable-column-title text-center">Расход</div>
+                                        <div class="text-center">(общий)</div>
+                                        <!--                                        </div>-->
+
+                                    </th>
+                                    <th class="p-datatable-header-cell" colspan="2">
+                                        <!--                                        <div class="p-datatable-column-header-content">-->
+                                        <div class="p-datatable-column-title text-center">
+                                            {{ formatDate(dates.date_to) }}
+                                        </div>
+                                        <div class="text-center">(в конце дня)</div>
+                                        <!--                                        </div>-->
+
+                                    </th>
+                                </tr>
+
+                                </thead>
+                                <tbody class="p-datatable-tbody">
+                                <tr v-for="(row, index) in summaries" :key="index">
+                                    <td v-if="cashbox_id < 1">
+                                        {{ row.cashbox_name }}
+                                    </td>
+                                    <td class="whitespace-nowrap !text-right">
+                                        {{ formatCurrency(row.balance_begin?.[1] ?? 0, 0) }} sum
+                                    </td>
+                                    <td class="whitespace-nowrap !text-right">
+                                        {{ formatCurrency(row.balance_begin?.[2] ?? 0, 0) }}$
+                                    </td>
+                                    <td class="whitespace-nowrap !text-right">
+                                        {{ formatCurrency(row.income?.[1] ?? 0, 0) }} sum
+                                    </td>
+                                    <td class="whitespace-nowrap !text-right">
+                                        {{ formatCurrency(row.income?.[2] ?? 0, 0) }}$
+                                    </td>
+                                    <td class="whitespace-nowrap !text-right">
+                                        {{ formatCurrency(row.expense?.[1] ?? 0, 0) }} sum
+                                    </td>
+                                    <td class="whitespace-nowrap !text-right">
+                                        {{ formatCurrency(row.expense?.[2] ?? 0, 0) }}$
+                                    </td>
+                                    <td class="whitespace-nowrap !text-right">
+                                        {{ formatCurrency(row.balance_end?.[1] ?? 0, 0) }} sum
+                                    </td>
+                                    <td class="whitespace-nowrap !text-right">
+                                        {{ formatCurrency(row.balance_end?.[2] ?? 0, 0) }}$
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="shrink summary  overflow-x-auto">
+
+                <div class="grid gap-y-1">
+                    <div class="p-datatable p-component p-datatable-gridlines">
+                        <div class="p-datatable-table-container">
+                            <table class="p-datatable-table">
+                                <thead class="p-datatable-thead">
+                                <tr class="p-datatable-head">
+                                    <th class="p-datatable-header-cell">
+                                        <div class="p-datatable-column-header-content">
+                                            <span class="p-datatable-column-title">Категория</span>
+                                        </div>
+                                    </th>
+
+                                    <th class="p-datatable-header-cell" colspan="2">
+                                        <!--                                        <div class="p-datatable-column-header-content">-->
+                                        <div class="p-datatable-column-title text-center">Расход</div>
+                                        <!--                                        </div>-->
+                                    </th>
+                                </tr>
+                                </thead>
+                                <tbody class="p-datatable-tbody">
+                                <tr v-for="(category, index) in categories" :key="index">
+                                    <template v-if="totalExpenses[category.id]">
+                                        <td>
+                                            {{ category.name }}
+                                        </td>
+                                        <td class="whitespace-nowrap">
+                                            {{ formatCurrency(totalExpenses[category.id]?.[1] ?? 0, 0) }} sum
+                                        </td>
+                                        <td class="whitespace-nowrap">
+                                            {{ formatCurrency(totalExpenses[category.id]?.[2] ?? 0, 0) }}$
+                                        </td>
+                                    </template>
+                                </tr>
+                                <tr v-if="totalExpenses['']">
+                                    <td>
+
+                                    </td>
+                                    <td class="whitespace-nowrap">
+                                        {{ formatCurrency(totalExpenses['']?.[1] ?? 0, 0) }} sum
+                                    </td>
+                                    <td class="whitespace-nowrap">
+                                        {{ formatCurrency(totalExpenses['']?.[2] ?? 0, 0) }}$
+                                    </td>
+                                </tr>
+
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
 
         <div class="tables flex mt-10">
 
-            <Incomes :currencies="currencies" :cashbox_id="cashbox_id" :wire="wire" @loadBalances="fetchBalances()" :date="form.date"/>
+            <Incomes :currencies="currencies" :cashbox_id="cashbox_id" :wire="wire" @loadBalances="fetchBalances()"
+                     :date="form.date"/>
 
             <Divider layout="vertical"/>
 
@@ -312,9 +369,6 @@ const months = ref([
 
 
 <style>
-.outline {
-    outline: 1px dotted gray;
-}
 
 .summary-container {
     min-height: 200px;

@@ -4,18 +4,16 @@ namespace Modules\Cash\Livewire;
 
 use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
 use Ijpatricio\Mingle\Contracts\HasMingles;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Component;
+use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\CashboxBalance;
-use Modules\Cash\Models\CashboxTransfer;
 use Modules\Cash\Models\Currency;
-use Modules\Cash\Models\CurrencyExchange;
 use Modules\Cash\Models\Expense;
 use Modules\Cash\Models\ExpenseCategory;
 use Modules\Cash\Models\Income;
-use Modules\Inventory\Models\SalePayment;
-use Modules\Repair\Models\RepairPayment;
 
 class CashApp extends Component implements HasMingles
 {
@@ -70,212 +68,118 @@ class CashApp extends Component implements HasMingles
             ->get();
     }
 
-    public function getAllBalances()
+    public function getSummaries()
     {
-        $balanceBegin = [];
-        $balanceEnd = [];
-        $totalIncome = 0;
+        $cashboxId = $this->cashbox_id > 0 ? $this->cashbox_id : null;
 
-        if ($this->cashbox_id > 0) {
-            $balanceBegin = CashboxBalance::query()
-                ->fromQuery('
-            SELECT
-                cashbox_id,
-                currency_id,
-                COALESCE(amount, 0) AS balance
-            FROM (
-                     SELECT
-                         cashbox_id,
-                         currency_id,
-                         amount,
-                         ROW_NUMBER() OVER (
-                             PARTITION BY currency_id
-                             ORDER BY date DESC
-                             ) AS rn
-                     FROM cashbox_balances
-                     WHERE
-                         cashbox_id = :cashbox_id
-                       AND date < CAST(:from_date AS DATE)
-                 ) AS ranked_balances
-            WHERE rn = 1
-            ', ['from_date' => $this->date_from, 'cashbox_id' => $this->cashbox_id])
-                ->groupBy('cashbox_id')
-                ->map(function ($item) {
-                    $amounts = $item->pluck('balance', 'currency_id');
-                    $res = [
-                        'cashbox_id' => $item->value('cashbox_id'),
-                        'cashbox_name' => $item->value('cashbox_name'),
-                    ];
-                    foreach ($amounts as $currency_id => $amount) {
-                        $res[$currency_id] = $amount;
-                    }
-                    return $res;
-                })->toArray();
+        $balancesBegin = $this->formatByCashboxAndCurrency(
+            CashboxBalance::getBalancesByCashbox($this->date_from, $cashboxId, false)
+        );
 
-            if (empty($balanceBegin)) {
-                $balanceBegin[] = [
-                    'cashbox_id' => $this->cashbox_id,
-                    'cashbox_name' => null,
-                    'balance' => 0
-                ];
-            }
+        $balancesEnd = $this->formatByCashboxAndCurrency(
+            CashboxBalance::getBalancesByCashbox($this->date_to, $cashboxId)
+        );
 
-            $balanceEnd = CashboxBalance::query()
-                ->fromQuery('
-            SELECT
-                cashbox_id,
-                currency_id,
-                COALESCE(amount, 0) AS balance
-            FROM (
-                     SELECT
-                         cashbox_id,
-                         currency_id,
-                         amount,
-                         ROW_NUMBER() OVER (
-                             PARTITION BY currency_id
-                             ORDER BY date DESC
-                             ) AS rn
-                     FROM cashbox_balances
-                     WHERE
-                         cashbox_id = :cashbox_id
-                       AND date <= CAST(:date AS DATE)
-                 ) AS ranked_balances
-            WHERE rn = 1
-            ', ['date' => $this->date_to, 'cashbox_id' => $this->cashbox_id])
-                ->groupBy('cashbox_id')
-                ->map(function ($item) {
-                    $amounts = $item->pluck('balance', 'currency_id');
-                    $res = [
-                        'cashbox_id' => $item->value('cashbox_id'),
-                        'cashbox_name' => $item->value('cashbox_name'),
-                    ];
-                    foreach ($amounts as $currency_id => $amount) {
-                        $res[$currency_id] = $amount;
-                    }
-                    return $res;
-                })->toArray();
+        $incomes = $this->formatByCashboxAndCurrency(
+            $this->getIncomes($this->date_from, $this->date_to, $cashboxId)
+        );
 
-            if (empty($balanceEnd)) {
-                $balanceEnd[] = [
-                    'cashbox_id' => $this->cashbox_id,
-                    'cashbox_name' => null,
-                    'balance' => 0
-                ];
-            }
-        } else {
-            $balanceBegin = CashboxBalance::query()
-                ->fromQuery('
-            SELECT
-                cashbox_id,
-                currency_id,
-                COALESCE(amount, 0) AS balance,
-                cashboxes.name as cashbox_name
-            FROM (
-                     SELECT
-                         cashbox_id,
-                         currency_id,
-                         amount,
-                         ROW_NUMBER() OVER (
-                             PARTITION BY cashbox_id, currency_id
-                             ORDER BY date DESC
-                             ) AS rn
-                     FROM cashbox_balances
-                     WHERE date < CAST(:from_date AS DATE)
-                 ) AS ranked_balances
-            LEFT JOIN cashboxes ON cashboxes.id = ranked_balances.cashbox_id
-            WHERE rn = 1
-            ', ['from_date' => $this->date_from])
-                ->groupBy('cashbox_id')
-                ->map(function ($item) {
-                    $amounts = $item->pluck('balance', 'currency_id');
-                    $res = [
-                        'cashbox_id' => $item->value('cashbox_id'),
-                        'cashbox_name' => $item->value('cashbox_name'),
-                    ];
-                    foreach ($amounts as $currency_id => $amount) {
-                        $res[$currency_id] = $amount;
-                    }
-                    return $res;
-                })->toArray();
+        $expenses = $this->formatByCashboxAndCurrency(
+            $this->getExpenses($this->date_from, $this->date_to, $cashboxId)
+        );
 
-            if (empty($balanceBegin)) {
-                $balanceBegin[] = [
-                    'cashbox_id' => null,
-                    'cashbox_name' => null,
-                    'balance' => 0
-                ];
-            }
+        $cashboxIds = array_unique(
+            array_merge(array_keys($balancesBegin), array_keys($balancesEnd), array_keys($incomes), array_keys($expenses))
+        );
 
-            $balanceEnd = CashboxBalance::query()
-                ->fromQuery('
-            SELECT
-                cashbox_id,
-                currency_id,
-                COALESCE(amount, 0) AS balance,
-                cashboxes.name as cashbox_name
-            FROM (
-                     SELECT
-                         cashbox_id,
-                         currency_id,
-                         amount,
-                         ROW_NUMBER() OVER (
-                             PARTITION BY cashbox_id, currency_id
-                             ORDER BY date DESC
-                             ) AS rn
-                     FROM cashbox_balances
-                     WHERE date <= CAST(:date AS DATE)
-                 ) AS ranked_balances
-            LEFT JOIN cashboxes ON cashboxes.id = ranked_balances.cashbox_id
-            WHERE rn = 1
-            ', ['date' => $this->date_to])
-                ->groupBy('cashbox_id')
-                ->map(function ($item) {
-                    $amounts = $item->pluck('balance', 'currency_id');
-                    $res = [
-                        'cashbox_id' => $item->value('cashbox_id'),
-                        'cashbox_name' => $item->value('cashbox_name'),
-                    ];
-                    foreach ($amounts as $currency_id => $amount) {
-                        $res[$currency_id] = $amount;
-                    }
-                    return $res;
-                })->toArray();
+        $table = [];
 
-            if (empty($balanceEnd)) {
-                $balanceEnd[] = [
-                    'cashbox_id' => null,
-                    'cashbox_name' => null,
-                    'balance' => 0
-                ];
-            }
+        $cashboxes = Cashbox::whereIn('id', $cashboxIds)
+            ->orderBy('id')
+            ->select(['id', 'name'])
+            ->get()->toArray();
 
-            $incomes = Income::where('cashbox_id', $this->cashbox_id)
-                ->whereBetween('date', [$this->date_from, $this->date_to])
-                ->selectRaw('currency_id, SUM(amount) as total_amount')
-                ->groupBy('currency_id')
-                ->get();
-
-            $totalIncome = [
-                'cashbox_id' => $this->cashbox_id,
-                'cashbox_name' => null,
+        foreach ($cashboxes as $cashbox) {
+            $row = [
+                'cashbox_id' => $cashbox['id'],
+                'cashbox_name' => $cashbox['name'],
             ];
 
-            foreach ($incomes as $income) {
-                $totalIncome[$income->currency_id] = $income->total_amount;
-            }
+            $row['balance_begin'] = $balancesBegin[$cashbox['id']] ?? [];
+            $row['balance_end'] = $balancesEnd[$cashbox['id']] ?? [];
+            $row['income'] = $incomes[$cashbox['id']] ?? [];
+            $row['expense'] = $expenses[$cashbox['id']] ?? [];
 
-            if (count($incomes) === 0) {
-                $totalIncome['balance'] = 0;
-            }
-
-            $totalIncome = [$totalIncome];
+            $table[] = $row;
         }
 
-        return [
-            'balances_begin' => array_values($balanceBegin),
-            'balances_end' => array_values($balanceEnd),
-            'total_income' => array_values($totalIncome),
-        ];
+        return $table;
+    }
+
+    public function getTotalExpenses()
+    {
+        $cashboxId = $this->cashbox_id > 0 ? $this->cashbox_id : null;
+
+        $expenses = $this->getExpensesTotalByCategories($this->date_from, $this->date_to, $cashboxId);
+
+        return $expenses->groupBy('category_id')
+            ->map(function ($item) {
+                $amounts = $item->pluck('amount', 'currency_id');
+                foreach ($amounts as $currency_id => $amount) {
+                    $res[$currency_id] = $amount;
+                }
+                return $res;
+            })
+            ->toArray();
+    }
+
+    private function getIncomes($date_from, $date_to, $cashboxId): Collection
+    {
+        $unionQuery = Cashbox::incomesQuery($date_from, $date_to, $cashboxId);
+
+        $incomesQuery = DB::table(DB::raw("({$unionQuery->toRawSql()}) as sub"))
+            ->select(['cashbox_id', 'currency_id'])
+            ->selectRaw('SUM(amount) as amount')
+            ->groupBy('cashbox_id', 'currency_id');
+
+        return $incomesQuery->get();
+    }
+
+    private function getExpenses($date_from, $date_to, $cashboxId): Collection
+    {
+        $unionQuery = Cashbox::expensesQuery($date_from, $date_to, $cashboxId);
+
+        $expensesQuery = DB::table(DB::raw("({$unionQuery->toRawSql()}) as sub"))
+            ->select(['cashbox_id', 'currency_id'])
+            ->selectRaw('SUM(amount) as amount')
+            ->groupBy('cashbox_id', 'currency_id');
+
+        return $expensesQuery->get();
+    }
+
+    private function getExpensesTotalByCategories($date_from, $date_to, $cashboxId): Collection
+    {
+        $unionQuery = Cashbox::expensesQuery($date_from, $date_to, $cashboxId);
+
+        $expensesQuery = DB::table(DB::raw("({$unionQuery->toRawSql()}) as sub"))
+            ->select(['category_id', 'currency_id'])
+            ->selectRaw('SUM(amount) as amount')
+            ->groupBy('category_id', 'currency_id');
+
+        return $expensesQuery->get();
+    }
+
+    private function formatByCashboxAndCurrency(Collection $items)
+    {
+        return $items->groupBy('cashbox_id')
+            ->map(function ($item) {
+                $amounts = $item->pluck('amount', 'currency_id');
+                foreach ($amounts as $currency_id => $amount) {
+                    $res[$currency_id] = $amount;
+                }
+                return $res;
+            })
+            ->toArray();
     }
 
     public function setFilters($year, $month, $date_from, $date_to)
@@ -292,103 +196,11 @@ class CashApp extends Component implements HasMingles
 
     public function loadIncomes()
     {
-        $incomeQuery = Income::query();
-        if ($this->cashbox_id > 0) {
-            $incomeQuery->where('cashbox_id', $this->cashbox_id);
-        }
-        $incomeQuery->select([
-            DB::raw("'incomes' as source"),
-            DB::raw('"incomes"."id"::TEXT as id'),
-            'date',
-            'currency_id',
-            DB::raw('NULL as item_id'),
-            'amount',
-            'note',
-            'cashbox_id',
-            'created_at',
-            DB::raw("'income' as type"),
-        ])
-            ->whereBetween('date', [$this->date_from, $this->date_to]);
+        $cashboxId = $this->cashbox_id > 0 ? $this->cashbox_id : null;
 
-        //todo: repair_payments union casbox_transfers(to_cashbox_id=$this->cashbox_id) union currency_exchanges(to_currency_id=currency_id) and (cashbox_id=$this->cashbox_id)
-        $repairPaymentQuery = RepairPayment::query();
-        if ($this->cashbox_id > 0) {
-            $repairPaymentQuery->where('cashbox_id', $this->cashbox_id);
-        }
-        $repairPaymentQuery->select([
-            DB::raw("'repair_payments' as source"),
-            DB::raw('"repair_payments"."id"::TEXT as id'),
-            'date',
-            'currency_id',
-            DB::raw('NULL as item_id'),
-            'amount',
-            DB::raw('NULL as note'),
-            'cashbox_id',
-            'created_at',
-            DB::raw("'repair_payment' as type"),
-        ])->whereBetween('date', [$this->date_from, $this->date_to]);
+        $unionQuery = Cashbox::incomesQuery($this->date_from, $this->date_to, $cashboxId);
 
-        $cashboxTransferQuery = CashboxTransfer::query();
-        if ($this->cashbox_id > 0) {
-            $cashboxTransferQuery->where('to_cashbox_id', $this->cashbox_id);
-        }
-        $cashboxTransferQuery->select([
-            DB::raw("'cashbox_transfers' as source"),
-            DB::raw('"cashbox_transfers"."id"::TEXT as id'),
-            'date',
-            'currency_id',
-            DB::raw('NULL as item_id'),
-            'amount',
-            'note',
-            'to_cashbox_id as cashbox_id',
-            'created_at',
-            DB::raw("'cashbox_transfer' as type"),
-        ])->whereBetween('date', [$this->date_from, $this->date_to]);
-
-        $currencyExchangeQuery = CurrencyExchange::query();
-        if ($this->cashbox_id > 0) {
-            $currencyExchangeQuery->where('cashbox_id', $this->cashbox_id);
-        }
-        $currencyExchangeQuery->select([
-            DB::raw("'currency_exchanges' as source"),
-            DB::raw('"currency_exchanges"."id"::TEXT as id'),
-            'date',
-            'to_currency_id as currency_id',
-            DB::raw('NULL as item_id'),
-            'to_amount as amount',
-            'note',
-            'cashbox_id',
-            'created_at',
-            DB::raw("'currency_exchange' as type"),
-        ])->whereBetween('date', [$this->date_from, $this->date_to]);
-
-        $salePaymentQuery = SalePayment::query();
-        if ($this->cashbox_id > 0) {
-            $salePaymentQuery->where('cashbox_id', $this->cashbox_id);
-        }
-        $salePaymentQuery->select([
-            DB::raw("'sale_payments' as source"),
-            DB::raw('"sale_payments"."id"::TEXT as id'),
-            'date',
-            'currency_id',
-            DB::raw('"sale_payments"."sale_id"::TEXT as item_id'),
-            'amount',
-            DB::raw('NULL as note'),
-            'cashbox_id',
-            'created_at',
-            DB::raw("'sale_payment' as type"),
-        ])->whereBetween('date', [$this->date_from, $this->date_to]);
-
-        $unionQuery = $incomeQuery
-            ->unionAll($cashboxTransferQuery)
-            ->unionAll($currencyExchangeQuery)
-            ->unionAll($salePaymentQuery)
-            ->unionAll($repairPaymentQuery);
-
-//        $unionQuery->ddRawSql();
-
-        $results = DB::table(DB::raw("({$unionQuery->toSql()}) as sub"))
-            ->mergeBindings($unionQuery->getQuery())
+        $results = DB::table(DB::raw("({$unionQuery->toRawSql()}) as sub"))
             ->orderBy('date', 'desc')
             ->orderBy('created_at', 'desc')
             ->get();
@@ -420,66 +232,11 @@ class CashApp extends Component implements HasMingles
 
     public function loadExpenses()
     {
-        $expenseQuery = Expense::query();
-        if ($this->cashbox_id > 0) {
-            $expenseQuery->where('cashbox_id', $this->cashbox_id);
-        }
-        $expenseQuery->select([
-            DB::raw("'expenses' as source"),
-            DB::raw('"expenses"."id"::TEXT as id'),
-            'date',
-            'currency_id',
-            'category_id',
-            DB::raw('NULL as item_id'),
-            'amount',
-            'note',
-            'cashbox_id',
-            'created_at',
-            DB::raw("'expense' as type"),
-        ])->whereBetween('date', [$this->date_from, $this->date_to]);
+        $cashboxId = $this->cashbox_id > 0 ? $this->cashbox_id : null;
 
-        $cashboxTransferQuery = CashboxTransfer::query();
-        if ($this->cashbox_id > 0) {
-            $cashboxTransferQuery->where('from_cashbox_id', $this->cashbox_id);
-        }
-        $cashboxTransferQuery->select([
-            DB::raw("'cashbox_transfers' as source"),
-            DB::raw('"cashbox_transfers"."id"::TEXT as id'),
-            'date',
-            'currency_id',
-            DB::raw('CAST(NULL AS BIGINT) as category_id'),
-            DB::raw('NULL as item_id'),
-            'amount',
-            'note',
-            'from_cashbox_id as cashbox_id',
-            'created_at',
-            DB::raw("'cashbox_transfer' as type"),
-        ])->whereBetween('date', [$this->date_from, $this->date_to]);
+        $unionQuery = Cashbox::expensesQuery($this->date_from, $this->date_to, $cashboxId);
 
-        $currencyExchangeQuery = CurrencyExchange::query();
-        if ($this->cashbox_id > 0) {
-            $currencyExchangeQuery->where('cashbox_id', $this->cashbox_id);
-        }
-        $currencyExchangeQuery->select([
-            DB::raw("'currency_exchanges' as source"),
-            DB::raw('"currency_exchanges"."id"::TEXT as id'),
-            'date',
-            'from_currency_id as currency_id',
-            DB::raw('CAST(NULL AS BIGINT) as category_id'),
-            DB::raw('NULL as item_id'),
-            'from_amount as amount',
-            'note',
-            'cashbox_id',
-            'created_at',
-            DB::raw("'currency_exchange' as type"),
-        ])->whereBetween('date', [$this->date_from, $this->date_to]);
-
-        $unionQuery = $expenseQuery
-            ->unionAll($cashboxTransferQuery)
-            ->unionAll($currencyExchangeQuery);
-
-        $results = DB::table(DB::raw("({$unionQuery->toSql()}) as sub"))
-            ->mergeBindings($unionQuery->getQuery())
+        $results = DB::table(DB::raw("({$unionQuery->toRawSql()}) as sub"))
             ->orderBy('date', 'desc')
             ->orderBy('created_at', 'desc')
             ->get();
@@ -503,8 +260,6 @@ class CashApp extends Component implements HasMingles
             ->get(['id', 'name'])
             ->keyBy('id')
             ->toArray();
-
-//        dd($category_ids);
 
         $expenses = $results->map(function ($row) use ($currencies, $categories) {
             if ($row->currency_id) {
