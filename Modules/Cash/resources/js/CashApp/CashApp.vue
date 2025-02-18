@@ -323,22 +323,20 @@ const months = ref([
                                         <td>
                                             {{ category.name }}
                                         </td>
-                                        <td class="whitespace-nowrap">
+                                        <td class="whitespace-nowrap !text-right">
                                             {{ formatCurrency(totalExpenses[category.id]?.[1] ?? 0, 0) }} sum
                                         </td>
-                                        <td class="whitespace-nowrap">
+                                        <td class="whitespace-nowrap !text-right">
                                             {{ formatCurrency(totalExpenses[category.id]?.[2] ?? 0, 0) }}$
                                         </td>
                                     </template>
                                 </tr>
                                 <tr v-if="totalExpenses['']">
-                                    <td>
-
-                                    </td>
-                                    <td class="whitespace-nowrap">
+                                    <td></td>
+                                    <td class="whitespace-nowrap !text-right">
                                         {{ formatCurrency(totalExpenses['']?.[1] ?? 0, 0) }} sum
                                     </td>
-                                    <td class="whitespace-nowrap">
+                                    <td class="whitespace-nowrap !text-right">
                                         {{ formatCurrency(totalExpenses['']?.[2] ?? 0, 0) }}$
                                     </td>
                                 </tr>
