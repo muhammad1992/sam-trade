@@ -222,7 +222,7 @@ const months = ref([
                                 <tr>
                                     <th v-if="cashbox_id < 1" class="p-datatable-header-cell">
                                         <div class="p-datatable-column-header-content">
-                                            <span class="p-datatable-column-title">Касса</span>
+                                            <span class="p-datatable-column-title">Кассы</span>
                                         </div>
                                     </th>
                                     <th class="p-datatable-header-cell" colspan="2">
