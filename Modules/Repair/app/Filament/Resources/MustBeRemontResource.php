@@ -2,7 +2,6 @@
 
 namespace Modules\Repair\Filament\Resources;
 
-use Cheesegrits\FilamentPhoneNumbers\Forms\Components\PhoneNumber;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\Repeater;
@@ -24,7 +23,6 @@ use Filament\Tables\Actions\ForceDeleteBulkAction;
 use Filament\Tables\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
-use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
@@ -43,9 +41,6 @@ use Modules\Repair\Models\DeviceModel;
 use Modules\Repair\Models\DevicePart;
 use Modules\Repair\Models\DeviceType;
 use Modules\Repair\Models\Repair;
-use Modules\Repair\Models\RepairUsedPart;
-use Modules\Repair\Models\RepairUsedService;
-use Modules\Repair\Models\ResultOption;
 use Modules\Repair\Models\Service;
 
 class MustBeRemontResource extends Resource
@@ -366,6 +361,7 @@ class MustBeRemontResource extends Resource
                             ->options(function ($record) {
                                 //todo get by repair.device.model.type_id
                                 $services = Service::where('type_id', $record->device->model->type_id)
+                                    ->orWhereNull('type_id')
                                     ->orderBy('name')
                                     ->get();
 
@@ -411,7 +407,7 @@ class MustBeRemontResource extends Resource
                             ->label('Дата проверки')
                             ->required(),
                     ])
-                    ->action(function (array $data, $record) {
+                    ->action(function (array $data, Repair $record) {
                         $repaired_date = data_get($data, 'repaired_date');
 
                         if ($repaired_date == Carbon::today()->format('Y-m-d')) {
@@ -433,9 +429,6 @@ class MustBeRemontResource extends Resource
                             }
                         }
 
-                        $existingServiceIds = $record->usedServices()->pluck('service_id')->toArray();
-                        $existingPartIds = $record->usedParts()->pluck('part_id')->toArray();
-
                         //todo fix
                         $services = Service::whereIn('id', $serviceIds)->get();
 
@@ -451,19 +444,24 @@ class MustBeRemontResource extends Resource
                             'repaired_by' => auth()->id(),
                         ]);
 
+                        //add services.type_id=null if not exists in repair_used_services
+                        $analyseService = Service::whereNull('type_id')->orderBy('id')->first();
+                        if ($analyseService) {
+                            $record->usedServices()->firstOrCreate(['service_id' => $analyseService->id], [
+                                'price' => $analyseService->price,
+                                'amount' => 1,
+                            ]);
+                        }
+                        $existingServiceIds = $record->usedServices()->pluck('service_id')->toArray();
+                        $serviceIds[] = $analyseService->id;
                         //todo yo'qlarini qo'shish
                         $newServiceIds = array_diff($serviceIds, $existingServiceIds);
                         //todo kerak emaslarni o'chirish
                         $removedServiceIds = array_diff($existingServiceIds, $serviceIds);
 
-
-                        $newPartIds = array_diff($devicePartIds, $existingPartIds);
-                        $removedPartIds = array_diff($existingPartIds, $devicePartIds);
-
                         if (!empty($removedServiceIds)) {
                             $record->usedServices()->whereIn('service_id', $removedServiceIds)->delete();
                         }
-
                         foreach ($newServiceIds as $serviceId) {
                             $service = $services->firstWhere('id', $serviceId);
                             if ($service) {
@@ -474,6 +472,10 @@ class MustBeRemontResource extends Resource
                                 ]);
                             }
                         }
+
+                        $existingPartIds = $record->usedParts()->pluck('part_id')->toArray();
+                        $newPartIds = array_diff($devicePartIds, $existingPartIds);
+                        $removedPartIds = array_diff($existingPartIds, $devicePartIds);
 
                         if (!empty($removedPartIds)) {
                             $record->usedParts()->whereIn('part_id', $removedPartIds)->delete();

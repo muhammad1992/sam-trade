@@ -156,7 +156,7 @@ class DoneRemontResource extends Resource
                 TrashedFilter::make(),
             ])
             ->actions([
-                Action::make('sumbit')
+                Action::make('edit-remont')
                     ->icon('heroicon-o-pencil')
                     ->color('info')
                     ->label('')
@@ -185,6 +185,7 @@ class DoneRemontResource extends Resource
                             ->options(function ($record) {
                                 //todo get by repair.device.model.type_id
                                 $services = Service::where('type_id', $record->device->model->type_id)
+                                    ->orWhereNull('type_id')
                                     ->orderBy('name')
                                     ->get();
 
@@ -259,9 +260,6 @@ class DoneRemontResource extends Resource
                             }
                         }
 
-                        $existingServiceIds = $record->usedServices()->pluck('service_id')->toArray();
-                        $existingPartIds = $record->usedParts()->pluck('part_id')->toArray();
-
                         //todo fix
                         $services = Service::whereIn('id', $serviceIds)->get();
 
@@ -277,12 +275,31 @@ class DoneRemontResource extends Resource
                             'repaired_by' => auth()->id(),
                         ]);
 
+                        //add services.type_id=null if not exists in repair_used_services
+                        $analyseService = Service::whereNull('type_id')->orderBy('id')->first();
+                        if ($analyseService) {
+                            $record->usedServices()->firstOrCreate(['service_id' => $analyseService->id], [
+                                'price' => $analyseService->price,
+                                'amount' => 1,
+                            ]);
+                        }
+                        $existingServiceIds = $record->usedServices()->pluck('service_id')->toArray();
+                        $serviceIds[] = $analyseService->id;
                         //todo yo'qlarini qo'shish
                         $newServiceIds = array_diff($serviceIds, $existingServiceIds);
                         //todo kerak emaslarni o'chirish
                         $removedServiceIds = array_diff($existingServiceIds, $serviceIds);
 
+                        //add services.type_id=null if not exists in repair_used_services
+                        $analyseService = Service::whereNull('type_id')->orderBy('id')->first();
+                        if ($analyseService) {
+                            $record->usedServices()->firstOrCreate(['service_id' => $analyseService->id], [
+                                'price' => $analyseService->price,
+                                'amount' => 1,
+                            ]);
+                        }
 
+                        $existingPartIds = $record->usedParts()->pluck('part_id')->toArray();
                         $newPartIds = array_diff($devicePartIds, $existingPartIds);
                         $removedPartIds = array_diff($existingPartIds, $devicePartIds);
 
