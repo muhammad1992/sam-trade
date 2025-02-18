@@ -16,7 +16,7 @@ class FixRepairUsedServices
         $analyseService = Service::whereNull('type_id')->orderBy('id')->first();
 
         Repair::all()->each(function (Repair $repair) use ($analyseService) {
-            $repair->usedServices()->firstOrCreate(['service_id' => $analyseService->id], [
+            $repair->usedServices()->whereNotNull('repaired_at')->firstOrCreate(['service_id' => $analyseService->id], [
                 'price' => $analyseService->price,
                 'amount' => 1,
             ]);
