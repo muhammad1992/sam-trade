@@ -367,6 +367,7 @@ class DoneRemontResource extends Resource
                 $query->where('status', '!=', RepairStatusesEnum::UNFIXABLE)
                     ->orWhereNull('status');
             })
+            ->whereNull('issued_at')
             ->withoutGlobalScope(SoftDeletingScope::class);
     }
 
