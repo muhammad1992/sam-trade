@@ -8,6 +8,7 @@ use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Inventory\Filament\Resources\WarehouseBalanceResource\Pages;
 use Modules\Inventory\Filament\Resources\WarehouseBalanceResource\RelationManagers;
 use Modules\Inventory\Models\WarehouseBalance;
@@ -20,6 +21,7 @@ class WarehouseBalanceResource extends Resource
     protected static ?string $navigationLabel = "Остаток";
     protected static ?string $breadcrumb = 'Остаток';
     protected static ?string $label = 'Остаток';
+    protected static ?string $pluralLabel = 'Остаток';
 
     protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
 
@@ -39,10 +41,10 @@ class WarehouseBalanceResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('date')
-                    ->date()
-                    ->sortable()
-                    ->label('Дата'),
+//                Tables\Columns\TextColumn::make('date')
+//                    ->date()
+//                    ->sortable()
+//                    ->label('Дата'),
 
                 Tables\Columns\TextColumn::make('warehouse.name')
                     ->sortable()
@@ -58,17 +60,18 @@ class WarehouseBalanceResource extends Resource
             ])
             ->filters([
                 //date
-                Tables\Filters\Filter::make('date')
-                    ->form([
-                        DatePicker::make('date')
-                            ->label('Дата')
-                            ->placeholder('Выберите дату')
-                    ])
-                    ->query(function ($query, $data) {
-                        if (!$data['date']) return $query;
-
-                        return $query->where('date', $data['date']);
-                    }),
+//                Tables\Filters\Filter::make('date')
+//                    ->form([
+//                        DatePicker::make('date')
+//                            ->default(date('Y-m-d'))
+//                            ->label('Дата')
+//                            ->placeholder('Выберите дату')
+//                    ])
+//                    ->query(function ($query, $data) {
+//                        if (!$data['date']) return $query;
+//
+//                        return $query->where('date', $data['date']);
+//                    }),
 
                 //warehouse_id
                 Tables\Filters\Filter::make('warehouse_id')
@@ -132,5 +135,44 @@ class WarehouseBalanceResource extends Resource
         return [
             'index' => Pages\ListWarehouseBalances::route('/'),
         ];
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+//        return parent::getEloquentQuery()
+//            ->fromSub(function ($query) {
+//                return $query->from('warehouse_balances')
+//                    ->select([
+//                        'warehouse_id',
+//                        'item_id',
+//                        'amount',
+//                    ])
+//                    ->addSelect('
+//                        ROW_NUMBER() OVER (
+//                             PARTITION BY warehouse_id, item_id
+//                             ORDER BY date DESC
+//                        ) AS rn
+//                    ');
+//            }, 'warehouse_balances')
+//            ->where('rn', 1)
+////            ;
+//            ->ddRawSql();
+
+        return parent::getEloquentQuery()
+            ->fromRaw("
+                    (
+                        select id, warehouse_id,
+                         item_id,
+                         amount,
+                         ROW_NUMBER() OVER (
+                             PARTITION BY warehouse_id, item_id
+                             ORDER BY date DESC
+                             ) AS rn
+                    from warehouse_balances
+                   ) warehouse_balances
+              ")
+            ->where('rn', 1)
+            ;
+//            ->ddRawSql();
     }
 }
