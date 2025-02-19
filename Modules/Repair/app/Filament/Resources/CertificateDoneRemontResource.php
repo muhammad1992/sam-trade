@@ -103,7 +103,7 @@ class CertificateDoneRemontResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Результат'),
 
-                TextColumn::make('repair.counter_from')
+                TextColumn::make('counter_from')
                     ->label('Показания счётчика')
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->searchable()
