@@ -120,7 +120,8 @@ class WarehouseBalanceResource extends Resource
 
                         return $query->where('item_id', $data['item_id']);
                     }),
-            ], Tables\Enums\FiltersLayout::AboveContent);
+            ], Tables\Enums\FiltersLayout::AboveContent)
+            ->paginated(false);
     }
 
     public static function getRelations(): array
