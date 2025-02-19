@@ -169,15 +169,16 @@ class OutFlowResource extends Resource
                             $query->whereHas('item', function ($q) use ($data) {
                                 $q->whereHas('types', function ($q) use ($data) {
                                     $q->where('device_types.id', $data['type_id']);
+//                                    $q->where('type_id', $data['type_id']);
                                 });
                             });
                         }
-                        if ($data['item_id']) {
-                            $query->where('item_id', $data['item_id'])
-                                ->whereHas('item', function ($q) use ($data) {
-                                    $q->where('type_id', $data['type_id']);
-                                });
-                        }
+//                        if ($data['item_id']) {
+//                            $query->where('item_id', $data['item_id'])
+//                                ->whereHas('item', function ($q) use ($data) {
+//                                    $q->where('type_id', $data['type_id']);
+//                                });
+//                        }
                     }),
 //                Filter::make('type')
 //                    ->form([
