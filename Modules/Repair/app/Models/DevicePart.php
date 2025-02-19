@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Modules\Inventory\Models\OutFlow;
+use Modules\Inventory\Models\Receipt;
 use Modules\Repair\Database\Factories\DevicePartFactory;
 use Modules\Repair\Observers\DevicePartObserver;
 
@@ -39,9 +40,14 @@ class DevicePart extends Model
         return $this->belongsToMany(DeviceType::class, 'device_part_type', 'part_id', 'type_id');
     }
 
+    public function receipts()
+    {
+        return $this->hasMany(Receipt::class, 'item_id', 'id');
+    }
+
     public function outFlows()
     {
-        return $this->hasMany(OutFlow::class);
+        return $this->hasMany(OutFlow::class, 'item_id', 'id');
     }
 
     public function repairUsedPart()

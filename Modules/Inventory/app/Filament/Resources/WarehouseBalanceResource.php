@@ -3,6 +3,7 @@
 namespace Modules\Inventory\Filament\Resources;
 
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Modules\Inventory\Filament\Resources\WarehouseBalanceResource\Pages;
 use Modules\Inventory\Filament\Resources\WarehouseBalanceResource\RelationManagers;
 use Modules\Inventory\Models\WarehouseBalance;
+use Modules\Repair\Models\DevicePart;
 use Modules\Repair\Models\DeviceType;
 
 class WarehouseBalanceResource extends Resource
@@ -100,6 +102,7 @@ class WarehouseBalanceResource extends Resource
                         Select::make('type_id')
                             ->options(DeviceType::all()->pluck('name', 'id'))
                             ->label('Тип')
+                            ->reactive()
                             ->placeholder('Выберите тип')
                     ])
                     ->query(function ($query, $data) {
@@ -117,6 +120,17 @@ class WarehouseBalanceResource extends Resource
                     ->form([
                         Select::make('item_id')
                             ->relationship('item', 'name')
+//                            ->options(function (Forms\Get $get) {
+//                                $typeId = $get('type_id');
+//                                if ($typeId) {
+//                                    return DevicePart::whereHas('types', function ($q) use ($typeId) {
+//                                        $q->where('device_types.id', $typeId);
+//                                    })
+//                                        ->select(['device_parts.id', 'device_parts.name'])
+//                                        ->pluck('name', 'id');
+//                                }
+//                                return [];
+//                            })
                             ->label('Запчасть')
                             ->placeholder('Выберите запчасть')
                     ])

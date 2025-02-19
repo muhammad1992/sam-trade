@@ -11,5 +11,8 @@ class DevicePartObserver
         if ($devicePart->types()->exists()) {
             $devicePart->types()->detach();
         }
+
+        $devicePart->outFlows()->delete();
+        $devicePart->receipts()->delete();
     }
 }
