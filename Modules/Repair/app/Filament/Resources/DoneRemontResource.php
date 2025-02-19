@@ -123,6 +123,13 @@ class DoneRemontResource extends Resource
                     ->toggleable()
                     ->dateTimeTooltip(),
 
+                TextColumn::make('counter_from')
+                    ->label('Показания счётчика')
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->searchable()
+                    ->sortable()
+                    ->wrap(),
+
                 TextColumn::make('payment')
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Плата за услугу')

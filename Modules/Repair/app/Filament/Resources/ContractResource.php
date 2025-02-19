@@ -520,6 +520,13 @@ class ContractResource extends Resource
                     ->visible(fn($livewire) => $livewire->activeTab === 'Сертифицированный' || $livewire->activeTab === 'Отремонтировано')
                     ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
 
+                TextColumn::make('repair.counter_from')
+                    ->label('Показания счётчика')
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->searchable()
+                    ->sortable()
+                    ->wrap(),
+
                 TextColumn::make('repair.comment')
                     ->label('Комментарий')
                     ->toggleable(isToggledHiddenByDefault: true)

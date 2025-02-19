@@ -108,6 +108,13 @@ class CertificateMustBeRemontResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Результат'),
 
+                TextColumn::make('counter_from')
+                    ->label('Показания счётчика')
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->searchable()
+                    ->sortable()
+                    ->wrap(),
+
                 TextColumn::make('payment')
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->label('Плата за услугу')
@@ -190,7 +197,7 @@ class CertificateMustBeRemontResource extends Resource
                 Action::make('calculation')
                     ->icon('heroicon-o-calculator')
                     ->color(function ($record) {
-                        return $record->seal_number  ? 'gray' : 'info';
+                        return $record->seal_number ? 'gray' : 'info';
                     })
                     ->button()
                     ->label('Калькуляция')

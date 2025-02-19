@@ -284,6 +284,13 @@ class MustBeRemontResource extends Resource
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->wrap(),
 
+                TextColumn::make('counter_from')
+                    ->label('Показания счётчика')
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->searchable()
+                    ->sortable()
+                    ->wrap(),
+
                 ToggleColumn::make('mr_teibo')
                     ->label('Mr. Teibo')
                     ->afterStateUpdated(fn($record, $state) => $record->update(['mr_teibo' => $state])),
