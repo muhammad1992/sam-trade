@@ -262,6 +262,7 @@ class CertificateMustBeRemontResource extends Resource
                     ->orWhereNull('status');
             })
             ->whereNull('certified_at')
+            ->whereNull('issued_at')
             ->withoutGlobalScope(SoftDeletingScope::class);
     }
 
