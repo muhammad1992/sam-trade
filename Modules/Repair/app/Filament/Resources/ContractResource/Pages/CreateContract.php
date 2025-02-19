@@ -44,6 +44,23 @@ class CreateContract extends CreateRecord
 
         $data['contragent_id'] = $contragent->id;
 
+        $baseNumber = $data['number'];
+
+        $parts = explode('/', $baseNumber);
+        $prefix = $parts[0];
+        $suffix = $parts[1];
+
+        $counter = 1;
+        $newSuffix = $suffix;
+
+        while (Contract::where('number', "$prefix/$newSuffix")->exists()) {
+            $newSuffix = str_pad((int)$suffix + $counter, strlen($suffix), '0', STR_PAD_LEFT);
+            $counter++;
+        }
+
+        $data['number'] = "$prefix/$newSuffix";
+
+
         //contract
         /** @var Contract $contact */
         $contact = static::getModel()::create($data);
