@@ -22,6 +22,7 @@ use Modules\Repair\Observers\RepairObserver;
 class Repair extends Model
 {
     use HasFactory, SoftDeletes;
+//    use \Znck\Eloquent\Traits\BelongsToThrough;
 
     protected static function newFactory(): RepairFactory
     {
@@ -78,6 +79,16 @@ class Repair extends Model
     public function contract(): BelongsTo
     {
         return $this->belongsTo(Contract::class, 'contract_id', 'id');
+    }
+
+//    public function contragent()
+//    {
+//        $this->belongsToThrough(Contragent::class, Contract::class);
+//    }
+
+    public function contragent()
+    {
+        return $this->hasOneThrough(Contragent::class, Contract::class, 'contragent_id', 'id', 'contract_id', 'id');
     }
 
     public function province(): BelongsTo

@@ -380,12 +380,12 @@ class DoneRemontResource extends Resource
 
     public static function getGlobalSearchEloquentQuery(): Builder
     {
-        return parent::getGlobalSearchEloquentQuery()->with(['contragent', 'company']);
+        return parent::getGlobalSearchEloquentQuery()->with(['contragent', 'contract']);
     }
 
     public static function getGloballySearchableAttributes(): array
     {
-        return ['contragent.name', 'company.name'];
+        return ['contragent.name', 'contract.number'];
     }
 
     public static function getGlobalSearchResultDetails(Model $record): array
@@ -397,7 +397,7 @@ class DoneRemontResource extends Resource
         }
 
         if ($record->company) {
-            $details['Company'] = $record->company->name;
+            $details['Contract'] = $record->contract->number;
         }
 
         return $details;

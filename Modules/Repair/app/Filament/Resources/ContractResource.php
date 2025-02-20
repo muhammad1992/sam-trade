@@ -68,6 +68,8 @@ class ContractResource extends Resource
 
     protected static ?string $navigationGroup = 'Ремонт';
 
+    protected static ?string $recordTitleAttribute = 'number';
+
     public static function form(Form $form): Form
     {
         return $form

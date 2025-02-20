@@ -67,6 +67,7 @@ class CertificateMustBeRemontResource extends Resource
                     ->sortable()
                     ->searchable(),
 
+
                 TextColumn::make('receipt_date')
                     ->label('Дата приема')
                     ->sortable()
@@ -275,12 +276,12 @@ class CertificateMustBeRemontResource extends Resource
 
     public static function getGlobalSearchEloquentQuery(): Builder
     {
-        return parent::getGlobalSearchEloquentQuery()->with(['contragent', 'company']);
+        return parent::getGlobalSearchEloquentQuery()->with(['contragent', 'contract']);
     }
 
     public static function getGloballySearchableAttributes(): array
     {
-        return ['contragent.name', 'company.name'];
+        return ['contragent.name', 'contract.number'];
     }
 
     public static function getGlobalSearchResultDetails(Model $record): array
