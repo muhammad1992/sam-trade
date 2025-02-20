@@ -10,20 +10,24 @@ class CalculateRepairsPayment
 {
     use AsAction;
 
-    public function handle()
+    public function handle($repair_id = null)
     {
-        Repair::all()->each(function (Repair $repair) {
+        $query = Repair::query();
+        if ($repair_id) {
+            $query->where('id', $repair_id);
+        }
+        $query->get()->each(function (Repair $repair) {
             $repair->calculatePayment();
         });
     }
 
-    public string $commandSignature = 'repair:calculate-repairs-payment';
+    public string $commandSignature = 'repair:calculate-repairs-payment {repair_id?}';
 
     public string $commandDescription = 'Calculate Repairs payment';
 
     public function asCommand(Command $command)
     {
-        $this->handle();
+        $this->handle($command->argument('repair_id') ?? null);
 
         $command->info('Repairs payment has been calculated successfully.');
     }
