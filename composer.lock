@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a4096e3faf518fff3ec2bfa3390906be",
+    "content-hash": "b41dfa90cea49e1657b255a9f8c3ae61",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -6666,6 +6666,75 @@
                 }
             ],
             "time": "2024-07-20T21:41:07+00:00"
+        },
+        {
+            "name": "pollen/laravel-opcache",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/AmphiBee/laravel-opcache.git",
+                "reference": "4275f365e16b965bbf5d14d59005c4dba45e318c"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/AmphiBee/laravel-opcache/zipball/4275f365e16b965bbf5d14d59005c4dba45e318c",
+                "reference": "4275f365e16b965bbf5d14d59005c4dba45e318c",
+                "shasum": ""
+            },
+            "require": {
+                "guzzlehttp/guzzle": "^6.3.1|^7.0",
+                "php": ">=7.2.5"
+            },
+            "require-dev": {
+                "orchestra/testbench": "^8.21",
+                "pestphp/pest": "^2.34",
+                "pestphp/pest-plugin-laravel": "^2.3"
+            },
+            "default-branch": true,
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Pollen\\Opcache\\OpcacheServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Pollen\\Opcache\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Olivier Gorzalka",
+                    "email": "olivier@amphibee.fr",
+                    "homepage": "https://amphibee.fr",
+                    "role": "CTO"
+                },
+                {
+                    "name": "Olav van Schie",
+                    "email": "mail@appstract.nl",
+                    "homepage": "https://appstract.nl",
+                    "role": "Developer"
+                }
+            ],
+            "description": "PHP OPcache Artisan commands for Laravel.",
+            "homepage": "https://github.com/AmphiBee/laravel-opcache/",
+            "keywords": [
+                "Opcache",
+                "amphibee",
+                "laravel",
+                "php",
+                "pollen"
+            ],
+            "support": {
+                "source": "https://github.com/AmphiBee/laravel-opcache/tree/main"
+            },
+            "time": "2024-03-05T11:09:21+00:00"
         },
         {
             "name": "psr/cache",
@@ -15771,8 +15840,10 @@
         }
     ],
     "aliases": [],
-    "minimum-stability": "stable",
-    "stability-flags": {},
+    "minimum-stability": "dev",
+    "stability-flags": {
+        "pollen/laravel-opcache": 20
+    },
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {

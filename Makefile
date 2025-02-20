@@ -274,6 +274,7 @@ deploy:
 	@/usr/bin/php8.3 artisan event:cache
 	@/usr/bin/php8.3 artisan filament:optimize
 	@/usr/bin/php8.3 artisan shield:generate --all --panel=repair
+	@/usr/bin/php8.3 artisan opcache:clear
 	@/usr/bin/php8.3 artisan octane:reload
 	@npm install
 	@npm run build
