@@ -27,7 +27,7 @@ class CurrencyInnerRateResource extends Resource
 //    protected static ?string $pluralLabel = 'Внутренние курсы валют';
     protected static ?string $pluralLabel = 'Внутренний курc';
 
-    protected static ?string $navigationGroup = 'Ремонт';
+    protected static ?string $navigationGroup = 'Склад';
     protected static ?int $navigationSort = 4;
 //    protected static ?string $navigationLabel = 'Внутренние курсы валют';
     protected static ?string $navigationLabel = 'Внутренний курc';

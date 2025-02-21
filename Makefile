@@ -206,8 +206,8 @@ permissions-php:
 	@php artisan shield:generate --all --panel=repair
 	@php artisan give-permissions-to-director-role
 	@php artisan give-permissions-to-operator-role
-	@php artisan give-permissions-to-certifier-role
-	@php artisan give-permissions-to-repairman-role
+#	@php artisan give-permissions-to-certifier-role
+#	@php artisan give-permissions-to-repairman-role
 
 #import-remote:	download-dump truncate import-dump
 
@@ -312,7 +312,13 @@ repairman:
 	@php artisan db:seed --class CurrencyInnerRateSeeder
 	@php artisan icons:cache
 
-sync: repairman permissions-php
+trade:
+	@php artisan db:wipe
+	@php artisan migrate --seed
+	@php artisan db:seed --class CurrencyInnerRateSeeder
+	@php artisan icons:cache
+
+sync: trade permissions-php
 
 command-payments:
 	@php artisan module:seed Repair --class=SeedFakeRepairPaymentsSeeder
