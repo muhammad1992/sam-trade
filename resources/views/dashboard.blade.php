@@ -5,15 +5,15 @@
 {{--        </h2>--}}
 {{--    </x-slot>--}}
 
-    <div class="py-6">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
-                <a class="p-6 text-blue-800 dark:text-gray-100 block text-center text-3xl" href="/repair">
-                    Ремонт
-                </a>
-            </div>
-        </div>
-    </div>
+{{--    <div class="py-6">--}}
+{{--        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">--}}
+{{--            <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">--}}
+{{--                <a class="p-6 text-blue-800 dark:text-gray-100 block text-center text-3xl" href="/repair">--}}
+{{--                    Ремонт--}}
+{{--                </a>--}}
+{{--            </div>--}}
+{{--        </div>--}}
+{{--    </div>--}}
 
     <div class="py-6">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
