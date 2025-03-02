@@ -34,7 +34,7 @@
         "livewire/volt": "^1.0",
         "lorisleiva/laravel-actions": "^2.8",
         "maatwebsite/excel": "*",
-        "mhmiton/laravel-modules-livewire": "^4.3",
+        "mhmiton/laravel-modules-livewire": "4.3.0",
         "mpdf/mpdf": "^8.2",
         "nwidart/laravel-modules": "^11.1",
         "opcodesio/log-viewer": "^3.14",
