@@ -23,10 +23,6 @@
         {
             "type": "vcs",
             "url": "https://github.com/muhammad1992/filament-modules.git"
-        },
-        {
-            "type": "vcs",
-            "url": "https://github.com/dcblogdev/laravel-modules-livewire.git"
         }
     ],
     "require": {
@@ -51,7 +47,7 @@
         "livewire/volt": "^1.6",
         "lorisleiva/laravel-actions": "^v2.9",
         "maatwebsite/excel": "*",
-        "mhmiton/laravel-modules-livewire": "dev-patch-1",
+        "mhmiton/laravel-modules-livewire": "^5.0",
         "mpdf/mpdf": "^8.2",
         "nwidart/laravel-modules": "^12.0",
         "opcodesio/log-viewer": "^3.14",
