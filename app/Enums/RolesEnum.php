@@ -15,12 +15,12 @@ enum RolesEnum: string
     public function label(): string
     {
         return match ($this) {
-            static::ADMIN => 'Админ',
-            static::DIRECTOR => 'Директор',
-            static::OPERATOR => 'Оператор',
-            static::REPAIRMAN => 'Ремонтник',
-            static::CERTIFIER => 'Сертификатор',
-            static::SELLER => 'Продавец',
+            self::ADMIN => 'Админ',
+            self::DIRECTOR => 'Директор',
+            self::OPERATOR => 'Оператор',
+            self::REPAIRMAN => 'Ремонтник',
+            self::CERTIFIER => 'Сертификатор',
+            self::SELLER => 'Продавец',
         };
     }
 
