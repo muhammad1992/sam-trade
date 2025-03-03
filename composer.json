@@ -10,38 +10,53 @@
     "repositories": [
         {
             "type": "vcs",
-            "url": "https://github.com/muhammad1992/filament-phone-numbers.git"
+            "url": "https://github.com/muhammad1992/laravel-opcache.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/KalimeroMK/filament-sort-order.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/muhammad1992/laravel-actions-ide-helper.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/muhammad1992/filament-modules.git"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/dcblogdev/laravel-modules-livewire.git"
         }
     ],
     "require": {
         "php": "^8.3",
         "ext-zip": "*",
+        "arnyee/laravel-opcache": "dev-main",
         "bezhansalleh/filament-shield": "^3.2",
         "cheesegrits/filament-phone-numbers": "^1.0",
         "codeat3/blade-google-material-design-icons": "^1.19",
         "codeat3/blade-phosphor-icons": "^2.2",
         "codeat3/blade-teeny-icons": "^1.10",
-        "coolsam/modules": "^4",
+        "coolsam/modules": "dev-main",
         "filament/filament": "^3.2",
         "filament/forms": "^3.2",
-        "hasnayeen/themes": "^3.0",
-        "ibrahimbougaoua/filament-sort-order": "^1.1",
-        "ijpatricio/mingle": "v0.0.20",
-        "laravel/framework": "^11.0",
-        "laravel/octane": "^2.3",
-        "laravel/tinker": "^2.9",
-        "livewire/livewire": "^3.4",
-        "livewire/volt": "^1.0",
-        "lorisleiva/laravel-actions": "^2.8",
+        "ibrahimbougaoua/filament-sort-order": "dev-main",
+        "ijpatricio/mingle": "v0.0.21",
+        "laravel/framework": "^12.0",
+        "laravel/octane": "^2.8.1",
+        "laravel/tinker": "^2.10.1",
+        "livewire/livewire": "*",
+        "livewire/volt": "^1.6",
+        "lorisleiva/laravel-actions": "^v2.9",
         "maatwebsite/excel": "*",
-        "mhmiton/laravel-modules-livewire": "4.3.0",
+        "mhmiton/laravel-modules-livewire": "dev-patch-1",
         "mpdf/mpdf": "^8.2",
-        "nwidart/laravel-modules": "^11.1",
+        "nwidart/laravel-modules": "^12.0",
         "opcodesio/log-viewer": "^3.14",
         "outerweb/filament-settings": "^1.2",
         "owenvoke/blade-fontawesome": "^2.8",
-        "pollen/laravel-opcache": "dev-main",
-        "psr/simple-cache": "^2.0",
+        "psr/simple-cache": "^3.0",
         "pxlrbt/filament-excel": "^2.3",
         "spatie/laravel-medialibrary": "^11.12",
         "spiral/roadrunner-cli": "^2.6.0",
@@ -52,15 +67,16 @@
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^3.2",
         "fakerphp/faker": "^1.23",
+        "laravel/pail": "^1.2.2",
         "laravel/breeze": "^2.2",
         "laravel/pint": "^1.13",
         "laravel/sail": "^1.26",
         "mockery/mockery": "^1.6",
-        "nunomaduro/collision": "^8.0",
-        "pestphp/pest": "^2.36",
-        "pestphp/pest-plugin-laravel": "^2.4",
+        "nunomaduro/collision": "^8.6",
+        "pestphp/pest": "^3.7.3",
+        "pestphp/pest-plugin-laravel": "^3.1",
         "spatie/laravel-ignition": "^2.4",
-        "wulfheart/laravel-actions-ide-helper": "^0.8.0"
+        "wulfheart/laravel-actions-ide-helper": "dev-main"
     },
     "autoload": {
         "psr-4": {
