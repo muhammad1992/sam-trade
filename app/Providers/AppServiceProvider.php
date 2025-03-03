@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Enums\RolesEnum;
 use App\Models\User;
 use Filament\Http\Responses\Auth\LogoutResponse;
 use Illuminate\Support\ServiceProvider;
@@ -22,8 +23,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-//        Gate::define('viewPulse', function (User $user) {
-//            return $user->hasAnyRole(['super_admin', 'admin']);
-//        });
+        Gate::define('viewPulse', function (User $user) {
+            return $user->hasAnyRole([RolesEnum::ADMIN->value, RolesEnum::DIRECTOR->value]);
+        });
     }
 }
