@@ -1,4 +1,4 @@
-FROM php:8.3.14-fpm
+FROM php:8.4.4-fpm
 
 ARG USER_ID
 
@@ -39,8 +39,7 @@ RUN apt-get update && apt-get install -y \
 ADD --chmod=0755 https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
 
 RUN set -eux; \
-	install-php-extensions \
-		Imagick/imagick@28f27044e435a2b203e32675e942eb8de620ee58
+	install-php-extensions imagick
 
 RUN pecl install redis && docker-php-ext-enable redis
 
