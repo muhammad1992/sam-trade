@@ -15,7 +15,7 @@
     <br>
     <div style="width: 100%; position: relative;">
         <div style="float: left; text-align: left; width: 50%; font-size: 12.5px">г. Самарканд</div>
-        <div style="float: right; text-align: right; width: 50%; font-size: 12.5px"> «{{ \Carbon\Carbon::parse($contract->date)->translatedFormat('d') }}» {{ \Carbon\Carbon::parse($contract->date)->translatedFormat('F') }} 2024 г.</div>
+        <div style="float: right; text-align: right; width: 50%; font-size: 12.5px"> «{{ \Carbon\Carbon::parse($contract->date)->translatedFormat('d') }}» {{ \Carbon\Carbon::parse($contract->date)->translatedFormat('F') }} {{ $contract->date->format('Y') }} г.</div>
         <div style="clear: both;"></div>
     </div>
     <div class="block">
