@@ -10,11 +10,11 @@ class GoodSeeder extends Seeder
     public function run(): void
     {
         $goods = [
-            'Шотчик',
+            'Счетчик',
             'Концентратор',
             'Оптический порт',
         ];
-        
+
         foreach ($goods as $key => $good) {
             Good::create([
                 'name' => $good,
@@ -25,4 +25,4 @@ class GoodSeeder extends Seeder
             ]);
         }
     }
-} 
+}
