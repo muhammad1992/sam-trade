@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Inventory\database\factories\ReceiptFactory;
 use Modules\Inventory\Observers\ReceiptObserver;
-use Modules\Repair\Models\DevicePart;
+use Modules\Trade\Models\Good;
 
 #[ObservedBy([ReceiptObserver::class])]
 /**
@@ -45,6 +45,6 @@ class Receipt extends Model
 
     public function item(): BelongsTo
     {
-        return $this->belongsTo(DevicePart::class, 'item_id');
+        return $this->belongsTo(Good::class, 'item_id');
     }
 }

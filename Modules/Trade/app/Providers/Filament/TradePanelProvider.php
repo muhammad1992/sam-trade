@@ -74,9 +74,9 @@ class TradePanelProvider extends PanelProvider
                 UserResource::class,
 
                 //repair modules
-                DevicePartResource::class,
-                DeviceTypeResource::class,
-                DeviceModelResource::class,
+//                DevicePartResource::class,
+//                DeviceTypeResource::class,
+//                DeviceModelResource::class,
                 ProvinceResource::class,
                 RegionResource::class,
             ])

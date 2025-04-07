@@ -14,6 +14,8 @@ class Warehouse extends Model
 {
     use HasFactory;
 
+    const MainId = 1;
+
     protected static function newFactory(): WarehouseFactory
     {
         return WarehouseFactory::new();
