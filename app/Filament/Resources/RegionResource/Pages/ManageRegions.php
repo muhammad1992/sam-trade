@@ -1,17 +1,16 @@
 <?php
 
-namespace Modules\Repair\Filament\Resources\ProvinceResource\Pages;
+namespace App\Filament\Resources\RegionResource\Pages;
 
+use App\Filament\Resources\RegionResource;
 use Filament\Actions\CreateAction;
-use Filament\Resources\Pages\ListRecords;
 use Filament\Resources\Pages\ManageRecords;
-use Modules\Repair\Filament\Resources\ProvinceResource;
 use pxlrbt\FilamentExcel\Actions\Pages\ExportAction;
 use pxlrbt\FilamentExcel\Exports\ExcelExport;
 
-class ManageProvinces extends ManageRecords
+class ManageRegions extends ManageRecords
 {
-    protected static string $resource = ProvinceResource::class;
+    protected static string $resource = RegionResource::class;
 
     protected function getHeaderActions(): array
     {

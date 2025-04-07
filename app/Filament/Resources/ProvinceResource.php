@@ -1,9 +1,10 @@
 <?php
 
-namespace Modules\Repair\Filament\Resources;
+namespace App\Filament\Resources;
 
+use App\Filament;
+use App\Filament\Resources\ProvinceResource\Pages;
 use App\Models\Province;
-use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Form;
@@ -12,11 +13,9 @@ use Filament\Tables\Actions\BulkActionGroup;
 use Filament\Tables\Actions\DeleteAction;
 use Filament\Tables\Actions\DeleteBulkAction;
 use Filament\Tables\Actions\EditAction;
-use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\TextInputColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
-use Modules\Repair\Filament\Resources\ProvinceResource\Pages;
 
 class ProvinceResource extends Resource
 {

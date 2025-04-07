@@ -1,10 +1,11 @@
 <?php
 
-namespace Modules\Repair\Filament\Resources;
+namespace App\Filament\Resources;
 
+use App\Filament;
+use App\Filament\Resources\RegionResource\Pages;
 use App\Models\Province;
 use App\Models\Region;
-use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -20,7 +21,6 @@ use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use Modules\Repair\Filament\Resources\RegionResource\Pages;
 
 class RegionResource extends Resource
 {

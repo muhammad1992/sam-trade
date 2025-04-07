@@ -2,6 +2,8 @@
 
 namespace Modules\Repair\Providers\Filament;
 
+use App\Filament\Resources\ProvinceResource;
+use App\Filament\Resources\RegionResource;
 use App\Filament\Resources\UserResource;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\Enums\ThemeMode;
@@ -66,6 +68,8 @@ class RepairPanelProvider extends PanelProvider
             ])
             ->resources([
                 UserResource::class,
+                ProvinceResource::class,
+                RegionResource::class,
             ])
             ->authMiddleware([
                 Authenticate::class,

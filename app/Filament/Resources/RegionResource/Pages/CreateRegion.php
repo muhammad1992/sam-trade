@@ -1,9 +1,9 @@
 <?php
 
-namespace Modules\Repair\Filament\Resources\RegionResource\Pages;
+namespace App\Filament\Resources\RegionResource\Pages;
 
+use App\Filament\Resources\RegionResource;
 use Filament\Resources\Pages\CreateRecord;
-use Modules\Repair\Filament\Resources\RegionResource;
 
 class CreateRegion extends CreateRecord
 {
