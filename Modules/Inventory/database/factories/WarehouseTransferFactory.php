@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Inventory\Models\WarehouseTransfer;
-use Modules\Repair\Models\DevicePart;
+use Modules\Inventory\Models\Item;
 
 class WarehouseTransferFactory extends Factory
 {
@@ -21,7 +21,7 @@ class WarehouseTransferFactory extends Factory
         $toWarehouse = Warehouse::inRandomOrder()->whereNot('id', $fromWarehouse->id)->first();
 
         //item_id
-        $item = DevicePart::inRandomOrder()->first();
+        $item = Item::inRandomOrder()->first();
 
         return [
             'date' => $this->faker->date(),

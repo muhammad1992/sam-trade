@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
 use Modules\Inventory\Models\OutFlow;
 use Modules\Inventory\Models\Warehouse;
-use Modules\Repair\Models\DevicePart;
+use Modules\Inventory\Models\Item;
 
 class OutFlowFactory extends Factory
 {
@@ -16,7 +16,7 @@ class OutFlowFactory extends Factory
     {
         // Get random warehouse and item
         $warehouse = Warehouse::inRandomOrder()->first();
-        $item = DevicePart::inRandomOrder()->first();
+        $item = Item::inRandomOrder()->first();
 
         return [
             'date' => $this->faker->date(),
@@ -26,7 +26,7 @@ class OutFlowFactory extends Factory
             'updated_at' => Carbon::now(),
 
             'warehouse_id' => $warehouse->id ?? Warehouse::factory(),
-            'item_id' => $item->id ?? DevicePart::factory(),
+            'item_id' => $item->id ?? Item::factory(),
         ];
     }
 }

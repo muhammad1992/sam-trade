@@ -100,7 +100,7 @@ class RemainderResource extends Resource
                             ->options(function (Forms\Get $get) {
                                 $typeId = $get('type_id');
                                 if ($typeId) {
-                                    return \Modules\Repair\Models\DevicePart::where('type_id', $typeId)->pluck('name', 'id');
+                                    return \Modules\Repair\Models\Item::where('type_id', $typeId)->pluck('name', 'id');
                                 }
                                 return [];
                             })
@@ -164,7 +164,7 @@ class RemainderResource extends Resource
             ->groupBy('warehouse_id', 'part_id');
 
         $ostatkaQuery = DB::table('warehouses as w')
-            ->join('device_parts as i', DB::raw('1'), '=', DB::raw('1'))
+            ->join('goods as i', DB::raw('1'), '=', DB::raw('1'))
             ->join('device_types as dt', 'dt.id','=','i.type_id')
             ->leftJoinSub($receiptsTotal, 'rt', function ($join) {
                 $join->on('w.id', '=', 'rt.warehouse_id')

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Inventory\database\factories\OutFlowFactory;
 use Modules\Inventory\Observers\OutFlowObserver;
-use Modules\Repair\Models\DevicePart;
+use Modules\Inventory\Models\Item;
 
 #[ObservedBy([OutFlowObserver::class])]
 /**
@@ -44,7 +44,7 @@ class OutFlow extends Model
 
     public function item(): BelongsTo
     {
-        return $this->belongsTo(DevicePart::class, 'item_id', 'id');
+        return $this->belongsTo(Item::class, 'item_id', 'id');
     }
 //
 

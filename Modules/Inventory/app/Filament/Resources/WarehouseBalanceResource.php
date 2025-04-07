@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Modules\Inventory\Filament\Resources\WarehouseBalanceResource\Pages;
 use Modules\Inventory\Filament\Resources\WarehouseBalanceResource\RelationManagers;
 use Modules\Inventory\Models\WarehouseBalance;
-use Modules\Repair\Models\DevicePart;
+use Modules\Inventory\Models\Item;
 use Modules\Repair\Models\DeviceType;
 
 class WarehouseBalanceResource extends Resource
@@ -123,10 +123,10 @@ class WarehouseBalanceResource extends Resource
 //                            ->options(function (Forms\Get $get) {
 //                                $typeId = $get('type_id');
 //                                if ($typeId) {
-//                                    return DevicePart::whereHas('types', function ($q) use ($typeId) {
+//                                    return Item::whereHas('types', function ($q) use ($typeId) {
 //                                        $q->where('device_types.id', $typeId);
 //                                    })
-//                                        ->select(['device_parts.id', 'device_parts.name'])
+//                                        ->select(['goods.id', 'goods.name'])
 //                                        ->pluck('name', 'id');
 //                                }
 //                                return [];

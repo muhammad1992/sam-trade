@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Inventory\database\factories\SalesFactory;
 use Modules\Inventory\Observers\SaleObserver;
-use Modules\Repair\Models\DevicePart;
+use Modules\Inventory\Models\Item;
 
 // use Modules\Cash\Database\Factories\SalesFactory;
 
@@ -51,7 +51,7 @@ class Sale extends Model
 
     public function item(): BelongsTo
     {
-        return $this->belongsTo(DevicePart::class, 'item_id');
+        return $this->belongsTo(Item::class, 'item_id');
     }
 
     public function payments(): HasMany

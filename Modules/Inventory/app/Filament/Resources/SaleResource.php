@@ -20,7 +20,7 @@ use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
 use Modules\Inventory\Filament\Resources\SalesResource\Pages;
 use Modules\Inventory\Models\Sale;
-use Modules\Repair\Models\DevicePart;
+use Modules\Inventory\Models\Item;
 use Modules\Repair\Models\DeviceType;
 
 class SaleResource extends Resource
@@ -55,7 +55,7 @@ class SaleResource extends Resource
                     ->afterStateUpdated(function ($state, callable $set, callable $get) {
                         $totalSum = 0;
 
-                        $item = DevicePart::find($state);
+                        $item = Item::find($state);
 
                         if ($get('date') != '' && $item) {
                             $currencyId = $get('currency_id') ?? 1;
@@ -77,7 +77,7 @@ class SaleResource extends Resource
                             return [];
                         }
                         return DeviceType::find($typeId)->parts()
-                            ->select('device_parts.id', 'device_parts.name')
+                            ->select('goods.id', 'goods.name')
                             ->pluck('name', 'id');
                     })
                     ->required(),
@@ -104,7 +104,7 @@ class SaleResource extends Resource
                     ->afterStateUpdated(function ($state, callable $set, callable $get) {
                         $totalSum = 0;
 
-                        $item = DevicePart::find($get('item_id'));
+                        $item = Item::find($get('item_id'));
 
                         if ($get('date') != '' && $item) {
                             $currencyId = $get('currency_id') ?? 1;
@@ -127,7 +127,7 @@ class SaleResource extends Resource
                     ->afterStateUpdated(function ($state, callable $set, callable $get) {
                         $totalSum = 0;
 
-                        $item = DevicePart::find($get('item_id'));
+                        $item = Item::find($get('item_id'));
 
                         if ($get('date') != '' && $item) {
                             $currencyId = $get('currency_id') ?? 1;

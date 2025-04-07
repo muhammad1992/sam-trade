@@ -16,7 +16,7 @@ use Modules\Inventory\Filament\Resources\WarehouseTransferResource\Pages;
 use Modules\Inventory\Filament\Resources\WarehouseTransferResource\RelationManagers;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Inventory\Models\WarehouseTransfer;
-use Modules\Repair\Models\DevicePart;
+use Modules\Inventory\Models\Item;
 use Modules\Repair\Models\DeviceType;
 
 class WarehouseTransferResource extends Resource
@@ -103,7 +103,7 @@ class WarehouseTransferResource extends Resource
                                                     return []; // Agar type tanlanmagan bo‘lsa, bo‘sh array
                                                 }
                                                 return DeviceType::find($typeId)->parts()
-                                                    ->select('device_parts.id', 'device_parts.name')
+                                                    ->select('goods.id', 'goods.name')
                                                     ->pluck('name', 'id');
                                             })
                                             ->default(fn($record) => $record?->item_id),
@@ -165,7 +165,7 @@ class WarehouseTransferResource extends Resource
                                             return []; // Agar type tanlanmagan bo‘lsa, bo‘sh array
                                         }
                                         return DeviceType::find($typeId)->parts()
-                                            ->select('device_parts.id', 'device_parts.name')
+                                            ->select('goods.id', 'goods.name')
                                             ->pluck('name', 'id');
                                     })
                                     ->default(fn($record) => $record?->item_id),
@@ -285,7 +285,7 @@ class WarehouseTransferResource extends Resource
                                 $typeId = $get('type_id');
                                 if ($typeId) {
                                     return DeviceType::find($typeId)->parts()
-                                        ->select('device_parts.id', 'device_parts.name')
+                                        ->select('goods.id', 'goods.name')
                                         ->pluck('name', 'id');
                                 }
                                 return [];
@@ -316,7 +316,7 @@ class WarehouseTransferResource extends Resource
                     ->mutateRecordDataUsing(function (array $data): array {
 //                        dd($data);
                         $data['warehouse_transfer'] = $data['from_warehouse_id'] . '-' . $data['to_warehouse_id'];
-                        $data['type_id'] = DevicePart::find($data['item_id'])->types()->first()->id;
+                        $data['type_id'] = Item::find($data['item_id'])->types()->first()->id;
                         return $data;
                     }),
                 Tables\Actions\DeleteAction::make(),

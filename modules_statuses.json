@@ -1,5 +1,5 @@
 {
-    "Repair": true,
+    "Repair": false,
     "Trade": true,
     "Blog": true,
     "MyModule": true,

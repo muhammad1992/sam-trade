@@ -30,7 +30,7 @@ return new class extends Migration {
 
             //fk
             $table->foreign('warehouse_id')->references('id')->on('warehouses');
-            $table->foreign('item_id')->references('id')->on('device_parts');
+            $table->foreign('item_id')->references('id')->on('goods');
 
             $table->timestamps();
             $table->softDeletes();

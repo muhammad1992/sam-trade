@@ -4,7 +4,7 @@ namespace Modules\Inventory\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Modules\Repair\Models\DevicePart;
+use Modules\Inventory\Models\Item;
 
 /**
  * @mixin IdeHelperWarehouseBalance
@@ -29,7 +29,7 @@ class WarehouseBalance extends Model
 
     public function item(): BelongsTo
     {
-        return $this->belongsTo(DevicePart::class, 'item_id');
+        return $this->belongsTo(Item::class, 'item_id');
     }
 
     protected function casts(): array

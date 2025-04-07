@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Inventory\Filament\Resources\OutFlowResource\Pages;
 use Modules\Inventory\Filament\Resources\OutFlowResource\RelationManagers;
 use Modules\Inventory\Models\OutFlow;
-use Modules\Repair\Models\DevicePart;
+use Modules\Inventory\Models\Item;
 use Modules\Repair\Models\DeviceType;
 use Modules\Repair\Models\RepairUsedPart;
 
@@ -64,7 +64,7 @@ class OutFlowResource extends Resource
                                     return []; // Agar type tanlanmagan bo‘lsa, bo‘sh array
                                 }
                                 return DeviceType::find($typeId)->parts()
-                                    ->select('device_parts.id', 'device_parts.name')
+                                    ->select('goods.id', 'goods.name')
                                     ->pluck('name', 'id');
                             })
                             ->default(fn($record) => $record?->item_id),
@@ -155,10 +155,10 @@ class OutFlowResource extends Resource
                             ->options(function (Forms\Get $get) {
                                 $typeId = $get('type_id');
                                 if ($typeId) {
-                                    return DevicePart::whereHas('types', function ($q) use ($typeId) {
+                                    return Item::whereHas('types', function ($q) use ($typeId) {
                                         $q->where('device_types.id', $typeId);
                                     })
-                                        ->select(['device_parts.id', 'device_parts.name'])
+                                        ->select(['goods.id', 'goods.name'])
                                         ->pluck('name', 'id');
                                 }
                                 return [];
@@ -209,7 +209,7 @@ class OutFlowResource extends Resource
             ->actions([
                 Tables\Actions\EditAction::make()
                     ->mutateRecordDataUsing(function (array $data): array {
-                        $data['type_id'] = DevicePart::whereId($data['item_id'])->first()->type_id;
+                        $data['type_id'] = Item::whereId($data['item_id'])->first()->type_id;
                         return $data;
                     })->visible(function ($record) {
                         return $record->type == 'outflow';

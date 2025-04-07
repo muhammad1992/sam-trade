@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Inventory\database\factories\WarehouseTransferFactory;
 use Modules\Inventory\Observers\WarehouseTransferObserver;
-use Modules\Repair\Models\DevicePart;
+use Modules\Inventory\Models\Item;
 
 #[ObservedBy([WarehouseTransferObserver::class])]
 /**
@@ -49,6 +49,6 @@ class WarehouseTransfer extends Model
 
     public function item()
     {
-        return $this->belongsTo(DevicePart::class, 'item_id');
+        return $this->belongsTo(Item::class, 'item_id');
     }
 }

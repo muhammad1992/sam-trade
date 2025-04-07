@@ -11,6 +11,8 @@ class Good extends Model
     use HasFactory;
     use SortOrder;
 
+    public $table = 'goods';
+
     protected $fillable = [
         'name',
         'sort_order',

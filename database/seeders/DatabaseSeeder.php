@@ -25,14 +25,24 @@ class DatabaseSeeder extends Seeder
         $this->call(ProvinceSeeder::class);
         $this->call(RegionSeeder::class);
 
-        $this->call(CashDatabaseSeeder::class);
-        $this->call(RepairDatabaseSeeder::class);
-        $this->call(InventoryDatabaseSeeder::class);
-        $this->call(TradeDatabaseSeeder::class);
+        // Read the module statuses from the JSON file
+        $moduleStatuses = json_decode(file_get_contents(base_path('modules_statuses.json')), true);
 
-//        User::factory()->create([
-//            'name' => 'Test User',
-//            'email' => 'test@example.com',
-//        ]);
+        // Conditionally call seeders based on module statuses
+        if ($moduleStatuses['Cash'] ?? false) {
+            $this->call(CashDatabaseSeeder::class);
+        }
+
+        if ($moduleStatuses['Repair'] ?? false) {
+            $this->call(RepairDatabaseSeeder::class);
+        }
+
+        if ($moduleStatuses['Trade'] ?? false) {
+            $this->call(TradeDatabaseSeeder::class);
+        }
+
+        if ($moduleStatuses['Inventory'] ?? false) {
+            $this->call(InventoryDatabaseSeeder::class);
+        }
     }
 }

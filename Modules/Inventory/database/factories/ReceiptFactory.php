@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
 use Modules\Inventory\Models\Receipt;
 use Modules\Inventory\Models\Warehouse;
-use Modules\Repair\Models\DevicePart;
+use Modules\Inventory\Models\Item;
 
 class ReceiptFactory extends Factory
 {
@@ -17,8 +17,8 @@ class ReceiptFactory extends Factory
         // warehouse_id
         $warehouse = Warehouse::inRandomOrder()->first();
 
-        // item_id (DevicePart)
-        $item = DevicePart::inRandomOrder()->first();
+        // item_id (Item)
+        $item = Item::inRandomOrder()->first();
 
         return [
             'date' => $this->faker->date(),

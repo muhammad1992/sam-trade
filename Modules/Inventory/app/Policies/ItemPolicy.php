@@ -3,10 +3,10 @@
 namespace Modules\Inventory\Policies;
 
 use App\Models\User;
-use Modules\Inventory\Models\DevicePart;
+use Modules\Inventory\Models\Item;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
-class DevicePartPolicy
+class ItemPolicy
 {
     use HandlesAuthorization;
 
@@ -21,7 +21,7 @@ class DevicePartPolicy
     /**
      * Determine whether the user can view the model.
      */
-    public function view(User $user, DevicePart $devicePart): bool
+    public function view(User $user, Item $Item): bool
     {
         return $user->can('view_remainder');
     }
@@ -37,7 +37,7 @@ class DevicePartPolicy
     /**
      * Determine whether the user can update the model.
      */
-    public function update(User $user, DevicePart $devicePart): bool
+    public function update(User $user, Item $Item): bool
     {
         return $user->can('update_remainder');
     }
@@ -45,7 +45,7 @@ class DevicePartPolicy
     /**
      * Determine whether the user can delete the model.
      */
-    public function delete(User $user, DevicePart $devicePart): bool
+    public function delete(User $user, Item $Item): bool
     {
         return $user->can('delete_remainder');
     }
@@ -61,7 +61,7 @@ class DevicePartPolicy
     /**
      * Determine whether the user can permanently delete.
      */
-    public function forceDelete(User $user, DevicePart $devicePart): bool
+    public function forceDelete(User $user, Item $Item): bool
     {
         return $user->can('force_delete_remainder');
     }
@@ -77,7 +77,7 @@ class DevicePartPolicy
     /**
      * Determine whether the user can restore.
      */
-    public function restore(User $user, DevicePart $devicePart): bool
+    public function restore(User $user, Item $Item): bool
     {
         return $user->can('restore_remainder');
     }
@@ -93,7 +93,7 @@ class DevicePartPolicy
     /**
      * Determine whether the user can replicate.
      */
-    public function replicate(User $user, DevicePart $devicePart): bool
+    public function replicate(User $user, Item $Item): bool
     {
         return $user->can('replicate_remainder');
     }

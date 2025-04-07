@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Modules\Inventory\Models\Warehouse;
-use Modules\Repair\Models\DevicePart;
+use Modules\Inventory\Models\Item;
 
 return new class extends Migration {
     public function up(): void
@@ -13,7 +13,7 @@ return new class extends Migration {
             $table->id();
             $table->date('date');
             $table->foreignIdFor(Warehouse::class);
-            $table->foreignIdFor(DevicePart::class, 'item_id');
+            $table->foreignIdFor(Item::class, 'item_id');
             $table->decimal('amount');
 
             //timestamps
@@ -24,7 +24,7 @@ return new class extends Migration {
 
             //fk
             $table->foreign('warehouse_id')->references('id')->on('warehouses')->cascadeOnDelete();
-            $table->foreign('item_id')->references('id')->on('device_parts')->cascadeOnDelete();
+            $table->foreign('item_id')->references('id')->on('goods')->cascadeOnDelete();
 
 
         });

@@ -45,6 +45,6 @@ class Receipt extends Model
 
     public function item(): BelongsTo
     {
-        return $this->belongsTo(Good::class, 'item_id');
+        return $this->belongsTo(Item::class, 'item_id');
     }
 }
