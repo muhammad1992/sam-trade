@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Cash\Database\Factories\CashboxFactory;
 use Modules\Inventory\Models\SalePayment;
 use Modules\Repair\Models\RepairPayment;
+use Modules\Trade\Models\OrderPayment;
 
 /**
  * @mixin IdeHelperCashbox
@@ -116,10 +117,28 @@ class Cashbox extends Model
             DB::raw("'sale_payment' as type"),
         ])->whereBetween('date', [$date_from, $date_to]);
 
+        $orderPaymentQuery = OrderPayment::query();
+        if ($cashboxId) {
+            $orderPaymentQuery->where('cashbox_id', $cashboxId);
+        }
+        $orderPaymentQuery->select([
+            DB::raw("'order_payments' as source"),
+            DB::raw('"order_payments"."id"::TEXT as id'),
+            'date',
+            'currency_id',
+            DB::raw('"order_payments"."order_id"::TEXT as item_id'),
+            'amount',
+            DB::raw('NULL as note'),
+            'cashbox_id',
+            'created_at',
+            DB::raw("'order_payment' as type"),
+        ])->whereBetween('date', [$date_from, $date_to]);
+
         return $incomeQuery
             ->unionAll($cashboxTransferQuery)
             ->unionAll($currencyExchangeQuery)
             ->unionAll($salePaymentQuery)
+            ->unionAll($orderPaymentQuery)
             ->unionAll($repairPaymentQuery);
     }
 

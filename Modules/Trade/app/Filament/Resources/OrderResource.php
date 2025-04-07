@@ -3,6 +3,8 @@
 namespace Modules\Trade\Filament\Resources;
 
 use Filament\Forms;
+use Filament\Forms\Components\Fieldset;
+use Filament\Forms\Components\Split;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -41,6 +43,7 @@ class OrderResource extends Resource
 
                 Forms\Components\DatePicker::make('date')
                     ->label('Дата')
+                    ->default(now())
                     ->required(),
 
                 Forms\Components\Select::make('status')
@@ -57,33 +60,71 @@ class OrderResource extends Resource
                     ->label('Примечание')
                     ->columnSpanFull(),
 
-                Forms\Components\Section::make('Товары')
-                    ->schema([
-                        Forms\Components\Repeater::make('items')
-                            ->relationship()
-                            ->label('')
-                            ->schema([
-                                Forms\Components\Select::make('item_id')
-                                    ->label('Товар')
-                                    ->relationship('item', 'name')
-                                    ->required()
-                                    ->searchable()
-                                    ->preload(),
 
-                                Forms\Components\TextInput::make('amount')
-                                    ->label('Количество')
-                                    ->numeric()
-                                    ->required()
-                                    ->minValue(0.01),
+                Split::make([
 
-                                Forms\Components\TextInput::make('price')
-                                    ->label('Цена')
-                                    ->numeric()
-                                    ->required()
-                                    ->minValue(0),
-                            ])
-                            ->columns(3)
-                    ])
+                    Forms\Components\Fieldset::make('Товары')
+                        ->schema([
+                            Forms\Components\Repeater::make('items')
+                                ->relationship()
+                                ->label('')
+                                ->schema([
+                                    Forms\Components\Select::make('item_id')
+                                        ->label('Товар')
+                                        ->relationship('item', 'name')
+                                        ->required()
+                                        ->searchable()
+                                        ->preload(),
+
+                                    Forms\Components\TextInput::make('amount')
+                                        ->label('Количество')
+                                        ->numeric()
+                                        ->required()
+                                        ->minValue(0.01),
+
+                                    Forms\Components\TextInput::make('price')
+                                        ->label('Цена')
+                                        ->numeric()
+                                        ->required()
+                                        ->minValue(0),
+                                ])
+                                ->columns(3)->columnSpanFull()
+                            ]),
+
+                    Forms\Components\Fieldset::make('Платежи')
+                        ->schema([
+                            Forms\Components\Repeater::make('payments')
+                                ->relationship()
+                                ->label('')
+                                ->schema([
+                                    Forms\Components\DatePicker::make('date')
+                                        ->label('Дата')
+                                        ->default(now())
+                                        ->required(),
+
+                                    Forms\Components\TextInput::make('amount')
+                                        ->label('Сумма')
+                                        ->numeric()
+                                        ->required()
+                                        ->minValue(0),
+
+                                    Forms\Components\Select::make('currency_id')
+                                        ->label('Валюта')
+                                        ->relationship('currency', 'name')
+                                        ->required()
+                                        ->searchable()
+                                        ->preload(),
+
+                                    Forms\Components\Select::make('cashbox_id')
+                                        ->label('Касса')
+                                        ->relationship('cashbox', 'name')
+                                        ->required()
+                                        ->searchable()
+                                        ->preload(),
+                                ])
+                                ->columns(4)->columnSpanFull()
+                        ])
+                    ])->from('md')->columnSpanFull()
             ]);
     }
 
@@ -154,6 +195,7 @@ class OrderResource extends Resource
             'index' => Pages\ListOrders::route('/'),
             'create' => Pages\CreateOrder::route('/create'),
             'edit' => Pages\EditOrder::route('/{record}/edit'),
+            'view' => Pages\ViewOrder::class::route('/{record}'),
         ];
     }
 }

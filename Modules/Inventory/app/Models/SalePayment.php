@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
 use Modules\Inventory\database\factories\SalePaymentFactory;
 use Modules\Inventory\Observers\SalePaymentObserver;
@@ -45,6 +46,11 @@ class SalePayment extends Model
     public function sale(): BelongsTo
     {
         return $this->belongsTo(Sale::class, 'sale_id');
+    }
+
+    public function cashbox(): BelongsTo
+    {
+        return $this->belongsTo(Cashbox::class, 'cashbox_id');
     }
 
     public function currency(): BelongsTo

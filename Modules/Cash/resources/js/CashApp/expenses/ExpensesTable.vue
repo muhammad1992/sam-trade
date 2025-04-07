@@ -230,28 +230,10 @@ const saveEditedExpense = () => {
                         size="small"
                     />
 
-                    <Button label="Оплата за ремонт"
-                            icon="pi pi-arrow-up-right"
-                            v-if="data.source==='repair_payments'"
-                            as="a" :href="`/repair/repair-payments/${data.id}/edit`"
-                            target="_blank"
-                            severity="info"
-                            variant="text"
-                            size="small"/>
-
                     <Button label="Переводы между кассами"
                             icon="pi pi-arrow-up-right"
                             v-if="data.source==='cashbox_transfers'"
                             as="a" :href="`/repair/cashbox-transfers/${data.id}/edit`"
-                            target="_blank"
-                            severity="info"
-                            variant="text"
-                            size="small"/>
-
-                    <Button label="Оплата за продажи"
-                            icon="pi pi-arrow-up-right"
-                            v-if="data.source==='sale_payments'"
-                            as="a" :href="`/repair/sales/${data.item_id}`"
                             target="_blank"
                             severity="info"
                             variant="text"
