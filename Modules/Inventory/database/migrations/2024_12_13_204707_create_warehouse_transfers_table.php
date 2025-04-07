@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Modules\Inventory\Models\Item;
 
 return new class extends Migration {
     public function up(): void
@@ -31,7 +32,7 @@ return new class extends Migration {
             //fk
             $table->foreign('from_warehouse_id')->references('id')->on('warehouses');
             $table->foreign('to_warehouse_id')->references('id')->on('warehouses');
-            $table->foreign('item_id')->references('id')->on('goods');
+            $table->foreign('item_id')->references('id')->on((new Item)->table);
 
             $table->timestamps();
             $table->softDeletes();

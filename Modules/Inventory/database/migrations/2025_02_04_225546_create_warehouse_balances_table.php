@@ -24,7 +24,7 @@ return new class extends Migration {
 
             //fk
             $table->foreign('warehouse_id')->references('id')->on('warehouses')->cascadeOnDelete();
-            $table->foreign('item_id')->references('id')->on('goods')->cascadeOnDelete();
+            $table->foreign('item_id')->references('id')->on((new Item)->table)->cascadeOnDelete();
 
 
         });
