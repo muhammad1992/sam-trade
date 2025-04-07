@@ -2,6 +2,8 @@
 
 namespace Modules\Trade\Providers\Filament;
 
+use App\Filament\Resources\ProvinceResource;
+use App\Filament\Resources\RegionResource;
 use App\Filament\Resources\UserResource;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\Enums\ThemeMode;
@@ -24,13 +26,6 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Modules\Cash\Filament\CashPlugin;
 use Modules\Inventory\Filament\InventoryPlugin;
-use Modules\Repair\Filament\Pages\Settings;
-use Modules\Repair\Filament\RepairPlugin;
-use Modules\Repair\Filament\Resources\DeviceModelResource;
-use Modules\Repair\Filament\Resources\DevicePartResource;
-use Modules\Repair\Filament\Resources\DeviceTypeResource;
-use Modules\Repair\Filament\Resources\ProvinceResource;
-use Modules\Repair\Filament\Resources\RegionResource;
 use Modules\Trade\Filament\TradePlugin;
 use Outerweb\FilamentSettings\Filament\Plugins\FilamentSettingsPlugin;
 
@@ -72,13 +67,13 @@ class TradePanelProvider extends PanelProvider
             ])
             ->resources([
                 UserResource::class,
+                ProvinceResource::class,
+                RegionResource::class,
 
                 //repair modules
 //                DevicePartResource::class,
 //                DeviceTypeResource::class,
 //                DeviceModelResource::class,
-                ProvinceResource::class,
-                RegionResource::class,
             ])
             ->authMiddleware([
                 Authenticate::class,
