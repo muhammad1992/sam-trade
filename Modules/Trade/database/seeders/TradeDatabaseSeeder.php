@@ -8,8 +8,14 @@ class TradeDatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call([
-            GoodSeeder::class,
-        ]);
+
+        if (app()->environment('production')) {
+
+        } else {
+            $this->call([
+                GoodSeeder::class,
+            ]);
+        }
+
     }
-} 
+}

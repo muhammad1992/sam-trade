@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::table('receipts', function (Blueprint $table) {
             $table->dropForeign(['item_id']);
-            $table->foreign('item_id')->references('id')->on('goods')->onDelete('cascade');
+            $table->foreign('item_id')->references('id')->on('goods');
         });
     }
 
@@ -18,7 +18,7 @@ return new class extends Migration
     {
         Schema::table('receipts', function (Blueprint $table) {
             $table->dropForeign(['item_id']);
-            $table->foreign('item_id')->references('id')->on('device_parts')->onDelete('cascade');
+            $table->foreign('item_id')->references('id')->on('device_parts');
         });
     }
-}; 
+};
