@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f07d67809ce4b35e10e3cae7b19577fd",
+    "content-hash": "f3c4d66f6862d755a7a2874c2d8dc038",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -1082,47 +1082,43 @@
         },
         {
             "name": "coolsam/modules",
-            "version": "dev-main",
+            "version": "v4.2.0",
             "source": {
                 "type": "git",
-                "url": "https://github.com/muhammad1992/filament-modules.git",
-                "reference": "3ef6b89dccd132dae5a45807b91e8547ba6bc1be"
+                "url": "https://github.com/savannabits/filament-modules.git",
+                "reference": "9da56aa457527b95a5a7c2739dde5ebc2255f61a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/muhammad1992/filament-modules/zipball/3ef6b89dccd132dae5a45807b91e8547ba6bc1be",
-                "reference": "3ef6b89dccd132dae5a45807b91e8547ba6bc1be",
+                "url": "https://api.github.com/repos/savannabits/filament-modules/zipball/9da56aa457527b95a5a7c2739dde5ebc2255f61a",
+                "reference": "9da56aa457527b95a5a7c2739dde5ebc2255f61a",
                 "shasum": ""
             },
             "require": {
                 "filament/filament": "^3.0",
-                "nwidart/laravel-modules": "^12.0",
-                "php": "^8.1|^8.2|^8.3|^8.4",
+                "nwidart/laravel-modules": "^11.0|^12.0",
+                "php": "^8.2",
                 "spatie/laravel-package-tools": "^1.15.0"
             },
             "require-dev": {
+                "barryvdh/laravel-ide-helper": "^3.5",
                 "laravel/pint": "^1.0",
-                "nunomaduro/collision": "^8.1",
-                "nunomaduro/larastan": "^2.0.1",
-                "orchestra/testbench": "^9.0|^10.0",
-                "pestphp/pest": "^3.0",
-                "pestphp/pest-plugin-arch": "^3.0",
-                "pestphp/pest-plugin-laravel": "^3.0",
-                "phpstan/extension-installer": "^1.1",
-                "phpstan/phpstan-deprecation-rules": "^1.0",
-                "phpstan/phpstan-phpunit": "^1.0",
-                "spatie/laravel-ray": "^1.26"
+                "nunomaduro/larastan": "^3.1.0",
+                "orchestra/testbench": "^9.12",
+                "pestphp/pest-plugin-laravel": "^3.1",
+                "pestphp/pest-plugin-livewire": "^3.0",
+                "phpstan/extension-installer": "^1.4.3",
+                "spatie/laravel-ray": "^1.39"
             },
-            "default-branch": true,
             "type": "library",
             "extra": {
                 "laravel": {
-                    "providers": [
-                        "Coolsam\\Modules\\ModulesServiceProvider"
-                    ],
                     "aliases": {
                         "FilamentModules": "FilamentModules"
-                    }
+                    },
+                    "providers": [
+                        "Coolsam\\Modules\\ModulesServiceProvider"
+                    ]
                 }
             },
             "autoload": {
@@ -1131,48 +1127,7 @@
                     "Coolsam\\Modules\\Database\\Factories\\": "database/factories/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Coolsam\\Modules\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "post-autoload-dump": [
-                    "@clear",
-                    "@prepare",
-                    "@php ./vendor/bin/testbench package:discover --ansi"
-                ],
-                "analyse": [
-                    "vendor/bin/phpstan analyse"
-                ],
-                "test": [
-                    "vendor/bin/pest"
-                ],
-                "test-coverage": [
-                    "vendor/bin/pest --coverage"
-                ],
-                "format": [
-                    "vendor/bin/pint"
-                ],
-                "clear": [
-                    "@php vendor/bin/testbench package:purge-skeleton --ansi"
-                ],
-                "prepare": [
-                    "@php vendor/bin/testbench package:discover --ansi"
-                ],
-                "build": [
-                    "@php vendor/bin/testbench workbench:build --ansi"
-                ],
-                "serve": [
-                    "Composer\\Config::disableProcessTimeout",
-                    "@build",
-                    "@php vendor/bin/testbench serve"
-                ],
-                "lint": [
-                    "@php vendor/bin/pint",
-                    "@php vendor/bin/phpstan analyse"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -1197,11 +1152,11 @@
             },
             "funding": [
                 {
-                    "type": "github",
-                    "url": "https://github.com/coolsam"
+                    "url": "https://github.com/coolsam",
+                    "type": "github"
                 }
             ],
-            "time": "2025-03-03T00:52:40+00:00"
+            "time": "2025-03-19T16:55:41+00:00"
         },
         {
             "name": "danharrin/date-format-converter",
@@ -1952,16 +1907,16 @@
         },
         {
             "name": "filament/actions",
-            "version": "v3.3.8",
+            "version": "v3.3.10",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/actions.git",
-                "reference": "9d348cdc0e1231f59e642c980e7bc43509bc4e44"
+                "reference": "38e913c5f108a2ec96c99b7b670f05ed288191e6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filamentphp/actions/zipball/9d348cdc0e1231f59e642c980e7bc43509bc4e44",
-                "reference": "9d348cdc0e1231f59e642c980e7bc43509bc4e44",
+                "url": "https://api.github.com/repos/filamentphp/actions/zipball/38e913c5f108a2ec96c99b7b670f05ed288191e6",
+                "reference": "38e913c5f108a2ec96c99b7b670f05ed288191e6",
                 "shasum": ""
             },
             "require": {
@@ -2001,20 +1956,20 @@
                 "issues": "https://github.com/filamentphp/filament/issues",
                 "source": "https://github.com/filamentphp/filament"
             },
-            "time": "2025-04-02T09:54:03+00:00"
+            "time": "2025-04-07T10:06:29+00:00"
         },
         {
             "name": "filament/filament",
-            "version": "v3.3.8",
+            "version": "v3.3.10",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/panels.git",
-                "reference": "d2b533f349d55ed2e7928536e28798286d85801d"
+                "reference": "6c8cb5f34f83fe44e767403a41745f7617f096c1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filamentphp/panels/zipball/d2b533f349d55ed2e7928536e28798286d85801d",
-                "reference": "d2b533f349d55ed2e7928536e28798286d85801d",
+                "url": "https://api.github.com/repos/filamentphp/panels/zipball/6c8cb5f34f83fe44e767403a41745f7617f096c1",
+                "reference": "6c8cb5f34f83fe44e767403a41745f7617f096c1",
                 "shasum": ""
             },
             "require": {
@@ -2066,20 +2021,20 @@
                 "issues": "https://github.com/filamentphp/filament/issues",
                 "source": "https://github.com/filamentphp/filament"
             },
-            "time": "2025-04-02T09:55:12+00:00"
+            "time": "2025-04-07T10:06:14+00:00"
         },
         {
             "name": "filament/forms",
-            "version": "v3.3.8",
+            "version": "v3.3.10",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/forms.git",
-                "reference": "cd6f8f560e075e8a6b87fd728ef9089dab77d061"
+                "reference": "a3c9bbedfaa91b44b728365cf66f2adef7c346db"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filamentphp/forms/zipball/cd6f8f560e075e8a6b87fd728ef9089dab77d061",
-                "reference": "cd6f8f560e075e8a6b87fd728ef9089dab77d061",
+                "url": "https://api.github.com/repos/filamentphp/forms/zipball/a3c9bbedfaa91b44b728365cf66f2adef7c346db",
+                "reference": "a3c9bbedfaa91b44b728365cf66f2adef7c346db",
                 "shasum": ""
             },
             "require": {
@@ -2122,20 +2077,20 @@
                 "issues": "https://github.com/filamentphp/filament/issues",
                 "source": "https://github.com/filamentphp/filament"
             },
-            "time": "2025-04-02T09:54:02+00:00"
+            "time": "2025-04-07T10:06:19+00:00"
         },
         {
             "name": "filament/infolists",
-            "version": "v3.3.8",
+            "version": "v3.3.10",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/infolists.git",
-                "reference": "cdf80f01fd822cbd7830dbb5892a1d1245e237fa"
+                "reference": "521db58c1555bcaefcdbf11789b949f6a2da18e5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filamentphp/infolists/zipball/cdf80f01fd822cbd7830dbb5892a1d1245e237fa",
-                "reference": "cdf80f01fd822cbd7830dbb5892a1d1245e237fa",
+                "url": "https://api.github.com/repos/filamentphp/infolists/zipball/521db58c1555bcaefcdbf11789b949f6a2da18e5",
+                "reference": "521db58c1555bcaefcdbf11789b949f6a2da18e5",
                 "shasum": ""
             },
             "require": {
@@ -2173,11 +2128,11 @@
                 "issues": "https://github.com/filamentphp/filament/issues",
                 "source": "https://github.com/filamentphp/filament"
             },
-            "time": "2025-03-20T09:28:28+00:00"
+            "time": "2025-04-07T10:06:03+00:00"
         },
         {
             "name": "filament/notifications",
-            "version": "v3.3.8",
+            "version": "v3.3.10",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/notifications.git",
@@ -2229,16 +2184,16 @@
         },
         {
             "name": "filament/support",
-            "version": "v3.3.8",
+            "version": "v3.3.10",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/support.git",
-                "reference": "19c40e9bd51e083705fa9a701b0e6d043ba1563c"
+                "reference": "fbe203104322d83dedb7da0422db0779a063f165"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filamentphp/support/zipball/19c40e9bd51e083705fa9a701b0e6d043ba1563c",
-                "reference": "19c40e9bd51e083705fa9a701b0e6d043ba1563c",
+                "url": "https://api.github.com/repos/filamentphp/support/zipball/fbe203104322d83dedb7da0422db0779a063f165",
+                "reference": "fbe203104322d83dedb7da0422db0779a063f165",
                 "shasum": ""
             },
             "require": {
@@ -2284,20 +2239,20 @@
                 "issues": "https://github.com/filamentphp/filament/issues",
                 "source": "https://github.com/filamentphp/filament"
             },
-            "time": "2025-04-02T09:54:54+00:00"
+            "time": "2025-04-07T10:58:23+00:00"
         },
         {
             "name": "filament/tables",
-            "version": "v3.3.8",
+            "version": "v3.3.10",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/tables.git",
-                "reference": "bc12d7b312aaa5bfe9b89f2040ca08735a5a4af1"
+                "reference": "e668fea3f698019ff528d857c326620c2a71288b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filamentphp/tables/zipball/bc12d7b312aaa5bfe9b89f2040ca08735a5a4af1",
-                "reference": "bc12d7b312aaa5bfe9b89f2040ca08735a5a4af1",
+                "url": "https://api.github.com/repos/filamentphp/tables/zipball/e668fea3f698019ff528d857c326620c2a71288b",
+                "reference": "e668fea3f698019ff528d857c326620c2a71288b",
                 "shasum": ""
             },
             "require": {
@@ -2336,11 +2291,11 @@
                 "issues": "https://github.com/filamentphp/filament/issues",
                 "source": "https://github.com/filamentphp/filament"
             },
-            "time": "2025-04-02T09:54:54+00:00"
+            "time": "2025-04-07T10:06:35+00:00"
         },
         {
             "name": "filament/widgets",
-            "version": "v3.3.8",
+            "version": "v3.3.10",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filamentphp/widgets.git",
@@ -3108,13 +3063,13 @@
             "version": "dev-main",
             "source": {
                 "type": "git",
-                "url": "https://github.com/KalimeroMK/filament-sort-order.git",
-                "reference": "ec73ac8a642a919c99a6bac32465b30c97606689"
+                "url": "https://github.com/ibrahimBougaoua/filament-sort-order.git",
+                "reference": "d49e0e4f2bddbf7dfa3611a15474cfd6692b8076"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/KalimeroMK/filament-sort-order/zipball/ec73ac8a642a919c99a6bac32465b30c97606689",
-                "reference": "ec73ac8a642a919c99a6bac32465b30c97606689",
+                "url": "https://api.github.com/repos/ibrahimBougaoua/filament-sort-order/zipball/d49e0e4f2bddbf7dfa3611a15474cfd6692b8076",
+                "reference": "d49e0e4f2bddbf7dfa3611a15474cfd6692b8076",
                 "shasum": ""
             },
             "require": {
@@ -3140,12 +3095,12 @@
             "type": "library",
             "extra": {
                 "laravel": {
-                    "providers": [
-                        "IbrahimBougaoua\\FilamentSortOrder\\FilamentSortOrderServiceProvider"
-                    ],
                     "aliases": {
                         "FilamentSortOrder": "IbrahimBougaoua\\FilamentSortOrder\\Facades\\FilamentSortOrder"
-                    }
+                    },
+                    "providers": [
+                        "IbrahimBougaoua\\FilamentSortOrder\\FilamentSortOrderServiceProvider"
+                    ]
                 }
             },
             "autoload": {
@@ -3154,28 +3109,7 @@
                     "IbrahimBougaoua\\FilamentSortOrder\\Database\\Factories\\": "database/factories/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "IbrahimBougaoua\\FilamentSortOrder\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "post-autoload-dump": [
-                    "@php ./vendor/bin/testbench package:discover --ansi"
-                ],
-                "analyse": [
-                    "vendor/bin/phpstan analyse"
-                ],
-                "test": [
-                    "vendor/bin/pest"
-                ],
-                "test-coverage": [
-                    "vendor/bin/pest --coverage"
-                ],
-                "format": [
-                    "vendor/bin/pint"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -3194,9 +3128,10 @@
                 "laravel"
             ],
             "support": {
-                "source": "https://github.com/KalimeroMK/filament-sort-order/tree/main"
+                "issues": "https://github.com/ibrahimBougaoua/filament-sort-order/issues",
+                "source": "https://github.com/ibrahimBougaoua/filament-sort-order/tree/main"
             },
-            "time": "2025-02-27T08:42:06+00:00"
+            "time": "2025-04-03T15:35:59+00:00"
         },
         {
             "name": "ijpatricio/mingle",
@@ -16165,22 +16100,22 @@
         },
         {
             "name": "wulfheart/laravel-actions-ide-helper",
-            "version": "dev-main",
+            "version": "v0.10.0",
             "source": {
                 "type": "git",
-                "url": "https://github.com/muhammad1992/laravel-actions-ide-helper.git",
-                "reference": "a631b884a9f35812d6c746a1cdd2982401e12c3e"
+                "url": "https://github.com/Wulfheart/laravel-actions-ide-helper.git",
+                "reference": "fe8965069225e6c9674c1763dd897189098526f2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/muhammad1992/laravel-actions-ide-helper/zipball/a631b884a9f35812d6c746a1cdd2982401e12c3e",
-                "reference": "a631b884a9f35812d6c746a1cdd2982401e12c3e",
+                "url": "https://api.github.com/repos/Wulfheart/laravel-actions-ide-helper/zipball/fe8965069225e6c9674c1763dd897189098526f2",
+                "reference": "fe8965069225e6c9674c1763dd897189098526f2",
                 "shasum": ""
             },
             "require": {
                 "illuminate/contracts": "^10.0|^11.0|^12.0",
                 "lorisleiva/laravel-actions": "^2.3",
-                "lorisleiva/lody": "^0.6.0",
+                "lorisleiva/lody": "^0.5.0|^0.6.0",
                 "php": "^8.1|^8.2",
                 "phpdocumentor/reflection": "^5.1|^6.0",
                 "riimu/kit-pathjoin": "^1.2",
@@ -16197,16 +16132,15 @@
                 "spatie/pest-plugin-snapshots": "^1.1|^2.1",
                 "vimeo/psalm": "^5.6|^6.6"
             },
-            "default-branch": true,
             "type": "library",
             "extra": {
                 "laravel": {
-                    "providers": [
-                        "Wulfheart\\LaravelActionsIdeHelper\\LaravelActionsIdeHelperServiceProvider"
-                    ],
                     "aliases": {
                         "LaravelActionsIdeHelper": "Wulfheart\\LaravelActionsIdeHelper\\LaravelActionsIdeHelperFacade"
-                    }
+                    },
+                    "providers": [
+                        "Wulfheart\\LaravelActionsIdeHelper\\LaravelActionsIdeHelperServiceProvider"
+                    ]
                 }
             },
             "autoload": {
@@ -16215,11 +16149,7 @@
                     "Wulfheart\\LaravelActionsIdeHelper\\Database\\Factories\\": "database/factories"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Wulfheart\\LaravelActionsIdeHelper\\Tests\\": "tests"
-                }
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -16233,23 +16163,22 @@
             "description": "Generate a new IDE Helper file for Laravel Actions.",
             "homepage": "https://github.com/wulfheart/laravel-actions-ide-helper",
             "keywords": [
-                "Wulfheart",
                 "laravel",
-                "laravel-actions-ide-helper"
+                "laravel-actions-ide-helper",
+                "wulfheart"
             ],
             "support": {
-                "source": "https://github.com/muhammad1992/laravel-actions-ide-helper/tree/main"
+                "issues": "https://github.com/Wulfheart/laravel-actions-ide-helper/issues",
+                "source": "https://github.com/Wulfheart/laravel-actions-ide-helper/tree/v0.10.0"
             },
-            "time": "2025-03-02T23:13:33+00:00"
+            "time": "2025-03-04T08:42:27+00:00"
         }
     ],
     "aliases": [],
     "minimum-stability": "dev",
     "stability-flags": {
         "arnyee/laravel-opcache": 20,
-        "coolsam/modules": 20,
-        "ibrahimbougaoua/filament-sort-order": 20,
-        "wulfheart/laravel-actions-ide-helper": 20
+        "ibrahimbougaoua/filament-sort-order": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,
