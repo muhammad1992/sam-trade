@@ -18,7 +18,7 @@ class CurrencyInnerRateResource extends Resource
 {
     protected static ?string $model = CurrencyInnerRate::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-currency-dollar';
 
     protected static ?string $slug = 'currency-inner-rate';
 
@@ -27,7 +27,7 @@ class CurrencyInnerRateResource extends Resource
 //    protected static ?string $pluralLabel = 'Внутренние курсы валют';
     protected static ?string $pluralLabel = 'Внутренний курc';
 
-    protected static ?string $navigationGroup = 'Склад';
+    protected static ?string $navigationGroup = 'Торговля';
     protected static ?int $navigationSort = 4;
 //    protected static ?string $navigationLabel = 'Внутренние курсы валют';
     protected static ?string $navigationLabel = 'Внутренний курc';

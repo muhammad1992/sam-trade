@@ -24,7 +24,7 @@ class OrderResource extends Resource
 
     protected static ?string $breadcrumb = 'Продажи';
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-shopping-cart';
 
     protected static ?string $navigationGroup = 'Торговля';
 
