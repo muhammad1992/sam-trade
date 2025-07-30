@@ -169,6 +169,7 @@ class OrderResource extends Resource
                                                         ->required(),
 
                                                     TextInput::make('sort_order')
+                                                        ->default(1000)
                                                         ->label('Порядок сортировки')
                                                         ->numeric(),
 
