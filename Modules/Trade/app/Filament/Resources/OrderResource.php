@@ -20,12 +20,14 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\HtmlString;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
+use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\CreateOrder;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\EditOrder;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\ListOrders;
@@ -96,8 +98,15 @@ class OrderResource extends Resource
                     ->default(now())
                     ->required(),
 
+                Select::make('status')
+                    ->label('Статус')
+                    ->options(OrderStatusesEnum::getAllAsOptions())
+                    ->default(OrderStatusesEnum::NEW->value)
+                    ->required(),
+
                 Textarea::make('note')
                     ->label('Примечание')
+                    ->columnSpan(2)
                     ->rows(3),
 
                 TextEntry::make('contract_sum')
@@ -257,7 +266,7 @@ class OrderResource extends Resource
                                 ->columns(4)->columnSpanFull()
                         ])
                 ])->from('2xl')->columnSpanFull()
-            ]);
+            ])->columns(3);
     }
 
     public static function table(Table $table): Table
@@ -293,6 +302,11 @@ class OrderResource extends Resource
                     ->alignRight()
                     ->sortable()
                     ->numeric(),
+
+                SelectColumn::make('status')
+                    ->label('Статус')
+                    ->options(OrderStatusesEnum::getAllAsOptions())
+                    ->sortable(),
             ])
             ->filters([
                 //

@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
+use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Observers\OrderObserver;
 
 #[ObservedBy([OrderObserver::class])]
@@ -17,12 +18,14 @@ class Order extends Model
     protected $fillable = [
         'date',
         'customer_id',
+        'status',
         'note',
         'debt'
     ];
 
     protected $casts = [
-        'date' => 'date'
+        'date' => 'date',
+        'status' => OrderStatusesEnum::class
     ];
 
     public function customer(): BelongsTo

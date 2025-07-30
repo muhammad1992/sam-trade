@@ -3,9 +3,11 @@
 namespace Modules\Trade\Filament\Resources\OrderResource\Pages;
 
 use Filament\Actions\CreateAction;
-use Modules\Trade\Filament\Resources\OrderResource;
-use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\Tabs\Tab;
+use Modules\Repair\Enums\ContractStatusesEnum;
+use Modules\Trade\Enums\OrderStatusesEnum;
+use Modules\Trade\Filament\Resources\OrderResource;
 
 class ListOrders extends ListRecords
 {
@@ -17,4 +19,17 @@ class ListOrders extends ListRecords
             CreateAction::make(),
         ];
     }
-} 
+
+
+    public function getTabs(): array
+    {
+        return [
+
+            OrderStatusesEnum::NEW->label() => Tab::make()->query(fn($query) => $query->whereStatus(OrderStatusesEnum::NEW->value)),
+
+            OrderStatusesEnum::PROCESSING->label() => Tab::make()->query(fn($query) => $query->whereStatus(OrderStatusesEnum::PROCESSING->value)),
+
+            OrderStatusesEnum::COMPLETED->label() => Tab::make()->query(fn($query) => $query->whereStatus(OrderStatusesEnum::COMPLETED->value)),
+        ];
+    }
+}
