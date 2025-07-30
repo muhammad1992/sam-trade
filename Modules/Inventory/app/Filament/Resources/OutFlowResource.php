@@ -2,35 +2,29 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Grid;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Textarea;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
-use Modules\Inventory\Filament\Resources\OutFlowResource\Pages\ListOutFlows;
-use Illuminate\Database\Eloquent\Builder;
-use Filament\Forms;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
-use Filament\Tables;
+use Filament\Schemas\Schema;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
-use Modules\Inventory\Filament\Resources\OutFlowResource\Pages;
+use Modules\Inventory\Filament\Resources\OutFlowResource\Pages\ListOutFlows;
 use Modules\Inventory\Filament\Resources\OutFlowResource\RelationManagers;
-use Modules\Inventory\Models\OutFlow;
 use Modules\Inventory\Models\Item;
-use Modules\Repair\Models\DeviceType;
+use Modules\Inventory\Models\OutFlow;
 use Modules\Repair\Models\RepairUsedPart;
 
 class OutFlowResource extends Resource
@@ -43,63 +37,42 @@ class OutFlowResource extends Resource
 
     protected static ?string $navigationLabel = 'Расход';
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Склад';
+    protected static string|\UnitEnum|null $navigationGroup = 'Склад';
     protected static ?int $navigationSort = 2;
 
     public static function form(Schema $schema): Schema
     {
         return $schema
-            ->components([
-                Grid::make(3)
-                    ->schema([
+            ->schema([
 
-                        Select::make('type_id')
-                            ->label('Тип устройства')
-                            ->searchable()
-                            ->reactive()
-                            ->options(DeviceType::all()->pluck('name', 'id'))
-                            ->afterStateUpdated(fn(callable $set) => $set('item_id', null))
-                            ->default(fn($record) => $record?->item?->type_id)
-                            ->required(),
+                Select::make('item_id')
+                    ->label('Запчасть')
+                    ->reactive()
+                    ->searchable()
+                    ->relationship('item', 'name')
+                    ->preload()
+                    ->default(fn($record) => $record?->item_id),
 
-                        Select::make('item_id')
-                            ->label('Запчасть')
-                            ->reactive()
-                            ->searchable()
-                            ->options(function (callable $get) {
-                                $typeId = $get('type_id'); // Type ID ni oladi
-                                if (!$typeId) {
-                                    return []; // Agar type tanlanmagan bo‘lsa, bo‘sh array
-                                }
-                                return DeviceType::find($typeId)->parts()
-                                    ->select('goods.id', 'goods.name')
-                                    ->pluck('name', 'id');
-                            })
-                            ->default(fn($record) => $record?->item_id),
+                TextInput::make('amount')
+                    ->label('Количество')
+                    ->required(),
 
-                        TextInput::make('amount')
-                            ->label('Количество')
-                            ->required(),
+                DatePicker::make('date')
+                    ->label('Дата создания')
+                    ->default(now()),
 
-                        DatePicker::make('date')
-                            ->label('Дата создания')
-                            ->default(now()),
-                        Select::make('warehouse_id')
-                            ->label('Склад')
-                            ->relationship('warehouse', 'name')
-                            ->required(),
-
-                        Grid::make(1)
-                            ->columnSpan(3)
-                            ->schema([
-                                Textarea::make('note')
-                                    ->label('Примечание')
-                            ]),
-
-                    ])->columns(3)
-            ]);
+                Select::make('warehouse_id')
+                    ->label('Склад')
+                    ->relationship('warehouse', 'name')
+                    ->required(),
+                Textarea::make('note')
+                    ->label('Примечание')
+                    ->rows(4)
+                    ->columnSpan(2)
+            ])
+            ->columns(2);
     }
 
     public static function table(Table $table): Table
@@ -151,44 +124,20 @@ class OutFlowResource extends Resource
             ->filters([
                 Filter::make('type_item')
                     ->schema([
-                        Select::make('type_id')
-                            ->label('Тип устройства')
-                            ->searchable()
-                            ->options(DeviceType::all()->pluck('name', 'id'))
-                            ->reactive()
-                            ->afterStateUpdated(fn($state, callable $set) => $set('item_id', null)),
 
                         Select::make('item_id')
+                            ->relationship('item', 'name')
                             ->label('Запчасть')
                             ->searchable()
-                            ->optionsLimit(200)
-                            ->options(function (Get $get) {
-                                $typeId = $get('type_id');
-                                if ($typeId) {
-                                    return Item::whereHas('types', function ($q) use ($typeId) {
-                                        $q->where('device_types.id', $typeId);
-                                    })
-                                        ->select(['goods.id', 'goods.name'])
-                                        ->pluck('name', 'id');
-                                }
-                                return [];
-                            })
+                            ->preload(),
                     ])->columns(2)
                     ->query(function ($query, $data) {
-                        if ($data['type_id']) {
-                            $query->whereHas('item', function ($q) use ($data) {
-                                $q->whereHas('types', function ($q) use ($data) {
-                                    $q->where('device_types.id', $data['type_id']);
-//                                    $q->where('type_id', $data['type_id']);
+                        if ($data['item_id']) {
+                            $query->where('item_id', $data['item_id'])
+                                ->whereHas('item', function ($q) use ($data) {
+                                    $q->where('type_id', $data['type_id']);
                                 });
-                            });
                         }
-//                        if ($data['item_id']) {
-//                            $query->where('item_id', $data['item_id'])
-//                                ->whereHas('item', function ($q) use ($data) {
-//                                    $q->where('type_id', $data['type_id']);
-//                                });
-//                        }
                     }),
 //                Filter::make('type')
 //                    ->form([
@@ -240,6 +189,7 @@ class OutFlowResource extends Resource
 
             ])
             ->defaultSort('date', 'desc')
+            ->defaultKeySort(false)
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
@@ -288,7 +238,7 @@ class OutFlowResource extends Resource
                 DB::raw("'repair' as type"),
             ]);
         $unionQuery = $modelAQuery->unionAll($modelBQuery);
-//        return OutFlow::query()->fromSub($unionQuery, 'combined');
-        return $unionQuery;
+
+        return OutFlow::query()->fromSub($unionQuery, 'combined');
     }
 }
