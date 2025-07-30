@@ -14,7 +14,8 @@ class Order extends Model
     protected $fillable = [
         'date',
         'customer_id',
-        'note'
+        'note',
+        'debt'
     ];
 
     protected $casts = [

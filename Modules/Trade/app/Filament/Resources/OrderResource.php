@@ -18,6 +18,7 @@ use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Flex;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -29,6 +30,7 @@ use Modules\Trade\Filament\Resources\OrderResource\Pages\CreateOrder;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\EditOrder;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\ListOrders;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\ViewOrder;
+use Modules\Trade\Models\Good;
 use Modules\Trade\Models\Order;
 
 class OrderResource extends Resource
@@ -98,7 +100,6 @@ class OrderResource extends Resource
                     ->label('Примечание')
                     ->rows(3),
 
-
                 TextEntry::make('contract_sum')
                     ->label(new HtmlString('&nbsp;'))
                     ->extraAttributes([
@@ -149,7 +150,44 @@ class OrderResource extends Resource
                                         ->relationship('item', 'name')
                                         ->required()
                                         ->searchable()
-                                        ->preload(),
+                                        ->afterStateUpdated(function ($state, Get $get, Set $set) {
+                                            if ($state) {
+                                                $item = Good::find($state);
+                                                if ($item) {
+                                                    $set('price', $item->price);
+                                                }
+                                            } else {
+                                                $set('price', null);
+                                            }
+                                        })
+                                        ->preload()
+                                        ->createOptionForm([
+                                            Grid::make(2)
+                                                ->schema([
+                                                    TextInput::make('name')
+                                                        ->label('Название')
+                                                        ->required(),
+
+                                                    TextInput::make('sort_order')
+                                                        ->label('Порядок сортировки')
+                                                        ->numeric(),
+
+                                                    TextInput::make('cost')
+                                                        ->label('Себестоимость')
+                                                        ->numeric()
+                                                        ->suffix('сум'),
+
+                                                    TextInput::make('price')
+                                                        ->label('Цена')
+                                                        ->numeric()
+                                                        ->suffix('сум'),
+
+                                                    Toggle::make('status')
+                                                        ->label('Актив')
+                                                        ->default(true)
+                                                        ->required(),
+                                                ])
+                                        ]),
 
                                     TextInput::make('amount')
                                         ->label('Количество')
@@ -246,6 +284,11 @@ class OrderResource extends Resource
 
                 TextColumn::make('paid')
                     ->label('Оплачено')
+                    ->alignRight()
+                    ->numeric(),
+
+                TextColumn::make('debt')
+                    ->label('Долг')
                     ->alignRight()
                     ->numeric(),
             ])
