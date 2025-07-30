@@ -291,6 +291,7 @@ class OrderResource extends Resource
                 TextColumn::make('debt')
                     ->label('Долг')
                     ->alignRight()
+                    ->sortable()
                     ->numeric(),
             ])
             ->filters([
