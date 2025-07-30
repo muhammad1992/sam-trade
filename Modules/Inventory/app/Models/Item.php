@@ -2,9 +2,7 @@
 
 namespace Modules\Inventory\Models;
 
-use Modules\Trade\Models\Good;
-
-class Item extends Good
+class Item extends \Modules\Trade\Models\Item
 {
 
 }

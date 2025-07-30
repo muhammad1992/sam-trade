@@ -7,6 +7,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Tables\Columns\TextInputColumn;
 use Modules\Trade\Filament\Resources\GoodResource\Pages\ListGoods;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -85,9 +86,11 @@ class GoodResource extends Resource
                     ->label('Актив')
                     ->sortable(),
 
-                // TextColumn::make('sort_order')
-                //     ->label('Порядок')
-                //     ->sortable(),
+                 TextInputColumn::make('sort_order')
+                     ->label('Порядок')
+                     ->toggleable()
+                     ->toggledHiddenByDefault()
+                     ->sortable(),
             ])
             ->filters([
                 //
@@ -118,6 +121,6 @@ class GoodResource extends Resource
 
     public static function getNavigationBadgeColor(): ?string
     {
-        return static::getModel()::count() > 0 ? 'info' : 'gray';
+        return static::getModel()::count() > 0 ? 'success' : 'gray';
     }
 }

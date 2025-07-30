@@ -56,10 +56,10 @@ class WarehouseBalanceResource extends Resource
                     ->sortable()
                     ->label('Склад'),
 
-                TextColumn::make('type_id')
-                    ->default(fn ($record) => $record->item?->types->first()?->name ?? '-')
-                    ->sortable()
-                    ->label('Тип'),
+//                TextColumn::make('type_id')
+//                    ->default(fn ($record) => $record->item?->types->first()?->name ?? '-')
+//                    ->sortable()
+//                    ->label('Тип'),
 
                 TextColumn::make('item.name')
                     ->sortable()
