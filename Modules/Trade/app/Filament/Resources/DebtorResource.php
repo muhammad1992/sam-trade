@@ -8,13 +8,9 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use Filament\Tables\Filters\Filter;
 use Illuminate\Database\Eloquent\Builder;
-use Modules\Trade\Filament\Clusters\Trade;
 use Modules\Trade\Filament\Resources\DebtorResource\Pages\ListDebtors;
-use Modules\Trade\Filament\Resources\OrderResource;
 use Modules\Trade\Models\Order;
-use Modules\Trade\Models\Customer;
 
 class DebtorResource extends Resource
 {
@@ -77,11 +73,11 @@ class DebtorResource extends Resource
                     ->preload(),
             ], FiltersLayout::AboveContent)
             ->defaultSort('debt', 'desc')
-            ->modifyQueryUsing(fn (Builder $query) => $query->where('debt', '>', 0))
+            ->modifyQueryUsing(fn(Builder $query) => $query->where('debt', '>', 0))
             ->recordActions([
                 ViewAction::make()
                     ->label('Посмотреть заказ')
-                    ->url(fn (Order $record): string => OrderResource::getUrl('view', ['record' => $record])),
+                    ->url(fn(Order $record): string => OrderResource::getUrl('view', ['record' => $record])),
             ]);
     }
 
