@@ -1,5 +1,5 @@
-@import '../../../vendor/filament/filament/resources/css/theme.css';
 @import "tailwindcss-primeui";
+@import '../../../vendor/filament/filament/resources/css/theme.css';
 @import '../bordered-table.css';
 
 @source '../../../app/Filament';
