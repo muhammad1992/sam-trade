@@ -2,9 +2,12 @@
 
 namespace Modules\Trade\Models;
 
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Trade\Observers\OrderItemObserver;
 
+#[ObservedBy([OrderItemObserver::class])]
 class OrderItem extends Model
 {
     protected $fillable = [
