@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Filament\Resources\OutFlowResource\Pages;
 
+use Filament\Actions\DeleteAction;
 use Modules\Inventory\Filament\Resources\OutFlowResource;
 use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
@@ -13,7 +14,7 @@ class EditOutFlow extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make(),
+            DeleteAction::make(),
         ];
     }
 }

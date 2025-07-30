@@ -8,7 +8,7 @@ use Modules\Inventory\Filament\Resources\RepairUsedPartResource;
 
 class OutFlowPage extends Page
 {
-    protected static string $view = 'inventory::filament.resources.out-flow-resource.pages.out-flow-page';
+    protected string $view = 'inventory::filament.resources.out-flow-resource.pages.out-flow-page';
 
     public function mount()
     {

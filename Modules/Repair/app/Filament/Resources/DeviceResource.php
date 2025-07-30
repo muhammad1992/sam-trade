@@ -2,15 +2,16 @@
 
 namespace Modules\Repair\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Modules\Repair\Filament\Resources\DeviceResource\Pages\ListDevices;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
-use Filament\Tables\Actions\BulkActionGroup;
-use Filament\Tables\Actions\DeleteAction;
-use Filament\Tables\Actions\DeleteBulkAction;
-use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
@@ -28,15 +29,15 @@ class DeviceResource extends Resource
     protected static ?string $label = 'Счетчик';
     protected static ?string $pluralLabel = 'Счетчики';
 
-    protected static ?string $navigationGroup = 'Данные';
+    protected static string | \UnitEnum | null $navigationGroup = 'Данные';
     protected static ?int $navigationSort = 9;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 Select::make('model_id')
                     ->relationship('model', 'name')
                     ->searchable()
@@ -89,11 +90,11 @@ class DeviceResource extends Resource
                     ->default(null),
 
             ], FiltersLayout::AboveContent)
-            ->actions([
+            ->recordActions([
                 EditAction::make(),
                 DeleteAction::make(),
             ])
-            ->bulkActions([
+            ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
@@ -103,7 +104,7 @@ class DeviceResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListDevices::route('/'),
+            'index' => ListDevices::route('/'),
         ];
     }
 

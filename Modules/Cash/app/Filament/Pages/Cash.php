@@ -2,9 +2,10 @@
 
 namespace Modules\Cash\Filament\Pages;
 
+use Filament\Actions\SelectAction;
+use Filament\Support\Enums\Size;
 use Filament\Actions;
 use Filament\Pages\Page;
-use Filament\Support\Enums\ActionSize;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Blade;
@@ -12,9 +13,9 @@ use Modules\Cash\Models\Cashbox;
 
 class Cash extends Page
 {
-    protected static ?string $navigationIcon = 'heroicon-o-document-text';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-document-text';
 
-    protected static string $view = 'cash::filament.pages.cash';
+    protected string $view = 'cash::filament.pages.cash';
 
 //    protected static bool $shouldRegisterNavigation = false;
 
@@ -22,7 +23,7 @@ class Cash extends Page
 
     protected static ?string $title = 'Касса';
 
-    protected static ?string $navigationGroup = 'Касса';
+    protected static string | \UnitEnum | null $navigationGroup = 'Касса';
     protected static ?int $navigationSort = 1;
 
     public $cashbox_id = -1;
@@ -37,7 +38,7 @@ class Cash extends Page
     protected function getHeaderActions(): array
     {
         return [
-            Actions\SelectAction::make('cashbox_id')
+            SelectAction::make('cashbox_id')
                 ->options(function () {
                     $options =  Cashbox::all()->pluck('name', 'id');
 
@@ -45,7 +46,7 @@ class Cash extends Page
 
                     return $options->toArray();
                 })
-                ->size(ActionSize::ExtraLarge)
+                ->size(Size::ExtraLarge)
                 ->label('Выберите кассу'),
         ];
     }

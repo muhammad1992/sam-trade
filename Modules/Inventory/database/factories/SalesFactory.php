@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\database\factories;
 
+use Modules\Inventory\Models\Sale;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
 use Modules\Inventory\Models\Warehouse;
@@ -12,7 +13,7 @@ class SalesFactory extends Factory
     /**
      * The name of the factory's corresponding model.
      */
-    protected $model = \Modules\Inventory\Models\Sale::class;
+    protected $model = Sale::class;
 
     /**
      * Define the model's default state.

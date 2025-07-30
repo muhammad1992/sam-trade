@@ -6,7 +6,7 @@ use Filament\Widgets\ChartWidget;
 
 class Chart extends ChartWidget
 {
-    protected static ?string $heading = 'Chart';
+    protected ?string $heading = 'Chart';
 
     protected static ?int $sort = 1;
 

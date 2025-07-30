@@ -1,0 +1,51 @@
+.bordered-table {
+    border: 1px solid #e5e7eb; /* Tailwind's gray-200 */
+    border-collapse: collapse;
+}
+
+.bordered-table thead {
+    background-color: #f3f4f6; /* Tailwind's gray-100 */
+}
+.bordered-table th,
+.bordered-table td {
+    border: 1px solid #e5e7eb; /* Tailwind's gray-200 */
+    padding: 8px;
+}
+.bordered-table th {
+    background-color: #f3f4f6; /* Tailwind's gray-100 */
+    font-weight: 600;
+}
+.bordered-table tr:nth-child(even) {
+    background-color: #f9fafb; /* Tailwind's gray-50 */
+}
+.bordered-table tr:nth-child(odd) {
+    background-color: #ffffff; /* Tailwind's white */
+}
+.bordered-table tr:hover {
+    background-color: #e5e7eb; /* Tailwind's gray-200 */
+}
+
+.dark .bordered-table {
+    border: 1px solid #374151; /* Tailwind's gray-700 */
+}
+.dark .bordered-table thead {
+    background-color: #1f2937; /* Tailwind's gray-800 */
+}
+.dark .bordered-table th,
+.dark .bordered-table td {
+    border: 1px solid #374151; /* Tailwind's gray-700 */
+    padding: 8px;
+}
+.dark .bordered-table th {
+    background-color: #1f2937; /* Tailwind's gray-800 */
+    font-weight: 600;
+}
+.dark .bordered-table tr:nth-child(even) {
+    background-color: #111827; /* Tailwind's gray-900 */
+}
+.dark .bordered-table tr:nth-child(odd) {
+    background-color: #1f2937; /* Tailwind's gray-800 */
+}
+.dark .bordered-table tr:hover {
+    background-color: #374151; /* Tailwind's gray-700 */
+}

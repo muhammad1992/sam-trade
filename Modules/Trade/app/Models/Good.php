@@ -2,14 +2,12 @@
 
 namespace Modules\Trade\Models;
 
-use IbrahimBougaoua\FilamentSortOrder\Traits\SortOrder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Good extends Model
 {
     use HasFactory;
-    use SortOrder;
 
     public $table = 'goods';
 

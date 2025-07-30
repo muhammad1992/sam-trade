@@ -2,10 +2,9 @@
 
 namespace App\Filament\Http\Responses\Auth;
 
-use Filament\Http\Responses\Auth\LogoutResponse as LogoutResponseBase;
 use Illuminate\Http\RedirectResponse;
 
-class LogoutResponse extends LogoutResponseBase
+class LogoutResponse extends \Filament\Auth\Http\Responses\LogoutResponse
 {
     public function toResponse($request): RedirectResponse
     {

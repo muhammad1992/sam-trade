@@ -252,7 +252,7 @@ refresh:
 	@npm install
 	@npm run build
 	@chmod -R o+rw bootstrap/cache storage
-	@sudo service php8.3-fpm restart
+	@sudo service php8.4-fpm restart
 
 fresh-dev:
 	@git reset --hard
@@ -281,7 +281,7 @@ deploy:
 	@#/usr/bin/php8.4 artisan lighthouse:cache
 #	@/usr/bin/php8.4 artisan horizon:terminate
 #	@chmod -R o+rw bootstrap/cache storage
-#	@sudo service php8.3-fpm restart
+#	@sudo service php8.4-fpm restart
 
 
 deploy-dev:
@@ -298,7 +298,7 @@ deploy-dev:
 	@npm install
 	@npm run build
 	@chmod -R o+rw bootstrap/cache storage
-	@sudo service php8.3-fpm restart
+	@sudo service php8.4-fpm restart
 
 schedule-run:
 	@$(ARTISAN) schedule:run

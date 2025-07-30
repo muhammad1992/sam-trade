@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Filament\Resources\RepairUsedPartResource\Pages;
 
+use Filament\Actions\CreateAction;
 use Modules\Inventory\Filament\Resources\RepairUsedPartResource;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
@@ -20,7 +21,7 @@ class ListRepairUsedParts extends ListRecords
             ExportAction::make()->exports([
                 ExcelExport::make('table')->fromTable(),
             ])->color('success'),
-            Actions\CreateAction::make(),
+            CreateAction::make(),
         ];
     }
 }

@@ -2,18 +2,19 @@
 
 namespace Modules\Repair\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\RestoreBulkAction;
+use Filament\Actions\ForceDeleteBulkAction;
+use Modules\Repair\Filament\Resources\DoneRemontResource\Pages\ManageDoneRemont;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
-use Filament\Tables\Actions\Action;
-use Filament\Tables\Actions\BulkActionGroup;
-use Filament\Tables\Actions\DeleteBulkAction;
-use Filament\Tables\Actions\ForceDeleteBulkAction;
-use Filament\Tables\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
@@ -41,15 +42,15 @@ class DoneRemontResource extends Resource
     protected static ?string $label = 'Готовые устройства';
     protected static ?string $pluralLabel = 'Готовые устройства';
 
-    protected static ?string $navigationGroup = 'Ремонт';
+    protected static string | \UnitEnum | null $navigationGroup = 'Ремонт';
     protected static ?string $navigationLabel = 'Готовые устройства';
 
-    protected static ?string $navigationIcon = 'heroicon-o-wrench-screwdriver';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-wrench-screwdriver';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 //
             ]);
     }
@@ -162,12 +163,12 @@ class DoneRemontResource extends Resource
             ->filters([
                 TrashedFilter::make(),
             ])
-            ->actions([
+            ->recordActions([
                 Action::make('edit-remont')
                     ->icon('heroicon-o-pencil')
                     ->color('info')
                     ->label('')
-                    ->form([
+                    ->schema([
                         TextInput::make('counter_from')
                             ->default(fn($record) => $record->counter_from)
                             ->label('Показание счётчика')
@@ -347,7 +348,7 @@ class DoneRemontResource extends Resource
                             ->send();
                     }),
             ])
-            ->bulkActions([
+            ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                     RestoreBulkAction::make(),
@@ -362,7 +363,7 @@ class DoneRemontResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ManageDoneRemont::route('/'),
+            'index' => ManageDoneRemont::route('/'),
         ];
     }
 

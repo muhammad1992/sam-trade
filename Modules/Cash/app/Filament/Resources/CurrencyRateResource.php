@@ -2,8 +2,17 @@
 
 namespace Modules\Cash\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\DatePicker;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Modules\Cash\Filament\Resources\CurrencyRateResource\Pages\ListCurrencyRates;
 use Filament\Forms;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -17,7 +26,7 @@ class CurrencyRateResource extends Resource
 {
     protected static ?string $model = CurrencyRate::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
 
     protected static ?string $slug = 'currency-rate';
 
@@ -26,26 +35,26 @@ class CurrencyRateResource extends Resource
 //    protected static ?string $pluralLabel = 'Курс валюты';
     protected static ?string $pluralLabel = 'Курс';
 
-    protected static ?string $navigationGroup = 'Касса';
+    protected static string | \UnitEnum | null $navigationGroup = 'Касса';
     protected static ?int $navigationSort = 8;
 //    protected static ?string $navigationLabel = 'Курс валюты';
     protected static ?string $navigationLabel = 'Курс';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
-                Forms\Components\Select::make('currency_id')
+        return $schema
+            ->components([
+                Select::make('currency_id')
                     ->label('Валюта')
                     ->relationship('currency', 'name')
                     ->hidden()
                     ->default(Currency::USD_ID)
                     ->required(),
-                Forms\Components\TextInput::make('rate')
+                TextInput::make('rate')
                     ->label('Курс')
                     ->required()
                     ->numeric(),
-                Forms\Components\DatePicker::make('date')
+                DatePicker::make('date')
                     ->label('Дата')
                     ->default(date('Y-m-d'))
                     ->closeOnDateSelection()
@@ -63,12 +72,12 @@ class CurrencyRateResource extends Resource
 //                    ->numeric()
 //                    ->sortable(),
 
-                Tables\Columns\TextColumn::make('date')
+                TextColumn::make('date')
                     ->label('Дата')
                     ->date()
                     ->sortable(),
 
-                Tables\Columns\TextColumn::make('rate')
+                TextColumn::make('rate')
                     ->label('Курс')
                     ->numeric()
                     ->sortable(),
@@ -86,13 +95,13 @@ class CurrencyRateResource extends Resource
             ->filters([
                 //
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ])->defaultSort('date', 'desc');
     }
@@ -107,7 +116,7 @@ class CurrencyRateResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListCurrencyRates::route('/'),
+            'index' => ListCurrencyRates::route('/'),
 //            'create' => Pages\CreateCurrencyRate::route('/create'),
 //            'edit' => Pages\EditCurrencyRate::route('/{record}/edit'),
         ];

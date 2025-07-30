@@ -2,6 +2,8 @@
 
 namespace Modules\Repair\Filament\Resources\MustBeRemontResource\Pages;
 
+use Filament\Support\Enums\Size;
+use Exception;
 use App\Export\RepairsExport;
 use App\Imports\RepairImport;
 use Filament\Actions\ActionGroup;
@@ -11,7 +13,6 @@ use Filament\Forms\Components\Select;
 use Filament\Resources\Components\Tab;
 use Filament\Resources\Pages\ManageRecords;
 use Filament\Notifications\Notification;
-use Filament\Support\Enums\ActionSize;
 use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Facades\Excel;
 use Filament\Actions\Action;
@@ -43,7 +44,7 @@ class ManageMustBeRemont extends ManageRecords
                     ->outlined(),
             ])->label('Импорт')
                 ->icon('heroicon-m-ellipsis-vertical')
-                ->size(ActionSize::Small)
+                ->size(Size::Small)
                 ->color('success')
                 ->button(),
             CreateAction::make(),
@@ -95,7 +96,7 @@ class ManageMustBeRemont extends ManageRecords
                         ->title('Импорт успешно завершен')
                         ->success()
                         ->send();
-                } catch (\Exception $e) {
+                } catch (Exception $e) {
                     Notification::make()
                         ->title('Ошибка при импорте')
                         ->body($e->getMessage())
@@ -105,7 +106,7 @@ class ManageMustBeRemont extends ManageRecords
             })
             ->color('success')
             ->icon('heroicon-o-arrow-up-tray')
-            ->form([
+            ->schema([
 //                Select::make('type_id')
 //                    ->label('Тип устройства')
 //                    ->required()

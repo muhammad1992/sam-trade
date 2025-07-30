@@ -2,25 +2,29 @@
 
 namespace Modules\Repair\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Flex;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Utilities\Set;
+use App\Models\Region;
+use Filament\Actions\EditAction;
+use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\RestoreBulkAction;
+use Filament\Actions\ForceDeleteBulkAction;
+use Modules\Repair\Filament\Resources\MustBeRemontResource\Pages\ManageMustBeRemont;
+use Modules\Repair\Filament\Resources\MustBeRemontResource\Pages\CreateMustBeRemont;
+use Modules\Repair\Filament\Resources\MustBeRemontResource\Pages\EditMustBeRemontRegion;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Split;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Form;
-use Filament\Forms\Set;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Enums\Alignment;
-use Filament\Tables\Actions\Action;
-use Filament\Tables\Actions\BulkActionGroup;
-use Filament\Tables\Actions\DeleteBulkAction;
-use Filament\Tables\Actions\EditAction;
-use Filament\Tables\Actions\ForceDeleteBulkAction;
-use Filament\Tables\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -54,17 +58,17 @@ class MustBeRemontResource extends Resource
     protected static ?string $label = 'Ремонтируемые устройства';
     protected static ?string $pluralLabel = 'Ремонтируемые устройства';
 
-    protected static ?string $navigationGroup = 'Ремонт';
+    protected static string | \UnitEnum | null $navigationGroup = 'Ремонт';
     protected static ?string $navigationLabel = 'Ремонтируемые устройства';
 
-    protected static ?string $navigationIcon = 'heroicon-o-wrench';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-wrench';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
 
-                Split::make([
+                Flex::make([
                     Fieldset::make('Абонент')
                         ->schema([
                             Select::make('province_id')
@@ -95,7 +99,7 @@ class MustBeRemontResource extends Resource
                                     $provinceId = $get('province_id');
 
                                     if ($provinceId) {
-                                        return \App\Models\Region::where('province_id', $provinceId)
+                                        return Region::where('province_id', $provinceId)
                                             ->orderBy('power_station_number')
                                             ->orderBy('name')
                                             ->pluck('name', 'id')
@@ -193,7 +197,7 @@ class MustBeRemontResource extends Resource
 
                 ])->columns(2)->columnSpan(4),
 
-                Split::make([
+                Flex::make([
                     Fieldset::make('Оплата за диагностику')
                         ->schema([
                             Repeater::make('payments')
@@ -333,14 +337,14 @@ class MustBeRemontResource extends Resource
                     ->trueLabel('только Mr.Tiebo')
                     ->falseLabel('кроме Mr.Tiebo')
             ])
-            ->actions([
+            ->recordActions([
                 EditAction::make(),
 
                 Action::make('repair')
                     ->label('Ремонт')
                     ->icon('heroicon-o-wrench-screwdriver')
                     ->color('info')
-                    ->form([
+                    ->schema([
                         TextInput::make('counter_from')
                             ->default(fn($record) => $record->counter_from)
                             ->label('Показание счётчика')
@@ -506,7 +510,7 @@ class MustBeRemontResource extends Resource
                             ->send();
                     }),
             ])
-            ->bulkActions([
+            ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                     RestoreBulkAction::make(),
@@ -522,9 +526,9 @@ class MustBeRemontResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ManageMustBeRemont::route('/'),
-            'create' => Pages\CreateMustBeRemont::route('/create'),
-            'edit' => Pages\EditMustBeRemontRegion::route('/{record}/edit'),
+            'index' => ManageMustBeRemont::route('/'),
+            'create' => CreateMustBeRemont::route('/create'),
+            'edit' => EditMustBeRemontRegion::route('/{record}/edit'),
         ];
     }
 

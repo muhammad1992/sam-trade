@@ -2,21 +2,24 @@
 
 namespace Modules\Repair\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\RestoreBulkAction;
+use Filament\Actions\ForceDeleteBulkAction;
+use Modules\Repair\Filament\Resources\RepairResource\Pages\ListRepairs;
+use Modules\Repair\Filament\Resources\RepairResource\Pages\CreateRepair;
+use Modules\Repair\Filament\Resources\RepairResource\Pages\EditRepair;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
-use Filament\Tables\Actions\Action;
-use Filament\Tables\Actions\BulkActionGroup;
-use Filament\Tables\Actions\DeleteAction;
-use Filament\Tables\Actions\DeleteBulkAction;
-use Filament\Tables\Actions\EditAction;
-use Filament\Tables\Actions\ForceDeleteAction;
-use Filament\Tables\Actions\ForceDeleteBulkAction;
-use Filament\Tables\Actions\RestoreAction;
-use Filament\Tables\Actions\RestoreBulkAction;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -35,16 +38,16 @@ class RepairResource extends Resource
 
     protected static ?string $slug = 'repairs';
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static ?string $navigationGroup = 'Ремонт';
+    protected static string | \UnitEnum | null $navigationGroup = 'Ремонт';
 
     protected static bool $shouldRegisterNavigation = false;
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
             ]);
     }
 
@@ -56,7 +59,7 @@ class RepairResource extends Resource
             ->filters([
                 TrashedFilter::make(),
             ])
-            ->actions([
+            ->recordActions([
                 EditAction::make(),
                 DeleteAction::make(),
                 RestoreAction::make(),
@@ -66,7 +69,7 @@ class RepairResource extends Resource
                     ->icon('heroicon-o-wrench-screwdriver')
                     ->color('info')
                     ->label('')
-                    ->form([
+                    ->schema([
                         TextInput::make('counter_from')
                             ->default(fn($record) => $record->counter_from)
                             ->label('Показание счётчика')
@@ -103,7 +106,7 @@ class RepairResource extends Resource
                             ->send();
                     }),
             ])
-            ->bulkActions([
+            ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                     RestoreBulkAction::make(),
@@ -115,9 +118,9 @@ class RepairResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListRepairs::route('/'),
-            'create' => Pages\CreateRepair::route('/create'),
-            'edit' => Pages\EditRepair::route('/{record}/edit'),
+            'index' => ListRepairs::route('/'),
+            'create' => CreateRepair::route('/create'),
+            'edit' => EditRepair::route('/{record}/edit'),
         ];
     }
 

@@ -2,13 +2,23 @@
 
 namespace App\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Toggle;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use App\Filament\Resources\UserResource\Pages\ManageUsers;
 use App\Enums\RolesEnum;
 use App\Filament\Resources\UserResource\Pages;
 use App\Filament\Resources\UserResource\RelationManagers;
 use App\Models\Role;
 use App\Models\User;
 use Filament\Forms;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
@@ -25,21 +35,21 @@ class UserResource extends Resource
 
 //    protected static ?string $slug = 'users2';
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static ?string $navigationGroup = 'Управление пользователями';
+    protected static string | \UnitEnum | null $navigationGroup = 'Управление пользователями';
 
     protected static ?int $navigationSort = 1;
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
         $fields = [
-            Forms\Components\TextInput::make('name')
+            TextInput::make('name')
                 ->label('Имя')
                 ->required()
                 ->maxLength(255),
 
-            Forms\Components\Select::make('roles')
+            Select::make('roles')
                 ->relationship('roles', 'name')
                 ->options(function () {
                     $roles = Role::all()->pluck('name', 'id');
@@ -52,30 +62,30 @@ class UserResource extends Resource
 //                ->multiple()
                 ->label('Роль'),
 
-            Forms\Components\TextInput::make('username')
+            TextInput::make('username')
                 ->label('Логин')
                 ->required()
                 ->maxLength(255),
 
-            Forms\Components\TextInput::make('password')
+            TextInput::make('password')
                 ->label('Пароль')
                 ->password()
                 ->required(fn(string $operation): bool => 'create' === $operation)
                 ->maxLength(255)
-                ->dehydrateStateUsing(static function ($state, $record) use ($form) {
+                ->dehydrateStateUsing(static function ($state, $record) use ($schema) {
                     return !empty($state)
                         ? Hash::make($state)
                         : $record->password;
                 }),
 
-            Forms\Components\TextInput::make('email')
+            TextInput::make('email')
                 ->label('Электронная почта')
                 ->email()
                 ->maxLength(255),
 
 //                Forms\Components\DateTimePicker::make('email_verified_at'),
 
-            Forms\Components\Toggle::make('status')
+            Toggle::make('status')
                 ->label('Актив')
                 ->inline(false)
                 ->required()
@@ -91,8 +101,8 @@ class UserResource extends Resource
 //            $rows[] =
 //        }
 
-        return $form
-            ->schema($fields);
+        return $schema
+            ->components($fields);
     }
 
     public static function table(Table $table): Table
@@ -102,7 +112,7 @@ class UserResource extends Resource
         return $table
             ->columns([
 
-                Tables\Columns\TextColumn::make('name')
+                TextColumn::make('name')
                     ->label('Имя')
                     ->sortable()
                     ->searchable(),
@@ -134,15 +144,15 @@ class UserResource extends Resource
 //                Tables\Columns\TextColumn::make('email_verified_at')
 //                    ->dateTime()
 //                    ->sortable(),
-                Tables\Columns\IconColumn::make('status')
+                IconColumn::make('status')
                     ->boolean()
                     ->label('Актив')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('created_at')
+                TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
-                Tables\Columns\TextColumn::make('updated_at')
+                TextColumn::make('updated_at')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -150,8 +160,8 @@ class UserResource extends Resource
             ->filters([
 
                 Filter::make('filters')
-                    ->form([
-                        Forms\Components\Select::make('role_id')
+                    ->schema([
+                        Select::make('role_id')
                             ->label('Роль')
                             ->options(function () {
                                 $roles = Role::all()->pluck('name', 'id');
@@ -161,7 +171,7 @@ class UserResource extends Resource
                                 });
                             }),
 
-                        Forms\Components\Toggle::make('active')
+                        Toggle::make('active')
                             ->inline(false)
                             ->label('Актив')
                             ->default(true),
@@ -180,15 +190,15 @@ class UserResource extends Resource
                         else
                             $query->where('status', User::STATUS_INACTIVE);
                     })
-            ], Tables\Enums\FiltersLayout::AboveContent)
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ], FiltersLayout::AboveContent)
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
 //                \STS\FilamentImpersonate\Tables\Actions\Impersonate::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }
@@ -196,7 +206,7 @@ class UserResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ManageUsers::route('/'),
+            'index' => ManageUsers::route('/'),
         ];
     }
 

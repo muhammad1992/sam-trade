@@ -2,9 +2,9 @@
 
 namespace Modules\Repair\Filament\Resources\ContractResource\Pages;
 
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
-use Filament\Resources\Components\Tab;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Repair\Enums\RepairStatusesEnum;

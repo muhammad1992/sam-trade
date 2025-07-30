@@ -2,6 +2,7 @@
 
 namespace Modules\Cash\Models;
 
+use DB;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -39,7 +40,7 @@ class CashboxBalance extends Model
             ->select([
                 'ranked_balances.cashbox_id',
                 'ranked_balances.currency_id',
-                \DB::raw('COALESCE(ranked_balances.amount, 0) as amount'),
+                DB::raw('COALESCE(ranked_balances.amount, 0) as amount'),
             ]);
 
         if ($cashboxId) {
@@ -54,11 +55,11 @@ class CashboxBalance extends Model
             ]);
             if ($cashboxId) {
                 $query->addSelect(
-                    \DB::raw('ROW_NUMBER() OVER (PARTITION BY currency_id ORDER BY date DESC) AS rn')
+                    DB::raw('ROW_NUMBER() OVER (PARTITION BY currency_id ORDER BY date DESC) AS rn')
                 );
             } else {
                 $query->addSelect(
-                    \DB::raw('ROW_NUMBER() OVER (PARTITION BY cashbox_id, currency_id ORDER BY date DESC) AS rn')
+                    DB::raw('ROW_NUMBER() OVER (PARTITION BY cashbox_id, currency_id ORDER BY date DESC) AS rn')
                 );
             }
             $query->from('cashbox_balances')

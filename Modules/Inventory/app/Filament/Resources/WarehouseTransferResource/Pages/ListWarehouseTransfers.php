@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Filament\Resources\WarehouseTransferResource\Pages;
 
+use Filament\Actions\CreateAction;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,7 @@ class ListWarehouseTransfers extends ListRecords
             ExportAction::make()->exports([
                 ExcelExport::make('table')->fromTable(),
             ])->color('success'),
-            Actions\CreateAction::make()
+            CreateAction::make()
                 ->using(function (array $data, string $model): ?Model {
                     [$from, $to] = explode('-', $data['warehouse_transfer']);
                     $note = $data['note'] ?? '';

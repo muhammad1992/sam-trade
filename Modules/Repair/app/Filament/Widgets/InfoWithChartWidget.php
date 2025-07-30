@@ -10,7 +10,7 @@ class InfoWithChartWidget extends Widget
 
     protected static ?int $sort = 2;
 
-    protected static string $view = 'repair::filament.widgets.info-with-chart-widget';
+    protected string $view = 'repair::filament.widgets.info-with-chart-widget';
 
     public static function canView(): bool
     {

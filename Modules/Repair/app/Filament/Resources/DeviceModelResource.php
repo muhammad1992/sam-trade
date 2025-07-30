@@ -2,18 +2,19 @@
 
 namespace Modules\Repair\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Modules\Repair\Filament\Resources\DeviceModelResource\Pages\ListDeviceModels;
 use Filament\Forms\Components\Select;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Modules\Repair\Filament\Resources\DeviceModelResource\Pages;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
-use Filament\Tables\Actions\BulkActionGroup;
-use Filament\Tables\Actions\DeleteAction;
-use Filament\Tables\Actions\DeleteBulkAction;
-use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Modules\Repair\Models\DeviceModel;
@@ -27,16 +28,16 @@ class DeviceModelResource extends Resource
     protected static ?string $label = 'Тип счетчика';
     protected static ?string $pluralLabel = 'Типы счетчиков';
 
-    protected static ?string $navigationGroup = 'Данные';
+    protected static string | \UnitEnum | null $navigationGroup = 'Данные';
     protected static ?int $navigationSort = 8;
     protected static ?string $navigationLabel = 'Типы счетчиков';
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 Select::make('type_id')
                     ->relationship('type', 'name')
                     ->label('Тип устройства')
@@ -73,11 +74,11 @@ class DeviceModelResource extends Resource
                     ->relationship('type', 'name')
                     ->label('Тип устройства'),
             ], FiltersLayout::AboveContent)
-            ->actions([
+            ->recordActions([
                 EditAction::make(),
                 DeleteAction::make(),
             ])
-            ->bulkActions([
+            ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
@@ -87,7 +88,7 @@ class DeviceModelResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListDeviceModels::route('/'),
+            'index' => ListDeviceModels::route('/'),
         ];
     }
 

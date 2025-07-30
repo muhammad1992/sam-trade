@@ -2,10 +2,23 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Grid;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\TextInput;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Modules\Inventory\Filament\Resources\WarehouseTransferResource\Pages\ListWarehouseTransfers;
 use Filament\Forms;
-use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Enums\FiltersLayout;
@@ -27,21 +40,21 @@ class WarehouseTransferResource extends Resource
     protected static ?string $breadcrumb = 'Перевозки между складами';
     protected static ?string $label = 'Перевозки между складами';
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static ?string $navigationGroup = 'Склад';
+    protected static string | \UnitEnum | null $navigationGroup = 'Склад';
     protected static ?int $navigationSort = 4;
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 Grid::make(1)
                     ->schema([
 
                         Grid::make()
                             ->schema([
-                                Forms\Components\Radio::make('warehouse_transfer')
+                                Radio::make('warehouse_transfer')
                                     ->label('Складской трансфер')
                                     ->options(function () {
                                         $warehouses = Warehouse::all();
@@ -68,18 +81,18 @@ class WarehouseTransferResource extends Resource
                                     ->required()
                                     ->columnSpan(2),
 
-                                Forms\Components\DatePicker::make('date')
+                                DatePicker::make('date')
                                     ->label('Дата')
                                     ->required()
                                     ->default(now())
                                     ->columnSpan(2),
-                                Forms\Components\Textarea::make('note')
+                                Textarea::make('note')
                                     ->label('Примечание')
                                     ->columnSpan(3),
 
                             ])->columns(7),
 
-                        Forms\Components\Repeater::make('items')
+                        Repeater::make('items')
                             ->label('Добавить элементы')
                             ->schema([
                                 Grid::make(3)
@@ -93,7 +106,7 @@ class WarehouseTransferResource extends Resource
                                             ->default(fn($record) => $record?->item?->type_id)
                                             ->required(),
 
-                                        Forms\Components\Select::make('item_id')
+                                        Select::make('item_id')
                                             ->label('Запчасть')
                                             ->reactive()
                                             ->searchable()
@@ -108,7 +121,7 @@ class WarehouseTransferResource extends Resource
                                             })
                                             ->default(fn($record) => $record?->item_id),
 
-                                        Forms\Components\TextInput::make('amount')
+                                        TextInput::make('amount')
                                             ->label('Количество')
                                             ->required()
                                             ->reactive()
@@ -155,7 +168,7 @@ class WarehouseTransferResource extends Resource
                                     ->default(fn($record) => $record?->item?->type_id)
                                     ->required(),
 
-                                Forms\Components\Select::make('item_id')
+                                Select::make('item_id')
                                     ->label('Запчасть')
                                     ->reactive()
                                     ->searchable()
@@ -170,7 +183,7 @@ class WarehouseTransferResource extends Resource
                                     })
                                     ->default(fn($record) => $record?->item_id),
 
-                                Forms\Components\TextInput::make('amount')
+                                TextInput::make('amount')
                                     ->label('Сумма')
                                     ->required()
 //                                    ->afterStateUpdated(function ($state, callable $set, callable $get) {
@@ -217,10 +230,10 @@ class WarehouseTransferResource extends Resource
                     }),
             ])
             ->columns([
-                Tables\Columns\TextColumn::make('date')
+                TextColumn::make('date')
                     ->date()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('warehouse_transfer')
+                TextColumn::make('warehouse_transfer')
                     ->label('Складской трансфер')
                     ->getStateUsing(function ($record) {
                         return '<span style="color: red;">' . $record->fromWarehouse->name . '</span>' . ' -> ' . '<span style="color: green;">' . $record->toWarehouse->name . '</span>';
@@ -228,23 +241,23 @@ class WarehouseTransferResource extends Resource
                     ->html()
                     ->numeric()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('item.types.name')
+                TextColumn::make('item.types.name')
                     ->label('Тип устройства')
                     ->numeric()
                     ->wrap()
                     ->badge()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('item.name')
+                TextColumn::make('item.name')
                     ->label('Запчасть')
                     ->numeric()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('amount')
+                TextColumn::make('amount')
                     ->numeric()
                     ->label('Сумма')
                     ->sortable(),
             ])
             ->filters([
-                Tables\Filters\SelectFilter::make('warehouse_transfer')
+                SelectFilter::make('warehouse_transfer')
                     ->label('Складской трансфер')
                     ->options(function () {
                         $warehouses = Warehouse::all();
@@ -269,7 +282,7 @@ class WarehouseTransferResource extends Resource
                     })
                     ->preload(),
                 Filter::make('type_item')
-                    ->form([
+                    ->schema([
                         Select::make('type_id')
                             ->label('Тип устройства')
                             ->searchable()
@@ -281,7 +294,7 @@ class WarehouseTransferResource extends Resource
                             ->label('Запчасть')
                             ->searchable()
                             ->optionsLimit(200)
-                            ->options(function (Forms\Get $get) {
+                            ->options(function (Get $get) {
                                 $typeId = $get('type_id');
                                 if ($typeId) {
                                     return DeviceType::find($typeId)->parts()
@@ -311,19 +324,19 @@ class WarehouseTransferResource extends Resource
 //                    })->columns(2),
             ], FiltersLayout::AboveContent)
             ->filtersFormColumns(3)
-            ->actions([
-                Tables\Actions\EditAction::make()
+            ->recordActions([
+                EditAction::make()
                     ->mutateRecordDataUsing(function (array $data): array {
 //                        dd($data);
                         $data['warehouse_transfer'] = $data['from_warehouse_id'] . '-' . $data['to_warehouse_id'];
                         $data['type_id'] = Item::find($data['item_id'])->types()->first()->id;
                         return $data;
                     }),
-                Tables\Actions\DeleteAction::make(),
+                DeleteAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }
@@ -338,7 +351,7 @@ class WarehouseTransferResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListWarehouseTransfers::route('/'),
+            'index' => ListWarehouseTransfers::route('/'),
 //            'create' => Pages\CreateWarehouseTransfer::route('/create'),
 //            'edit' => Pages\EditWarehouseTransfer::route('/{record}/edit'),
         ];

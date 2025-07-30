@@ -2,10 +2,25 @@
 
 namespace Modules\Trade\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Textarea;
+use Filament\Schemas\Components\Flex;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\TextInput;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Modules\Trade\Filament\Resources\OrderResource\Pages\ListOrders;
+use Modules\Trade\Filament\Resources\OrderResource\Pages\CreateOrder;
+use Modules\Trade\Filament\Resources\OrderResource\Pages\EditOrder;
+use Modules\Trade\Filament\Resources\OrderResource\Pages\ViewOrder;
 use Filament\Forms;
-use Filament\Forms\Components\Fieldset;
-use Filament\Forms\Components\Split;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -26,27 +41,27 @@ class OrderResource extends Resource
 
     protected static ?string $breadcrumb = 'Продажи';
 
-    protected static ?string $navigationIcon = 'heroicon-o-shopping-cart';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-shopping-cart';
 
-    protected static ?string $navigationGroup = 'Торговля';
+    protected static string | \UnitEnum | null $navigationGroup = 'Торговля';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
-                Forms\Components\Select::make('customer_id')
+        return $schema
+            ->components([
+                Select::make('customer_id')
                     ->label('Клиент')
                     ->relationship('customer', 'name')
                     ->required()
                     ->searchable()
                     ->preload(),
 
-                Forms\Components\DatePicker::make('date')
+                DatePicker::make('date')
                     ->label('Дата')
                     ->default(now())
                     ->required(),
 
-                Forms\Components\Select::make('status')
+                Select::make('status')
                     ->label('Статус')
                     ->options([
                         'new' => 'Новый',
@@ -56,33 +71,33 @@ class OrderResource extends Resource
                     ])
                     ->required(),
 
-                Forms\Components\Textarea::make('note')
+                Textarea::make('note')
                     ->label('Примечание')
                     ->columnSpanFull(),
 
 
-                Split::make([
+                Flex::make([
 
-                    Forms\Components\Fieldset::make('Товары')
+                    Fieldset::make('Товары')
                         ->schema([
-                            Forms\Components\Repeater::make('items')
+                            Repeater::make('items')
                                 ->relationship()
                                 ->label('')
                                 ->schema([
-                                    Forms\Components\Select::make('item_id')
+                                    Select::make('item_id')
                                         ->label('Товар')
                                         ->relationship('item', 'name')
                                         ->required()
                                         ->searchable()
                                         ->preload(),
 
-                                    Forms\Components\TextInput::make('amount')
+                                    TextInput::make('amount')
                                         ->label('Количество')
                                         ->numeric()
                                         ->required()
                                         ->minValue(0.01),
 
-                                    Forms\Components\TextInput::make('price')
+                                    TextInput::make('price')
                                         ->label('Цена')
                                         ->numeric()
                                         ->required()
@@ -91,31 +106,31 @@ class OrderResource extends Resource
                                 ->columns(3)->columnSpanFull()
                             ]),
 
-                    Forms\Components\Fieldset::make('Платежи')
+                    Fieldset::make('Платежи')
                         ->schema([
-                            Forms\Components\Repeater::make('payments')
+                            Repeater::make('payments')
                                 ->relationship()
                                 ->label('')
                                 ->schema([
-                                    Forms\Components\DatePicker::make('date')
+                                    DatePicker::make('date')
                                         ->label('Дата')
                                         ->default(now())
                                         ->required(),
 
-                                    Forms\Components\TextInput::make('amount')
+                                    TextInput::make('amount')
                                         ->label('Сумма')
                                         ->numeric()
                                         ->required()
                                         ->minValue(0),
 
-                                    Forms\Components\Select::make('currency_id')
+                                    Select::make('currency_id')
                                         ->label('Валюта')
                                         ->relationship('currency', 'name')
                                         ->required()
                                         ->searchable()
                                         ->preload(),
 
-                                    Forms\Components\Select::make('cashbox_id')
+                                    Select::make('cashbox_id')
                                         ->label('Касса')
                                         ->relationship('cashbox', 'name')
                                         ->required()
@@ -132,17 +147,17 @@ class OrderResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('date')
+                TextColumn::make('date')
                     ->label('Дата')
                     ->date()
                     ->sortable(),
 
-                Tables\Columns\TextColumn::make('customer.name')
+                TextColumn::make('customer.name')
                     ->label('Клиент')
                     ->searchable()
                     ->sortable(),
 
-                Tables\Columns\TextColumn::make('status')
+                TextColumn::make('status')
                     ->label('Статус')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -152,17 +167,17 @@ class OrderResource extends Resource
                         'cancelled' => 'danger',
                     }),
 
-                Tables\Columns\TextColumn::make('items_sum_amount')
+                TextColumn::make('items_sum_amount')
                     ->label('Количество товаров')
                     ->sum('items', 'amount'),
 
-                Tables\Columns\TextColumn::make('items_sum_price')
+                TextColumn::make('items_sum_price')
                     ->label('Общая сумма')
                     ->sum('items', 'price')
                     ->money('RUB'),
             ])
             ->filters([
-                Tables\Filters\SelectFilter::make('status')
+                SelectFilter::make('status')
                     ->label('Статус')
                     ->options([
                         'new' => 'Новый',
@@ -171,13 +186,13 @@ class OrderResource extends Resource
                         'cancelled' => 'Отменен',
                     ]),
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }
@@ -192,10 +207,10 @@ class OrderResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListOrders::route('/'),
-            'create' => Pages\CreateOrder::route('/create'),
-            'edit' => Pages\EditOrder::route('/{record}/edit'),
-            'view' => Pages\ViewOrder::class::route('/{record}'),
+            'index' => ListOrders::route('/'),
+            'create' => CreateOrder::route('/create'),
+            'edit' => EditOrder::route('/{record}/edit'),
+            'view' => ViewOrder::class::route('/{record}'),
         ];
     }
 }

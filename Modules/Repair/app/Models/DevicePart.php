@@ -2,7 +2,6 @@
 
 namespace Modules\Repair\Models;
 
-use IbrahimBougaoua\FilamentSortOrder\Traits\SortOrder;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,7 +17,7 @@ use Modules\Repair\Observers\DevicePartObserver;
  */
 class DevicePart extends Model
 {
-    use HasFactory, SortOrder;
+    use HasFactory;
 
     protected static function newFactory(): DevicePartFactory
     {

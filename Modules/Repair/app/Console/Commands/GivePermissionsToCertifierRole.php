@@ -2,6 +2,7 @@
 
 namespace Modules\Repair\Console\Commands;
 
+use BezhanSalleh\FilamentShield\FilamentShield;
 use App\Enums\RolesEnum;
 use BezhanSalleh\FilamentShield\Support\Utils;
 use Illuminate\Console\Command;
@@ -43,7 +44,7 @@ class GivePermissionsToCertifierRole extends Command
 
     protected function generateForResource(string $resource): void
     {
-        $resourceIdentifier = app(\BezhanSalleh\FilamentShield\FilamentShield::class)
+        $resourceIdentifier = app(FilamentShield::class)
             ->getPermissionIdentifier($resource);
 
         $permissionPrefixes = Utils::getResourcePermissionPrefixes($resource);

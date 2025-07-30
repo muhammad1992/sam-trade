@@ -2,11 +2,20 @@
 
 namespace Modules\Cash\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\DatePicker;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Modules\Cash\Filament\Resources\CurrencyInnerRateResource\Pages\ListCurrencyInnerRates;
 use App\Models\CurrencyInnerRate;
 use Modules\Cash\Filament\Resources\CurrencyInnerRateResource\Pages;
 //use Modules\Cash\Filament\Resources\CurrencyInnerRateResource\RelationManagers;
 use Filament\Forms;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -18,7 +27,7 @@ class CurrencyInnerRateResource extends Resource
 {
     protected static ?string $model = CurrencyInnerRate::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-currency-dollar';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-currency-dollar';
 
     protected static ?string $slug = 'currency-inner-rate';
 
@@ -27,26 +36,26 @@ class CurrencyInnerRateResource extends Resource
 //    protected static ?string $pluralLabel = 'Внутренние курсы валют';
     protected static ?string $pluralLabel = 'Внутренний курc';
 
-    protected static ?string $navigationGroup = 'Торговля';
+    protected static string | \UnitEnum | null $navigationGroup = 'Торговля';
     protected static ?int $navigationSort = 4;
 //    protected static ?string $navigationLabel = 'Внутренние курсы валют';
     protected static ?string $navigationLabel = 'Внутренний курc';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
-                Forms\Components\Select::make('currency_id')
+        return $schema
+            ->components([
+                Select::make('currency_id')
                     ->label('Валюта')
                     ->relationship('currency', 'name')
                     ->hidden()
                     ->default(Currency::USD_ID)
                     ->required(),
-                Forms\Components\TextInput::make('rate')
+                TextInput::make('rate')
                     ->label('Курс')
                     ->required()
                     ->numeric(),
-                Forms\Components\DatePicker::make('date')
+                DatePicker::make('date')
                     ->label('Дата')
                     ->default(date('Y-m-d'))
                     ->closeOnDateSelection()
@@ -65,12 +74,12 @@ class CurrencyInnerRateResource extends Resource
 //                    ->numeric()
 //                    ->sortable(),
 
-                Tables\Columns\TextColumn::make('date')
+                TextColumn::make('date')
                     ->label('Дата')
                     ->date()
                     ->sortable(),
 
-                Tables\Columns\TextColumn::make('rate')
+                TextColumn::make('rate')
                     ->label('Курс')
                     ->numeric()
                     ->sortable(),
@@ -88,13 +97,13 @@ class CurrencyInnerRateResource extends Resource
             ->filters([
                 //
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }
@@ -109,7 +118,7 @@ class CurrencyInnerRateResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListCurrencyInnerRates::route('/'),
+            'index' => ListCurrencyInnerRates::route('/'),
 //            'create' => Pages\CreateCurrencyInnerRate::route('/create'),
 //            'edit' => Pages\EditCurrencyInnerRate::route('/{record}/edit'),
         ];

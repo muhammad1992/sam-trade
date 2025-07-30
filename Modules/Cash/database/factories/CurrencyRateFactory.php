@@ -2,11 +2,12 @@
 
 namespace Modules\Cash\Database\Factories;
 
+use Modules\Cash\Models\Currency;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Modules\Cash\Models\CurrencyRate;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Model>
+ * @extends Factory<\App\Models\Model>
  */
 class CurrencyRateFactory extends Factory
 {
@@ -21,7 +22,7 @@ class CurrencyRateFactory extends Factory
     {
         $created_at = $this->faker->dateTimeBetween('-1 year', 'now');
 
-        $currency_ids = \Modules\Cash\Models\Currency::inRandomOrder()->pluck('id')->toArray();
+        $currency_ids = Currency::inRandomOrder()->pluck('id')->toArray();
 
         return [
             'currency_id' => $this->faker->randomElement($currency_ids),

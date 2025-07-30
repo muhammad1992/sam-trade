@@ -2,6 +2,9 @@
 
 namespace Modules\Cash\Providers\Filament;
 
+use Filament\Pages\Dashboard;
+use Filament\Widgets\AccountWidget;
+use Filament\Widgets\FilamentInfoWidget;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -32,12 +35,12 @@ class CashPanelProvider extends PanelProvider
             ->discoverResources(in: app_path('Filament/Cash/Resources'), for: 'App\\Filament\\Cash\\Resources')
             ->discoverPages(in: app_path('Filament/Cash/Pages'), for: 'App\\Filament\\Cash\\Pages')
             ->pages([
-                Pages\Dashboard::class,
+                Dashboard::class,
             ])
             ->discoverWidgets(in: app_path('Filament/Cash/Widgets'), for: 'App\\Filament\\Cash\\Widgets')
             ->widgets([
-                Widgets\AccountWidget::class,
-                Widgets\FilamentInfoWidget::class,
+                AccountWidget::class,
+                FilamentInfoWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,

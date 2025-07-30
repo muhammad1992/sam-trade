@@ -2,15 +2,18 @@
 
 namespace Modules\Repair\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Modules\Repair\Filament\Resources\DefectOptionsResource\Pages\ListDefectOptions;
+use Modules\Repair\Filament\Resources\DefectOptionsResource\Pages\CreateDefectOptions;
+use Modules\Repair\Filament\Resources\DefectOptionsResource\Pages\EditDefectOptions;
 use App\Filament\Resources\DefectOptionsResource\Pages;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
-use Filament\Tables\Actions\BulkActionGroup;
-use Filament\Tables\Actions\DeleteAction;
-use Filament\Tables\Actions\DeleteBulkAction;
-use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Modules\Repair\Models\DefectOption;
@@ -24,15 +27,15 @@ class DefectOptionsResource extends Resource
 
     protected static ?string $slug = 'defect-options';
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
-    protected static ?string $navigationGroup = 'Данные';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string | \UnitEnum | null $navigationGroup = 'Данные';
     protected static ?int $navigationSort = 1;
     protected static ?string $navigationLabel = 'Варианты дефектов';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 TextInput::make('name')
                     ->label('Вариант')
                     ->required(),
@@ -59,11 +62,11 @@ class DefectOptionsResource extends Resource
             ->filters([
                 //
             ])
-            ->actions([
+            ->recordActions([
                 EditAction::make(),
                 DeleteAction::make(),
             ])
-            ->bulkActions([
+            ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
@@ -73,9 +76,9 @@ class DefectOptionsResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => \Modules\Repair\Filament\Resources\DefectOptionsResource\Pages\ListDefectOptions::route('/'),
-            'create' => \Modules\Repair\Filament\Resources\DefectOptionsResource\Pages\CreateDefectOptions::route('/create'),
-            'edit' => \Modules\Repair\Filament\Resources\DefectOptionsResource\Pages\EditDefectOptions::route('/{record}/edit'),
+            'index' => ListDefectOptions::route('/'),
+            'create' => CreateDefectOptions::route('/create'),
+            'edit' => EditDefectOptions::route('/{record}/edit'),
         ];
     }
 

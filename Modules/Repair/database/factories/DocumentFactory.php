@@ -2,6 +2,7 @@
 
 namespace Modules\Repair\Database\Factories;
 
+use Modules\Repair\Models\Document;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class DocumentFactory extends Factory
@@ -9,7 +10,7 @@ class DocumentFactory extends Factory
     /**
      * The name of the factory's corresponding model.
      */
-    protected $model = \Modules\Repair\Models\Document::class;
+    protected $model = Document::class;
 
     /**
      * Define the model's default state.

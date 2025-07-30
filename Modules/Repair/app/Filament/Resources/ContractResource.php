@@ -2,34 +2,38 @@
 
 namespace Modules\Repair\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Flex;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Utilities\Set;
+use App\Models\Region;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\Action;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\RestoreBulkAction;
+use Filament\Actions\ForceDeleteBulkAction;
+use Modules\Repair\Filament\Resources\ContractResource\Pages\ListContracts;
+use Modules\Repair\Filament\Resources\ContractResource\Pages\CreateContract;
+use Modules\Repair\Filament\Resources\ContractResource\Pages\EditContract;
 use Carbon\Carbon;
 use Cheesegrits\FilamentPhoneNumbers\Forms\Components\PhoneNumber;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Split;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Form;
-use Filament\Forms\Get;
-use Filament\Forms\Set;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Enums\Alignment;
-use Filament\Tables\Actions\Action;
-use Filament\Tables\Actions\ActionGroup;
-use Filament\Tables\Actions\BulkActionGroup;
-use Filament\Tables\Actions\DeleteAction;
-use Filament\Tables\Actions\DeleteBulkAction;
-use Filament\Tables\Actions\EditAction;
-use Filament\Tables\Actions\ForceDeleteAction;
-use Filament\Tables\Actions\ForceDeleteBulkAction;
-use Filament\Tables\Actions\RestoreAction;
-use Filament\Tables\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
@@ -64,18 +68,18 @@ class ContractResource extends Resource
     protected static ?string $pluralLabel = 'Договоры';
 
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static ?string $navigationGroup = 'Ремонт';
+    protected static string | \UnitEnum | null $navigationGroup = 'Ремонт';
 
     protected static ?string $recordTitleAttribute = 'number';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
 
-                Split::make([
+                Flex::make([
                     Fieldset::make('Абонент')
                         ->schema([
                             TextInput::make('contragent.name')
@@ -115,7 +119,7 @@ class ContractResource extends Resource
                                     $provinceId = $get('repair.province_id');
 
                                     if ($provinceId) {
-                                        return \App\Models\Region::where('province_id', $provinceId)
+                                        return Region::where('province_id', $provinceId)
                                             ->orderBy('power_station_number')
                                             ->orderBy('name')
                                             ->pluck('name', 'id')
@@ -219,7 +223,7 @@ class ContractResource extends Resource
 
                 ])->columns(2)->columnSpan(4),
 
-                Split::make([
+                Flex::make([
 
                     Fieldset::make('Договор')
                         ->schema([
@@ -359,7 +363,7 @@ class ContractResource extends Resource
                         ])->columns(2)->columnSpan(4),
                 ])->columnSpan(4),
 
-                Split::make([
+                Flex::make([
                     Fieldset::make('Документы')
                         ->schema([
                             Repeater::make('documents')
@@ -552,7 +556,7 @@ class ContractResource extends Resource
             ->filters([
                 Filter::make('dates')
                     ->columns(2)
-                    ->form([
+                    ->schema([
                         DatePicker::make('date_from')->label('От'),
                         DatePicker::make('date_to')->label('До')
                     ])
@@ -566,7 +570,7 @@ class ContractResource extends Resource
                     }),
                 TrashedFilter::make()
             ], FiltersLayout::AboveContent)
-            ->actions([
+            ->recordActions([
 
                 //print
                 ActionGroup::make([
@@ -632,7 +636,7 @@ class ContractResource extends Resource
                             }
                         }
                     })
-                    ->form([
+                    ->schema([
                         Placeholder::make('contract_sum')
                             ->label('')
                             ->extraAttributes([
@@ -799,7 +803,7 @@ class ContractResource extends Resource
                             ->success()
                             ->send();
                     })
-                    ->form([
+                    ->schema([
                         DatePicker::make('date')
                             ->default(fn(Contract $record) => $record->repair->issued_at ? substr($record->repair->issued_at, 0, 10) : null)
                             ->label('Дата выдачи')
@@ -827,7 +831,7 @@ class ContractResource extends Resource
                 ])
 //                    ->icon('heroicon-m-ellipsis-horizontal')
             ])
-            ->bulkActions([
+            ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                     RestoreBulkAction::make(),
@@ -844,10 +848,10 @@ class ContractResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListContracts::route('/'),
-            'create' => Pages\CreateContract::route('/create'),
+            'index' => ListContracts::route('/'),
+            'create' => CreateContract::route('/create'),
 //            'create2' => Pages\CreateContract2::route('/create2'),
-            'edit' => Pages\EditContract::route('/{record}/edit'),
+            'edit' => EditContract::route('/{record}/edit'),
         ];
     }
 

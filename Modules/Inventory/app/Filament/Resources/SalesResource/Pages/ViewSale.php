@@ -2,6 +2,8 @@
 
 namespace Modules\Inventory\Filament\Resources\SalesResource\Pages;
 
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
 use Filament\Actions;
 use Filament\Resources\Pages\ViewRecord;
 use Modules\Inventory\Filament\Resources\SaleResource;
@@ -13,8 +15,8 @@ class ViewSale extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make(),
-            Actions\EditAction::make(),
+            DeleteAction::make(),
+            EditAction::make(),
         ];
     }
 }

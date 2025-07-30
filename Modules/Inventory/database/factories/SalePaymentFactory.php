@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\database\factories;
 
+use Modules\Inventory\Models\SalePayment;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
 use Modules\Cash\Models\Cashbox;
@@ -14,7 +15,7 @@ class SalePaymentFactory extends Factory
     /**
      * The name of the factory's corresponding model.
      */
-    protected $model = \Modules\Inventory\Models\SalePayment::class;
+    protected $model = SalePayment::class;
 
     /**
      * Define the model's default state.

@@ -2,18 +2,19 @@
 
 namespace Modules\Repair\Filament\Resources\ContractResource\Pages;
 
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Flex;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Components\Utilities\Get;
+use App\Models\Region;
 use Cheesegrits\FilamentPhoneNumbers\Forms\Components\PhoneNumber;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Split;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Form;
-use Filament\Forms\Get;
-use Filament\Forms\Set;
 use Filament\Resources\Pages\CreateRecord;
 use Filament\Support\Enums\Alignment;
 use Illuminate\Database\Eloquent\Model;
@@ -47,12 +48,12 @@ class CreateContract2 extends CreateRecord
         ];
     }
 
-    public function form(Form $form): Form
+    public function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
 
-                Split::make([
+                Flex::make([
 
                     Fieldset::make('Договор')
                         ->schema([
@@ -151,7 +152,7 @@ class CreateContract2 extends CreateRecord
                                     $provinceId = $get('repair.province_id');
 
                                     if ($provinceId) {
-                                        return \App\Models\Region::where('province_id', $provinceId)
+                                        return Region::where('province_id', $provinceId)
                                             ->orderBy('power_station_number')
                                             ->orderBy('name')
                                             ->pluck('name', 'id')
@@ -191,7 +192,7 @@ class CreateContract2 extends CreateRecord
 
                 ])->columns(2)->columnSpan(4),
 
-                Split::make([
+                Flex::make([
 
                     Fieldset::make('Счетчик')
                         ->columns(2)

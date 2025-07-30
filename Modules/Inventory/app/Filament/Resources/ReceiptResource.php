@@ -2,11 +2,18 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Grid;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Modules\Inventory\Filament\Resources\ReceiptResource\Pages\ListReceipts;
 use Filament\Forms;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Columns\Summarizers\Sum;
@@ -30,18 +37,18 @@ class ReceiptResource extends Resource
 
     protected static ?string $breadcrumb = 'Приход';
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static ?string $navigationGroup = 'Склад';
+    protected static string | \UnitEnum | null $navigationGroup = 'Склад';
     protected static ?int $navigationSort = 1;
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 Grid::make(2)
                     ->schema([
-                        Forms\Components\Select::make('item_id')
+                        Select::make('item_id')
                             ->relationship('item', 'name', function ($query){
                                 $query->orderBy('sort_order');
                             })
@@ -50,11 +57,11 @@ class ReceiptResource extends Resource
                             ->preload()
                             ->required(),
 
-                        Forms\Components\TextInput::make('amount')
+                        TextInput::make('amount')
                             ->label('Количество')
                             ->required(),
 
-                        Forms\Components\Select::make('warehouse_id')
+                        Select::make('warehouse_id')
                             ->label('Склад')
                             ->default(Warehouse::MainId)
                             ->relationship('warehouse', 'name')
@@ -68,7 +75,7 @@ class ReceiptResource extends Resource
                         Grid::make(1)
                             ->columnSpan(2)
                             ->schema([
-                                Forms\Components\Textarea::make('note')
+                                Textarea::make('note')
                                     ->label('Примечание')
                             ])
                     ])
@@ -116,7 +123,7 @@ class ReceiptResource extends Resource
             ])
             ->filters([
                 Filter::make('item')
-                    ->form([
+                    ->schema([
                         Select::make('item_id')
                             ->label('Товар')
                             ->searchable()
@@ -129,13 +136,13 @@ class ReceiptResource extends Resource
                     }),
             ], FiltersLayout::AboveContent)
 //            ->filtersFormColumns(2)
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ])->defaultSort('date', 'desc');
     }
@@ -150,7 +157,7 @@ class ReceiptResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListReceipts::route('/'),
+            'index' => ListReceipts::route('/'),
         ];
     }
 }

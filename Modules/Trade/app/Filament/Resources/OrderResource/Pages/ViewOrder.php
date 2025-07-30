@@ -2,6 +2,8 @@
 
 namespace Modules\Trade\Filament\Resources\OrderResource\Pages;
 
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
 use Filament\Actions;
 use Filament\Resources\Pages\ViewRecord;
 use Modules\Trade\Filament\Resources\OrderResource;
@@ -13,8 +15,8 @@ class ViewOrder extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make(),
-            Actions\EditAction::make(),
+            DeleteAction::make(),
+            EditAction::make(),
         ];
     }
 }

@@ -2,13 +2,16 @@
 
 namespace Modules\Repair\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Modules\Repair\Filament\Resources\ResultOptionResource\Pages\ListResultOptions;
+use Modules\Repair\Filament\Resources\ResultOptionResource\Pages\CreateResultOption;
+use Modules\Repair\Filament\Resources\ResultOptionResource\Pages\EditResultOption;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
-use Filament\Tables\Actions\BulkActionGroup;
-use Filament\Tables\Actions\DeleteAction;
-use Filament\Tables\Actions\DeleteBulkAction;
-use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Modules\Repair\Filament\Resources\ResultOptionResource\Pages;
@@ -23,15 +26,15 @@ class ResultOptionResource extends Resource
 
     protected static ?string $slug = 'result-options';
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
-    protected static ?string $navigationGroup = 'Данные';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string | \UnitEnum | null $navigationGroup = 'Данные';
     protected static ?int $navigationSort = 2;
     protected static ?string $navigationLabel = 'Варианты результатов';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 //name
                 TextInput::make('name')
                     ->label('Вариант')
@@ -53,11 +56,11 @@ class ResultOptionResource extends Resource
             ->filters([
                 //
             ])
-            ->actions([
+            ->recordActions([
                 EditAction::make(),
                 DeleteAction::make(),
             ])
-            ->bulkActions([
+            ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
@@ -67,9 +70,9 @@ class ResultOptionResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListResultOptions::route('/'),
-            'create' => Pages\CreateResultOption::route('/create'),
-            'edit' => Pages\EditResultOption::route('/{record}/edit'),
+            'index' => ListResultOptions::route('/'),
+            'create' => CreateResultOption::route('/create'),
+            'edit' => EditResultOption::route('/{record}/edit'),
         ];
     }
 

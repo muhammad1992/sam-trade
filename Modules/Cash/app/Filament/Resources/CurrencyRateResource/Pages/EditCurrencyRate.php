@@ -2,6 +2,7 @@
 
 namespace Modules\Cash\Filament\Resources\CurrencyRateResource\Pages;
 
+use Filament\Actions\DeleteAction;
 use Modules\Cash\Filament\Resources\CurrencyRateResource;
 use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
@@ -13,7 +14,7 @@ class EditCurrencyRate extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make(),
+            DeleteAction::make(),
         ];
     }
 }

@@ -2,8 +2,16 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Modules\Inventory\Filament\Resources\RepairUsedPartResource\Pages\ListRepairUsedParts;
 use Filament\Forms;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -19,30 +27,30 @@ class RepairUsedPartResource extends Resource
     protected static ?string $breadcrumb = 'Ремонт б/у запчастей';
     protected static ?string $label = 'Ремонт б/у детали';
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static ?string $navigationGroup = 'Склад';
+    protected static string | \UnitEnum | null $navigationGroup = 'Склад';
 
     protected static bool $shouldRegisterNavigation = false;
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
-                Forms\Components\Select::make('repair_id')
+        return $schema
+            ->components([
+                Select::make('repair_id')
                     ->label('Ремонт')
                     ->relationship('repair', 'id')
                     ->required(),
-                Forms\Components\Select::make('part_id')
+                Select::make('part_id')
                     ->label('Часть')
                     ->relationship('part', 'name')
                     ->required(),
-                Forms\Components\TextInput::make('amount')
+                TextInput::make('amount')
                     ->label('Сумма')
                     ->required()
                     ->numeric()
                     ->default(1),
-                Forms\Components\TextInput::make('price')
+                TextInput::make('price')
                     ->label('Цена')
                     ->required()
                     ->numeric()
@@ -54,19 +62,19 @@ class RepairUsedPartResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('repair.device_id')
+                TextColumn::make('repair.device_id')
                     ->label('Прибор')
                     ->numeric()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('part.name')
+                TextColumn::make('part.name')
                     ->label('Часть')
                     ->numeric()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('amount')
+                TextColumn::make('amount')
                     ->label('Сумма')
                     ->numeric()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('price')
+                TextColumn::make('price')
                     ->label('Цена')
                     ->numeric()
                     ->sortable(),
@@ -74,13 +82,13 @@ class RepairUsedPartResource extends Resource
             ->filters([
                 //
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }
@@ -95,7 +103,7 @@ class RepairUsedPartResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListRepairUsedParts::route('/'),
+            'index' => ListRepairUsedParts::route('/'),
 //            'create' => Pages\CreateRepairUsedPart::route('/create'),
 //            'edit' => Pages\EditRepairUsedPart::route('/{record}/edit'),
         ];

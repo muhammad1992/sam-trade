@@ -2,6 +2,8 @@
 
 namespace Modules\Repair\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Modules\Repair\Filament\Resources\BeholdenResource\Pages\ListBeholdens;
 use App\Models\CurrencyInnerRate;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Fieldset;
@@ -31,7 +33,6 @@ use Modules\Repair\Filament\Resources\BeholdenResource\Pages;
 
 //use Modules\Repair\Filament\Resources\BeholdenResource\RelationManagers;
 use Filament\Forms;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -45,7 +46,7 @@ class BeholdenResource extends Resource
 {
     protected static ?string $model = Repair::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
 
     protected static ?string $slug = 'beholden';
 
@@ -54,13 +55,13 @@ class BeholdenResource extends Resource
     protected static ?string $label = 'Дебитор';
     protected static ?string $pluralLabel = 'Дебитор';
 
-    protected static ?string $navigationGroup = 'Ремонт';
+    protected static string | \UnitEnum | null $navigationGroup = 'Ремонт';
     protected static ?string $navigationLabel = 'Дебиторы';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 //
             ]);
     }
@@ -141,7 +142,7 @@ class BeholdenResource extends Resource
             ->filters([
                 Filter::make('dates')
                     ->columns(2)
-                    ->form([
+                    ->schema([
                         DatePicker::make('date_from')->label('От'),
                         DatePicker::make('date_to')->label('До')
                     ])
@@ -155,8 +156,8 @@ class BeholdenResource extends Resource
                     }),
                 TrashedFilter::make()
             ], FiltersLayout::AboveContent)
-            ->actions([])
-            ->bulkActions([])
+            ->recordActions([])
+            ->toolbarActions([])
             ->defaultSort(function (Builder $query): Builder {
                 return $query
                     ->orderByDesc('created_at')
@@ -186,7 +187,7 @@ class BeholdenResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListBeholdens::route('/'),
+            'index' => ListBeholdens::route('/'),
         ];
     }
 }

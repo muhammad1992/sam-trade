@@ -18,8 +18,8 @@ use Modules\Repair\Models\Service;
 
 class CertificatePage extends Page
 {
-    protected static ?string $navigationIcon = 'heroicon-o-document-text';
-    protected static string $view = 'repair::livewire.certificate.certificate-component';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-document-text';
+    protected string $view = 'repair::livewire.certificate.certificate-component';
     protected static bool $shouldRegisterNavigation = false;
     protected static ?string $title = 'Sertifikat';
 

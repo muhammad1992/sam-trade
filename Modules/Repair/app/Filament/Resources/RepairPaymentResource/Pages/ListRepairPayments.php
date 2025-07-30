@@ -2,6 +2,7 @@
 
 namespace Modules\Repair\Filament\Resources\RepairPaymentResource\Pages;
 
+use Filament\Actions\CreateAction;
 use Modules\Repair\Filament\Resources\RepairPaymentResource;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
@@ -20,7 +21,7 @@ class ListRepairPayments extends ListRecords
             ExportAction::make()->exports([
                 ExcelExport::make('table')->fromTable(),
             ])->color('success'),
-            Actions\CreateAction::make()->createAnother(false),
+            CreateAction::make()->createAnother(false),
         ];
     }
 }

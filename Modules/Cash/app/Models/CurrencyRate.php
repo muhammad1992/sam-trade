@@ -2,6 +2,7 @@
 
 namespace Modules\Cash\Models;
 
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Cash\Database\Factories\CurrencyRateFactory;
@@ -39,7 +40,7 @@ class CurrencyRate extends Model
         'updated_at' => 'nullable'
     ];
 
-    public function currency(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function currency(): BelongsTo
     {
         return $this->belongsTo(Currency::class, 'currency_id');
     }

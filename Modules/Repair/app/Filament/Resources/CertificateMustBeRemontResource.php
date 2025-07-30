@@ -2,18 +2,19 @@
 
 namespace Modules\Repair\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\RestoreBulkAction;
+use Filament\Actions\ForceDeleteBulkAction;
+use Modules\Repair\Filament\Resources\CertificateMustBeRemontResource\Pages\ManageCertificateMustBeRemont;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
-use Filament\Tables\Actions\Action;
-use Filament\Tables\Actions\BulkActionGroup;
-use Filament\Tables\Actions\DeleteBulkAction;
-use Filament\Tables\Actions\ForceDeleteBulkAction;
-use Filament\Tables\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\ActionsPosition;
 use Filament\Tables\Filters\TrashedFilter;
@@ -44,16 +45,16 @@ class CertificateMustBeRemontResource extends Resource
     protected static ?string $label = 'Требуется оформление';
     protected static ?string $pluralLabel = 'Требуется оформление';
 
-    protected static ?string $navigationGroup = 'Сертификат';
+    protected static string | \UnitEnum | null $navigationGroup = 'Сертификат';
     protected static ?string $navigationLabel = 'Требуется оформление';
 
 
-    protected static ?string $navigationIcon = 'heroicon-o-document-check';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-document-check';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 //
             ]);
     }
@@ -148,7 +149,7 @@ class CertificateMustBeRemontResource extends Resource
             ->filters([
                 TrashedFilter::make(),
             ])
-            ->actions([
+            ->recordActions([
                 Action::make('download')
                     ->label('Скачать')
                     ->color('primary')
@@ -221,7 +222,7 @@ class CertificateMustBeRemontResource extends Resource
                             ->success()
                             ->send();
                     })
-                    ->form([
+                    ->schema([
                         TextInput::make('certificate_url')
                             ->default(fn(Repair $record) => $record->certificate_url)
                             ->label('Ссылка на сертификат')
@@ -245,7 +246,7 @@ class CertificateMustBeRemontResource extends Resource
                     ->url('http://uzsert.uz/comparator/devices')
                     ->openUrlInNewTab(),
             ])
-            ->bulkActions([
+            ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                     RestoreBulkAction::make(),
@@ -257,7 +258,7 @@ class CertificateMustBeRemontResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ManageCertificateMustBeRemont::route('/'),
+            'index' => ManageCertificateMustBeRemont::route('/'),
         ];
     }
 

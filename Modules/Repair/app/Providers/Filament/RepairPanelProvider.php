@@ -2,6 +2,7 @@
 
 namespace Modules\Repair\Providers\Filament;
 
+use Filament\Support\Enums\Width;
 use App\Filament\Resources\ProvinceResource;
 use App\Filament\Resources\RegionResource;
 use App\Filament\Resources\UserResource;
@@ -14,7 +15,6 @@ use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Support\Enums\MaxWidth;
 use Filament\Widgets;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -43,7 +43,7 @@ class RepairPanelProvider extends PanelProvider
             ])
             ->defaultThemeMode(ThemeMode::Light)
 //            ->darkMode(false)
-            ->maxContentWidth(MaxWidth::Full)
+            ->maxContentWidth(Width::Full)
             ->sidebarCollapsibleOnDesktop()
             ->discoverResources(in: app_path('Filament/Repair/Resources'), for: 'App\\Filament\\Repair\\Resources')
             ->discoverPages(in: app_path('Filament/Repair/Pages'), for: 'App\\Filament\\Repair\\Pages')
@@ -118,6 +118,6 @@ class RepairPanelProvider extends PanelProvider
                 CashPlugin::make(),
                 InventoryPlugin::make(),
             ])
-            ->viteTheme('resources/css/filament/repair/theme.css');
+            ->viteTheme('resources/css/filament/theme.css');
     }
 }

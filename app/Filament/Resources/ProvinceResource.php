@@ -2,17 +2,18 @@
 
 namespace App\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use App\Filament\Resources\ProvinceResource\Pages\ManageProvinces;
 use App\Filament;
 use App\Filament\Resources\ProvinceResource\Pages;
 use App\Models\Province;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
-use Filament\Tables\Actions\BulkActionGroup;
-use Filament\Tables\Actions\DeleteAction;
-use Filament\Tables\Actions\DeleteBulkAction;
-use Filament\Tables\Actions\EditAction;
 use Filament\Tables\Columns\TextInputColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
@@ -26,9 +27,9 @@ class ProvinceResource extends Resource
     protected static ?string $label = 'Область';
     protected static ?string $pluralLabel = 'Области';
 
-    protected static ?string $navigationGroup = 'Данные';
+    protected static string | \UnitEnum | null $navigationGroup = 'Данные';
     protected static ?int $navigationSort = 3;
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
 
     public static function getNavigationBadge(): ?string
     {
@@ -40,10 +41,10 @@ class ProvinceResource extends Resource
         return static::getModel()::count() > 0 ? 'info' : 'gray';
     }
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 TextInput::make('name')
                     ->label('Область')
                     ->required(),
@@ -80,11 +81,11 @@ class ProvinceResource extends Resource
             ->filters([
                 //
             ])
-            ->actions([
+            ->recordActions([
                 EditAction::make(),
                 DeleteAction::make(),
             ])
-            ->bulkActions([
+            ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
@@ -94,7 +95,7 @@ class ProvinceResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ManageProvinces::route('/'),
+            'index' => ManageProvinces::route('/'),
         ];
     }
 

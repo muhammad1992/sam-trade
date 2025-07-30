@@ -2,6 +2,8 @@
 
 namespace Modules\Repair\Http\Controllers;
 
+use Mpdf\Output\Destination;
+use Modules\Repair\Models\Settings;
 use App\Helpers\Mpdf;
 use App\Http\Controllers\Controller;
 use Modules\Repair\Models\Contract;
@@ -34,7 +36,7 @@ class ContractController extends Controller
 
         $mpdf->writeHTML($pdf_content);
 
-        $pdfContent = $mpdf->Output('', \Mpdf\Output\Destination::STRING_RETURN);
+        $pdfContent = $mpdf->Output('', Destination::STRING_RETURN);
 
         return response($pdfContent, 200)
             ->header('Content-Type', 'application/pdf')
@@ -56,7 +58,7 @@ class ContractController extends Controller
             return response()->json('Contract not found', 404);
         }
 
-        $gost = \Modules\Repair\Models\Settings::where('key', 'gost_standart')->value('value');
+        $gost = Settings::where('key', 'gost_standart')->value('value');
         $gost = (float)trim(preg_replace('/[\s"\'\n\r\t]+/', '', $gost));
 
         $usedParts = $contract->repair->usedParts;
@@ -84,7 +86,7 @@ class ContractController extends Controller
 
         $mpdf->writeHTML($pdfContent);
 
-        return response($mpdf->Output('', \Mpdf\Output\Destination::STRING_RETURN), 200)
+        return response($mpdf->Output('', Destination::STRING_RETURN), 200)
             ->header('Content-Type', 'application/pdf')
             ->header('Content-Disposition', 'inline; filename="contract.pdf"');
     }

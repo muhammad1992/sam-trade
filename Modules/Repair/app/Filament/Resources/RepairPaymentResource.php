@@ -2,6 +2,16 @@
 
 namespace Modules\Repair\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Actions\EditAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Modules\Repair\Filament\Resources\RepairPaymentResource\Pages\ListRepairPayments;
+use Modules\Repair\Filament\Resources\RepairPaymentResource\Pages\CreateRepairPayment;
+use Modules\Repair\Filament\Resources\RepairPaymentResource\Pages\EditRepairPayment;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Tables\Columns\TextColumn;
@@ -9,7 +19,6 @@ use Modules\Repair\Filament\Resources\RepairPaymentResource\Pages;
 
 //use Modules\Repair\Filament\Resources\RepairPaymentResource\RelationManagers;
 use Filament\Forms;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -29,14 +38,14 @@ class RepairPaymentResource extends Resource
     protected static ?string $label = 'Платежи за ремонт';
     protected static ?string $pluralLabel = 'Платежи за ремонт';
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
 
     protected static bool $shouldRegisterNavigation = false;
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 DatePicker::make('date')
                     ->native(false)
                     ->label('Дата')
@@ -69,17 +78,17 @@ class RepairPaymentResource extends Resource
                     ->label('Касса')
                     ->required(),
 
-                Forms\Components\TextInput::make('amount')
+                TextInput::make('amount')
                     ->required()
                     ->label('Количество')
                     ->numeric(),
 
-                Forms\Components\TextInput::make('amount_uzs')
+                TextInput::make('amount_uzs')
                     ->required()
                     ->label('Сумма уз')
                     ->numeric(),
 
-                Forms\Components\Toggle::make('for_diagnostics')
+                Toggle::make('for_diagnostics')
                     ->label('Для диагностики')
                     ->required()
             ]);
@@ -99,25 +108,25 @@ class RepairPaymentResource extends Resource
                     ->label('Дата')
                     ->date(),
 
-                Tables\Columns\IconColumn::make('for_diagnostics')
+                IconColumn::make('for_diagnostics')
                     ->label('Для диагностики')
                     ->boolean(),
 
-                Tables\Columns\TextColumn::make('amount')
+                TextColumn::make('amount')
                     ->label('Количество'),
 
-                Tables\Columns\TextColumn::make('amount_uzs')
+                TextColumn::make('amount_uzs')
                     ->label('Сумма уз'),
             ])
             ->filters([
                 //
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
+            ->recordActions([
+                EditAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }
@@ -132,9 +141,9 @@ class RepairPaymentResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListRepairPayments::route('/'),
-            'create' => Pages\CreateRepairPayment::route('/create'),
-            'edit' => Pages\EditRepairPayment::route('/{record}/edit'),
+            'index' => ListRepairPayments::route('/'),
+            'create' => CreateRepairPayment::route('/create'),
+            'edit' => EditRepairPayment::route('/{record}/edit'),
         ];
     }
 }

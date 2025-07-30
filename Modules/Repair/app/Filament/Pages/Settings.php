@@ -2,8 +2,9 @@
 
 namespace Modules\Repair\Filament\Pages;
 
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Closure;
-use Filament\Forms\Components\Tabs;
 use Filament\Forms\Components\TextInput;
 use Outerweb\FilamentSettings\Filament\Pages\Settings as BaseSettings;
 
@@ -29,7 +30,7 @@ class Settings extends BaseSettings
         return [
             Tabs::make('Настройки')
                 ->schema([
-                    Tabs\Tab::make('Основной')
+                    Tab::make('Основной')
                         ->schema([
 
                             TextInput::make('gost_standart')

@@ -2,6 +2,7 @@
 
 namespace Modules\Cash\Filament\Resources\CurrencyInnerRateResource\Pages;
 
+use Filament\Actions\CreateAction;
 use Modules\Cash\Filament\Resources\CurrencyInnerRateResource;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
@@ -14,8 +15,8 @@ class ListCurrencyInnerRates extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            Actions\CreateAction::make()
-                ->mutateFormDataUsing(function (array $data): array {
+            CreateAction::make()
+                ->mutateDataUsing(function (array $data): array {
                     $data['currency_id'] = Currency::USD_ID;
 
                     return $data;

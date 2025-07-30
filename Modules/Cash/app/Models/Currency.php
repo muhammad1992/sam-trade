@@ -2,6 +2,7 @@
 
 namespace Modules\Cash\Models;
 
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -24,8 +25,8 @@ class Currency extends Model
         'code' => 'string'
     ];
 
-    public function currencyRates(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function currencyRates(): HasMany
     {
-        return $this->hasMany(\Modules\Cash\Models\CurrencyRate::class, 'currency_id');
+        return $this->hasMany(CurrencyRate::class, 'currency_id');
     }
 }

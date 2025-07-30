@@ -2,11 +2,21 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Schemas\Components\Grid;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Modules\Inventory\Filament\Resources\OutFlowResource\Pages\ListOutFlows;
+use Illuminate\Database\Eloquent\Builder;
 use Filament\Forms;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Grid;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Columns\Summarizers\Sum;
@@ -33,15 +43,15 @@ class OutFlowResource extends Resource
 
     protected static ?string $navigationLabel = 'Расход';
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static ?string $navigationGroup = 'Склад';
+    protected static string | \UnitEnum | null $navigationGroup = 'Склад';
     protected static ?int $navigationSort = 2;
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 Grid::make(3)
                     ->schema([
 
@@ -54,7 +64,7 @@ class OutFlowResource extends Resource
                             ->default(fn($record) => $record?->item?->type_id)
                             ->required(),
 
-                        Forms\Components\Select::make('item_id')
+                        Select::make('item_id')
                             ->label('Запчасть')
                             ->reactive()
                             ->searchable()
@@ -69,14 +79,14 @@ class OutFlowResource extends Resource
                             })
                             ->default(fn($record) => $record?->item_id),
 
-                        Forms\Components\TextInput::make('amount')
+                        TextInput::make('amount')
                             ->label('Количество')
                             ->required(),
 
                         DatePicker::make('date')
                             ->label('Дата создания')
                             ->default(now()),
-                        Forms\Components\Select::make('warehouse_id')
+                        Select::make('warehouse_id')
                             ->label('Склад')
                             ->relationship('warehouse', 'name')
                             ->required(),
@@ -84,7 +94,7 @@ class OutFlowResource extends Resource
                         Grid::make(1)
                             ->columnSpan(3)
                             ->schema([
-                                Forms\Components\Textarea::make('note')
+                                Textarea::make('note')
                                     ->label('Примечание')
                             ]),
 
@@ -140,7 +150,7 @@ class OutFlowResource extends Resource
             ])
             ->filters([
                 Filter::make('type_item')
-                    ->form([
+                    ->schema([
                         Select::make('type_id')
                             ->label('Тип устройства')
                             ->searchable()
@@ -152,7 +162,7 @@ class OutFlowResource extends Resource
                             ->label('Запчасть')
                             ->searchable()
                             ->optionsLimit(200)
-                            ->options(function (Forms\Get $get) {
+                            ->options(function (Get $get) {
                                 $typeId = $get('type_id');
                                 if ($typeId) {
                                     return Item::whereHas('types', function ($q) use ($typeId) {
@@ -206,20 +216,20 @@ class OutFlowResource extends Resource
             ], FiltersLayout::AboveContent)
             ->persistSortInSession(false)
             ->filtersFormColumns(2)
-            ->actions([
-                Tables\Actions\EditAction::make()
+            ->recordActions([
+                EditAction::make()
                     ->mutateRecordDataUsing(function (array $data): array {
                         $data['type_id'] = Item::whereId($data['item_id'])->first()->type_id;
                         return $data;
                     })->visible(function ($record) {
                         return $record->type == 'outflow';
                     }),
-                Tables\Actions\DeleteAction::make()
+                DeleteAction::make()
                     ->visible(function ($record) {
                         return $record->type == 'outflow';
                     }),
 
-                Tables\Actions\Action::make('remont')
+                Action::make('remont')
                     ->label('Remont')
                     ->url(fn($record) => url('repair/certificate-page?repair_id=' . $record->id))
                     ->openUrlInNewTab()
@@ -230,9 +240,9 @@ class OutFlowResource extends Resource
 
             ])
             ->defaultSort('date', 'desc')
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }
@@ -247,13 +257,13 @@ class OutFlowResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListOutFlows::route('/'),
+            'index' => ListOutFlows::route('/'),
 //            'create' => Pages\CreateOutFlow::route('/create'),
 //            'edit' => Pages\EditOutFlow::route('/{record}/edit'),
         ];
     }
 
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         $modelAQuery = OutFlow::query()->select([
             DB::raw('"outflow"."id"::TEXT as id'),

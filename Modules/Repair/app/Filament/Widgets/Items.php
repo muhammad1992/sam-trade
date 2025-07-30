@@ -2,6 +2,7 @@
 
 namespace Modules\Repair\Filament\Widgets;
 
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
@@ -25,19 +26,19 @@ class Items extends BaseWidget
             ->defaultPaginationPageOption(5)
             ->defaultSort('created_at', 'desc')
             ->columns([
-                Tables\Columns\TextColumn::make('repair.contract.number')
+                TextColumn::make('repair.contract.number')
                     ->label('Ремонт')
                     ->sortable()
                     ->searchable(),
-                Tables\Columns\TextColumn::make('part.name')
+                TextColumn::make('part.name')
                     ->label('Часть')
                     ->sortable()
                     ->searchable(),
-                Tables\Columns\TextColumn::make('amount')
+                TextColumn::make('amount')
                     ->label('Сумма')
                     ->sortable()
                     ->numeric(),
-                Tables\Columns\TextColumn::make('price')
+                TextColumn::make('price')
                     ->label('Цена')
                     ->sortable()
                     ->numeric()

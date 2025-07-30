@@ -2,10 +2,14 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Enums\FiltersLayout;
+use Modules\Inventory\Filament\Resources\WarehouseBalanceResource\Pages\ListWarehouseBalances;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -25,16 +29,16 @@ class WarehouseBalanceResource extends Resource
     protected static ?string $label = 'Остаток';
     protected static ?string $pluralLabel = 'Остаток';
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static ?string $navigationGroup = 'Склад';
+    protected static string | \UnitEnum | null $navigationGroup = 'Склад';
     protected static ?int $navigationSort = 3;
 
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
 
             ]);
     }
@@ -48,20 +52,20 @@ class WarehouseBalanceResource extends Resource
 //                    ->sortable()
 //                    ->label('Дата'),
 
-                Tables\Columns\TextColumn::make('warehouse.name')
+                TextColumn::make('warehouse.name')
                     ->sortable()
                     ->label('Склад'),
 
-                Tables\Columns\TextColumn::make('type_id')
+                TextColumn::make('type_id')
                     ->default(fn ($record) => $record->item?->types->first()?->name ?? '-')
                     ->sortable()
                     ->label('Тип'),
 
-                Tables\Columns\TextColumn::make('item.name')
+                TextColumn::make('item.name')
                     ->sortable()
                     ->label('Запчасть'),
 
-                Tables\Columns\TextColumn::make('amount')
+                TextColumn::make('amount')
                     ->sortable()
                     ->label('Количество'),
             ])
@@ -81,8 +85,8 @@ class WarehouseBalanceResource extends Resource
 //                    }),
 
                 //warehouse_id
-                Tables\Filters\Filter::make('warehouse_id')
-                    ->form([
+                Filter::make('warehouse_id')
+                    ->schema([
                         Select::make('warehouse_id')
                             ->relationship('warehouse', 'name', modifyQueryUsing: function ($query) {
                                 return $query->orderBy('id');
@@ -97,8 +101,8 @@ class WarehouseBalanceResource extends Resource
                     }),
 
                 //type_id
-                Tables\Filters\Filter::make('type_id')
-                    ->form([
+                Filter::make('type_id')
+                    ->schema([
                         Select::make('type_id')
                             ->options(DeviceType::all()->pluck('name', 'id'))
                             ->label('Тип')
@@ -116,8 +120,8 @@ class WarehouseBalanceResource extends Resource
                     }),
 
                 //item_id
-                Tables\Filters\Filter::make('item_id')
-                    ->form([
+                Filter::make('item_id')
+                    ->schema([
                         Select::make('item_id')
                             ->relationship('item', 'name')
 //                            ->options(function (Forms\Get $get) {
@@ -139,7 +143,7 @@ class WarehouseBalanceResource extends Resource
 
                         return $query->where('item_id', $data['item_id']);
                     }),
-            ], Tables\Enums\FiltersLayout::AboveContent)
+            ], FiltersLayout::AboveContent)
             ->paginated(false);
     }
 
@@ -153,7 +157,7 @@ class WarehouseBalanceResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListWarehouseBalances::route('/'),
+            'index' => ListWarehouseBalances::route('/'),
         ];
     }
 

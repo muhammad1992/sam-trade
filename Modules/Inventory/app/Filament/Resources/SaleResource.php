@@ -2,15 +2,23 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Forms\Components\Textarea;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Actions\EditAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Modules\Inventory\Filament\Resources\SalesResource\Pages\ListSale;
+use Modules\Inventory\Filament\Resources\SalesResource\Pages\ViewSale;
 use App\Models\CurrencyInnerRate;
 use Filament\Forms;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Fieldset;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Support\Enums\Alignment;
 use Filament\Tables;
@@ -33,15 +41,15 @@ class SaleResource extends Resource
 
     protected static ?string $breadcrumb = 'Продажи';
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static ?string $navigationGroup = 'Склад';
+    protected static string | \UnitEnum | null $navigationGroup = 'Склад';
     protected static ?int $navigationSort = 5;
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 Select::make('type_id')
                     ->label('Тип устройства')
                     ->searchable()
@@ -49,7 +57,7 @@ class SaleResource extends Resource
                     ->options(DeviceType::all()->pluck('name', 'id'))
                     ->afterStateUpdated(fn(callable $set) => $set('item_id', null))
                     ->default(fn($record) => $record?->item?->type_id),
-                Forms\Components\Select::make('item_id')
+                Select::make('item_id')
                     ->relationship('item', 'name')
                     ->label('Запчасть')
                     ->afterStateUpdated(function ($state, callable $set, callable $get) {
@@ -81,17 +89,17 @@ class SaleResource extends Resource
                             ->pluck('name', 'id');
                     })
                     ->required(),
-                Forms\Components\Select::make('warehouse_id')
+                Select::make('warehouse_id')
                     ->label('Склад')
                     ->relationship('warehouse', 'name')
                     ->required(),
-                Forms\Components\TextInput::make('amount')
+                TextInput::make('amount')
                     ->label('Количество')
                     ->default(1)
                     ->numeric()
                     ->required()
                     ->reactive(),
-                Forms\Components\TextInput::make('price')
+                TextInput::make('price')
                     ->label('Цена')
                     ->numeric(2, ',', ' ')
                     ->required()
@@ -122,7 +130,7 @@ class SaleResource extends Resource
                     ->options(Currency::query()->pluck('name', 'id'))
                     ->required(),
 
-                Forms\Components\DatePicker::make('date')
+                DatePicker::make('date')
                     ->label('Дата создания')
                     ->afterStateUpdated(function ($state, callable $set, callable $get) {
                         $totalSum = 0;
@@ -146,7 +154,7 @@ class SaleResource extends Resource
                     ->reactive()
                     ->default(date('Y-m-d'))
                     ->required(),
-                Forms\Components\Textarea::make('note')
+                Textarea::make('note')
                     ->label('Примечание'),
 
                 Placeholder::make('total_sum')
@@ -332,30 +340,30 @@ class SaleResource extends Resource
     {
         return $table
             ->columns([
-                Tables\Columns\TextColumn::make('date')
+                TextColumn::make('date')
                     ->label('Дата создания')
                     ->date()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('item.deviceType.name')
+                TextColumn::make('item.deviceType.name')
                     ->label('Тип устройства')
                     ->numeric()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('item.name')
+                TextColumn::make('item.name')
                     ->label('Запчасть')
                     ->numeric()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('amount')
+                TextColumn::make('amount')
                     ->label('Количество')
                     ->numeric()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('price')
+                TextColumn::make('price')
                     ->label('Цена')
                     ->sortable(),
-                Tables\Columns\TextColumn::make('warehouse.name')
+                TextColumn::make('warehouse.name')
                     ->label('Склад')
                     ->numeric()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('note')
+                TextColumn::make('note')
                     ->label('Примечание')
                     ->numeric()
                     ->sortable(),
@@ -371,13 +379,13 @@ class SaleResource extends Resource
             ->filters([
                 //
             ])
-            ->actions([
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
             ])
-            ->bulkActions([
-                Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
                 ]),
             ]);
     }
@@ -392,10 +400,10 @@ class SaleResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListSale::route('/'),
+            'index' => ListSale::route('/'),
 //            'create' => Pages\CreateSale::route('/create'),
 //            'edit' => Pages\EditSale::route('/{record}/edit'),
-            'view' => Pages\ViewSale::class::route('/{record}'),
+            'view' => ViewSale::class::route('/{record}'),
         ];
     }
 }

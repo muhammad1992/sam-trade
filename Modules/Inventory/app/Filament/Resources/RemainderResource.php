@@ -2,6 +2,11 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Schemas\Components\Utilities\Get;
+use Modules\Repair\Models\Item;
+use Modules\Inventory\Filament\Resources\RemainderResource\Pages\ListRemainders;
 use Filament\Forms\Components\Select;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Enums\FiltersLayout;
@@ -11,7 +16,6 @@ use Illuminate\Support\Facades\DB;
 use Modules\Inventory\Filament\Resources\RemainderResource\Pages;
 use Modules\Inventory\Filament\Resources\RemainderResource\RelationManagers;
 use Filament\Forms;
-use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -24,20 +28,20 @@ class RemainderResource extends Resource
 {
     protected static ?string $model = Warehouse::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
 
     protected static ?string $navigationLabel = "Остаток1";
     protected static ?string $breadcrumb = 'Остаток1';
     protected static ?string $label = 'Остаток1';
 
-    protected static ?string $navigationGroup = 'Склад';
+    protected static string | \UnitEnum | null $navigationGroup = 'Склад';
 
     protected static bool $shouldRegisterNavigation = false;
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 //
             ]);
     }
@@ -49,28 +53,28 @@ class RemainderResource extends Resource
 //
 //            })
             ->columns([
-                Tables\Columns\TextColumn::make('warehouse_name')
+                TextColumn::make('warehouse_name')
                     ->label('Название филиала'),
-                Tables\Columns\TextColumn::make('type_name')
+                TextColumn::make('type_name')
                     ->label('Тип устройства'),
-                Tables\Columns\TextColumn::make('item_name')
+                TextColumn::make('item_name')
                     ->label('Запчасть'),
-                Tables\Columns\TextColumn::make('prixod')
+                TextColumn::make('prixod')
                     ->label('Приход')
                     ->summarize(Sum::make()->label('Общий')),
-                Tables\Columns\TextColumn::make('olib_kelindi')
+                TextColumn::make('olib_kelindi')
                     ->label('Это было принесено')
                     ->summarize(Sum::make()->label('Общий')),
-                Tables\Columns\TextColumn::make('olib_ketildi')
+                TextColumn::make('olib_ketildi')
                     ->label('Забрали')
                     ->summarize(Sum::make()->label('Общий')),
-                Tables\Columns\TextColumn::make('sotildi')
+                TextColumn::make('sotildi')
                     ->label('Распроданный')
                     ->summarize(Sum::make()->label('Общий')),
-                Tables\Columns\TextColumn::make('remont_tugagan')
+                TextColumn::make('remont_tugagan')
                     ->label('Отремонтированный')
                     ->summarize(Sum::make()->label('Общий')),
-                Tables\Columns\TextColumn::make('ostatka')
+                TextColumn::make('ostatka')
                     ->label('Остатка')
                     ->summarize(Sum::make()->label('Общий')),
             ])
@@ -85,7 +89,7 @@ class RemainderResource extends Resource
                         }
                     }),
                 Filter::make('type_item')
-                    ->form([
+                    ->schema([
                         Select::make('type_id')
                             ->label('Тип устройства')
                             ->searchable()
@@ -97,10 +101,10 @@ class RemainderResource extends Resource
                             ->label('Запчасть')
                             ->searchable()
                             ->optionsLimit(200)
-                            ->options(function (Forms\Get $get) {
+                            ->options(function (Get $get) {
                                 $typeId = $get('type_id');
                                 if ($typeId) {
-                                    return \Modules\Repair\Models\Item::where('type_id', $typeId)->pluck('name', 'id');
+                                    return Item::where('type_id', $typeId)->pluck('name', 'id');
                                 }
                                 return [];
                             })
@@ -115,10 +119,10 @@ class RemainderResource extends Resource
                     })], FiltersLayout::AboveContent)
             ->persistSortInSession(false)
             ->filtersFormColumns(2)
-            ->actions([
+            ->recordActions([
                 //
             ])
-            ->bulkActions([
+            ->toolbarActions([
                 //
             ]);
     }
@@ -133,13 +137,13 @@ class RemainderResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListRemainders::route('/'),
+            'index' => ListRemainders::route('/'),
 //            'create' => Pages\CreateRemainder::route('/create'),
 //            'edit' => Pages\EditRemainder::route('/{record}/edit'),
         ];
     }
 
-    public static function getEloquentQuery(): \Illuminate\Database\Eloquent\Builder
+    public static function getEloquentQuery(): Builder
     {
         $receiptsTotal = DB::table('receipts')
             ->select('warehouse_id', 'item_id', DB::raw('SUM(amount) as total_received'))

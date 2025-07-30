@@ -2,6 +2,9 @@
 
 namespace Modules\Trade\Providers\Filament;
 
+use Filament\Support\Enums\Width;
+use Filament\Pages\Dashboard;
+use Filament\Widgets\AccountWidget;
 use App\Filament\Resources\ProvinceResource;
 use App\Filament\Resources\RegionResource;
 use App\Filament\Resources\UserResource;
@@ -15,7 +18,6 @@ use Filament\Pages;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Support\Enums\MaxWidth;
 use Filament\Widgets;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -42,16 +44,16 @@ class TradePanelProvider extends PanelProvider
             ])
             ->defaultThemeMode(ThemeMode::Light)
 //            ->darkMode(false)
-            ->maxContentWidth(MaxWidth::Full)
+            ->maxContentWidth(Width::Full)
             ->sidebarCollapsibleOnDesktop()
             ->discoverResources(in: app_path('Filament/Trade/Resources'), for: 'App\\Filament\\Trade\\Resources')
             ->discoverPages(in: app_path('Filament/Trade/Pages'), for: 'App\\Filament\\Trade\\Pages')
             ->discoverWidgets(in: app_path('Filament/Trade/Widgets'), for: 'App\\Filament\\Trade\\Widgets')
             ->pages([
-                Pages\Dashboard::class,
+                Dashboard::class,
             ])
             ->widgets([
-                Widgets\AccountWidget::class,
+                AccountWidget::class,
 //                Widgets\FilamentInfoWidget::class,
             ])
             ->middleware([
@@ -114,6 +116,6 @@ class TradePanelProvider extends PanelProvider
                 CashPlugin::make(),
                 InventoryPlugin::make(),
             ])
-            ->viteTheme('resources/css/filament/repair/theme.css');
+            ->viteTheme('resources/css/filament/theme.css');
     }
 }

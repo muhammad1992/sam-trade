@@ -2,6 +2,7 @@
 
 namespace Modules\Repair\Filament\Resources\RepairPaymentResource\Pages;
 
+use Filament\Actions\DeleteAction;
 use Modules\Repair\Filament\Resources\RepairPaymentResource;
 use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
@@ -13,7 +14,7 @@ class EditRepairPayment extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            Actions\DeleteAction::make(),
+            DeleteAction::make(),
         ];
     }
 }

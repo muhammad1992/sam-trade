@@ -2,6 +2,7 @@
 
 namespace App\Imports;
 
+use Exception;
 use App\Models\Province;
 use App\Models\Region;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,7 @@ class RepairImport implements OnEachRow, WithHeadingRow
 {
     /**
      * @param Row $row
-     * @throws \Exception
+     * @throws Exception
      */
     public function onRow(Row $row)
     {
@@ -59,7 +60,7 @@ class RepairImport implements OnEachRow, WithHeadingRow
 
             DB::commit();
 
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             DB::rollBack();
 
             throw $e;

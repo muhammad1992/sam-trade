@@ -10,7 +10,7 @@ class CompanyAndAccountNumberSeeder extends Seeder
 {
     public function run(): void
     {
-        $company = \Modules\Repair\Models\Company::firstOrCreate([
+        $company = Company::firstOrCreate([
             'tin' => '309211918',
         ], [
             'name' => '"SAM ELEKTROHISOBLAGICH" MCHJ',

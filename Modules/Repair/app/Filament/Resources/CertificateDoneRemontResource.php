@@ -2,16 +2,17 @@
 
 namespace Modules\Repair\Filament\Resources;
 
+use Filament\Schemas\Schema;
+use Filament\Actions\Action;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\RestoreBulkAction;
+use Filament\Actions\ForceDeleteBulkAction;
+use Modules\Repair\Filament\Resources\CertificateDoneRemontResource\Pages\ManageCertificateDoneRemont;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
-use Filament\Tables\Actions\Action;
-use Filament\Tables\Actions\BulkActionGroup;
-use Filament\Tables\Actions\DeleteBulkAction;
-use Filament\Tables\Actions\ForceDeleteBulkAction;
-use Filament\Tables\Actions\RestoreBulkAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
@@ -37,17 +38,17 @@ class CertificateDoneRemontResource extends Resource
     protected static ?string $label = 'Готовые сертификаты';
     protected static ?string $pluralLabel = 'Готовые сертификаты';
 
-    protected static ?string $navigationGroup = 'Сертификат';
+    protected static string | \UnitEnum | null $navigationGroup = 'Сертификат';
     protected static ?string $navigationLabel = 'Готовые сертификаты';
 
 //    protected static ?string $breadcrumb = 'Сертификаты';
 
-    protected static ?string $navigationIcon = 'heroicon-s-document-check';
+    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-s-document-check';
 
-    public static function form(Form $form): Form
+    public static function form(Schema $schema): Schema
     {
-        return $form
-            ->schema([
+        return $schema
+            ->components([
                 //
             ]);
     }
@@ -158,7 +159,7 @@ class CertificateDoneRemontResource extends Resource
             ->filters([
                 TrashedFilter::make(),
             ])
-            ->actions([
+            ->recordActions([
                 Action::make('calculation')
                     ->icon('heroicon-o-calculator')
                     ->color('gray')
@@ -183,7 +184,7 @@ class CertificateDoneRemontResource extends Resource
                             ->success()
                             ->send();
                     })
-                    ->form([
+                    ->schema([
                         TextInput::make('certificate_url')
                             ->default(fn(Repair $record) => $record->certificate_url)
                             ->label('Ссылка на сертификат')
@@ -196,7 +197,7 @@ class CertificateDoneRemontResource extends Resource
                             })
                     ]),
             ])
-            ->bulkActions([
+            ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                     RestoreBulkAction::make(),
@@ -211,7 +212,7 @@ class CertificateDoneRemontResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ManageCertificateDoneRemont::route('/'),
+            'index' => ManageCertificateDoneRemont::route('/'),
         ];
     }
 
