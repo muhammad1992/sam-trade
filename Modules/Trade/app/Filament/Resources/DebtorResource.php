@@ -2,14 +2,19 @@
 
 namespace Modules\Trade\Filament\Resources;
 
+use Filament\Actions\ViewAction;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Filament\Tables\Filters\Filter;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Trade\Filament\Clusters\Trade;
 use Modules\Trade\Filament\Resources\DebtorResource\Pages\ListDebtors;
+use Modules\Trade\Filament\Resources\OrderResource;
 use Modules\Trade\Models\Order;
+use Modules\Trade\Models\Customer;
 
 class DebtorResource extends Resource
 {
@@ -56,22 +61,27 @@ class DebtorResource extends Resource
                     ->alignRight()
                     ->sortable()
                     ->numeric()
-                    ->color('danger'),
-
-                TextColumn::make('status')
-                    ->label('Статус')
-                    ->badge(),
+                    ->color('danger')
+                    ->summarize([
+                        \Filament\Tables\Columns\Summarizers\Sum::make()
+                            ->label('Общий долг')
+                            ->numeric(),
+                    ]),
             ])
             ->filters([
-                Filter::make('has_debt')
-                    ->label('Только с долгом')
-                    ->query(fn (Builder $query): Builder => $query->where('debt', '>', 0))
-                    ->default(),
-            ])
+                SelectFilter::make('customer_id')
+                    ->label('Клиент')
+                    ->relationship('customer', 'name')
+                    ->searchable()
+                    ->multiple()
+                    ->preload(),
+            ], FiltersLayout::AboveContent)
             ->defaultSort('debt', 'desc')
             ->modifyQueryUsing(fn (Builder $query) => $query->where('debt', '>', 0))
             ->recordActions([
-                // Add view action to see order details
+                ViewAction::make()
+                    ->label('Посмотреть заказ')
+                    ->url(fn (Order $record): string => OrderResource::getUrl('view', ['record' => $record])),
             ]);
     }
 
