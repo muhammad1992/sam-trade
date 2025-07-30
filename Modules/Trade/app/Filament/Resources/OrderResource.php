@@ -252,6 +252,8 @@ class OrderResource extends Resource
             ->filters([
                 //
             ])
+            ->defaultSort('date', 'desc')
+            ->defaultKeySort()
             ->recordActions([
                 EditAction::make(),
                 DeleteAction::make(),
