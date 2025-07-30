@@ -29,7 +29,6 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Modules\Cash\Filament\CashPlugin;
 use Modules\Inventory\Filament\InventoryPlugin;
 use Modules\Trade\Filament\TradePlugin;
-use Outerweb\FilamentSettings\Filament\Plugins\FilamentSettingsPlugin;
 
 class TradePanelProvider extends PanelProvider
 {
@@ -105,11 +104,6 @@ class TradePanelProvider extends PanelProvider
 //                    ->collapsed(),
             ])
             ->plugins([
-                FilamentSettingsPlugin::make()
-                    ->pages([
-//                        Settings::class
-                    ]),
-
                 FilamentShieldPlugin::make(),
 //                ModulesPlugin::make(),
                 TradePlugin::make(),

@@ -23,12 +23,7 @@
         {
             "type": "vcs",
             "url": "https://github.com/StealthMicro/filament-phone-numbers.git"
-        },
-        {
-            "type": "vcs",
-            "url": "https://github.com/ahmadnajmdev/filament-settings.git"
         }
-
     ],
     "require": {
         "php": "^8.4",
@@ -55,7 +50,6 @@
         "mpdf/mpdf": "^8.2",
         "nwidart/laravel-modules": "^12.0",
         "opcodesio/log-viewer": "^3.14",
-        "outerweb/filament-settings": "@dev",
         "owenvoke/blade-fontawesome": "^2.8",
         "psr/simple-cache": "^3.0",
         "pxlrbt/filament-excel": "^v3.0.0",
