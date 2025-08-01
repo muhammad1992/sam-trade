@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
 use Modules\Trade\Enums\OrderStatusesEnum;
@@ -15,6 +16,8 @@ use Modules\Trade\Observers\OrderObserver;
 #[ObservedBy([OrderObserver::class])]
 class Order extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'date',
         'customer_id',
@@ -92,7 +95,7 @@ class Order extends Model
         $debt = $summa - $paid;
 
         if ($update) {
-            Order::find($this->id)->updateQuietly(['debt' => $debt]);
+            Order::find($this->id)?->updateQuietly(['debt' => $debt]);
         }
 
         return $debt;

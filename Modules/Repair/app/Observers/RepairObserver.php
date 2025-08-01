@@ -36,7 +36,7 @@ class RepairObserver
 
     public function updated(Repair $repair): void
     {
-        if ($repair->wasChanged(['repaired_at', 'currency_rate'])) {
+        if ($repair->isDirty(['repaired_at', 'currency_rate'])) {
             $repair->calculatePayment();
         }
     }

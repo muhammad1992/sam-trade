@@ -239,6 +239,6 @@ class OutFlowResource extends Resource
             ]);
         $unionQuery = $modelAQuery->unionAll($modelBQuery);
 
-        return OutFlow::query()->fromSub($unionQuery, 'combined');
+        return OutFlow::query()->fromSub($unionQuery, 'outflow');
     }
 }

@@ -22,6 +22,8 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Support\HtmlString;
 use Modules\Cash\Models\Cashbox;
@@ -311,8 +313,25 @@ class OrderResource extends Resource
                     ->sortable(),
             ])
             ->filters([
-                //
-            ])
+                Filter::make('item_ids')
+                    ->schema([
+                        Select::make('item_ids')
+                            ->relationship('items.item', 'name')
+                            ->label('Товар')
+                            ->multiple()
+                            ->preload()
+                            ->searchable()
+                            ->placeholder('Выберите товар')
+                    ])
+                    ->query(function ($query, $data) {
+                        if (!empty($data['item_ids'])) {
+
+                            return $query->whereHas('items', function ($query) use ($data) {
+                                $query->whereIn('item_id', $data['item_ids']);
+                            });
+                        }
+                    }),
+            ], FiltersLayout::AboveContentCollapsible)
             ->defaultSort('date', 'desc')
             ->defaultKeySort()
             ->recordActions([

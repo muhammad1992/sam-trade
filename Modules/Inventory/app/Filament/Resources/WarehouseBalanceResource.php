@@ -100,41 +100,11 @@ class WarehouseBalanceResource extends Resource
                         return $query->where('warehouse_id', $data['warehouse_id']);
                     }),
 
-                //type_id
-                Filter::make('type_id')
-                    ->schema([
-                        Select::make('type_id')
-                            ->options(DeviceType::all()->pluck('name', 'id'))
-                            ->label('Тип')
-                            ->reactive()
-                            ->placeholder('Выберите тип')
-                    ])
-                    ->query(function ($query, $data) {
-                        if (!$data['type_id']) return $query;
-
-                        return $query->whereHas('item', function ($query) use ($data) {
-                            return $query->whereHas('types', function ($query) use ($data) {
-                                return $query->where('device_types.id', $data['type_id']);
-                            });
-                        });
-                    }),
-
                 //item_id
                 Filter::make('item_id')
                     ->schema([
                         Select::make('item_id')
                             ->relationship('item', 'name')
-//                            ->options(function (Forms\Get $get) {
-//                                $typeId = $get('type_id');
-//                                if ($typeId) {
-//                                    return Item::whereHas('types', function ($q) use ($typeId) {
-//                                        $q->where('device_types.id', $typeId);
-//                                    })
-//                                        ->select(['goods.id', 'goods.name'])
-//                                        ->pluck('name', 'id');
-//                                }
-//                                return [];
-//                            })
                             ->label('Запчасть')
                             ->placeholder('Выберите запчасть')
                     ])
