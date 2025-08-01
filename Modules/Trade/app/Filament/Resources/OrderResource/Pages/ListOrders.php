@@ -8,6 +8,7 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Modules\Repair\Enums\ContractStatusesEnum;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\OrderResource;
+use Modules\Trade\Models\Order;
 
 class ListOrders extends ListRecords
 {
@@ -20,14 +21,17 @@ class ListOrders extends ListRecords
         ];
     }
 
-
     public function getTabs(): array
     {
         return [
 
-            OrderStatusesEnum::NEW->label() => Tab::make()->query(fn($query) => $query->whereStatus(OrderStatusesEnum::NEW->value)),
+            OrderStatusesEnum::NEW->label() => Tab::make()
+                ->query(fn($query) => $query->whereStatus(OrderStatusesEnum::NEW->value)),
 
-            OrderStatusesEnum::PROCESSING->label() => Tab::make()->query(fn($query) => $query->whereStatus(OrderStatusesEnum::PROCESSING->value)),
+            OrderStatusesEnum::PROCESSING->label() => Tab::make()
+                ->badge(fn() => Order::whereStatus(OrderStatusesEnum::PROCESSING->value)->count())
+                ->badgeColor('warning')
+                ->query(fn($query) => $query->whereStatus(OrderStatusesEnum::PROCESSING->value)),
 
             OrderStatusesEnum::COMPLETED->label() => Tab::make()->query(fn($query) => $query->whereStatus(OrderStatusesEnum::COMPLETED->value)),
         ];
