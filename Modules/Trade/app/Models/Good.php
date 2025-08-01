@@ -4,6 +4,8 @@ namespace Modules\Trade\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\Cash\Models\Currency;
 
 class Good extends Model
 {
@@ -16,7 +18,8 @@ class Good extends Model
         'sort_order',
         'status',
         'cost',
-        'price'
+        'price',
+        'currency_id'
     ];
 
     protected $casts = [
@@ -24,4 +27,9 @@ class Good extends Model
         'price' => 'decimal:2',
         'sort_order' => 'integer'
     ];
+
+    public function currency(): BelongsTo
+    {
+        return $this->belongsTo(Currency::class);
+    }
 }
