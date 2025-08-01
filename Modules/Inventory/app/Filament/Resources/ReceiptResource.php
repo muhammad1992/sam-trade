@@ -71,7 +71,7 @@ class ReceiptResource extends Resource
 
                 TextInput::make('cost')
                     ->label('Цена')
-                    ->hint('(*Стоимость)')
+                    ->hint('(*Себестоимость)')
                     ->numeric()
                     ->suffix(fn(Get $get) => $get('item_id') ? Good::find($get('item_id'))->currency->name : '')
                     ->required(),
