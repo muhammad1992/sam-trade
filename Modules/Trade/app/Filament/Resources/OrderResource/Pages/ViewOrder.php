@@ -16,7 +16,7 @@ class ViewOrder extends ViewRecord
     {
         return [
             DeleteAction::make(),
-            EditAction::make(),
+            EditAction::make()->color('warning'),
         ];
     }
 }

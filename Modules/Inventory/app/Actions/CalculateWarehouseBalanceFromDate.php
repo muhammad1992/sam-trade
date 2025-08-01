@@ -85,10 +85,6 @@ class CalculateWarehouseBalanceFromDate
                      FROM warehouse_transfers
                      WHERE date >= :from_date AND deleted_at IS NULL
 
-                     UNION
-                     SELECT date, warehouse_id, item_id
-                     FROM sales
-                     WHERE date >= :from_date AND deleted_at IS NULL
 
                      UNION
                      SELECT o.date, 1 as warehouse_id, oi.item_id
@@ -106,7 +102,6 @@ class CalculateWarehouseBalanceFromDate
                        COALESCE(rp.amount, 0) AS repair_used,
                        COALESCE(wt_in.amount, 0) AS transfer_in,
                        COALESCE(wt_out.amount, 0) AS transfer_out,
-                       COALESCE(s.amount, 0) AS sales_amount,
                        COALESCE(oi.amount, 0) AS order_items_amount
                 FROM combinations d
 
@@ -145,12 +140,6 @@ class CalculateWarehouseBalanceFromDate
                     GROUP BY date, from_warehouse_id, item_id
                 ) wt_out ON d.date = wt_out.date AND d.item_id = wt_out.item_id AND wt_out.warehouse_id = d.warehouse_id
 
-                LEFT JOIN (
-                    SELECT date, warehouse_id, item_id, SUM(amount) AS amount
-                    FROM sales
-                    WHERE deleted_at IS NULL
-                    GROUP BY date, warehouse_id, item_id
-                ) s ON d.date = s.date AND d.item_id = s.item_id AND s.warehouse_id = d.warehouse_id
 
                 LEFT JOIN (
                     SELECT o.date, 1 as warehouse_id, oi.item_id, SUM(oi.amount) AS amount

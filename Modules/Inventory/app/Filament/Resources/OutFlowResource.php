@@ -25,7 +25,7 @@ use Modules\Inventory\Filament\Resources\OutFlowResource\Pages\ListOutFlows;
 use Modules\Inventory\Filament\Resources\OutFlowResource\RelationManagers;
 use Modules\Inventory\Models\Item;
 use Modules\Inventory\Models\OutFlow;
-use Modules\Repair\Models\RepairUsedPart;
+use Modules\Trade\Models\OrderItem;
 
 class OutFlowResource extends Resource
 {
@@ -178,15 +178,13 @@ class OutFlowResource extends Resource
                         return $record->type == 'outflow';
                     }),
 
-                Action::make('remont')
-                    ->label('Remont')
-                    ->url(fn($record) => url('repair/certificate-page?repair_id=' . $record->id))
+                Action::make('order')
+                    ->label('Продажа')
+                    ->url(fn($record) => url('trade/orders/' . str_replace('o', '', $record->id)))
                     ->openUrlInNewTab()
                     ->visible(function ($record) {
-                        return $record->type == 'repair';
+                        return $record->type == 'order';
                     })
-
-
             ])
             ->defaultSort('date', 'desc')
             ->defaultKeySort(false)
@@ -225,17 +223,18 @@ class OutFlowResource extends Resource
             DB::raw("'outflow' as type"),
         ]);
 
-        $modelBQuery = RepairUsedPart::query()
-            ->joinRelationship('repair')
-            ->whereNotNull('repairs.repaired_at')
+        $modelBQuery = OrderItem::query()
+            ->joinRelationship('order')
+            ->whereNotNull('orders.date')
+            ->whereNull('orders.deleted_at')
             ->select([
-                DB::raw('("repairs"."id" || \'r\') as id'),
-                DB::raw('repairs.repaired_at as date'),
-                'warehouse_id',
-                'part_id as item_id',
+                DB::raw('("orders"."id" || \'o\') as id'),
+                DB::raw('orders.date as date'),
+                DB::raw('1 as warehouse_id'), // Assuming default warehouse_id is 1
+                'item_id',
                 'amount',
-                DB::raw('repairs.seal_number as note'),
-                DB::raw("'repair' as type"),
+                DB::raw('orders.note as note'),
+                DB::raw("'order' as type"),
             ]);
         $unionQuery = $modelAQuery->unionAll($modelBQuery);
 

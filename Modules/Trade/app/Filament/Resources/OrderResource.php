@@ -6,6 +6,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -17,9 +18,11 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Flex;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\TextSize;
 use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
@@ -34,6 +37,7 @@ use Modules\Trade\Filament\Resources\OrderResource\Pages\CreateOrder;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\EditOrder;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\ListOrders;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\ViewOrder;
+use Modules\Trade\Filament\Resources\OrderResource\RelationManagers;
 use Modules\Trade\Models\Good;
 use Modules\Trade\Models\Order;
 
@@ -42,8 +46,7 @@ class OrderResource extends Resource
     protected static ?string $model = Order::class;
 
     protected static ?string $navigationLabel = "Продажи";
-
-    protected static ?string $modelLabel = 'Продажи';
+    protected static ?string $modelLabel = 'Продажа';
 
     protected static ?string $label = 'Продажа';
     protected static ?string $pluralLabel = 'Продажи';
@@ -313,6 +316,42 @@ class OrderResource extends Resource
                     ->sortable(),
             ])
             ->filters([
+                Filter::make('date')
+                    ->schema([
+                        DatePicker::make('date_from')
+                            ->label('Дата с')
+                            ->placeholder('Выберите дату'),
+                        DatePicker::make('date_to')
+                            ->label('Дата по')
+                            ->placeholder('Выберите дату'),
+                    ])
+                    ->query(function ($query, $data) {
+                        if (!empty($data['date_from'])) {
+                            $query->whereDate('date', '>=', $data['date_from']);
+                        }
+
+                        if (!empty($data['date_to'])) {
+                            $query->whereDate('date', '<=', $data['date_to']);
+                        }
+
+                        return $query;
+                    }),
+
+                Filter::make('customer_id')
+                    ->schema([
+                        Select::make('customer_id')
+                            ->relationship('customer', 'name')
+                            ->label('Клиент')
+                            ->placeholder('Выберите клиента')
+                            ->searchable()
+                            ->preload()
+                    ])
+                    ->query(function ($query, $data) {
+                        if (!$data['customer_id']) return $query;
+
+                        return $query->where('customer_id', $data['customer_id']);
+                    }),
+
                 Filter::make('item_ids')
                     ->schema([
                         Select::make('item_ids')
@@ -335,6 +374,7 @@ class OrderResource extends Resource
             ->defaultSort('date', 'desc')
             ->defaultKeySort()
             ->recordActions([
+                ViewAction::make(),
                 EditAction::make(),
                 DeleteAction::make(),
             ])
@@ -348,8 +388,69 @@ class OrderResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            RelationManagers\ItemsRelationManager::class,
+            RelationManagers\PaymentsRelationManager::class,
         ];
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema
+            ->schema([
+                Section::make('Информация о заказе')
+                    ->schema([
+
+                        TextEntry::make('customer.name')
+                            ->label('Клиент')
+                            ->columnSpan(2),
+
+                        TextEntry::make('date')
+                            ->label('Дата')
+                            ->date(),
+
+                        TextEntry::make('note')
+                            ->label('Примечание')
+                            ->columnSpan(2),
+
+                        TextEntry::make('status')
+                            ->formatStateUsing(fn($state) => $state->label())
+                            ->label('Статус')
+                            ->badge()
+                            ->color(fn($state) => match ($state) {
+                                OrderStatusesEnum::NEW => 'primary',
+                                OrderStatusesEnum::PROCESSING => 'warning',
+                                OrderStatusesEnum::COMPLETED => 'success',
+                                default => 'gray',
+                            }),
+                    ])
+                    ->columns(3),
+
+                Section::make('Финансовая информация')
+                    ->schema([
+
+                        TextEntry::make('summa')
+                            ->label('Сумма')
+                            ->badge()
+                            ->color('info')
+                            ->size(TextSize::Large)
+                            ->numeric(),
+
+                        TextEntry::make('paid')
+                            ->label('Оплачено')
+                            ->badge()
+                            ->color('success')
+                            ->size(TextSize::Large)
+                            ->numeric(),
+
+                        TextEntry::make('debt')
+                            ->label('Долг')
+                            ->badge()
+                            ->color(fn($state) => $state > 0 ? 'danger' : null)
+                            ->size(TextSize::Large)
+                            ->numeric(),
+                    ])
+                    ->columns(3),
+            ]);
     }
 
     public static function getPages(): array
@@ -358,7 +459,7 @@ class OrderResource extends Resource
             'index' => ListOrders::route('/'),
             'create' => CreateOrder::route('/create'),
             'edit' => EditOrder::route('/{record}/edit'),
-            'view' => ViewOrder::class::route('/{record}'),
+            'view' => ViewOrder::route('/{record}'),
         ];
     }
 }

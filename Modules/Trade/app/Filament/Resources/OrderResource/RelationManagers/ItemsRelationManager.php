@@ -1,0 +1,79 @@
+<?php
+
+namespace Modules\Trade\Filament\Resources\OrderResource\RelationManagers;
+
+use Filament\Forms;
+use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Schema;
+use Filament\Tables;
+use Filament\Tables\Table;
+use Modules\Trade\Models\Good;
+
+class ItemsRelationManager extends RelationManager
+{
+    protected static string $relationship = 'items';
+
+    protected static ?string $recordTitleAttribute = 'item.name';
+
+    protected static ?string $title = 'Товары';
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema
+            ->schema([
+                Forms\Components\Select::make('item_id')
+                    ->label('Товар')
+                    ->relationship('item', 'name')
+                    ->required()
+                    ->searchable()
+                    ->afterStateUpdated(function ($state, callable $set) {
+                        if ($state) {
+                            $item = Good::find($state);
+                            if ($item) {
+                                $set('price', $item->price);
+                            }
+                        } else {
+                            $set('price', null);
+                        }
+                    })
+                    ->preload(),
+
+                Forms\Components\TextInput::make('amount')
+                    ->label('Количество')
+                    ->numeric()
+                    ->required()
+                    ->minValue(0.01),
+
+                Forms\Components\TextInput::make('price')
+                    ->label('Цена')
+                    ->numeric()
+                    ->required()
+                    ->minValue(0),
+            ]);
+    }
+
+    public function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                Tables\Columns\TextColumn::make('item.name')
+                    ->label('Товар')
+                    ->searchable(),
+
+                Tables\Columns\TextColumn::make('amount')
+                    ->label('Количество')
+                    ->numeric(),
+
+                Tables\Columns\TextColumn::make('price')
+                    ->label('Цена')
+                    ->suffix(fn ($record) => $record->item_id ? " {$record->item->currency->name}" : '')
+                    ->numeric(),
+
+                Tables\Columns\TextColumn::make('total')
+                    ->label('Итого')
+                    ->state(fn($record) => $record->amount * $record->price)
+                    ->suffix(fn ($record) => $record->item_id ? " {$record->item->currency->name}" : '')
+                    ->numeric(),
+            ]);
+    }
+}
