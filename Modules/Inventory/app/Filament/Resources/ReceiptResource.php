@@ -2,30 +2,29 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Grid;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Textarea;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
-use Modules\Inventory\Filament\Resources\ReceiptResource\Pages\ListReceipts;
-use Filament\Forms;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
-use Filament\Tables;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
-use Modules\Inventory\Filament\Resources\ReceiptResource\Pages;
+use Modules\Inventory\Filament\Resources\ReceiptResource\Pages\ListReceipts;
+use Modules\Inventory\Models\Receipt;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Models\Good;
-use Modules\Inventory\Models\Receipt;
 
 class ReceiptResource extends Resource
 {
@@ -37,49 +36,66 @@ class ReceiptResource extends Resource
 
     protected static ?string $breadcrumb = 'Приход';
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Склад';
+    protected static string|\UnitEnum|null $navigationGroup = 'Склад';
     protected static ?int $navigationSort = 1;
 
     public static function form(Schema $schema): Schema
     {
         return $schema
-            ->components([
-                Grid::make(2)
+            ->schema([
+                Select::make('item_id')
+                    ->relationship('item', 'name', function ($query) {
+                        $query->orderBy('sort_order');
+                    })
+                    ->label('Товар')
+                    ->searchable()
+                    ->preload()
+                    ->reactive()
+                    ->required()
+                    ->afterStateUpdated(function ($state, Get $get, Set $set) {
+                        if ($state) {
+                            $item = Good::find($state);
+                            if ($item) {
+                                $set('cost', $item->cost);
+                            }
+                        } else {
+                            $set('cost', null);
+                        }
+                    }),
+
+                TextInput::make('amount')
+                    ->label('Количество')
+                    ->required(),
+
+                TextInput::make('cost')
+                    ->label('Цена')
+                    ->hint('(*Стоимость)')
+                    ->numeric()
+                    ->suffix(fn(Get $get) => $get('item_id') ? Good::find($get('item_id'))->currency->name : '')
+                    ->required(),
+
+                Select::make('warehouse_id')
+                    ->label('Склад')
+                    ->default(Warehouse::MainId)
+                    ->relationship('warehouse', 'name')
+                    ->columnSpan(2)
+                    ->required(),
+
+                DatePicker::make('date')
+                    ->label('Дата создания')
+                    ->required()
+                    ->default(now()),
+
+                Grid::make(1)
+                    ->columnSpan(3)
                     ->schema([
-                        Select::make('item_id')
-                            ->relationship('item', 'name', function ($query){
-                                $query->orderBy('sort_order');
-                            })
-                            ->label('Товар')
-                            ->searchable()
-                            ->preload()
-                            ->required(),
-
-                        TextInput::make('amount')
-                            ->label('Количество')
-                            ->required(),
-
-                        Select::make('warehouse_id')
-                            ->label('Склад')
-                            ->default(Warehouse::MainId)
-                            ->relationship('warehouse', 'name')
-                            ->required(),
-
-                        DatePicker::make('date')
-                            ->label('Дата создания')
-                            ->required()
-                            ->default(now()),
-
-                        Grid::make(1)
-                            ->columnSpan(2)
-                            ->schema([
-                                Textarea::make('note')
-                                    ->label('Примечание')
-                            ])
+                        Textarea::make('note')
+                            ->label('Примечание')
                     ])
-            ]);
+            ])
+            ->columns(3);
     }
 
     public static function table(Table $table): Table
@@ -116,6 +132,13 @@ class ReceiptResource extends Resource
                     ->summarize(Sum::make()->label('Сумма')->numeric())
                     ->sortable(),
 
+                TextColumn::make('cost')
+                    ->label('Цена')
+                    ->wrap()
+                    ->numeric()
+                    ->summarize(Sum::make()->label('Сумма')->numeric())
+                    ->sortable(),
+
                 TextColumn::make('note')
                     ->label('Примечание')
                     ->wrap()
@@ -135,9 +158,18 @@ class ReceiptResource extends Resource
                         }
                     }),
             ], FiltersLayout::AboveContent)
-//            ->filtersFormColumns(2)
+            ->deferFilters(false)
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()->beforeFormFilled(function ($record) {
+                    if ($record->cost === null) {
+                        $item = Good::find($record->item_id);
+                        if ($item) {
+                            $record->cost = $item->cost;
+                        }
+                    }
+
+                    return $record;
+                }),
                 DeleteAction::make(),
             ])
             ->toolbarActions([
