@@ -101,7 +101,9 @@ class CurrencyExchangeResource extends Resource
                     ->sortable(),
 
                 TextColumn::make('from_amount')
-                    ->label('Из Количество'),
+                    ->label('Из Количество')
+                    ->numeric()
+                    ->alignRight(),
 
                 TextColumn::make('fromCurrency.name')
                     ->label('Из валюты')
@@ -109,7 +111,9 @@ class CurrencyExchangeResource extends Resource
                     ->sortable(),
 
                 TextColumn::make('to_amount')
-                    ->label('В Количество'),
+                    ->label('В Количество')
+                    ->numeric()
+                    ->alignRight(),
 
                 TextColumn::make('toCurrency.name')
                     ->label('В валюту')
