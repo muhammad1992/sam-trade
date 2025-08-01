@@ -104,7 +104,9 @@ class CashboxTransferResource extends Resource
                     ->sortable(),
 
                 TextColumn::make('amount')
-                    ->label('Количество'),
+                    ->label('Количество')
+                    ->numeric()
+                    ->alignRight(),
 
                 TextColumn::make('currency.name')
                     ->label('Валюта')
