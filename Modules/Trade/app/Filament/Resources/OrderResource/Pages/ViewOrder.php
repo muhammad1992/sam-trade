@@ -15,8 +15,8 @@ class ViewOrder extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make(),
             EditAction::make()->color('warning'),
+            DeleteAction::make(),
         ];
     }
 }
