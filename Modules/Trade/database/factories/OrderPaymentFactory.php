@@ -22,7 +22,7 @@ class OrderPaymentFactory extends Factory
      */
     public function definition(): array
     {
-        $sale_id = Order::count() ? Order::orderBy('id')->inRandomOrder()->value('id') : Order::factory();
+        $order_id = Order::count() ? Order::orderBy('id')->inRandomOrder()->value('id') : Order::factory();
 
         $currency_id = Currency::orderBy('id')->inRandomOrder()->value('id');
 
@@ -50,7 +50,7 @@ class OrderPaymentFactory extends Factory
             'updated_at' => Carbon::now(),
 
             'date' => $date,
-            'order_id' => $sale_id,
+            'order_id' => $order_id,
             'currency_id' => $currency_id,
             'cashbox_id' => $cashbox_id,
         ];

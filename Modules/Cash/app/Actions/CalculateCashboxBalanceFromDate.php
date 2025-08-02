@@ -83,9 +83,6 @@ class CalculateCashboxBalanceFromDate
                       FROM cashbox_transfers
                       WHERE date >= :from_date AND deleted_at IS NULL
                       UNION
-                      SELECT date, cashbox_id, currency_id FROM sale_payments
-                      WHERE date >= :from_date AND deleted_at IS NULL
-                      UNION
                       SELECT date, cashbox_id, currency_id FROM order_payments
                       WHERE date >= :from_date AND deleted_at IS NULL
                   ) dates
@@ -101,7 +98,6 @@ class CalculateCashboxBalanceFromDate
                         COALESCE(ce_in.amount, 0) AS exchange_in,
                         COALESCE(ct_in.amount, 0) AS transfer_in,
                         COALESCE(ct_out.amount, 0) AS transfer_out,
-                        COALESCE(sp.amount, 0) AS sale_payment,
                         COALESCE(op.amount, 0) AS order_payment
                  FROM combinations d
                 LEFT JOIN (
@@ -148,12 +144,6 @@ class CalculateCashboxBalanceFromDate
                  ) ct_out ON d.date = ct_out.date AND d.currency_id = ct_out.currency_id and ct_out.cashbox_id=d.cashbox_id
                  LEFT JOIN (
                      SELECT date, cashbox_id, currency_id, SUM(amount) AS amount
-                     FROM sale_payments
-                     WHERE deleted_at IS NULL
-                     GROUP BY date, cashbox_id, currency_id
-                 ) sp ON d.date = sp.date AND d.currency_id = sp.currency_id and sp.cashbox_id=d.cashbox_id
-                 LEFT JOIN (
-                     SELECT date, cashbox_id, currency_id, SUM(amount) AS amount
                      FROM order_payments
                      WHERE deleted_at IS NULL
                      GROUP BY date, cashbox_id, currency_id
@@ -164,17 +154,16 @@ class CalculateCashboxBalanceFromDate
                  SELECT
                      transactions.*,
                      COALESCE(
-                             (SELECT balance FROM previous_balance pb
-                              WHERE pb.cashbox_id = transactions.cashbox_id
-                                AND pb.currency_id = transactions.currency_id), 0
+                         (SELECT balance FROM previous_balance pb
+                          WHERE pb.cashbox_id = transactions.cashbox_id
+                            AND pb.currency_id = transactions.currency_id), 0
                      )
                          +
                      SUM(
-                     income - expense + repair_payment +
-                     exchange_in - exchange_out +
-                     transfer_in - transfer_out +
-                     sale_payment + order_payment
-                        ) OVER (PARTITION BY cashbox_id, currency_id ORDER BY date) as balance
+                         income - expense + repair_payment +
+                         exchange_in - exchange_out +
+                         transfer_in - transfer_out + order_payment
+                     ) OVER (PARTITION BY cashbox_id, currency_id ORDER BY date) as balance
                  FROM transactions
              )
         -- select

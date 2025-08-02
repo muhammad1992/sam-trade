@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Trade\Observers\OrderItemObserver;
 
 #[ObservedBy([OrderItemObserver::class])]
+/**
+ * @mixin IdeHelperOrderItem
+ */
 class OrderItem extends Model
 {
     use SoftDeletes;

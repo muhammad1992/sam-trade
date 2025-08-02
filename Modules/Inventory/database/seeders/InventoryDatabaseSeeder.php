@@ -19,8 +19,6 @@ class InventoryDatabaseSeeder extends Seeder
                 SeedFakeWarehouseTransfersSeeder::class,
                 SeedFakeReceiptsSeeder::class,
                 SeedFakeOutFlowsSeeder::class,
-                SeedFakeSalesSeeder::class,
-                SeedFakeSalePaymentSeeder::class,
             ]);
         }
     }

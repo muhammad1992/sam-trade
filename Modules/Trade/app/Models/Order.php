@@ -14,6 +14,9 @@ use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Observers\OrderObserver;
 
 #[ObservedBy([OrderObserver::class])]
+/**
+ * @mixin IdeHelperOrder
+ */
 class Order extends Model
 {
     use SoftDeletes;

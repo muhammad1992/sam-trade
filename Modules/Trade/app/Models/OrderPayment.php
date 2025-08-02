@@ -9,13 +9,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
-use Modules\Inventory\Models\IdeHelperSalePayment;
 use Modules\Trade\Database\Factories\OrderPaymentFactory;
 use Modules\Trade\Observers\OrderPaymentObserver;
 
 #[ObservedBy([OrderPaymentObserver::class])]
 /**
- * @mixin IdeHelperSalePayment
+ * @mixin IdeHelperOrderPayment
  */
 class OrderPayment extends Model
 {

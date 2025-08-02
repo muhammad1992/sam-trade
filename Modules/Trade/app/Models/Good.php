@@ -7,6 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Cash\Models\Currency;
 
+/**
+ * @mixin IdeHelperGood
+ */
 class Good extends Model
 {
     use HasFactory;
