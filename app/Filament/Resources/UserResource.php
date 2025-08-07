@@ -2,29 +2,28 @@
 
 namespace App\Filament\Resources;
 
-use Filament\Schemas\Schema;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Toggle;
-use Filament\Tables\Columns\IconColumn;
-use Filament\Tables\Enums\FiltersLayout;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
-use App\Filament\Resources\UserResource\Pages\ManageUsers;
 use App\Enums\RolesEnum;
-use App\Filament\Resources\UserResource\Pages;
+use App\Filament\Resources\UserResource\Pages\ManageUsers;
 use App\Filament\Resources\UserResource\RelationManagers;
 use App\Models\Role;
 use App\Models\User;
-use Filament\Forms;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
 use Filament\Tables;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Hash;
+use STS\FilamentImpersonate\Actions\Impersonate;
 
 class UserResource extends Resource
 {
@@ -35,9 +34,9 @@ class UserResource extends Resource
 
 //    protected static ?string $slug = 'users2';
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Управление пользователями';
+    protected static string|\UnitEnum|null $navigationGroup = 'Управление пользователями';
 
     protected static ?int $navigationSort = 1;
 
@@ -135,9 +134,9 @@ class UserResource extends Resource
                     ->label('Роль')
                     ->sortable(),
 
-//                Tables\Columns\TextColumn::make('username')
-//                    ->label('Логин')
-//                    ->searchable(),
+                Tables\Columns\TextColumn::make('username')
+                    ->label('Логин')
+                    ->searchable(),
 //                Tables\Columns\TextColumn::make('email')
 //                    ->label('Электронная почта')
 //                    ->searchable(),
@@ -194,7 +193,7 @@ class UserResource extends Resource
             ->recordActions([
                 EditAction::make(),
                 DeleteAction::make(),
-//                \STS\FilamentImpersonate\Tables\Actions\Impersonate::make(),
+                Impersonate::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
