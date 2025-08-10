@@ -17,11 +17,31 @@ enum OrderStatusesEnum: int
         };
     }
 
+    public function color(): string
+    {
+        return match ($this) {
+//            self::NEW => 'primary',
+            self::NEW => 'gray',
+            self::PROCESSING => 'warning',
+            self::COMPLETED => 'success',
+        };
+    }
+
     public static function getAllAsOptions(): array
     {
         $options = [];
         foreach (self::cases() as $case) {
             $options[$case->value] = $case->label();
+        }
+
+        return $options;
+    }
+
+    public static function getAllColors(): array
+    {
+        $options = [];
+        foreach (self::cases() as $case) {
+            $options[$case->value] = $case->color();
         }
 
         return $options;

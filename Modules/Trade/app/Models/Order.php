@@ -25,13 +25,17 @@ class Order extends Model
         'date',
         'customer_id',
         'status',
+        'currency_id',
+        'discount',
         'note',
         'debt'
     ];
 
     protected $casts = [
         'date' => 'date',
-        'status' => OrderStatusesEnum::class
+        'status' => OrderStatusesEnum::class,
+        'currency_id' => 'integer',
+        'discount' => 'float',
     ];
 
     public function customer(): BelongsTo

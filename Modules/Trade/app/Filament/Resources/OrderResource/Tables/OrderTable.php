@@ -1,0 +1,129 @@
+<?php
+
+namespace Modules\Trade\Filament\Resources\OrderResource\Tables;
+
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
+use Filament\Tables\Columns\SelectColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Table;
+use Modules\Trade\Enums\OrderStatusesEnum;
+
+class OrderTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('date')
+                    ->label('Дата')
+                    ->date()
+                    ->sortable(),
+
+                TextColumn::make('customer.name')
+                    ->label('Клиент')
+                    ->searchable()
+                    ->sortable(),
+
+                TextColumn::make('items_sum_amount')
+                    ->label('Количество товаров')
+                    ->sum('items', 'amount'),
+
+                TextColumn::make('summa')
+                    ->label('Сумма')
+                    ->alignRight()
+                    ->numeric(),
+
+                TextColumn::make('paid')
+                    ->label('Оплачено')
+                    ->alignRight()
+                    ->numeric(),
+
+                TextColumn::make('debt')
+                    ->label('Долг')
+                    ->alignRight()
+                    ->sortable()
+                    ->numeric(),
+
+                SelectColumn::make('status')
+                    ->label('Статус')
+                    ->options(OrderStatusesEnum::getAllAsOptions())
+                    ->sortable(),
+            ])
+            ->filters([
+                Filter::make('date')
+                    ->schema([
+                        DatePicker::make('date_from')
+                            ->label('Дата с')
+                            ->placeholder('Выберите дату'),
+                        DatePicker::make('date_to')
+                            ->label('Дата по')
+                            ->placeholder('Выберите дату'),
+                    ])
+                    ->query(function ($query, $data) {
+                        if (!empty($data['date_from'])) {
+                            $query->whereDate('date', '>=', $data['date_from']);
+                        }
+
+                        if (!empty($data['date_to'])) {
+                            $query->whereDate('date', '<=', $data['date_to']);
+                        }
+
+                        return $query;
+                    }),
+
+                Filter::make('customer_id')
+                    ->schema([
+                        Select::make('customer_id')
+                            ->relationship('customer', 'name')
+                            ->label('Клиент')
+                            ->placeholder('Выберите клиента')
+                            ->searchable()
+                            ->preload()
+                    ])
+                    ->query(function ($query, $data) {
+                        if (!$data['customer_id']) return $query;
+
+                        return $query->where('customer_id', $data['customer_id']);
+                    }),
+
+                Filter::make('item_ids')
+                    ->schema([
+                        Select::make('item_ids')
+                            ->relationship('items.item', 'name')
+                            ->label('Товар')
+                            ->multiple()
+                            ->preload()
+                            ->searchable()
+                            ->placeholder('Выберите товар')
+                    ])
+                    ->query(function ($query, $data) {
+                        if (!empty($data['item_ids'])) {
+
+                            return $query->whereHas('items', function ($query) use ($data) {
+                                $query->whereIn('item_id', $data['item_ids']);
+                            });
+                        }
+                    }),
+            ], FiltersLayout::AboveContentCollapsible)
+            ->defaultSort('date', 'desc')
+            ->defaultKeySort()
+            ->recordActions([
+                ViewAction::make(),
+                EditAction::make(),
+                DeleteAction::make(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                ]),
+            ]);
+    }
+}
