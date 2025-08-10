@@ -110,6 +110,9 @@ class TradePanelProvider extends PanelProvider
                 CashPlugin::make(),
                 InventoryPlugin::make(),
             ])
+//            ->favicon(asset('favicon.svg')) //we already have this in the AppServiceProvider
+            ->brandLogo(asset('images/logo.svg'))
+            ->brandLogoHeight('3rem')
             ->viteTheme('resources/css/filament/theme.css');
     }
 }

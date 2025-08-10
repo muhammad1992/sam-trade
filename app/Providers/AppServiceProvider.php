@@ -4,9 +4,11 @@ namespace App\Providers;
 
 use App\Enums\RolesEnum;
 use App\Models\User;
-use Filament\Http\Responses\Auth\LogoutResponse;
-use Illuminate\Support\ServiceProvider;
+use Filament\Support\Facades\FilamentView;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,5 +28,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('viewPulse', function (User $user) {
             return $user->hasAnyRole([RolesEnum::ADMIN->value, RolesEnum::DIRECTOR->value]);
         });
+
+        FilamentView::registerRenderHook(
+            PanelsRenderHook::HEAD_END,
+            fn(): View => view('filament.favicon')
+        );
     }
 }

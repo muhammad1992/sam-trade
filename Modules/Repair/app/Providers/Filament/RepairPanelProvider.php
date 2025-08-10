@@ -2,7 +2,6 @@
 
 namespace Modules\Repair\Providers\Filament;
 
-use Filament\Support\Enums\Width;
 use App\Filament\Resources\ProvinceResource;
 use App\Filament\Resources\RegionResource;
 use App\Filament\Resources\UserResource;
@@ -15,7 +14,10 @@ use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\Width;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets;
+use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -111,6 +113,9 @@ class RepairPanelProvider extends PanelProvider
                 CashPlugin::make(),
                 InventoryPlugin::make(),
             ])
+//            ->favicon(asset('favicon.svg')) //we already have this in the AppServiceProvider
+            ->brandLogo(asset('images/logo.svg'))
+            ->brandLogoHeight('3rem')
             ->viteTheme('resources/css/filament/theme.css');
     }
 }
