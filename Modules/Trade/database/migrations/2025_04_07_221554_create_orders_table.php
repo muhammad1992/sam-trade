@@ -3,6 +3,8 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Modules\Cash\Models\Currency;
+use Modules\Inventory\Models\Warehouse;
 
 return new class extends Migration
 {
@@ -14,9 +16,14 @@ return new class extends Migration
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
             $table->date('date');
-            $table->foreignId('customer_id')->constrained('customers');
-            $table->string('status');
+            $table->foreignId('customer_id')->nullable()->constrained('customers');
+            $table->foreignId('warehouse_id')->default(Warehouse::MainId)->constrained('warehouses');
+            $table->integer('status')->default(1);
+            $table->foreignId('currency_id')->default(Currency::UZS_ID)->constrained('currencies');
+            $table->float('discount')->default(0);
             $table->text('note')->nullable();
+            $table->bigInteger('debt')->default(0);
+            $table->softDeletes();
             $table->timestamps();
         });
     }
@@ -28,4 +35,4 @@ return new class extends Migration
     {
         Schema::dropIfExists('orders');
     }
-}; 
+};
