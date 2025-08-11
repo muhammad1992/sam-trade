@@ -4,11 +4,14 @@ namespace Modules\Trade\Filament\Resources;
 
 use Filament\Actions\ViewAction;
 use Filament\Resources\Resource;
+use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
+use Modules\Cash\Models\Currency;
 use Modules\Trade\Filament\Resources\DebtorResource\Pages\ListDebtors;
 use Modules\Trade\Models\Order;
 
@@ -45,23 +48,42 @@ class DebtorResource extends Resource
                 TextColumn::make('summa')
                     ->label('Сумма заказа')
                     ->alignRight()
+                    ->color('info')
+                    ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->numeric(),
 
                 TextColumn::make('paid')
                     ->label('Оплачено')
                     ->alignRight()
+                    ->color('success')
+                    ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->numeric(),
 
                 TextColumn::make('debt')
                     ->label('Долг')
                     ->alignRight()
-                    ->sortable()
+                    ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->numeric()
-                    ->color('danger')
+                    ->color(fn($state) => $state > 0 ? 'danger' : null)
                     ->summarize([
-                        \Filament\Tables\Columns\Summarizers\Sum::make()
+                        Summarizer::make()
                             ->label('Общий долг')
-                            ->numeric(),
+                            ->using(function (string $attribute, \Illuminate\Database\Query\Builder $query) {
+                                // Get distinct currency IDs present in the filtered result set
+                                $currencyIds = $query->clone()->select('currency_id')->distinct()->pluck('currency_id')->filter();
+
+                                // Map currency id => name
+                                $namesById = Currency::whereIn('id', $currencyIds)->pluck('name', 'id');
+
+                                $parts = [];
+                                foreach ($currencyIds as $cid) {
+                                    $sum = (float) ($query->clone()->where('currency_id', $cid)->sum($attribute));
+                                    $name = $namesById[$cid] ?? (string) $cid;
+                                    $parts[] = sprintf('%s: %s', number_format($sum, 0, '.', ' '), $name);
+                                }
+
+                                return new HtmlString(implode('<br>', $parts));
+                            }),
                     ]),
             ])
             ->filters([

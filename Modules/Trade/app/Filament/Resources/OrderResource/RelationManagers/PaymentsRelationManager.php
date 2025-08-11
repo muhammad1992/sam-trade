@@ -61,6 +61,7 @@ class PaymentsRelationManager extends RelationManager
 
                 Tables\Columns\TextColumn::make('amount')
                     ->label('Сумма')
+                    ->alignRight()
                     ->suffix(fn ($record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->numeric(),
 

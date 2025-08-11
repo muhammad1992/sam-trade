@@ -87,7 +87,7 @@ class CalculateWarehouseBalanceFromDate
 
 
                      UNION
-                     SELECT o.date, 1 as warehouse_id, oi.item_id
+                     SELECT o.date, oi.warehouse_id, oi.item_id
                      FROM order_items oi
                      INNER JOIN orders o ON oi.order_id = o.id
                      WHERE o.date >= :from_date AND o.status = 3 AND o.deleted_at IS NULL AND oi.deleted_at IS NULL
@@ -142,7 +142,7 @@ class CalculateWarehouseBalanceFromDate
 
 
                 LEFT JOIN (
-                    SELECT o.date, 1 as warehouse_id, oi.item_id, SUM(oi.amount) AS amount
+                    SELECT o.date, oi.warehouse_id, oi.item_id, SUM(oi.amount) AS amount
                     FROM order_items oi
                     INNER JOIN orders o ON oi.order_id = o.id
                     WHERE o.status = 3 AND o.deleted_at IS NULL AND oi.deleted_at IS NULL

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Observers\OrderItemObserver;
 
 #[ObservedBy([OrderItemObserver::class])]
@@ -19,6 +20,7 @@ class OrderItem extends Model
     protected $fillable = [
         'order_id',
         'item_id',
+        'warehouse_id',
         'amount',
         'price',
     ];
@@ -26,6 +28,7 @@ class OrderItem extends Model
     protected $casts = [
         'amount' => 'decimal:2',
         'price' => 'decimal:2',
+        'warehouse_id' => 'integer',
     ];
 
     public function order(): BelongsTo
@@ -36,5 +39,10 @@ class OrderItem extends Model
     public function item(): BelongsTo
     {
         return $this->belongsTo(Item::class);
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class);
     }
 }

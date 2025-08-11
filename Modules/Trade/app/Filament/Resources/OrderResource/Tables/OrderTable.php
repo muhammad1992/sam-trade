@@ -15,6 +15,7 @@ use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Modules\Trade\Enums\OrderStatusesEnum;
+use Modules\Trade\Models\Order;
 
 class OrderTable
 {
@@ -39,16 +40,19 @@ class OrderTable
                 TextColumn::make('summa')
                     ->label('Сумма')
                     ->alignRight()
+                    ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->numeric(),
 
                 TextColumn::make('paid')
                     ->label('Оплачено')
                     ->alignRight()
+                    ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->numeric(),
 
                 TextColumn::make('debt')
                     ->label('Долг')
                     ->alignRight()
+                    ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->sortable()
                     ->numeric(),
 

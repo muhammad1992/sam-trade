@@ -10,7 +10,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
+use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Enums\OrderStatusesEnum;
+use Modules\Trade\Filament\Resources\OrderResource\Schemas\OrderForm;
 use Modules\Trade\Observers\OrderObserver;
 
 #[ObservedBy([OrderObserver::class])]
@@ -24,6 +26,7 @@ class Order extends Model
     protected $fillable = [
         'date',
         'customer_id',
+        'warehouse_id',
         'status',
         'currency_id',
         'discount',
@@ -35,12 +38,23 @@ class Order extends Model
         'date' => 'date',
         'status' => OrderStatusesEnum::class,
         'currency_id' => 'integer',
+        'warehouse_id' => 'integer',
         'discount' => 'float',
     ];
 
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+
+    public function currency(): BelongsTo
+    {
+        return $this->belongsTo(Currency::class);
     }
 
     public function items(): HasMany
@@ -72,18 +86,13 @@ class Order extends Model
     {
         return Attribute::make(
             get: function () {
-                $paid = 0;
-                foreach ($this->payments as $payment) {
-                    $amount = (float)$payment['amount'] ?? 0;
-                    if ($amount > 0) {
-                        $currencyId = $payment['currency_id'] ?? 1;
 
-                        if ($currencyId == Currency::UZS_ID) {
-                            $paid += $amount;
-                        } elseif ($currencyId == Currency::USD_ID) {
-                            $currencyRate = (int)CurrencyRate::getRate(substr($payment['date'], 0, 10));
-                            $paid += ($amount * $currencyRate);
-                        }
+                $paid = 0.0;
+                foreach ($this->payments as $payment) {
+                    $amount = (float)($payment['amount'] ?? 0);
+                    if ($amount > 0) {
+                        $fromCurrencyId = $payment->currency_id;
+                        $paid += OrderForm::convertPrice($amount, $fromCurrencyId, $this->currency_id, $payment->date->format('Y-m-d'));
                     }
                 }
 
@@ -99,7 +108,7 @@ class Order extends Model
 
         $paid = (double)$this->paid;
 
-        $debt = $summa - $paid;
+        $debt = $summa - $paid - $this->discount;
 
         if ($update) {
             Order::find($this->id)?->updateQuietly(['debt' => $debt]);

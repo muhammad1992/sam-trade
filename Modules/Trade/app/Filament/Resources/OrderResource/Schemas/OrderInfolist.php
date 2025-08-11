@@ -7,6 +7,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\TextSize;
 use Modules\Trade\Enums\OrderStatusesEnum;
+use Modules\Trade\Models\Order;
 
 class OrderInfolist
 {
@@ -50,6 +51,7 @@ class OrderInfolist
                             ->badge()
                             ->color('info')
                             ->size(TextSize::Large)
+                            ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                             ->numeric(),
 
                         TextEntry::make('paid')
@@ -57,6 +59,7 @@ class OrderInfolist
                             ->badge()
                             ->color('success')
                             ->size(TextSize::Large)
+                            ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                             ->numeric(),
 
                         TextEntry::make('debt')
@@ -64,6 +67,7 @@ class OrderInfolist
                             ->badge()
                             ->color(fn($state) => $state > 0 ? 'danger' : null)
                             ->size(TextSize::Large)
+                            ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                             ->numeric(),
                     ])
                     ->columns(3),

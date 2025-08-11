@@ -180,7 +180,7 @@ class OutFlowResource extends Resource
 
                 Action::make('order')
                     ->label('Продажа')
-                    ->url(fn($record) => url('trade/orders/' . str_replace('o', '', $record->id)))
+                    ->url(fn($record) => url('trade/orders/' . str_replace('oi', '', $record->type_id)))
                     ->openUrlInNewTab()
                     ->visible(function ($record) {
                         return $record->type == 'order';
@@ -221,6 +221,7 @@ class OutFlowResource extends Resource
             'amount',
             'note as note',
             DB::raw("'outflow' as type"),
+            'id as type_id',
         ]);
 
         $modelBQuery = OrderItem::query()
@@ -228,13 +229,14 @@ class OutFlowResource extends Resource
             ->whereNotNull('orders.date')
             ->whereNull('orders.deleted_at')
             ->select([
-                DB::raw('("orders"."id" || \'o\') as id'),
+                DB::raw('("order_items"."id" || \'oi\') as id'),
                 DB::raw('orders.date as date'),
-                DB::raw('1 as warehouse_id'), // Assuming default warehouse_id is 1
-                'item_id',
-                'amount',
+                'order_items.warehouse_id',
+                'order_items.item_id',
+                'order_items.amount',
                 DB::raw('orders.note as note'),
                 DB::raw("'order' as type"),
+                'orders.id as type_id',
             ]);
         $unionQuery = $modelAQuery->unionAll($modelBQuery);
 

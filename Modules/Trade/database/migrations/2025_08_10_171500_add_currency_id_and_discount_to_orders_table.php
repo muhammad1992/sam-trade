@@ -3,6 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Modules\Cash\Models\Currency;
 
 return new class extends Migration
 {
@@ -14,7 +15,7 @@ return new class extends Migration
         Schema::table('orders', function (Blueprint $table) {
             // Add currency_id with a default of 1 (assumed base currency, e.g., UZS)
             if (!Schema::hasColumn('orders', 'currency_id')) {
-                $table->foreignId('currency_id')->default(\Modules\Cash\Models\Currency::UZS_ID)->after('status')->constrained('currencies');
+                $table->foreignId('currency_id')->default(Currency::UZS_ID)->after('status')->constrained('currencies');
             }
 
             // Add discount as float with default 0

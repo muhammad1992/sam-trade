@@ -2,7 +2,9 @@
 
 namespace Modules\Trade\Filament\Resources\OrderResource\Schemas;
 
+use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -17,13 +19,14 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\HtmlString;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Enums\OrderStatusesEnum;
-use Modules\Trade\Models\Good;
+use Modules\Trade\Models\Item;
 use Modules\Trade\Models\Order;
 
 class OrderForm
@@ -92,40 +95,27 @@ class OrderForm
                     ->columnSpan(2)
                     ->rows(3),
 
+                Hidden::make('contract_sum_refresh')
+                    ->default(0)
+                    ->dehydrated(false),
+
                 TextEntry::make('contract_sum')
                     ->label(new HtmlString('&nbsp;'))
                     ->extraAttributes([
                         'class' => 'text-left font-bold',
                     ])
-                    ->state(function (?Order $record, Get $get) {
-                        $items = $get('items');
-                        $total = 0;
-                        foreach ($items as $item) {
-                            if ($item['amount'] && $item['price']) {
-                                $total += $item['amount'] * $item['price'];
-                            }
-                        }
-
-                        $payments = $get('payments') ?? [];
-                        $paid = 0;
-
-                        foreach ($payments as $payment) {
-                            $amount = (float)$payment['amount'] ?? 0;
-                            if ($amount > 0) {
-                                $currencyId = $payment['currency_id'] ?? 1;
-
-                                if ($currencyId == Currency::UZS_ID) {
-                                    $paid += $amount;
-                                } elseif ($currencyId == Currency::USD_ID) {
-                                    $currencyRate = (int)CurrencyRate::getRate(substr($payment['date'], 0, 10));
-                                    $paid += ($amount * $currencyRate);
-                                }
-                            }
-                        }
-
-                        return new HtmlString('Сумма: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($total, 0, thousands_separator: ' ') . ' сум' .
-                            '<br> Оплачено: &nbsp;&nbsp;' . number_format($paid, 0, thousands_separator: ' ') . ' сум' .
-                            '<br> Долг: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format(($total - $paid), 0, thousands_separator: ' ') . ' сум');
+                    ->beforeLabel(
+                        Action::make('refresh')
+                            ->label('Пересчитать')
+                            ->icon(Heroicon::OutlinedArrowPath)
+                            ->action(function (Get $get, Set $set) {
+                                $set('contract_sum_refresh', (int)($get('contract_sum_refresh') ?? 0) + 1);
+                            })
+                    )
+                    ->state(function (Get $get) {
+                        // create dependency on the hidden refresh toggle so clicking the action re-evaluates
+                        $get('contract_sum_refresh');
+                        return self::buildSummaryHtml($get);
                     }),
 
                 Flex::make([
@@ -137,13 +127,20 @@ class OrderForm
                                 ->label('С какого склада')
                                 ->default(Warehouse::MainId)
                                 ->options(Warehouse::query()->pluck('name', 'id'))
+                                ->reactive()
+                                ->afterStateUpdated(function ($state, Set $set, Get $get) {
+                                    $items = $get('items') ?? [];
+                                    foreach ($items as $index => $item) {
+                                        $set("items.$index.warehouse_id", $state);
+                                    }
+                                })
                                 ->required(),
 
                             Fieldset::make('Товары')
                                 ->schema([
                                     Repeater::make('items')
                                         ->addActionLabel('Добавить товар')
-                                        ->reactive()
+                                        ->debounce()
                                         ->relationship()
                                         ->label(new HtmlString('&nbsp;'))
                                         ->schema([
@@ -154,12 +151,25 @@ class OrderForm
                                                 ->searchable()
                                                 ->afterStateUpdated(function ($state, Get $get, Set $set) {
                                                     if ($state) {
-                                                        $item = Good::find($state);
+                                                        $item = Item::find($state);
                                                         if ($item) {
-                                                            $set('price', $item->price);
+                                                            // Save original price and currency from Item into hidden fields
+                                                            $set('item_price', $item->price);
+                                                            $set('item_currency_id', $item->currency_id);
+
+                                                            // Determine current order currency and date
+                                                            $orderCurrencyId = $get('../../currency_id');
+                                                            $orderDate = $get('../../date') ?? now()->format('Y-m-d');
+//                                                            $orderDate = is_string($orderDate) ? substr($orderDate, 0, 10) : (string)$orderDate;
+
+                                                            // Convert and set the visible price in order currency
+                                                            $price = OrderForm::convertPrice((float)$item->price, (int)$item->currency_id, (int)$orderCurrencyId, $orderDate);
+                                                            $set('price', $price);
                                                         }
                                                     } else {
                                                         $set('price', null);
+                                                        $set('item_price', null);
+                                                        $set('item_currency_id', null);
                                                     }
                                                 })
                                                 ->preload()
@@ -180,12 +190,12 @@ class OrderForm
                                                             TextInput::make('cost')
                                                                 ->label('Себестоимость')
                                                                 ->numeric()
-                                                                ->suffix(fn (Get $get)  => $get('currency_id') ? Currency::find($get('currency_id'))->name : ''),
+                                                                ->suffix(fn(Get $get) => $get('currency_id') ? Currency::find($get('currency_id'))->name : ''),
 
                                                             TextInput::make('price')
                                                                 ->label('Цена')
                                                                 ->numeric()
-                                                                ->suffix(fn (Get $get)  => $get('currency_id') ? Currency::find($get('currency_id'))->name : ''),
+                                                                ->suffix(fn(Get $get) => $get('currency_id') ? Currency::find($get('currency_id'))->name : ''),
 
                                                             TextInput::make('sort_order')
                                                                 ->default(1000)
@@ -206,6 +216,12 @@ class OrderForm
                                                 ->required()
                                                 ->minValue(0.01),
 
+                                            Hidden::make('item_price')
+                                                ->dehydrated(false),
+
+                                            Hidden::make('item_currency_id')
+                                                ->dehydrated(false),
+
                                             TextInput::make('price')
                                                 ->label('Цена')
                                                 ->hint(function ($state) {
@@ -215,10 +231,17 @@ class OrderForm
                                                     return '';
                                                 })
                                                 ->numeric()
-                                                ->suffix(fn (Get $get)  => $get('../../currency_id') ? Currency::find($get('../../currency_id'))->name : '')
+                                                ->suffix(fn(Get $get) => $get('../../currency_id') ? Currency::find($get('../../currency_id'))->name : '')
                                                 ->debounce()
                                                 ->required()
                                                 ->minValue(0),
+
+                                            //warehouse_id
+                                            Select::make('warehouse_id')
+                                                ->label('С какого склада')
+                                                ->relationship('warehouse', 'name')
+                                                ->default(fn(Get $get) => $get('../../warehouse_id') ?? Warehouse::MainId)
+                                                ->required(),
                                         ])
                                         ->columns(3)->columnSpanFull()
                                 ])
@@ -233,34 +256,59 @@ class OrderForm
 
 
                             Select::make('currency_id')
+                                ->selectablePlaceholder(false)
                                 ->label('Валюта продажи')
                                 ->default(Currency::UZS_ID)
                                 ->reactive()
-//                    ->afterStateUpdated(function ($state, Set $set, Get $get) {
-//                        $item = DevicePart::find($get('item_id'));
-//                        $currencyId = $state;
-//                        $price = ($item && $currencyId) ? self::getPrice($item, $currencyId) : null;
-//                        $set('price', $price);
-//                    })
+                                ->afterStateUpdated(function ($state, Set $set, Get $get) {
+                                    $items = $get('items') ?? [];
+                                    $date = $get('date') ?? now()->format('Y-m-d');
+//                                    $date = is_string($date) ? substr($date, 0, 10) : (string)$date;
+
+                                    foreach ($items as $index => $item) {
+                                        $item_id = isset($item['item_id']) ? (int)$item['item_id'] : null;
+                                        if (!$item_id) {
+                                            continue;
+                                        }
+                                        $item = Item::find($item_id);
+                                        if (!$item) {
+                                            continue;
+                                        }
+                                        $itemPrice = isset($item['item_price']) ? (float)$item['item_price'] : $item->price;
+                                        $itemCurrencyId = isset($item['item_currency_id']) ? (int)$item['item_currency_id'] : $item->currency_id;
+                                        if ($itemPrice !== null && $itemCurrencyId) {
+                                            $converted = OrderForm::convertPrice($itemPrice, $itemCurrencyId, (int)$state, $date);
+                                            $set("items.$index.price", $converted);
+                                        }
+                                    }
+                                })
                                 ->options(Currency::query()->pluck('name', 'id'))
                                 ->required(),
 
                             TextInput::make('discount')
                                 ->label('Сдача')
                                 ->numeric()
+                                ->hint(function ($state) {
+                                    if ($state) {
+                                        return number_format($state, 0, ',', ' ');
+                                    }
+                                    return '';
+                                })
                                 ->suffix(fn(Get $get) => $get('currency_id') ? Currency::find($get('currency_id'))->name : '')
                                 ->minValue(0)
-                                ->debounce(1000),
+                                ->debounce(),
 
                             Fieldset::make('Платежи')
                                 ->schema([
                                     Repeater::make('payments')
                                         ->relationship()
+                                        ->reactive()
                                         ->addActionLabel('Добавить платеж')
                                         ->label(new HtmlString('&nbsp;'))
                                         ->schema([
                                             DatePicker::make('date')
                                                 ->label('Дата')
+                                                ->reactive()
                                                 ->default(now())
                                                 ->required(),
 
@@ -280,8 +328,10 @@ class OrderForm
                                             Select::make('currency_id')
                                                 ->label('Валюта')
                                                 ->default(Currency::UZS_ID)
+                                                ->default(fn(Get $get) => $get('../../currency_id') ?? Currency::UZS_ID)
                                                 ->relationship('currency', 'name')
                                                 ->required()
+                                                ->reactive()
                                                 ->searchable()
                                                 ->preload(),
 
@@ -299,6 +349,81 @@ class OrderForm
                         ])->columns(2),
                 ])->from('2xl')->columnSpanFull()
             ])->columns(3);
+    }
+
+    // Общий билдер HTML для суммы/оплаты/сдачи/долга — вызывается из Placeholder::content()
+    private static function buildSummaryHtml(Get $get): HtmlString
+    {
+        $orderCurrencyId = (int)($get('currency_id'));
+        $currencyName = Currency::find($orderCurrencyId)->name ?? '';
+        $date = $get('date') ?? now()->format('Y-m-d');
+
+        $items = $get('items') ?? [];
+        $total = 0.0;
+        foreach ($items as $item) {
+            $amount = (float)($item['amount'] ?? 0);
+            $price = (float)($item['price'] ?? 0);
+            if ($amount > 0 && $price >= 0) {
+                $total += $amount * $price;
+            }
+        }
+
+        $payments = $get('payments') ?? [];
+        $paid = 0.0;
+        foreach ($payments as $payment) {
+            $amount = (float)($payment['amount'] ?? 0);
+            if ($amount > 0) {
+                $fromCurrencyId = (int)($payment['currency_id'] ?? Currency::UZS_ID);
+                $paymentDate = isset($payment['date'])
+                    ? substr((string)$payment['date'], 0, 10)
+                    : substr((string)$date, 0, 10);
+                $paid += self::convertPrice($amount, $fromCurrencyId, $orderCurrencyId, $paymentDate);
+            }
+        }
+
+        $discount = (float)($get('discount') ?? 0);
+        $debt = $total - $paid - $discount;
+
+        return new HtmlString(
+            'Сумма: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($total, 0, thousands_separator: ' ') . ' ' . $currencyName .
+            '<br> Оплачено: &nbsp;&nbsp;' . number_format($paid, 0, thousands_separator: ' ') . ' ' . $currencyName .
+            '<br> Сдача: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($discount, 0, thousands_separator: ' ') . ' ' . $currencyName .
+            '<br> Долг: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($debt, 0, thousands_separator: ' ') . ' ' . $currencyName
+        );
+    }
+
+
+    /**
+     * Important: only USD to UZS and UZS to USD conversion is supported
+     * @param float $price
+     * @param int $fromCurrencyId
+     * @param int $toCurrencyId
+     * @param string $date
+     * @return float
+     */
+    public static function convertPrice(float $price, int $fromCurrencyId, int $toCurrencyId, string $date): float
+    {
+        if ($fromCurrencyId === $toCurrencyId) {
+            return (float)$price;
+        }
+
+        $date = substr($date, 0, 10);
+
+        $rate = (float)(CurrencyRate::getRate($date, Currency::USD_ID) ?? 0);
+
+        if ($rate <= 0) {
+            return 0.0;
+        }
+
+        if ($fromCurrencyId === Currency::UZS_ID && $toCurrencyId === Currency::USD_ID) {
+            return (float)($price / $rate);
+        }
+
+        if ($fromCurrencyId === Currency::USD_ID && $toCurrencyId === Currency::UZS_ID) {
+            return (float)($price * $rate);
+        }
+
+        return (float)$price;
     }
 
     public static function mutateFormDataBeforeFill(array $data): array

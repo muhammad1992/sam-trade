@@ -8,6 +8,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Modules\Trade\Models\Good;
+use Modules\Trade\Models\OrderItem;
 
 class ItemsRelationManager extends RelationManager
 {
@@ -48,6 +49,7 @@ class ItemsRelationManager extends RelationManager
                     ->label('Цена')
                     ->numeric()
                     ->required()
+                    ->suffix(fn(OrderItem $record) => $record->order->currency_id ? " {$record->order->currency->name}" : '')
                     ->minValue(0),
             ]);
     }
@@ -62,17 +64,20 @@ class ItemsRelationManager extends RelationManager
 
                 Tables\Columns\TextColumn::make('amount')
                     ->label('Количество')
+                    ->alignCenter()
                     ->numeric(),
 
                 Tables\Columns\TextColumn::make('price')
                     ->label('Цена')
-                    ->suffix(fn ($record) => $record->item_id ? " {$record->item->currency->name}" : '')
+                    ->alignRight()
+                    ->suffix(fn(OrderItem $record) => $record->order->currency_id ? " {$record->order->currency->name}" : '')
                     ->numeric(),
 
                 Tables\Columns\TextColumn::make('total')
                     ->label('Итого')
+                    ->alignRight()
                     ->state(fn($record) => $record->amount * $record->price)
-                    ->suffix(fn ($record) => $record->item_id ? " {$record->item->currency->name}" : '')
+                    ->suffix(fn(OrderItem $record) => $record->order->currency_id ? " {$record->order->currency->name}" : '')
                     ->numeric(),
             ]);
     }
