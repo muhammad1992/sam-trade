@@ -99,7 +99,7 @@ class GoodResource extends Resource
 
                 TextColumn::make('price')
                     ->label('Цена')
-                    ->formatStateUsing(fn ($state) => number_format($state, 0, '.', ' '))
+                    ->numeric()
                     ->suffix(fn ($record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->alignRight()
                     ->sortable(),
