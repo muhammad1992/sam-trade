@@ -105,8 +105,8 @@ class WarehouseBalanceResource extends Resource
                     ->schema([
                         Select::make('item_id')
                             ->relationship('item', 'name')
-                            ->label('Запчасть')
-                            ->placeholder('Выберите запчасть')
+                            ->label('Товар')
+                            ->placeholder('Выберите товар')
                     ])
                     ->query(function ($query, $data) {
                         if (!$data['item_id']) return $query;
