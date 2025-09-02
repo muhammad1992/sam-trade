@@ -146,7 +146,7 @@ class CalculateWarehouseBalanceFromDate
                     FROM order_items oi
                     INNER JOIN orders o ON oi.order_id = o.id
                     WHERE o.status = 3 AND o.deleted_at IS NULL AND oi.deleted_at IS NULL
-                    GROUP BY o.date, oi.item_id
+                    GROUP BY o.date, oi.warehouse_id, oi.item_id
                 ) oi ON d.date = oi.date AND d.item_id = oi.item_id AND oi.warehouse_id = d.warehouse_id
 
                 ORDER BY d.date, d.warehouse_id, d.item_id
