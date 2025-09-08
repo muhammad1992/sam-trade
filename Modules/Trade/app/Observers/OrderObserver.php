@@ -3,6 +3,7 @@
 namespace Modules\Trade\Observers;
 
 use Modules\Inventory\Actions\CalculateWarehouseBalanceFromDate;
+use Modules\Trade\Actions\AllocateCustomerPaymentsFifo;
 use Modules\Trade\Models\Order;
 use Modules\Trade\Models\OrderItem;
 use Modules\Trade\Models\OrderPayment;
@@ -11,12 +12,20 @@ class OrderObserver
 {
     public function created(Order $order): void
     {
-        $order->calculateDebt();
+        if ($order->customer_id) {
+            AllocateCustomerPaymentsFifo::run($order->customer_id);
+        } else {
+            $order->calculateDebt();
+        }
     }
 
     public function updated(Order $order): void
     {
-        $order->calculateDebt();
+        if ($order->customer_id) {
+            AllocateCustomerPaymentsFifo::run($order->customer_id);
+        }else{
+            $order->calculateDebt();
+        }
 
         CalculateWarehouseBalanceFromDate::run($order->date);
         if (!$order->originalIsEquivalent('date')) {
@@ -51,15 +60,24 @@ class OrderObserver
     public function deleted(Order $order): void
     {
         CalculateWarehouseBalanceFromDate::run($order->date);
+        if ($order->customer_id) {
+            AllocateCustomerPaymentsFifo::run($order->customer_id);
+        }
     }
 
     public function restored(Order $order): void
     {
         CalculateWarehouseBalanceFromDate::run($order->date);
+        if ($order->customer_id) {
+            AllocateCustomerPaymentsFifo::run($order->customer_id);
+        }
     }
 
     public function forceDeleted(Order $order): void
     {
         CalculateWarehouseBalanceFromDate::run($order->date);
+        if ($order->customer_id) {
+            AllocateCustomerPaymentsFifo::run($order->customer_id);
+        }
     }
 }

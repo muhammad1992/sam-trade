@@ -10,6 +10,7 @@ use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Tables\Columns\SelectColumn;
+use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
@@ -40,12 +41,14 @@ class OrderTable
                 TextColumn::make('summa')
                     ->label('Сумма')
                     ->alignRight()
+//                    ->summarize(Sum::make())
                     ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->numeric(),
 
                 TextColumn::make('paid')
                     ->label('Оплачено')
                     ->alignRight()
+//                    ->summarize(Sum::make())
                     ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->numeric(),
 
@@ -54,6 +57,7 @@ class OrderTable
                     ->alignRight()
                     ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->sortable()
+                    ->summarize(Sum::make())
                     ->numeric(),
 
                 SelectColumn::make('status')
