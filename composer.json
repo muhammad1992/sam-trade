@@ -14,10 +14,6 @@
         },
         {
             "type": "vcs",
-            "url": "https://github.com/dohoangdinhtien/filament-modules.git"
-        },
-        {
-            "type": "vcs",
             "url": "https://github.com/StealthMicro/filament-phone-numbers.git"
         }
     ],
@@ -25,12 +21,12 @@
         "php": "^8.4",
         "ext-zip": "*",
         "arnyee/laravel-opcache": "dev-main",
-        "bezhansalleh/filament-shield": "~4.0.0-beta2",
+        "bezhansalleh/filament-shield": "4.0.0-beta2",
         "cheesegrits/filament-phone-numbers": "@dev",
         "codeat3/blade-google-material-design-icons": "^1.19",
         "codeat3/blade-phosphor-icons": "^2.2",
         "codeat3/blade-teeny-icons": "^1.10",
-        "dohoangdinhtien/filament-modules": "1.0.2",
+        "coolsam/modules": "^v5.0.6",
         "filament/filament": "^4.0",
         "filament/forms": "^4.0",
         "ijpatricio/mingle": "v0.0.21",
