@@ -288,6 +288,10 @@ class OrderForm
                             TextInput::make('discount')
                                 ->label('Сдача')
                                 ->numeric()
+                                ->default(0)
+                                ->dehydrateStateUsing(function ($state) {
+                                    return ($state === null || $state === '' || !is_numeric($state)) ? 0 : (float)$state;
+                                })
                                 ->hint(function ($state) {
                                     if ($state) {
                                         return number_format($state, 0, ',', ' ');
@@ -442,6 +446,11 @@ class OrderForm
         $month = $data['month'];
 
         $data['date'] = $year . '-' . str_pad($month, 2, '0', STR_PAD_LEFT) . '-01';
+
+        // Ensure discount is saved as 0 when empty
+        if (!isset($data['discount']) || $data['discount'] === null || $data['discount'] === '' || !is_numeric($data['discount'])) {
+            $data['discount'] = 0;
+        }
 
         return $data;
     }
