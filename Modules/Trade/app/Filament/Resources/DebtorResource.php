@@ -2,7 +2,6 @@
 
 namespace Modules\Trade\Filament\Resources;
 
-use Filament\Actions\ViewAction;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
@@ -12,7 +11,10 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
 use Modules\Cash\Models\Currency;
+use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\DebtorResource\Pages\ListDebtors;
+use Modules\Trade\Filament\Resources\OrderResource;
+use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\Order;
 
 class DebtorResource extends Resource
@@ -35,41 +37,21 @@ class DebtorResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('date')
-                    ->label('Дата')
-                    ->date()
-                    ->sortable(),
-
                 TextColumn::make('customer.name')
                     ->label('Клиент')
                     ->searchable()
                     ->sortable(),
-
-                TextColumn::make('summa')
-                    ->label('Сумма заказа')
-                    ->alignRight()
-                    ->color('info')
-                    ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
-                    ->numeric(),
-
-                TextColumn::make('paid')
-                    ->label('Оплачено')
-                    ->alignRight()
-                    ->color('success')
-                    ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
-                    ->numeric(),
 
                 TextColumn::make('debt')
                     ->label('Долг')
                     ->alignRight()
                     ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->numeric()
-                    ->color(fn($state) => $state > 0 ? 'danger' : null)
                     ->summarize([
                         Summarizer::make()
                             ->label('Общий долг')
                             ->using(function (string $attribute, \Illuminate\Database\Query\Builder $query) {
-                                // Get distinct currency IDs present in the filtered result set
+                                // Distinct currencies present in the current result set
                                 $currencyIds = $query->clone()->select('currency_id')->distinct()->pluck('currency_id')->filter();
 
                                 // Map currency id => name
@@ -89,18 +71,41 @@ class DebtorResource extends Resource
             ->filters([
                 SelectFilter::make('customer_id')
                     ->label('Клиент')
-                    ->relationship('customer', 'name')
+                    ->options(fn() => Customer::query()->orderBy('name')->pluck('name', 'id')->all())
                     ->searchable()
                     ->multiple()
-                    ->preload(),
+                    ->preload()
+                    ->query(function (Builder $query, array $data) {
+                        if (! empty($data)) {
+                            $ids = array_values(array_filter($data));
+                            if (! empty($ids)) {
+                                $query->whereIn('customer_id', $ids);
+                            }
+                        }
+
+                        return $query;
+                    }),
             ], FiltersLayout::AboveContent)
             ->defaultSort('debt', 'desc')
-            ->modifyQueryUsing(fn(Builder $query) => $query->where('debt', '>', 0))
-            ->recordActions([
-                ViewAction::make()
-                    ->label('Посмотреть заказ')
-                    ->url(fn(Order $record): string => OrderResource::getUrl('view', ['record' => $record])),
-            ]);
+            ->modifyQueryUsing(function (Builder $query) {
+                // Aggregate debts by customer and currency
+                $query
+                    ->where('debt', '>', 0)
+                    ->selectRaw('customer_id as id, customer_id, currency_id, SUM(debt) as debt')
+                    ->groupBy('customer_id', 'currency_id');
+            })
+            ->defaultKeySort(false)
+            ->recordUrl(function (Order $record): string {
+                // Open OrderResource list with Completed tab and filtered by customer
+                return OrderResource::getUrl('index', [
+                    'tab' => OrderStatusesEnum::COMPLETED->label(),
+                    'filters' => [
+                        'customer_id' => [
+                            'customer_id' => $record->customer_id,
+                        ],
+                    ],
+                ]);
+            });
     }
 
     public static function getPages(): array
