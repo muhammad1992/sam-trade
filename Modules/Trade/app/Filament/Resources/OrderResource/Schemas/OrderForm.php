@@ -172,6 +172,7 @@ class OrderForm
                                                         $set('item_currency_id', null);
                                                     }
                                                 })
+                                                ->columnSpan(3)
                                                 ->preload()
                                                 ->createOptionForm([
                                                     Grid::make(2)
@@ -230,6 +231,7 @@ class OrderForm
                                                     }
                                                     return '';
                                                 })
+                                                ->columnSpan(2)
                                                 ->numeric()
                                                 ->suffix(fn(Get $get) => $get('../../currency_id') ? Currency::find($get('../../currency_id'))->name : '')
                                                 ->debounce()
@@ -241,9 +243,10 @@ class OrderForm
                                                 ->label('С какого склада')
                                                 ->relationship('warehouse', 'name')
                                                 ->default(fn(Get $get) => $get('../../warehouse_id') ?? Warehouse::MainId)
+                                                ->columnSpan(3)
                                                 ->required(),
                                         ])
-                                        ->columns(3)->columnSpanFull()
+                                        ->columns(6)->columnSpanFull()
                                 ])
                                 ->columnSpanFull(),
                         ])
