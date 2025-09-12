@@ -2,34 +2,29 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Grid;
-use Filament\Forms\Components\Radio;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\TextInput;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
-use Modules\Inventory\Filament\Resources\WarehouseTransferResource\Pages\ListWarehouseTransfers;
-use Filament\Forms;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
-use Filament\Tables;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
-use Modules\Inventory\Filament\Resources\WarehouseTransferResource\Pages;
+use Modules\Inventory\Filament\Resources\WarehouseTransferResource\Pages\ListWarehouseTransfers;
 use Modules\Inventory\Filament\Resources\WarehouseTransferResource\RelationManagers;
+use Modules\Inventory\Models\Item;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Inventory\Models\WarehouseTransfer;
-use Modules\Inventory\Models\Item;
 use Modules\Repair\Models\DeviceType;
 
 class WarehouseTransferResource extends Resource
@@ -40,85 +35,73 @@ class WarehouseTransferResource extends Resource
     protected static ?string $breadcrumb = 'Перевозки между складами';
     protected static ?string $label = 'Перевозки между складами';
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Склад';
+    protected static string|\UnitEnum|null $navigationGroup = 'Склад';
     protected static ?int $navigationSort = 4;
 
     public static function form(Schema $schema): Schema
     {
         return $schema
             ->components([
-                Grid::make(1)
+                Grid::make()
+                    ->columnSpanFull()
                     ->schema([
 
                         Grid::make()
+                            ->columnSpanFull()
                             ->schema([
-                                Radio::make('warehouse_transfer')
-                                    ->label('Складской трансфер')
-                                    ->options(function () {
-                                        $warehouses = Warehouse::all();
-                                        $options = [];
-
-                                        foreach ($warehouses as $from) {
-                                            foreach ($warehouses as $to) {
-                                                if ($from->id !== $to->id) { // O'zidan o'ziga yo'nalishni chiqarib tashlash
-                                                    $options["{$from->id}-{$to->id}"] = "{$from->name} -> {$to->name}";
+                                Grid::make(2)
+                                    ->schema([
+                                        Radio::make('from_warehouse_id')
+                                            ->label('Из склада')
+                                            ->options(fn() => Warehouse::query()->pluck('name', 'id'))
+                                            ->reactive()
+                                            ->required()
+                                            ->rules(['different:to_warehouse_id'])
+                                            ->afterStateUpdated(function ($state, callable $set, callable $get) {
+                                                if ($state && $state === $get('to_warehouse_id')) {
+                                                    $set('from_warehouse_id', null);
                                                 }
-                                            }
-                                        }
-                                        return $options;
-                                    })
-                                    ->reactive()
-//                            ->default(function () {
-//                                $firstWarehouse = Warehouse::first();
-//                                $secondWarehouse = Warehouse::skip(1)->first();
-//                                return $firstWarehouse && $secondWarehouse ? "{$firstWarehouse->id}-{$secondWarehouse->id}" : null;
-//                            })
-                                    ->afterStateUpdated(function ($state, callable $set) {
-                                        $set('selected_warehouse_transfer', $state); // Tanlangan qiymatni saqlash uchun
-                                    })
-                                    ->required()
+                                            }),
+                                        Radio::make('to_warehouse_id')
+                                            ->label('На склад')
+                                            ->options(fn() => Warehouse::query()->pluck('name', 'id'))
+                                            ->reactive()
+                                            ->required()
+                                            ->rules(['different:from_warehouse_id'])
+                                            ->afterStateUpdated(function ($state, callable $set, callable $get) {
+                                                // Prevent selecting the same warehouse for from and to
+                                                if ($state && $state === $get('from_warehouse_id')) {
+                                                    $set('to_warehouse_id', null);
+                                                }
+                                            }),
+                                    ])
                                     ->columnSpan(2),
 
                                 DatePicker::make('date')
                                     ->label('Дата')
                                     ->required()
-                                    ->default(now())
-                                    ->columnSpan(2),
+                                    ->default(now()),
                                 Textarea::make('note')
-                                    ->label('Примечание')
-                                    ->columnSpan(3),
+                                    ->columnSpan(3)
+                                    ->label('Примечание'),
 
-                            ])->columns(7),
+                            ])->columns(3),
 
                         Repeater::make('items')
                             ->label('Добавить элементы')
                             ->schema([
                                 Grid::make(3)
                                     ->schema([
-                                        Select::make('type_id')
-                                            ->label('Тип устройства')
-                                            ->searchable()
-                                            ->reactive()
-                                            ->options(DeviceType::all()->pluck('name', 'id'))
-                                            ->afterStateUpdated(fn(callable $set) => $set('item_id', null))
-                                            ->default(fn($record) => $record?->item?->type_id)
-                                            ->required(),
 
                                         Select::make('item_id')
-                                            ->label('Запчасть')
+                                            ->label('Товар')
                                             ->reactive()
                                             ->searchable()
-                                            ->options(function (callable $get) {
-                                                $typeId = $get('type_id'); // Type ID ni oladi
-                                                if (!$typeId) {
-                                                    return []; // Agar type tanlanmagan bo‘lsa, bo‘sh array
-                                                }
-                                                return DeviceType::find($typeId)->parts()
-                                                    ->select('goods.id', 'goods.name')
-                                                    ->pluck('name', 'id');
-                                            })
+                                            ->preload()
+                                            ->columnSpan(2)
+                                            ->relationship('item', 'name')
                                             ->default(fn($record) => $record?->item_id),
 
                                         TextInput::make('amount')
@@ -158,29 +141,15 @@ class WarehouseTransferResource extends Resource
                             ->required(),
 
                         Grid::make(3)
+                            ->columnSpanFull()
                             ->schema([
-                                Select::make('type_id')
-                                    ->label('Тип устройства')
-                                    ->searchable()
-                                    ->reactive()
-                                    ->options(DeviceType::all()->pluck('name', 'id'))
-                                    ->afterStateUpdated(fn(callable $set) => $set('item_id', null))
-                                    ->default(fn($record) => $record?->item?->type_id)
-                                    ->required(),
-
                                 Select::make('item_id')
-                                    ->label('Запчасть')
+                                    ->label('Товар')
                                     ->reactive()
                                     ->searchable()
-                                    ->options(function (callable $get) {
-                                        $typeId = $get('type_id'); // Type ID ni oladi
-                                        if (!$typeId) {
-                                            return []; // Agar type tanlanmagan bo‘lsa, bo‘sh array
-                                        }
-                                        return DeviceType::find($typeId)->parts()
-                                            ->select('goods.id', 'goods.name')
-                                            ->pluck('name', 'id');
-                                    })
+                                    ->preload()
+                                    ->columnSpan(2)
+                                    ->relationship('item', 'name')
                                     ->default(fn($record) => $record?->item_id),
 
                                 TextInput::make('amount')
@@ -248,7 +217,7 @@ class WarehouseTransferResource extends Resource
                     ->badge()
                     ->sortable(),
                 TextColumn::make('item.name')
-                    ->label('Запчасть')
+                    ->label('Товар')
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('amount')
@@ -257,62 +226,36 @@ class WarehouseTransferResource extends Resource
                     ->sortable(),
             ])
             ->filters([
-                SelectFilter::make('warehouse_transfer')
+                Filter::make('warehouse_transfer')
                     ->label('Складской трансфер')
-                    ->options(function () {
-                        $warehouses = Warehouse::all();
-                        $options = [];
-
-                        foreach ($warehouses as $from) {
-                            foreach ($warehouses as $to) {
-                                if ($from->id !== $to->id) { // O'zidan o'ziga yo'nalishni chiqarib tashlash
-                                    $options["{$from->id}-{$to->id}"] = "{$from->name} -> {$to->name}";
-                                }
-                            }
-                        }
-                        return $options;
-                    })->query(function ($query, $data) {
-                        if ($data['value']) {
-                            [$from, $to] = explode('-', $data['value']);
-                            $query->where(function ($subQuery) use ($data, $to, $from) {
-                                $subQuery->where('from_warehouse_id', $from)
-                                    ->where('to_warehouse_id', $to);
-                            });
-                        }
-                    })
-                    ->preload(),
-                Filter::make('type_item')
                     ->schema([
-                        Select::make('type_id')
-                            ->label('Тип устройства')
-                            ->searchable()
-                            ->options(DeviceType::all()->pluck('name', 'id'))
-                            ->reactive()
-                            ->afterStateUpdated(fn($state, callable $set) => $set('item_id', null)),
-
-                        Select::make('item_id')
-                            ->label('Запчасть')
-                            ->searchable()
-                            ->optionsLimit(200)
-                            ->options(function (Get $get) {
-                                $typeId = $get('type_id');
-                                if ($typeId) {
-                                    return DeviceType::find($typeId)->parts()
-                                        ->select('goods.id', 'goods.name')
-                                        ->pluck('name', 'id');
-                                }
-                                return [];
-                            })
+                        Select::make('from_warehouse_id')
+                            ->label('Из склада')
+                            ->options(Warehouse::all()->pluck('name', 'id'))
+                            ->searchable(),
+                        Select::make('to_warehouse_id')
+                            ->label('На склад')
+                            ->options(Warehouse::all()->pluck('name', 'id'))
+                            ->searchable(),
                     ])->columns(2)
                     ->query(function ($query, $data) {
-                        if ($data['type_id']) {
-                            $query->whereHas('item', function ($q) use ($data) {
-                                $q->whereHas('types', function ($q) use ($data) {
-                                    $q->where('device_types.id', $data['type_id']);
-                                });
-                            });
+                        if (!empty($data['from_warehouse_id'])) {
+                            $query->where('from_warehouse_id', $data['from_warehouse_id']);
                         }
-                        if ($data['type_id'] && $data['item_id']) {
+                        if (!empty($data['to_warehouse_id'])) {
+                            $query->where('to_warehouse_id', $data['to_warehouse_id']);
+                        }
+                    }),
+                Filter::make('type_item')
+                    ->schema([
+                        Select::make('item_id')
+                            ->label('Товар')
+                            ->searchable()
+                            ->preload()
+                            ->relationship('item', 'name')
+                    ])->columns(1)
+                    ->query(function ($query, $data) {
+                        if ($data['item_id']) {
                             $query->where('item_id', $data['item_id']);
                         }
                     }),
@@ -325,13 +268,7 @@ class WarehouseTransferResource extends Resource
             ], FiltersLayout::AboveContent)
             ->filtersFormColumns(3)
             ->recordActions([
-                EditAction::make()
-                    ->mutateRecordDataUsing(function (array $data): array {
-//                        dd($data);
-                        $data['warehouse_transfer'] = $data['from_warehouse_id'] . '-' . $data['to_warehouse_id'];
-                        $data['type_id'] = Item::find($data['item_id'])->types()->first()->id;
-                        return $data;
-                    }),
+                EditAction::make(),
                 DeleteAction::make(),
             ])
             ->toolbarActions([

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Inventory\Filament\Resources\WarehouseTransferResource;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
-use pxlrbt\FilamentExcel\Actions\Pages\ExportAction;
+use pxlrbt\FilamentExcel\Actions\ExportAction;
 use pxlrbt\FilamentExcel\Exports\ExcelExport;
 
 class ListWarehouseTransfers extends ListRecords
@@ -26,7 +26,8 @@ class ListWarehouseTransfers extends ListRecords
             ])->color('success'),
             CreateAction::make()
                 ->using(function (array $data, string $model): ?Model {
-                    [$from, $to] = explode('-', $data['warehouse_transfer']);
+                    $from = $data['from_warehouse_id'] ?? null;
+                    $to = $data['to_warehouse_id'] ?? null;
                     $note = $data['note'] ?? '';
                     $date = $data['date'] ?? '';
 

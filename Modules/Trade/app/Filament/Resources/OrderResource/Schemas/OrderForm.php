@@ -257,7 +257,6 @@ class OrderForm
                         ->contained(false)
                         ->schema([
 
-
                             Select::make('currency_id')
                                 ->selectablePlaceholder(false)
                                 ->label('Валюта продажи')
