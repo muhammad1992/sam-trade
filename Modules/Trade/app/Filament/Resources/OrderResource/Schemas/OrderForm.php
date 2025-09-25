@@ -388,7 +388,7 @@ class OrderForm
         }
 
         $discount = (float)($get('discount') ?? 0);
-        $debt = $total - $paid - $discount;
+        $debt = $total - $paid + $discount;
 
         return new HtmlString(
             'Сумма: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($total, 0, thousands_separator: ' ') . ' ' . $currencyName .
