@@ -153,9 +153,15 @@ class OrderTable
             ->defaultSort('date', 'desc')
             ->defaultKeySort()
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
-                DeleteAction::make(),
+                ViewAction::make()
+                    ->button()
+                    ->label(''),
+                EditAction::make()
+                    ->button()
+                    ->label(''),
+                DeleteAction::make()
+                    ->button()
+                    ->label(''),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
