@@ -9,12 +9,16 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Models\Order;
 
@@ -149,6 +153,10 @@ class OrderTable
                             });
                         }
                     }),
+
+                SelectFilter::make('warehouse_id')
+                    ->label('С какого склада')
+                    ->options(Warehouse::query()->pluck('name', 'id')),
             ], FiltersLayout::AboveContentCollapsible)
             ->defaultSort('date', 'desc')
             ->defaultKeySort()
