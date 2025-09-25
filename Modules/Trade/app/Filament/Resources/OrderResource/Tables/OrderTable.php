@@ -82,7 +82,6 @@ class OrderTable
                             return '—';
                         }
 
-                        // HTML qaytaramiz
                         return $record->items
                             ->map(fn($item) => "{$item->item->name} - {$item->amount}")
                             ->join('<br>');
