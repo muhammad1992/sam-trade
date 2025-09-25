@@ -29,8 +29,8 @@ services:
       PHP_INI_SCAN_DIR: "/usr/local/etc/php/custom.d:/usr/local/etc/php/conf.d"
     #      XDEBUG_CONFIG: "client_host=${XDEBUG_REMOTE_HOST} client_port=9005 start_with_request=yes"
     networks:
-      trade:
-        ipv4_address: '${DOCKER_IP_BEGIN:-172.131.0}.2'
+      repair:
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.136.0}.2'
     depends_on:
       - pgsql
 
@@ -46,8 +46,8 @@ services:
       - ./:/var/www
       - ./infrastructure/docker/nginx/conf.d/:/etc/nginx/conf.d/
     networks:
-      trade:
-        ipv4_address: '${DOCKER_IP_BEGIN:-172.131.0}.3'
+      repair:
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.136.0}.3'
 
   #Node service
   node:
@@ -60,8 +60,8 @@ services:
     volumes:
       - ./:/var/www
     networks:
-      trade:
-        ipv4_address: '${DOCKER_IP_BEGIN:-172.131.0}.7'
+      repair:
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.136.0}.7'
 
   #  mysql:
   #    image: mysql/mysql-server:5.7.34
@@ -75,10 +75,10 @@ services:
   #      MYSQL_USER: '${DB_USERNAME}'
   #      MYSQL_PASSWORD: '${DB_PASSWORD}'
   #    volumes:
-  #      - 'trade-mysql:/var/lib/mysql'
+  #      - 'repair-mysql:/var/lib/mysql'
   #    networks:
-  #      trade:
-  #        ipv4_address: '${DOCKER_IP_BEGIN:-172.131.0}.4'
+  #      repair:
+  #        ipv4_address: '${DOCKER_IP_BEGIN:-172.136.0}.4'
   #    healthcheck:
   #      test: [ "CMD", "mysqladmin", "ping", "-p${DB_PASSWORD}" ]
   #      retries: 3
@@ -95,12 +95,12 @@ services:
       POSTGRES_USER: '${DB_USERNAME}'
       POSTGRES_PASSWORD: '${DB_PASSWORD}'
     volumes:
-      - 'trade-pgsql:/var/lib/postgresql/data'
+      - 'repair-pgsql:/var/lib/postgresql/data'
       - ./storage/backups:/backups
     #      - './vendor/laravel/sail/database/pgsql/create-testing-database.sql:/docker-entrypoint-initdb.d/10-create-testing-database.sql'
     networks:
-      trade:
-        ipv4_address: '${DOCKER_IP_BEGIN:-172.131.0}.4'
+      repair:
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.136.0}.4'
     healthcheck:
       test: [ "CMD", "pg_isready", "-q", "-d", "${DB_DATABASE}", "-U", "${DB_USERNAME}" ]
       retries: 3
@@ -114,11 +114,11 @@ services:
     ports:
       - '${DOCKER_PGADMIN_PORT:-8314}:80'
     environment:
-      PGADMIN_DEFAULT_EMAIL: "admin@trade.uz"
+      PGADMIN_DEFAULT_EMAIL: "admin@repair.uz"
       PGADMIN_DEFAULT_PASSWORD: "4680"
     networks:
-      trade:
-        ipv4_address: '${DOCKER_IP_BEGIN:-172.131.0}.5'
+      repair:
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.136.0}.5'
     depends_on:
       - pgsql
 
@@ -129,13 +129,13 @@ services:
       - '${DOCKER_MINIO_PORT:-9001}:9000'
       - '${DOCKER_MINIO_CONSOLE_PORT:-8900}:8900'
     environment:
-      MINIO_ROOT_USER: 'tradeuser'
+      MINIO_ROOT_USER: 'repairuser'
       MINIO_ROOT_PASSWORD: 'password'
     volumes:
-      - 'trade-minio:/data/minio'
+      - 'repair-minio:/data/minio'
     networks:
-      trade:
-        ipv4_address: '${DOCKER_IP_BEGIN:-172.131.0}.8'
+      repair:
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.136.0}.8'
     command: minio server /data/minio --console-address ":8900"
     healthcheck:
       test: [ "CMD", "curl", "-f", "http://localhost:9000/minio/health/live" ]
@@ -148,10 +148,10 @@ services:
     ports:
       - '${DOCKER_REDIS_PORT:-6379}:6379'
     volumes:
-      - 'trade-redis:/data'
+      - 'repair-redis:/data'
     networks:
-      trade:
-        ipv4_address: '${DOCKER_IP_BEGIN:-172.131.0}.9'
+      repair:
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.136.0}.9'
     healthcheck:
       test: [ "CMD", "redis-cli", "ping" ]
       retries: 3
@@ -168,24 +168,24 @@ services:
       #      - 9443:9443
       - '${DOCKER_PORTAINER_PORT:-9035}:9000'
     networks:
-      trade:
-        ipv4_address: '${DOCKER_IP_BEGIN:-172.131.0}.6'
+      repair:
+        ipv4_address: '${DOCKER_IP_BEGIN:-172.136.0}.6'
 
 networks:
-  trade:
+  repair:
     driver: bridge
     ipam:
       config:
-        - subnet: '${DOCKER_IP_BEGIN:-172.131.0}.0/24'
+        - subnet: '${DOCKER_IP_BEGIN:-172.136.0}.0/24'
     driver_opts:
-      com.docker.network.bridge.name: '${DOCKER_BRIDGE_NAME:-br_trade}'
+      com.docker.network.bridge.name: '${DOCKER_BRIDGE_NAME:-br_repair}'
 
 volumes:
-  #  trade-mysql:
+  #  repair-mysql:
   #    driver: local
-  trade-pgsql:
+  repair-pgsql:
     driver: local
-  trade-minio:
+  repair-minio:
     driver: local
-  trade-redis:
+  repair-redis:
     driver: local

@@ -60,6 +60,36 @@ class OrderTable
                     ->summarize(Sum::make())
                     ->numeric(),
 
+//                TextColumn::make('products')
+//                    ->label('Товары')
+//                    ->getStateUsing(fn() => 'Tavarlar')
+//                    ->description(function (Order $record) {
+//                        if ($record->items->isEmpty()) {
+//                            return '—';
+//                        }
+//
+//                        return $record->items
+//                            ->map(fn($item) => "{$item->item->name} - {$item->amount}")
+//                            ->implode(PHP_EOL);
+//                    })
+//                    ->limit(2, end: ' (more)'),
+
+                TextColumn::make('products')
+                    ->label('Товары')
+                    ->getStateUsing(fn() => 'Tavarlar')
+                    ->formatStateUsing(function ($state, Order $record) {
+                        if ($record->items->isEmpty()) {
+                            return '—';
+                        }
+
+                        // HTML qaytaramiz
+                        return $record->items
+                            ->map(fn($item) => "{$item->item->name} - {$item->amount}")
+                            ->join('<br>');
+                    })
+                    ->html()
+                    ->limit(200, end: ' (more)'),
+
                 SelectColumn::make('status')
                     ->label('Статус')
                     ->options(OrderStatusesEnum::getAllAsOptions())
