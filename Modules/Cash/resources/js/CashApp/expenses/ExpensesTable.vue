@@ -239,6 +239,15 @@ const saveEditedExpense = () => {
                             variant="text"
                             size="small"/>
 
+                    <Button label="Сдача за продажи"
+                            icon="pi pi-arrow-up-right"
+                            v-if="data.source==='order_changes'"
+                            as="a" :href="`/trade/orders/${data.item_id}`"
+                            target="_blank"
+                            severity="info"
+                            variant="text"
+                            size="small"/>
+
                     <Button v-if="data.source==='expenses'" icon="pi pi-pencil" variant="text" rounded class="mr-2"
                             @click="editExpense(data)"/>
                     <Button v-if="data.source==='expenses'" icon="pi pi-trash" variant="text" rounded

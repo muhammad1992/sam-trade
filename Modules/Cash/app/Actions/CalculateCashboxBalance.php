@@ -53,7 +53,8 @@ class CalculateCashboxBalance
                      COALESCE(ce_in.total, 0) as exchange_in,
                      COALESCE(ce_out.total, 0) as exchange_out,
                      COALESCE(ct_in.total, 0) as transfer_in,
-                     COALESCE(ct_out.total, 0) as transfer_out
+                     COALESCE(ct_out.total, 0) as transfer_out,
+                     COALESCE(oc.total, 0) as order_change
                  FROM (
                           SELECT DISTINCT date
                           FROM (
@@ -77,6 +78,10 @@ class CalculateCashboxBalance
                                    SELECT date FROM cashbox_transfers
                                    WHERE (from_cashbox_id = :cashbox_id OR to_cashbox_id = :cashbox_id)
                                      AND currency_id = :currency_id
+                                     AND date >= :from_date AND deleted_at IS NULL
+                                   UNION ALL
+                                   SELECT date FROM order_changes
+                                   WHERE cashbox_id = :cashbox_id AND currency_id = :currency_id
                                      AND date >= :from_date AND deleted_at IS NULL
                                ) all_dates
                       ) dates
@@ -122,11 +127,17 @@ class CalculateCashboxBalance
                      WHERE from_cashbox_id = :cashbox_id AND currency_id = :currency_id AND deleted_at IS NULL
                      GROUP BY date
                  ) ct_out ON dates.date = ct_out.date
+                LEFT JOIN (
+                     SELECT date, SUM(amount) as total
+                     FROM order_changes
+                     WHERE cashbox_id = :cashbox_id AND currency_id = :currency_id AND deleted_at IS NULL
+                     GROUP BY date
+                 ) oc ON dates.date = oc.date
              ),
              running_balance AS (
                  SELECT *,
                         COALESCE((SELECT balance FROM previous_balance), 0) +
-                        SUM(income - expense + repair_payment + exchange_in - exchange_out + transfer_in - transfer_out)
+                        SUM(income - expense + repair_payment + exchange_in - exchange_out + transfer_in - transfer_out - order_change)
                         OVER (ORDER BY date) as balance
                  FROM transactions
              )

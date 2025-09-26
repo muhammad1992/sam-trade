@@ -85,6 +85,9 @@ class CalculateCashboxBalanceFromDate
                       UNION
                       SELECT date, cashbox_id, currency_id FROM order_payments
                       WHERE date >= :from_date AND deleted_at IS NULL
+                      UNION
+                      SELECT date, cashbox_id, currency_id FROM order_changes
+                      WHERE date >= :from_date AND deleted_at IS NULL
                   ) dates
              ),
              transactions AS (
@@ -98,7 +101,8 @@ class CalculateCashboxBalanceFromDate
                         COALESCE(ce_in.amount, 0) AS exchange_in,
                         COALESCE(ct_in.amount, 0) AS transfer_in,
                         COALESCE(ct_out.amount, 0) AS transfer_out,
-                        COALESCE(op.amount, 0) AS order_payment
+                        COALESCE(op.amount, 0) AS order_payment,
+                        COALESCE(oc.amount, 0) AS order_change
                  FROM combinations d
                 LEFT JOIN (
                      SELECT date, cashbox_id, currency_id, SUM(amount) AS amount
@@ -148,6 +152,12 @@ class CalculateCashboxBalanceFromDate
                      WHERE deleted_at IS NULL
                      GROUP BY date, cashbox_id, currency_id
                  ) op ON d.date = op.date AND d.currency_id = op.currency_id and op.cashbox_id=d.cashbox_id
+                 LEFT JOIN (
+                     SELECT date, cashbox_id, currency_id, SUM(amount) AS amount
+                     FROM order_changes
+                     WHERE deleted_at IS NULL
+                     GROUP BY date, cashbox_id, currency_id
+                 ) oc ON d.date = oc.date AND d.currency_id = oc.currency_id and oc.cashbox_id=d.cashbox_id
                  ORDER BY d.date, d.cashbox_id, d.currency_id
              ),
              running_balance AS (
@@ -162,7 +172,7 @@ class CalculateCashboxBalanceFromDate
                      SUM(
                          income - expense + repair_payment +
                          exchange_in - exchange_out +
-                         transfer_in - transfer_out + order_payment
+                         transfer_in - transfer_out + order_payment - order_change
                      ) OVER (PARTITION BY cashbox_id, currency_id ORDER BY date) as balance
                  FROM transactions
              )

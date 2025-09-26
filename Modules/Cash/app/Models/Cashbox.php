@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Cash\Database\Factories\CashboxFactory;
 use Modules\Repair\Models\RepairPayment;
 use Modules\Trade\Models\OrderPayment;
+use Modules\Trade\Models\OrderChange;
 
 /**
  * @mixin IdeHelperCashbox
@@ -180,9 +181,28 @@ class Cashbox extends Model
             DB::raw("'currency_exchange' as type"),
         ])->whereBetween('date', [$date_from, $date_to]);
 
+        $orderChangeQuery = OrderChange::query();
+        if ($cashboxId) {
+            $orderChangeQuery->where('cashbox_id', $cashboxId);
+        }
+        $orderChangeQuery->select([
+            DB::raw("'order_changes' as source"),
+            DB::raw('"order_changes"."id"::TEXT as id'),
+            'date',
+            'currency_id',
+            DB::raw('CAST(NULL AS BIGINT) as category_id'),
+            DB::raw('"order_changes"."order_id"::TEXT as item_id'),
+            'amount',
+            DB::raw('NULL as note'),
+            'cashbox_id',
+            'created_at',
+            DB::raw("'order_change' as type"),
+        ])->whereBetween('date', [$date_from, $date_to]);
+
         $unionQuery = $expenseQuery
             ->unionAll($cashboxTransferQuery)
-            ->unionAll($currencyExchangeQuery);
+            ->unionAll($currencyExchangeQuery)
+            ->unionAll($orderChangeQuery);
 
         return $unionQuery;
     }

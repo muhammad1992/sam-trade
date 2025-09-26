@@ -54,32 +54,36 @@ class CalculateCashboxBalanceForCashbox
                  ) AS ranked_balances
             WHERE rn = 1
         ),
-            combinations AS (
-            SELECT date, currency_id
-            FROM incomes
-            WHERE cashbox_id = :cashbox_id AND date >= :from_date AND deleted_at IS NULL
-            UNION
-            SELECT date, currency_id
-            FROM expenses
-            WHERE cashbox_id = :cashbox_id AND date >= :from_date AND deleted_at IS NULL
-            UNION
-            SELECT date, currency_id
-            FROM repair_payments
-            WHERE cashbox_id = :cashbox_id AND date >= :from_date AND deleted_at IS NULL
-            UNION
-            SELECT date, from_currency_id AS currency_id
-            FROM currency_exchanges
-            WHERE cashbox_id = :cashbox_id AND date >= :from_date AND deleted_at IS NULL
-            UNION
-            SELECT date, to_currency_id AS currency_id
-            FROM currency_exchanges
-            WHERE cashbox_id = :cashbox_id AND date >= :from_date AND deleted_at IS NULL
-            UNION
-            SELECT date, currency_id
-            FROM cashbox_transfers
-            WHERE (from_cashbox_id = :cashbox_id OR to_cashbox_id = :cashbox_id)
-              AND date >= :from_date AND deleted_at IS NULL
-        ),
+             combinations AS (
+             SELECT date, currency_id
+             FROM incomes
+             WHERE cashbox_id = :cashbox_id AND date >= :from_date AND deleted_at IS NULL
+             UNION
+             SELECT date, currency_id
+             FROM expenses
+             WHERE cashbox_id = :cashbox_id AND date >= :from_date AND deleted_at IS NULL
+             UNION
+             SELECT date, currency_id
+             FROM repair_payments
+             WHERE cashbox_id = :cashbox_id AND date >= :from_date AND deleted_at IS NULL
+             UNION
+             SELECT date, from_currency_id AS currency_id
+             FROM currency_exchanges
+             WHERE cashbox_id = :cashbox_id AND date >= :from_date AND deleted_at IS NULL
+             UNION
+             SELECT date, to_currency_id AS currency_id
+             FROM currency_exchanges
+             WHERE cashbox_id = :cashbox_id AND date >= :from_date AND deleted_at IS NULL
+             UNION
+             SELECT date, currency_id
+             FROM cashbox_transfers
+             WHERE (from_cashbox_id = :cashbox_id OR to_cashbox_id = :cashbox_id)
+               AND date >= :from_date AND deleted_at IS NULL
+             UNION
+             SELECT date, currency_id
+             FROM order_changes
+             WHERE cashbox_id = :cashbox_id AND date >= :from_date AND deleted_at IS NULL
+         ),
              transactions AS (
                  SELECT d.date::date AS date,
                         d.currency_id,
@@ -89,7 +93,8 @@ class CalculateCashboxBalanceForCashbox
                         COALESCE(ce_out.amount, 0) AS exchange_out,
                         COALESCE(ce_in.amount, 0) AS exchange_in,
                         COALESCE(ct_in.amount, 0) AS transfer_in,
-                        COALESCE(ct_out.amount, 0) AS transfer_out
+                        COALESCE(ct_out.amount, 0) AS transfer_out,
+                        COALESCE(oc.amount, 0) AS order_change
                  FROM combinations d
                 LEFT JOIN (
                      SELECT date, currency_id, SUM(amount) AS amount
@@ -133,6 +138,12 @@ class CalculateCashboxBalanceForCashbox
                      WHERE from_cashbox_id = :cashbox_id AND deleted_at IS NULL
                      GROUP BY date, currency_id
                  ) ct_out ON d.date = ct_out.date AND d.currency_id = ct_out.currency_id
+                 LEFT JOIN (
+                     SELECT date, currency_id, SUM(amount) AS amount
+                     FROM order_changes
+                     WHERE cashbox_id = :cashbox_id AND deleted_at IS NULL
+                     GROUP BY date, currency_id
+                 ) oc ON d.date = oc.date AND d.currency_id = oc.currency_id
                  ORDER BY d.date, d.currency_id
              ),
              running_balance AS (
@@ -146,7 +157,7 @@ class CalculateCashboxBalanceForCashbox
                      SUM(
                      income - expense + repair_payment +
                      exchange_in - exchange_out +
-                     transfer_in - transfer_out
+                     transfer_in - transfer_out - order_change
                         ) OVER (PARTITION BY currency_id ORDER BY date) as balance
                  FROM transactions
              )
