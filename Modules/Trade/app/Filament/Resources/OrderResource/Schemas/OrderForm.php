@@ -93,7 +93,7 @@ class OrderForm
                 Textarea::make('note')
                     ->label('Примечание')
                     ->columnSpan(2)
-                    ->rows(3),
+                    ->rows(4),
 
                 Hidden::make('contract_sum_refresh')
                     ->default(0)
@@ -288,7 +288,7 @@ class OrderForm
                                 ->required(),
 
                             TextInput::make('discount')
-                                ->label('Сдача')
+                                ->label('Сделана уступка')
                                 ->numeric()
                                 ->default(0)
                                 ->dehydrateStateUsing(function ($state) {
@@ -351,6 +351,64 @@ class OrderForm
                                         ])
                                         ->columns(4)->columnSpanFull()
                                 ])
+                                ->columnSpanFull(),
+
+                            Fieldset::make('Сдача')
+                                ->schema([
+                                    Repeater::make('changes')
+                                        ->relationship()
+                                        ->reactive()
+                                        ->addActionLabel('Добавить сдачу')
+                                        ->label(new HtmlString('&nbsp;'))
+                                        ->schema([
+                                            DatePicker::make('date')
+                                                ->label('Дата')
+                                                ->reactive()
+                                                ->default(now())
+                                                ->required(),
+
+                                            TextInput::make('amount')
+                                                ->label('Сумма')
+                                                ->numeric()
+                                                ->required()
+                                                ->debounce()
+                                                ->hint(function ($state) {
+                                                    if ($state) {
+                                                        return number_format($state, 0, '.', ' ');
+                                                    }
+                                                    return '';
+                                                })
+                                                ->minValue(0),
+
+                                            Select::make('currency_id')
+                                                ->label('Валюта')
+                                                ->default(fn(Get $get) => $get('../../currency_id') ?? Currency::UZS_ID)
+                                                ->relationship('currency', 'name')
+                                                ->required()
+                                                ->reactive()
+                                                ->searchable()
+                                                ->preload(),
+
+                                            Select::make('cashbox_id')
+                                                ->label('Касса')
+                                                ->default(Cashbox::DEFAULT_ID)
+                                                ->relationship('cashbox', 'name')
+                                                ->required()
+                                                ->searchable()
+                                                ->preload(),
+                                        ])
+                                        ->columns(4)->columnSpanFull()
+                                        ->afterStateUpdated(function (Get $get, Set $set, ?array $state) {
+                                            // Recompute amount_uzs for each row whenever repeater state changes
+                                            $rows = $get('changes') ?? [];
+                                            foreach ($rows as $index => $row) {
+                                                $date = $row['date'] ?? now()->format('Y-m-d');
+                                                $amount = (float)($row['amount'] ?? 0);
+                                                $fromCurrencyId = (int)($row['currency_id'] ?? Currency::UZS_ID);
+                                                $set("changes.$index.amount_uzs", OrderForm::convertPrice($amount, $fromCurrencyId, Currency::UZS_ID, (string)$date));
+                                            }
+                                        })
+                                ])
                                 ->columnSpanFull()
                         ])->columns(2),
                 ])->from('2xl')->columnSpanFull()
@@ -387,14 +445,29 @@ class OrderForm
             }
         }
 
+        // Sums up changes (cash given back to customer)
+        $changes = $get('changes') ?? [];
+        $returned = 0.0;
+        foreach ($changes as $change) {
+            $amount = (float)($change['amount'] ?? 0);
+            if ($amount > 0) {
+                $fromCurrencyId = (int)($change['currency_id'] ?? Currency::UZS_ID);
+                $changeDate = isset($change['date'])
+                    ? substr((string)$change['date'], 0, 10)
+                    : substr((string)$date, 0, 10);
+                $returned += self::convertPrice($amount, $fromCurrencyId, $orderCurrencyId, $changeDate);
+            }
+        }
+
         $discount = (float)($get('discount') ?? 0);
-        $debt = $total - $paid + $discount;
+        $debt = $total - $paid + $returned - $discount;
 
         return new HtmlString(
-            'Сумма: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($total, 0, thousands_separator: ' ') . ' ' . $currencyName .
-            '<br> Оплачено: &nbsp;&nbsp;' . number_format($paid, 0, thousands_separator: ' ') . ' ' . $currencyName .
-            '<br> Сдача: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($discount, 0, thousands_separator: ' ') . ' ' . $currencyName .
-            '<br> Долг: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($debt, 0, thousands_separator: ' ') . ' ' . $currencyName
+            'Сумма: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($total, 0, thousands_separator: ' ') . ' ' . $currencyName .
+            '<br> Оплачено: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($paid, 0, thousands_separator: ' ') . ' ' . $currencyName .
+            '<br> Сдача: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($returned, 0, thousands_separator: ' ') . ' ' . $currencyName .
+            '<br> Сделана уступка: &nbsp;&nbsp;&nbsp;' . number_format($discount, 0, thousands_separator: ' ') . ' ' . $currencyName .
+            '<br> Долг: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($debt, 0, thousands_separator: ' ') . ' ' . $currencyName
         );
     }
 

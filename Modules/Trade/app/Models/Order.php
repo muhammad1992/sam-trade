@@ -67,6 +67,11 @@ class Order extends Model
         return $this->hasMany(OrderPayment::class);
     }
 
+    public function changes(): HasMany
+    {
+        return $this->hasMany(OrderChange::class);
+    }
+
     /**
      * Get the user's first name.
      */
