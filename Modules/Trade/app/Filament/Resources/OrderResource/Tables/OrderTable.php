@@ -19,6 +19,7 @@ use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Modules\Cash\Models\Currency;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Models\Order;
@@ -39,27 +40,29 @@ class OrderTable
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('items_sum_amount')
-                    ->label('Количество товаров')
-                    ->sum('items', 'amount'),
+//                TextColumn::make('items_sum_amount')
+//                    ->label('Количество товаров')
+//                    ->sum('items', 'amount'),
 
                 TextColumn::make('summa')
                     ->label('Сумма')
                     ->alignRight()
                     ->summarize([
-                        Summarizer::make()
+                        Summarizer::make('summa_uzs_sum')
                             ->label('UZS')
+                            ->hidden(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::USD_ID)
                             ->using(function ($query) {
                                 return \Modules\Trade\Models\OrderItem::query()
-                                    ->whereIn('order_id', $query->where('currency_id', \Modules\Cash\Models\Currency::UZS_ID)->pluck('id'))
+                                    ->whereIn('order_id', $query->where('currency_id', Currency::UZS_ID)->pluck('id'))
                                     ->get()
                                     ->sum(fn($item) => $item->amount * $item->price);
                             })->numeric(),
-                        Summarizer::make()
+                        Summarizer::make('summa_usd_sum')
                             ->label('USD')
+                            ->hidden(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::UZS_ID)
                             ->using(function ($query) {
                                 return \Modules\Trade\Models\OrderItem::query()
-                                    ->whereIn('order_id', $query->where('currency_id', \Modules\Cash\Models\Currency::USD_ID)->pluck('id'))
+                                    ->whereIn('order_id', $query->where('currency_id', Currency::USD_ID)->pluck('id'))
                                     ->get()
                                     ->sum(fn($item) => $item->amount * $item->price);
                             })->numeric(),
@@ -71,20 +74,22 @@ class OrderTable
                     ->label('Оплачено')
                     ->alignRight()
                     ->summarize([
-                        Summarizer::make()
+                        Summarizer::make('paid_uzs_sum')
                             ->label('UZS')
+                            ->visible(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::UZS_ID)
                             ->using(function ($query) {
                                 return \Modules\Trade\Models\OrderPayment::query()
                                     ->whereIn('order_id', $query->pluck('id'))
-                                    ->where('currency_id', \Modules\Cash\Models\Currency::UZS_ID)
+                                    ->where('currency_id', Currency::UZS_ID)
                                     ->sum('amount');
                             })->numeric(),
-                        Summarizer::make()
+                        Summarizer::make('paid_usd_sum')
                             ->label('USD')
+                            ->visible(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::USD_ID)
                             ->using(function ($query) {
                                 return \Modules\Trade\Models\OrderPayment::query()
                                     ->whereIn('order_id', $query->pluck('id'))
-                                    ->where('currency_id', \Modules\Cash\Models\Currency::USD_ID)
+                                    ->where('currency_id', Currency::USD_ID)
                                     ->sum('amount');
                             })->numeric(),
                     ])
@@ -97,15 +102,17 @@ class OrderTable
                     ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->sortable()
                     ->summarize([
-                        Summarizer::make()
+                        Summarizer::make('debt_uzs_sum')
                             ->label('UZS')
+                            ->hidden(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::USD_ID)
                             ->using(function ($query) {
-                                return $query->where('currency_id', \Modules\Cash\Models\Currency::UZS_ID)->sum('debt');
+                                return $query->where('currency_id', Currency::UZS_ID)->sum('debt');
                             })->numeric(),
-                        Summarizer::make()
+                        Summarizer::make('debt_usd_sum')
                             ->label('USD')
+                            ->hidden(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::UZS_ID)
                             ->using(function ($query) {
-                                return $query->where('currency_id', \Modules\Cash\Models\Currency::USD_ID)->sum('debt');
+                                return $query->where('currency_id', Currency::USD_ID)->sum('debt');
                             })->numeric(),
                     ])
                     ->numeric(),
@@ -206,7 +213,7 @@ class OrderTable
 
                 SelectFilter::make('currency_id')
                     ->label('Валюта')
-                    ->options(\Modules\Cash\Models\Currency::query()->pluck('name', 'id')),
+                    ->options(Currency::query()->pluck('name', 'id')),
             ], FiltersLayout::AboveContentCollapsible)
             ->defaultSort(fn($query) => $query->orderBy('date', 'desc')->orderBy('created_at', 'desc'))
             ->defaultKeySort(false)
