@@ -275,7 +275,9 @@ class WarehouseTransferResource extends Resource
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
-            ]);
+            ])
+            ->defaultSort(fn($query) => $query->orderBy('date', 'desc')->orderBy('created_at', 'desc'))
+            ->defaultKeySort(false);
     }
 
     public static function getRelations(): array

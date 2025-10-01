@@ -91,10 +91,11 @@ class DebtorResource extends Resource
                 // Aggregate debts by customer and currency
                 $query
                     ->where('debt', '>', 0)
-                    ->selectRaw('customer_id as id, customer_id, currency_id, SUM(debt) as debt')
+                    ->selectRaw('(customer_id+ currency_id*1000000000000000) as id, customer_id, currency_id, SUM(debt) as debt')
                     ->groupBy('customer_id', 'currency_id');
             })
             ->defaultKeySort(false)
+            ->defaultSort('customer_id')
             ->recordUrl(function (Order $record): string {
                 // Open OrderResource list with Completed tab and filtered by customer
                 return OrderResource::getUrl('index', [

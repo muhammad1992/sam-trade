@@ -143,7 +143,9 @@ class CurrencyExchangeResource extends Resource
                     RestoreBulkAction::make(),
                     ForceDeleteBulkAction::make(),
                 ]),
-            ])->defaultSort('date', 'desc');
+            ])
+            ->defaultSort(fn($query) => $query->orderBy('date', 'desc')->orderBy('created_at', 'desc'))
+            ->defaultKeySort(false);
     }
 
     public static function getPages(): array

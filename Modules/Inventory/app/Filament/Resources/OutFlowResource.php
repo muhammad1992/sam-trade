@@ -186,7 +186,7 @@ class OutFlowResource extends Resource
                         return $record->type == 'order';
                     })
             ])
-            ->defaultSort('date', 'desc')
+            ->defaultSort(fn($query) => $query->orderBy('date', 'desc')->orderBy('created_at', 'desc'))
             ->defaultKeySort(false)
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -222,6 +222,7 @@ class OutFlowResource extends Resource
             'note as note',
             DB::raw("'outflow' as type"),
             'id as type_id',
+            'outflow.created_at'
         ]);
 
         $modelBQuery = OrderItem::query()
@@ -237,6 +238,7 @@ class OutFlowResource extends Resource
                 DB::raw('orders.note as note'),
                 DB::raw("'order' as type"),
                 'orders.id as type_id',
+                'orders.created_at'
             ]);
         $unionQuery = $modelAQuery->unionAll($modelBQuery);
 

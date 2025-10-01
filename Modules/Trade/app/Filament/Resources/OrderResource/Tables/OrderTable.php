@@ -13,6 +13,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\Summarizers\Sum;
+use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
@@ -45,14 +46,48 @@ class OrderTable
                 TextColumn::make('summa')
                     ->label('Сумма')
                     ->alignRight()
-//                    ->summarize(Sum::make())
+                    ->summarize([
+                        Summarizer::make()
+                            ->label('UZS')
+                            ->using(function ($query) {
+                                return \Modules\Trade\Models\OrderItem::query()
+                                    ->whereIn('order_id', $query->where('currency_id', \Modules\Cash\Models\Currency::UZS_ID)->pluck('id'))
+                                    ->get()
+                                    ->sum(fn($item) => $item->amount * $item->price);
+                            })->numeric(),
+                        Summarizer::make()
+                            ->label('USD')
+                            ->using(function ($query) {
+                                return \Modules\Trade\Models\OrderItem::query()
+                                    ->whereIn('order_id', $query->where('currency_id', \Modules\Cash\Models\Currency::USD_ID)->pluck('id'))
+                                    ->get()
+                                    ->sum(fn($item) => $item->amount * $item->price);
+                            })->numeric(),
+                    ])
                     ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->numeric(),
 
                 TextColumn::make('paid')
                     ->label('Оплачено')
                     ->alignRight()
-//                    ->summarize(Sum::make())
+                    ->summarize([
+                        Summarizer::make()
+                            ->label('UZS')
+                            ->using(function ($query) {
+                                return \Modules\Trade\Models\OrderPayment::query()
+                                    ->whereIn('order_id', $query->pluck('id'))
+                                    ->where('currency_id', \Modules\Cash\Models\Currency::UZS_ID)
+                                    ->sum('amount');
+                            })->numeric(),
+                        Summarizer::make()
+                            ->label('USD')
+                            ->using(function ($query) {
+                                return \Modules\Trade\Models\OrderPayment::query()
+                                    ->whereIn('order_id', $query->pluck('id'))
+                                    ->where('currency_id', \Modules\Cash\Models\Currency::USD_ID)
+                                    ->sum('amount');
+                            })->numeric(),
+                    ])
                     ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->numeric(),
 
@@ -61,7 +96,18 @@ class OrderTable
                     ->alignRight()
                     ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->sortable()
-                    ->summarize(Sum::make())
+                    ->summarize([
+                        Summarizer::make()
+                            ->label('UZS')
+                            ->using(function ($query) {
+                                return $query->where('currency_id', \Modules\Cash\Models\Currency::UZS_ID)->sum('debt');
+                            })->numeric(),
+                        Summarizer::make()
+                            ->label('USD')
+                            ->using(function ($query) {
+                                return $query->where('currency_id', \Modules\Cash\Models\Currency::USD_ID)->sum('debt');
+                            })->numeric(),
+                    ])
                     ->numeric(),
 
 //                TextColumn::make('products')
@@ -157,9 +203,13 @@ class OrderTable
                 SelectFilter::make('warehouse_id')
                     ->label('С какого склада')
                     ->options(Warehouse::query()->pluck('name', 'id')),
+
+                SelectFilter::make('currency_id')
+                    ->label('Валюта')
+                    ->options(\Modules\Cash\Models\Currency::query()->pluck('name', 'id')),
             ], FiltersLayout::AboveContentCollapsible)
-            ->defaultSort('date', 'desc')
-            ->defaultKeySort()
+            ->defaultSort(fn($query) => $query->orderBy('date', 'desc')->orderBy('created_at', 'desc'))
+            ->defaultKeySort(false)
             ->recordActions([
                 ViewAction::make()
                     ->button()
