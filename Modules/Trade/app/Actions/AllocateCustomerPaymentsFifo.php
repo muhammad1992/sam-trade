@@ -7,6 +7,7 @@ use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Modules\Trade\Filament\Resources\OrderResource\Schemas\OrderForm;
 use Modules\Trade\Models\Order;
+use Modules\Trade\Models\OrderChange;
 use Modules\Trade\Models\OrderPayment;
 
 class AllocateCustomerPaymentsFifo
@@ -38,6 +39,7 @@ class AllocateCustomerPaymentsFifo
 
     /**
      * Recalculate all orders' debt for a customer by allocating all their payments FIFO to oldest orders.
+     * Process FIFO allocation separately for each currency.
      */
     protected function processCustomer(int $customerId): void
     {
@@ -46,7 +48,7 @@ class AllocateCustomerPaymentsFifo
         $orders = Order::query()
             ->where('customer_id', $customerId)
             ->whereNull('deleted_at')
-            ->with(['items', 'payments'])
+            ->with(['items', 'payments', 'changes'])
             ->orderBy('date')
             ->orderBy('id')
             ->get();
@@ -55,12 +57,8 @@ class AllocateCustomerPaymentsFifo
             return;
         }
 
-        // Collect all payments across these orders (treat as customer-level funds)
-        /** @var Collection<int, OrderPayment> $payments */
-        $payments = $orders->flatMap(fn(Order $o) => $o->payments)->sortBy([
-            ['date', 'asc'],
-            ['id', 'asc'],
-        ])->values();
+        // Group orders by currency_id
+        $ordersByCurrency = $orders->groupBy('currency_id');
 
         // Prepare allocation state per order
         $allocatedByOrder = [];
@@ -68,56 +66,92 @@ class AllocateCustomerPaymentsFifo
             $allocatedByOrder[$order->id] = 0.0;
         }
 
-        // Function to get remaining need for an order
-        $need = function (Order $order, float $allocated): float {
-            $summa = (float) $order->summa;
-            $discount = (float) $order->discount;
-            $need = $summa - $discount - $allocated;
-            return $need > 0 ? $need : 0.0;
-        };
+        // Process each currency group separately
+        foreach ($ordersByCurrency as $currencyId => $currencyOrders) {
+            // Build events only for this currency
+            $paymentEvents = $currencyOrders->flatMap(fn(Order $o) => $o->payments
+                ->filter(fn(OrderPayment $p) => $p->currency_id == $currencyId)
+                ->map(function (OrderPayment $p) {
+                    return [
+                        'type' => 'payment',
+                        'id' => $p->id,
+                        'date' => $p->date,
+                        'currency_id' => $p->currency_id,
+                        'amount' => (float) ($p->amount ?? 0),
+                    ];
+                }));
 
-        // Allocate each payment to earliest orders
-        foreach ($payments as $payment) {
-            $remainingPaymentBase = (float) ($payment->amount ?? 0);
-            if ($remainingPaymentBase <= 0) {
-                continue;
-            }
+            $changeEvents = $currencyOrders->flatMap(fn(Order $o) => $o->changes
+                ->filter(fn(OrderChange $c) => $c->currency_id == $currencyId)
+                ->map(function (OrderChange $c) {
+                    return [
+                        'type' => 'change',
+                        'id' => $c->id,
+                        'date' => $c->date,
+                        'currency_id' => $c->currency_id,
+                        'amount' => (float) ($c->amount ?? 0),
+                    ];
+                }));
 
-            foreach ($orders as $order) {
-                $needAmount = $need($order, $allocatedByOrder[$order->id]);
-                if ($needAmount <= 0) {
-                    continue; // order already fully covered
-                }
+            $events = $paymentEvents->merge($changeEvents)->sortBy([
+                ['date', 'asc'],
+                ['id', 'asc'],
+            ])->values();
 
-                // Convert remaining payment to the order currency at payment date
-                $convertedAvailable = OrderForm::convertPrice(
-                    $remainingPaymentBase,
-                    $payment->currency_id,
-                    $order->currency_id,
-                    $payment->date->format('Y-m-d')
-                );
+            // Function to get remaining need for an order
+            $need = function (Order $order, float $allocated): float {
+                $summa = (float) $order->summa;
+                $discount = (float) $order->discount;
+                $need = $summa - $discount - $allocated;
+                return $need > 0 ? $need : 0.0;
+            };
 
-                if ($convertedAvailable <= 0) {
+            // Maintain deficit for this currency
+            $deficit = 0.0;
+
+            // Process events in order: apply deficits for changes, allocate payments after offsetting deficits
+            foreach ($events as $event) {
+                if ($event['type'] === 'change') {
+                    $amt = (float) $event['amount'];
+                    if ($amt > 0) {
+                        $deficit += $amt;
+                    }
                     continue;
                 }
 
-                // Apply min(available, need) in order currency
-                $applyInOrderCurrency = min($convertedAvailable, $needAmount);
+                // payment
+                $remainingPayment = (float) $event['amount'];
+                if ($remainingPayment <= 0) {
+                    continue;
+                }
 
-                // We need to reduce the remainingPaymentBase accordingly: convert back the applied portion to payment currency
-                // to maintain conservation across different order currencies.
-                $appliedBackToPaymentCurrency = OrderForm::convertPrice(
-                    $applyInOrderCurrency,
-                    $order->currency_id,
-                    $payment->currency_id,
-                    $payment->date->format('Y-m-d')
-                );
+                // First offset any deficit in this currency
+                if ($deficit > 0) {
+                    $offset = min($remainingPayment, $deficit);
+                    $deficit -= $offset;
+                    $remainingPayment -= $offset;
+                }
 
-                $allocatedByOrder[$order->id] += $applyInOrderCurrency;
-                $remainingPaymentBase -= $appliedBackToPaymentCurrency;
+                if ($remainingPayment <= 0) {
+                    continue; // fully consumed by deficits
+                }
 
-                if ($remainingPaymentBase <= 0.0000001) {
-                    break; // this payment fully used
+                // Allocate to orders with matching currency only (no conversion needed)
+                foreach ($currencyOrders as $order) {
+                    $needAmount = $need($order, $allocatedByOrder[$order->id]);
+                    if ($needAmount <= 0) {
+                        continue; // order already fully covered
+                    }
+
+                    // Since both payment and order are in the same currency, no conversion needed
+                    $applyAmount = min($remainingPayment, $needAmount);
+
+                    $allocatedByOrder[$order->id] += $applyAmount;
+                    $remainingPayment -= $applyAmount;
+
+                    if ($remainingPayment <= 0.0000001) {
+                        break; // this payment fully used
+                    }
                 }
             }
         }
