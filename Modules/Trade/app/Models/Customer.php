@@ -25,4 +25,19 @@ class Customer extends Model
         'status' => 'boolean',
         'sort_order' => 'integer',
     ];
+
+    public function getTotalDebtAttribute()
+    {
+        return $this->sales()
+            ->where('payment_status', '!=', 'paid')
+            ->sum('remaining_amount');
+    }
+
+    public function getCurrentBalanceAttribute()
+    {
+        return $this->debtLedgers()
+            ->latest()
+            ->first()
+            ->balance ?? 0;
+    }
 }

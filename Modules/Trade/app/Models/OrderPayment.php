@@ -31,6 +31,7 @@ class OrderPayment extends Model
         'amount',
         'cashbox_id',
         'amount_uzs',
+        'note',
     ];
 
     protected $casts = [

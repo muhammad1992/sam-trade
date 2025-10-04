@@ -31,7 +31,8 @@ class Order extends Model
         'currency_id',
         'discount',
         'note',
-        'debt'
+        'debt',
+        'payment_status'
     ];
 
     protected $casts = [
