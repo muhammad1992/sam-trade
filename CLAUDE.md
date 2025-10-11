@@ -67,7 +67,7 @@ Complex business operations in service classes:
 - `OrderCalculationService` - Order totals and payments
 - `DebtLedgerService` - Customer debt tracking
 - `CurrencyRateService` - Currency conversions
-- `AllocateCustomerPaymentsFifo` - FIFO payment allocation
+- `AllocateCustomerPayments` - FIFO payment allocation
 
 ### 4. Filament Resource Organization
 Resources use separated concerns pattern:

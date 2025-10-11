@@ -8,7 +8,7 @@ use Modules\Trade\Models\Order;
 use Modules\Trade\Services\OrderService;
 use Modules\Trade\Services\PaymentAllocationService;
 
-class AllocateCustomerPaymentsFifo
+class AllocateCustomerPayments
 {
     use AsAction;
 
@@ -57,7 +57,7 @@ class AllocateCustomerPaymentsFifo
         }
     }
 
-    public string $commandSignature = 'trade:allocate-customer-payments-fifo {customer_id? : Customer ID. If omitted, all customers will be processed}';
+    public string $commandSignature = 'trade:allocate-customer-payments {customer_id? : Customer ID. If omitted, all customers will be processed}';
 
     public string $commandDescription = 'Recalculate order debts by allocating customer payments FIFO to earliest orders';
 

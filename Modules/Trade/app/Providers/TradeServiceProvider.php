@@ -4,7 +4,7 @@ namespace Modules\Trade\Providers;
 
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
-use Modules\Trade\Actions\AllocateCustomerPaymentsFifo;
+use Modules\Trade\Actions\AllocateCustomerPayments;
 use Modules\Trade\Console\RecalculateDebtLedgers;
 use Modules\Trade\Providers\Filament\TradePanelProvider;
 use Nwidart\Modules\Traits\PathNamespace;
@@ -47,7 +47,7 @@ class TradeServiceProvider extends ServiceProvider
     protected function registerCommands(): void
     {
          $this->commands([
-             AllocateCustomerPaymentsFifo::class,
+             AllocateCustomerPayments::class,
              RecalculateDebtLedgers::class,
          ]);
     }
