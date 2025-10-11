@@ -43,12 +43,18 @@ class Customer extends Model
         return $this->hasMany(DebtLedger::class);
     }
 
+    /**
+     * Total debt attribute - deprecated, use CustomerService::getTotalDebt() instead
+     * @deprecated Use CustomerService::getTotalDebt()
+     */
     protected function totalDebt(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->orders()
-                ->where('payment_status', '!=', 'paid')
-                ->sum('remaining_amount')
+            get: function () {
+                // Backward compatibility uchun saqlanmoqda
+                // Yangi kodda CustomerService::getTotalDebt() ishlatilsin
+                return app(\Modules\Trade\Services\CustomerService::class)->getTotalDebt($this);
+            }
         );
     }
 }

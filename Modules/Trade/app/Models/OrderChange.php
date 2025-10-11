@@ -2,12 +2,15 @@
 
 namespace Modules\Trade\Models;
 
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
+use Modules\Trade\Observers\OrderChangeObserver;
 
+#[ObservedBy([OrderChangeObserver::class])]
 class OrderChange extends Model
 {
     use SoftDeletes;

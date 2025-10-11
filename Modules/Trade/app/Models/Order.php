@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Cash\Models\Currency;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Enums\OrderStatusesEnum;
-use Modules\Trade\Filament\Resources\OrderResource\Schemas\OrderForm;
 use Modules\Trade\Observers\OrderObserver;
+use Modules\Trade\Services\OrderService;
 
 #[ObservedBy([OrderObserver::class])]
 /**
@@ -84,66 +84,43 @@ class Order extends Model
     }
 
     /**
-     * Get the user's first name.
+     * Computed summa attribute - deprecated, use OrderService::calculateTotalAmount() instead
+     * @deprecated Use OrderService::calculateTotalAmount()
      */
     protected function summa(): Attribute
     {
         return Attribute::make(
-            get: fn() => $this->items->sum(function ($item) {
-                return $item->amount * $item->price;
-            }),
+            get: function () {
+                // Backward compatibility uchun saqlanmoqda
+                // Yangi kodda OrderService::calculateTotalAmount() ishlatilsin
+                return app(OrderService::class)->calculateTotalAmount($this);
+            },
         );
     }
 
     /**
-     * Get the user's first name.
+     * Computed paid attribute - deprecated, use OrderService::calculatePaidAmount() instead
+     * @deprecated Use OrderService::calculatePaidAmount()
      */
     protected function paid(): Attribute
     {
         return Attribute::make(
             get: function () {
-
-                $paid = 0.0;
-                foreach ($this->payments as $payment) {
-                    $amount = (float)($payment['amount'] ?? 0);
-                    if ($amount > 0) {
-                        $fromCurrencyId = $payment->currency_id;
-                        $paid += OrderForm::convertPrice($amount, $fromCurrencyId, $this->currency_id, $payment->date->format('Y-m-d'));
-                    }
-                }
-
-                return $paid;
+                // Backward compatibility uchun saqlanmoqda
+                // Yangi kodda OrderService::calculatePaidAmount() ishlatilsin
+                return app(OrderService::class)->calculatePaidAmount($this);
             },
         );
     }
 
-
+    /**
+     * Calculate debt - deprecated, use OrderService::calculateDebt() instead
+     * @deprecated Use OrderService::calculateDebt()
+     */
     public function calculateDebt($update = true): float
     {
-        $summa = (double)$this->summa;
-
-        $paid = (double)$this->paid;
-
-        $debt = $summa - $paid - $this->discount;
-
-        if ($update) {
-            Order::find($this->id)?->updateQuietly(['debt' => $debt]);
-        }
-
-        return $debt;
+        // Backward compatibility uchun saqlanmoqda
+        // Yangi kodda OrderService::calculateDebt() ishlatilsin
+        return app(OrderService::class)->calculateDebt($this, $update);
     }
-
-//    public function updatePaymentStatus()
-//    {
-//        if ($this->paid_amount >= $this->total_amount) {
-//            $this->payment_status = 'paid';
-//        } elseif ($this->paid_amount > 0) {
-//            $this->payment_status = 'partial';
-//        } else {
-//            $this->payment_status = 'unpaid';
-//        }
-//
-//        $this->remaining_amount = $this->total_amount - $this->paid_amount;
-//        $this->save();
-//    }
 }

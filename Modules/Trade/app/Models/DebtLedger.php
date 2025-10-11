@@ -20,12 +20,15 @@ class DebtLedger extends Model
         'balance',
         'currency_id',
         'description',
+        'is_opening_balance',
+        'reference_type'
     ];
 
     protected $casts = [
         'date' => 'date',
         'amount' => 'decimal:2',
         'balance' => 'decimal:2',
+        'is_opening_balance' => 'boolean'
     ];
 
     public function customer(): BelongsTo
@@ -48,13 +51,15 @@ class DebtLedger extends Model
         return $this->belongsTo(Currency::class);
     }
 
+    /**
+     * Get latest balance - deprecated, use DebtLedgerService::getLatestBalanceByCurrency() instead
+     * @deprecated Use DebtLedgerService::getLatestBalanceByCurrency()
+     */
     public static function getLatestBalance(int $customerId, int $currencyId): float
     {
-        return self::where('customer_id', $customerId)
-            ->where('currency_id', $currencyId)
-            ->latest('date')
-            ->latest('id')
-            ->first()
-            ?->balance ?? 0;
+        // Backward compatibility uchun saqlanmoqda
+        // Yangi kodda DebtLedgerService::getLatestBalanceByCurrency() ishlatilsin
+        return app(\Modules\Trade\Services\DebtLedgerService::class)
+            ->getLatestBalanceByCurrency($customerId, $currencyId);
     }
 }

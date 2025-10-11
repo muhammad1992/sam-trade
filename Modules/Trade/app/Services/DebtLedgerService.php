@@ -76,6 +76,81 @@ class DebtLedgerService
     }
 
     /**
+     * Opening balance yaratish
+     */
+    public function createOpeningBalance(
+        int $customerId,
+        float $amount,
+        int $currencyId,
+        string $date,
+        ?string $description = null
+    ): DebtLedger {
+        return DebtLedger::create([
+            'customer_id' => $customerId,
+            'date' => $date,
+            'type' => $amount > 0 ? 'debit' : 'credit',
+            'amount' => abs($amount),
+            'balance' => $amount,
+            'currency_id' => $currencyId,
+            'description' => $description ?? 'Opening balance',
+            'is_opening_balance' => true,
+            'reference_type' => 'opening',
+            'order_id' => null,
+            'payment_id' => null
+        ]);
+    }
+
+    /**
+     * Adjustment yaratish (manual corrections)
+     */
+    public function createAdjustment(
+        int $customerId,
+        float $amount,
+        int $currencyId,
+        string $type,
+        string $description
+    ): DebtLedger {
+        $previousBalance = $this->getPreviousBalance($customerId, $currencyId);
+        $newBalance = $type === 'debit'
+            ? $previousBalance + $amount
+            : $previousBalance - $amount;
+
+        return DebtLedger::create([
+            'customer_id' => $customerId,
+            'date' => now(),
+            'type' => $type,
+            'amount' => abs($amount),
+            'balance' => $newBalance,
+            'currency_id' => $currencyId,
+            'description' => $description,
+            'is_opening_balance' => false,
+            'reference_type' => 'adjustment'
+        ]);
+    }
+
+    /**
+     * Customer uchun barcha valyutalardagi balanslarni olish
+     */
+    public function getAllBalances(int $customerId): array
+    {
+        $balances = [];
+
+        // Customer'ning barcha unique currency'larini topish
+        $currencies = DebtLedger::where('customer_id', $customerId)
+            ->distinct('currency_id')
+            ->pluck('currency_id');
+
+        foreach ($currencies as $currencyId) {
+            $balance = $this->getLatestBalanceByCurrency($customerId, $currencyId);
+            if ($balance != 0) { // Faqat nol bo'lmaganlarni qaytarish
+                $balances[$currencyId] = $balance;
+            }
+        }
+
+        return $balances;
+    }
+
+    /**
      * Oldingi balansni olish
      */
     private function getPreviousBalance(int $customerId, int $currencyId): float

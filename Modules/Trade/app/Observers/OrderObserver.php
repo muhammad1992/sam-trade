@@ -7,15 +7,23 @@ use Modules\Trade\Actions\AllocateCustomerPaymentsFifo;
 use Modules\Trade\Models\Order;
 use Modules\Trade\Models\OrderItem;
 use Modules\Trade\Models\OrderPayment;
+use Modules\Trade\Services\OrderService;
 
 class OrderObserver
 {
+    protected OrderService $orderService;
+
+    public function __construct()
+    {
+        $this->orderService = app(OrderService::class);
+    }
+
     public function created(Order $order): void
     {
         if ($order->customer_id) {
             AllocateCustomerPaymentsFifo::run($order->customer_id);
         } else {
-            $order->calculateDebt();
+            $this->orderService->calculateDebt($order);
         }
     }
 
@@ -23,8 +31,8 @@ class OrderObserver
     {
         if ($order->customer_id) {
             AllocateCustomerPaymentsFifo::run($order->customer_id);
-        }else{
-            $order->calculateDebt();
+        } else {
+            $this->orderService->calculateDebt($order);
         }
 
         CalculateWarehouseBalanceFromDate::run($order->date);

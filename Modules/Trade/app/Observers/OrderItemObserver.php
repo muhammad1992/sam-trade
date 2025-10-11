@@ -7,9 +7,17 @@ use Modules\Inventory\Actions\CalculateWarehouseBalanceFromDate;
 use Modules\Trade\Actions\AllocateCustomerPaymentsFifo;
 use Modules\Trade\Models\OrderItem;
 use Modules\Trade\Models\OrderPayment;
+use Modules\Trade\Services\OrderService;
 
 class OrderItemObserver
 {
+    protected OrderService $orderService;
+
+    public function __construct()
+    {
+        $this->orderService = app(OrderService::class);
+    }
+
     public function created(OrderItem $orderItem): void
     {
         if ($orderItem->order?->customer_id) {
@@ -66,7 +74,7 @@ class OrderItemObserver
     private function updateOrderDebt(OrderItem $orderItem): void
     {
         if (!$orderItem->order->trashed()) {
-            $orderItem->order->calculateDebt();
+            $this->orderService->calculateDebt($orderItem->order);
         }
     }
 
