@@ -5,9 +5,11 @@ namespace Modules\Trade\Filament\Resources;
 use Filament\Schemas\Schema;
 use Filament\Actions\EditAction;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\ViewAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Modules\Trade\Filament\Resources\CustomerResource\Pages\ListCustomers;
+use Modules\Trade\Filament\Resources\CustomerResource\Pages\ViewCustomer;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
@@ -101,6 +103,7 @@ class CustomerResource extends Resource
                 //
             ])
             ->recordActions([
+                ViewAction::make(),
                 EditAction::make(),
                 DeleteAction::make(),
             ])
@@ -116,6 +119,7 @@ class CustomerResource extends Resource
     {
         return [
             'index' => ListCustomers::route('/'),
+            'view' => Pages\ViewCustomer::route('/{record}'),
         ];
     }
 
