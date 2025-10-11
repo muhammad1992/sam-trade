@@ -4,7 +4,7 @@ namespace Modules\Trade\Filament\Resources\CustomerResource\Pages;
 
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
-use Modules\Trade\Filament\Resources\CustomerResource;
+use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
 use Modules\Trade\Models\DebtLedger;
 use Modules\Trade\Services\DebtLedgerService;
 use Modules\Cash\Models\Currency;
@@ -29,6 +29,33 @@ class ViewCustomer extends ViewRecord
     {
         return [
             EditAction::make(),
+            \Filament\Actions\Action::make('edit_opening_balance')
+                ->label('Boshlang\'ich balansni tahrirlash')
+                ->icon('heroicon-o-pencil-square')
+                ->modalHeading('Boshlang\'ich balansni tahrirlash')
+                ->modalDescription('Mijozning oldingi qarzlari (musbat qiymat = qarz, manfiy qiymat = oldindan to\'lov)')
+                ->form([
+                    \Filament\Forms\Components\Grid::make(2)
+                        ->schema([
+                            \Filament\Forms\Components\TextInput::make('uzs_amount')
+                                ->label('UZS summa')
+                                ->numeric()
+                                ->default(fn() => $this->uzs_amount)
+                                ->suffix('UZS')
+                                ->placeholder('0.00'),
+                            \Filament\Forms\Components\TextInput::make('usd_amount')
+                                ->label('USD summa')
+                                ->numeric()
+                                ->default(fn() => $this->usd_amount)
+                                ->suffix('USD')
+                                ->placeholder('0.00'),
+                        ])
+                ])
+                ->action(function (array $data) {
+                    $this->uzs_amount = $data['uzs_amount'] ?? 0;
+                    $this->usd_amount = $data['usd_amount'] ?? 0;
+                    $this->saveOpeningBalances();
+                }),
         ];
     }
 
@@ -119,13 +146,64 @@ class ViewCustomer extends ViewRecord
     }
 
     #[Computed]
+    public function openingBalances(): array
+    {
+        if (!$this->uzsId || !$this->usdId) {
+            return [
+                'uzs' => ['debit' => 0, 'credit' => 0],
+                'usd' => ['debit' => 0, 'credit' => 0],
+            ];
+        }
+
+        $uzsBalance = DebtLedger::where('customer_id', $this->record->id)
+            ->where('currency_id', $this->uzsId)
+            ->where('is_opening_balance', true)
+            ->first();
+
+        $usdBalance = DebtLedger::where('customer_id', $this->record->id)
+            ->where('currency_id', $this->usdId)
+            ->where('is_opening_balance', true)
+            ->first();
+
+        return [
+            'uzs' => [
+                'debit' => $uzsBalance && $uzsBalance->amount > 0 ? $uzsBalance->amount : 0,
+                'credit' => $uzsBalance && $uzsBalance->amount < 0 ? abs($uzsBalance->amount) : 0,
+            ],
+            'usd' => [
+                'debit' => $usdBalance && $usdBalance->amount > 0 ? $usdBalance->amount : 0,
+                'credit' => $usdBalance && $usdBalance->amount < 0 ? abs($usdBalance->amount) : 0,
+            ],
+        ];
+    }
+
+    #[Computed]
     public function currentBalances(): array
     {
         $debtLedgerService = app(DebtLedgerService::class);
 
+        $uzsBalance = $this->uzsId ? $debtLedgerService->getLatestBalanceByCurrency($this->record->id, $this->uzsId) : 0;
+        $usdBalance = $this->usdId ? $debtLedgerService->getLatestBalanceByCurrency($this->record->id, $this->usdId) : 0;
+
         return [
-            'uzs' => $this->uzsId ? $debtLedgerService->getLatestBalanceByCurrency($this->record->id, $this->uzsId) : 0,
-            'usd' => $this->usdId ? $debtLedgerService->getLatestBalanceByCurrency($this->record->id, $this->usdId) : 0,
+            'uzs' => [
+                'debit' => $uzsBalance > 0 ? $uzsBalance : 0,
+                'credit' => $uzsBalance < 0 ? abs($uzsBalance) : 0,
+            ],
+            'usd' => [
+                'debit' => $usdBalance > 0 ? $usdBalance : 0,
+                'credit' => $usdBalance < 0 ? abs($usdBalance) : 0,
+            ],
+        ];
+    }
+
+    #[Computed]
+    public function statistics(): array
+    {
+        return [
+            'total' => $this->record->orders()->count(),
+            'paid' => $this->record->orders()->where('payment_status', 'paid')->count(),
+            'unpaid' => $this->record->orders()->whereIn('payment_status', ['unpaid', 'partial'])->count(),
         ];
     }
 

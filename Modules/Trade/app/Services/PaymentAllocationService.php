@@ -28,6 +28,11 @@ class PaymentAllocationService
      */
     public function recalculateCustomerAllocations(int $customerId): void
     {
+        // Validate customer ID
+        if ($customerId <= 0) {
+            return;
+        }
+
         DB::transaction(function () use ($customerId) {
             // 1. Eski allocation'larni o'chirish
             $this->deleteCustomerAllocations($customerId);
@@ -42,20 +47,26 @@ class PaymentAllocationService
             // 3. Currency bo'yicha guruhlash
             $ordersByCurrency = $orders->groupBy('currency_id');
 
-            // 4. Har bir order uchun allocated summa
+            // 4. Har bir order uchun allocated summa tracker
             $allocatedByOrder = [];
             foreach ($orders as $order) {
-                $allocatedByOrder[$order->id] = 0.0;
+                // Validate order ID
+                if ($order->id > 0) {
+                    $allocatedByOrder[$order->id] = 0.0;
+                }
             }
 
             // 5. Har bir currency uchun FIFO
             foreach ($ordersByCurrency as $currencyId => $currencyOrders) {
-                $this->processPaymentsForCurrency(
-                    $customerId,
-                    $currencyId,
-                    $currencyOrders,
-                    $allocatedByOrder
-                );
+                // Validate currency ID
+                if ($currencyId > 0 && $currencyOrders->isNotEmpty()) {
+                    $this->processPaymentsForCurrency(
+                        $customerId,
+                        $currencyId,
+                        $currencyOrders,
+                        $allocatedByOrder
+                    );
+                }
             }
 
             // 6. Cross-currency payments
@@ -79,48 +90,64 @@ class PaymentAllocationService
         $deficit = 0.0;
 
         foreach ($events as $event) {
+            // Validate event amount
+            $eventAmount = (float)($event['amount'] ?? 0);
+
             // Change (qaytim) - deficit yaratish
             if ($event['type'] === 'change') {
-                $deficit += (float)$event['amount'];
+                if ($eventAmount > 0) {
+                    $deficit += $eventAmount;
+                }
                 continue;
             }
 
-            // Payment
-            $remainingPayment = (float)$event['amount'];
-            if ($remainingPayment <= 0) {
+            // Payment - skip if zero or negative
+            if ($eventAmount <= 0.0000001) {
                 continue;
             }
+
+            $remainingPayment = $eventAmount;
 
             // Avval deficit'ni qoplash
-            if ($deficit > 0) {
+            if ($deficit > 0.0000001) {
                 $offset = min($remainingPayment, $deficit);
                 $deficit -= $offset;
                 $remainingPayment -= $offset;
-            }
 
-            if ($remainingPayment <= 0) {
-                continue;
+                if ($remainingPayment <= 0.0000001) {
+                    continue; // Fully consumed by deficit
+                }
             }
 
             // Order'larga taqsimlash (FIFO)
             foreach ($orders as $order) {
+                // Skip if order is not in same currency
+                if ($order->currency_id != $currencyId) {
+                    continue;
+                }
+
                 $needAmount = $this->calculateOrderNeed($order, $allocatedByOrder[$order->id]);
-                if ($needAmount <= 0) {
+                if ($needAmount <= 0.0000001) {
                     continue;
                 }
 
                 $applyAmount = min($remainingPayment, $needAmount);
 
+                // Skip if apply amount is too small
+                if ($applyAmount <= 0.0000001) {
+                    continue;
+                }
+
                 // Allocation yaratish
                 $this->createAllocation([
-                    'payment_id' => $event['payment_id'],
+                    'payment_id' => $event['payment_id'] ?? null,
                     'order_id' => $order->id,
                     'customer_id' => $customerId,
                     'amount' => $applyAmount,
                     'amount_in_order_currency' => $applyAmount,
                     'currency_id' => $currencyId,
                     'exchange_rate' => 1.0,
-                    'allocation_date' => $event['date'],
+                    'allocation_date' => $event['date'] ?? now(),
                     'allocation_type' => 'payment',
                     'created_by' => auth()->id()
                 ]);
@@ -143,6 +170,10 @@ class PaymentAllocationService
         Collection $orders,
         array &$allocatedByOrder
     ): void {
+        // 1. Calculate deficits by currency from order changes
+        $deficitByCurrency = $this->calculateDeficitsByCurrency($orders);
+
+        // 2. Get all payments and changes for cross-currency processing
         $payments = OrderPayment::where('customer_id', $customerId)
             ->whereNull('deleted_at')
             ->orderBy('date')
@@ -150,23 +181,44 @@ class PaymentAllocationService
             ->get();
 
         foreach ($payments as $payment) {
+            // Skip if payment amount is zero or negative
+            if ($payment->amount <= 0) {
+                continue;
+            }
+
             // Already allocated amount
             $alreadyAllocated = $this->getAllocatedAmountForPayment($payment->id);
             $remainingPayment = $payment->amount - $alreadyAllocated;
 
-            if ($remainingPayment <= 0) {
+            if ($remainingPayment <= 0.0000001) {
                 continue;
             }
 
+            // First, try to cover deficits in payment's currency
+            if (isset($deficitByCurrency[$payment->currency_id]) && $deficitByCurrency[$payment->currency_id] > 0) {
+                $deficitToCover = min($remainingPayment, $deficitByCurrency[$payment->currency_id]);
+                $deficitByCurrency[$payment->currency_id] -= $deficitToCover;
+                $remainingPayment -= $deficitToCover;
+
+                if ($remainingPayment <= 0.0000001) {
+                    continue;
+                }
+            }
+
             foreach ($orders as $order) {
-                // Skip same currency (already handled)
+                // Skip same currency (already handled in processPaymentsForCurrency)
                 if ($payment->currency_id == $order->currency_id) {
                     continue;
                 }
 
                 $needAmount = $this->calculateOrderNeed($order, $allocatedByOrder[$order->id]);
-                if ($needAmount <= 0) {
+                if ($needAmount <= 0.0000001) {
                     continue;
+                }
+
+                // Check if remainingPayment is still positive
+                if ($remainingPayment <= 0.0000001) {
+                    break;
                 }
 
                 // Convert payment to order currency
@@ -177,12 +229,13 @@ class PaymentAllocationService
                     $payment->date->format('Y-m-d')
                 );
 
-                $applyAmount = min($convertedAmount, $needAmount);
-                $applyAmountInPaymentCurrency = $applyAmount;
-
-                if ($convertedAmount > 0) {
-                    $applyAmountInPaymentCurrency = ($applyAmount / $convertedAmount) * $remainingPayment;
+                // Skip if conversion resulted in zero or negative
+                if ($convertedAmount <= 0) {
+                    continue;
                 }
+
+                $applyAmount = min($convertedAmount, $needAmount);
+                $applyAmountInPaymentCurrency = ($applyAmount / $convertedAmount) * $remainingPayment;
 
                 // Create allocation
                 $this->createAllocation([
@@ -192,7 +245,7 @@ class PaymentAllocationService
                     'amount' => $applyAmountInPaymentCurrency,
                     'amount_in_order_currency' => $applyAmount,
                     'currency_id' => $payment->currency_id,
-                    'exchange_rate' => $convertedAmount > 0 ? $convertedAmount / $remainingPayment : 0,
+                    'exchange_rate' => ($remainingPayment > 0) ? $convertedAmount / $remainingPayment : 1.0,
                     'allocation_date' => $payment->date,
                     'allocation_type' => 'payment',
                     'created_by' => auth()->id()
@@ -209,14 +262,49 @@ class PaymentAllocationService
     }
 
     /**
+     * Calculate deficits by currency from order changes
+     */
+    protected function calculateDeficitsByCurrency(Collection $orders): array
+    {
+        $deficitByCurrency = [];
+
+        foreach ($orders as $order) {
+            foreach ($order->changes as $change) {
+                $currencyId = $change->currency_id;
+                $amount = (float)($change->amount ?? 0);
+
+                if ($amount > 0) {
+                    if (!isset($deficitByCurrency[$currencyId])) {
+                        $deficitByCurrency[$currencyId] = 0.0;
+                    }
+                    $deficitByCurrency[$currencyId] += $amount;
+                }
+            }
+        }
+
+        return $deficitByCurrency;
+    }
+
+    /**
      * Order uchun qancha to'lov kerakligini hisoblash
      */
     protected function calculateOrderNeed(Order $order, float $allocated): float
     {
+        // Validate order has valid total amount
+        if (!$order || !is_object($order)) {
+            return 0.0;
+        }
+
         $total = $this->orderService->calculateTotalAmount($order);
-        $discount = (float)$order->discount;
+        $discount = (float)($order->discount ?? 0);
+
+        // Ensure values are not negative
+        if ($total < 0 || $discount < 0 || $allocated < 0) {
+            return 0.0;
+        }
+
         $need = $total - $discount - $allocated;
-        return $need > 0 ? $need : 0.0;
+        return $need > 0.0000001 ? $need : 0.0;
     }
 
     /**
@@ -272,9 +360,34 @@ class PaymentAllocationService
     /**
      * Allocation yaratish
      */
-    public function createAllocation(array $data): PaymentAllocation
+    public function createAllocation(array $data): ?PaymentAllocation
     {
-        return PaymentAllocation::create($data);
+        // Validate required fields
+        if (empty($data['order_id']) || empty($data['customer_id']) || empty($data['amount'])) {
+            return null;
+        }
+
+        // Validate amount is positive
+        if ($data['amount'] <= 0 || ($data['amount_in_order_currency'] ?? 0) <= 0) {
+            return null;
+        }
+
+        // Set defaults for optional fields
+        $data['exchange_rate'] = $data['exchange_rate'] ?? 1.0;
+        $data['allocation_date'] = $data['allocation_date'] ?? now();
+        $data['allocation_type'] = $data['allocation_type'] ?? 'payment';
+        $data['created_by'] = $data['created_by'] ?? auth()->id();
+
+        try {
+            return PaymentAllocation::create($data);
+        } catch (\Exception $e) {
+            // Log error but don't throw to prevent transaction rollback
+            \Log::error('Failed to create payment allocation', [
+                'data' => $data,
+                'error' => $e->getMessage()
+            ]);
+            return null;
+        }
     }
 
     /**

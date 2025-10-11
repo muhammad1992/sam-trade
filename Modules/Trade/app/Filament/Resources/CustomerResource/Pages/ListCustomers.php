@@ -3,7 +3,7 @@
 namespace Modules\Trade\Filament\Resources\CustomerResource\Pages;
 
 use Filament\Actions\CreateAction;
-use Modules\Trade\Filament\Resources\CustomerResource;
+use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
 
