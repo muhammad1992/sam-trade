@@ -12,13 +12,31 @@ class OrderService
     }
 
     /**
-     * Total amount hisoblash
+     * Total amount hisoblash (currency conversion bilan)
      */
     public function calculateTotalAmount(Order $order): float
     {
-        //@todo currency conversion
-        return $order->items->sum(function ($item) {
-            return $item->amount * $item->price;
+        // Order itemlarini with('item') bilan yuklash kerak bo'lishi mumkin
+        $order->load('items.item');
+
+        return $order->items->sum(function ($orderItem) use ($order) {
+            // OrderItem dagi price allaqachon order currency da bo'lishi kerak
+            // Agar item currency'si boshqa bo'lsa, konversiya qilamiz
+            $itemAmount = $orderItem->amount * $orderItem->price;
+
+            // Agar item mavjud bo'lsa va currency boshqa bo'lsa
+            if ($orderItem->item && $orderItem->item->currency_id &&
+                $orderItem->item->currency_id !== $order->currency_id) {
+
+                return $this->convertToOrderCurrency(
+                    $itemAmount,
+                    $orderItem->item->currency_id,
+                    $order->currency_id,
+                    $order->date
+                );
+            }
+
+            return $itemAmount;
         });
     }
 
@@ -74,7 +92,14 @@ class OrderService
             return $amount;
         }
 
-        $this->currencyRateService->convert($amount, $fromCurrencyId, $toCurrencyId, $date->format('Y-m-d'));
-        return $amount;
+        // Date formatini tekshirish
+        $dateString = is_string($date) ? $date : $date->format('Y-m-d');
+
+        return $this->currencyRateService->convert(
+            $amount,
+            $fromCurrencyId,
+            $toCurrencyId,
+            $dateString
+        );
     }
 }
