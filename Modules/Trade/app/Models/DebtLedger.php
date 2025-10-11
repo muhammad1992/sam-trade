@@ -13,8 +13,8 @@ class DebtLedger extends Model
     protected $fillable = [
         'customer_id',
         'order_id',
-        'order_payment_id',
-        'transaction_date',
+        'payment_id',
+        'date',
         'type',
         'amount',
         'balance',
@@ -23,7 +23,7 @@ class DebtLedger extends Model
     ];
 
     protected $casts = [
-        'transaction_date' => 'date',
+        'date' => 'date',
         'amount' => 'decimal:2',
         'balance' => 'decimal:2',
     ];
@@ -38,13 +38,23 @@ class DebtLedger extends Model
         return $this->belongsTo(Order::class);
     }
 
-    public function orderPayment(): BelongsTo
+    public function payment(): BelongsTo
     {
-        return $this->belongsTo(OrderPayment::class);
+        return $this->belongsTo(OrderPayment::class, 'payment_id');
     }
 
     public function currency(): BelongsTo
     {
         return $this->belongsTo(Currency::class);
+    }
+
+    public static function getLatestBalance(int $customerId, int $currencyId): float
+    {
+        return self::where('customer_id', $customerId)
+            ->where('currency_id', $currencyId)
+            ->latest('date')
+            ->latest('id')
+            ->first()
+            ?->balance ?? 0;
     }
 }

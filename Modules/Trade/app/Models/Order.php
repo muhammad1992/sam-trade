@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Cash\Models\Currency;
-use Modules\Cash\Models\CurrencyRate;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\OrderResource\Schemas\OrderForm;
@@ -32,7 +31,10 @@ class Order extends Model
         'discount',
         'note',
         'debt',
-        'payment_status'
+        'payment_status',
+        'total_amount',
+        'paid_amount',
+        'remaining_amount'
     ];
 
     protected $casts = [
@@ -41,6 +43,9 @@ class Order extends Model
         'currency_id' => 'integer',
         'warehouse_id' => 'integer',
         'discount' => 'float',
+        'total_amount' => 'decimal:2',
+        'paid_amount' => 'decimal:2',
+        'remaining_amount' => 'decimal:2',
     ];
 
     public function customer(): BelongsTo
@@ -71,6 +76,11 @@ class Order extends Model
     public function changes(): HasMany
     {
         return $this->hasMany(OrderChange::class);
+    }
+
+    public function debtLedgers(): HasMany
+    {
+        return $this->hasMany(DebtLedger::class);
     }
 
     /**
@@ -122,4 +132,18 @@ class Order extends Model
 
         return $debt;
     }
+
+//    public function updatePaymentStatus()
+//    {
+//        if ($this->paid_amount >= $this->total_amount) {
+//            $this->payment_status = 'paid';
+//        } elseif ($this->paid_amount > 0) {
+//            $this->payment_status = 'partial';
+//        } else {
+//            $this->payment_status = 'unpaid';
+//        }
+//
+//        $this->remaining_amount = $this->total_amount - $this->paid_amount;
+//        $this->save();
+//    }
 }

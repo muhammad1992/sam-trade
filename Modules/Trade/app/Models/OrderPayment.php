@@ -25,6 +25,7 @@ class OrderPayment extends Model
      * The attributes that are mass assignable.
      */
     protected $fillable = [
+        'customer_id',
         'order_id',
         'date',
         'currency_id',
@@ -36,12 +37,18 @@ class OrderPayment extends Model
 
     protected $casts = [
         'amount_uzs' => 'float',
+        'amount' => 'decimal:2',
         'date' => 'date:Y-m-d',
     ];
 
     protected static function newFactory(): OrderPaymentFactory
     {
         return OrderPaymentFactory::new();
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
     }
 
     public function order(): BelongsTo

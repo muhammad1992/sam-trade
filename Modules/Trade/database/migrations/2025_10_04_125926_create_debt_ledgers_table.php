@@ -14,7 +14,7 @@ return new class extends Migration {
             $table->id();
             $table->foreignId('customer_id')->constrained()->cascadeOnDelete();
             $table->foreignId('order_id')->nullable()->constrained()->nullOnDelete();
-            $table->foreignId('payment_id')->nullable()->constrained()->nullOnDelete()->references('id')->on('order_payments');
+            $table->foreignId('payment_id')->nullable()->references('id')->on('order_payments')->nullOnDelete();
             $table->date('date');
             $table->enum('type', ['debit', 'credit']); // debit=qarz, credit=to'lov
             $table->decimal('amount', 15, 2);
