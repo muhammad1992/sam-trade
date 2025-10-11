@@ -51,20 +51,4 @@ class Customer extends Model
                 ->sum('remaining_amount')
         );
     }
-
-    protected function currentBalance(): Attribute
-    {
-        return Attribute::make(
-            get: fn() => $this->debtLedgers()
-                ->latest('date')
-                ->latest('id')
-                ->first()
-                ?->balance ?? 0
-        );
-    }
-
-    public function getBalanceByCurrency(int $currencyId): float
-    {
-        return DebtLedger::getLatestBalance($this->id, $currencyId);
-    }
 }

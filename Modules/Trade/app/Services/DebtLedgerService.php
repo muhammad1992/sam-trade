@@ -63,16 +63,23 @@ class DebtLedgerService
         ]);
     }
 
+    public function getLatestBalanceByCurrency(int $customerId, int $currencyId): float
+    {
+        $ledger = DebtLedger::where('customer_id', $customerId)
+            ->where('currency_id', $currencyId)
+            ->latest('date')
+            ->latest(DebtLedger::CREATED_AT)
+            ->latest('id')
+            ->first();
+
+        return $ledger ? $ledger->balance : 0;
+    }
+
     /**
      * Oldingi balansni olish
      */
     private function getPreviousBalance(int $customerId, int $currencyId): float
     {
-        $ledger = DebtLedger::where('customer_id', $customerId)
-            ->where('currency_id', $currencyId)
-            ->latest()
-            ->first();
-
-        return $ledger ? $ledger->balance : 0;
+        return $this->getLatestBalanceByCurrency($customerId, $currencyId);
     }
 }
