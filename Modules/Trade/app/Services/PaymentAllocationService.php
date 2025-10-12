@@ -71,6 +71,11 @@ class PaymentAllocationService
 
             // 6. Cross-currency payments
             $this->processCrossCurrencyPayments($customerId, $orders, $allocatedByOrder);
+
+            // 7. Update cached fields for all customer orders
+            foreach ($orders as $order) {
+                $this->orderService->updateCachedFields($order);
+            }
         });
     }
 

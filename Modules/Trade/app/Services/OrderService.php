@@ -106,20 +106,6 @@ class OrderService
             ->sum('amount_in_order_currency') ?: 0;
     }
 
-
-    /**
-     * Barcha orderlarning cache'larini yangilash (batch update)
-     */
-    public function recalculateAllOrders(int $customerId): void
-    {
-        $orders = Order::where('customer_id', $customerId)->get();
-
-        foreach ($orders as $order) {
-            $this->updateCachedFields($order);
-        }
-    }
-
-
     /**
      * Order qarzini hisoblash va yangilash
      * Agar customer mavjud bo'lsa, FIFO ishlatiladi

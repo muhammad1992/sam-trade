@@ -123,21 +123,21 @@ class OrderPaymentObserver
      */
     protected function handleCustomerPayment(OrderPayment $payment, int $customerId, string $event): void
     {
-        // Step 1: Handle debt ledger
-        if ($event === 'created') {
-            // Create payment credit in debt ledger
-            if ($payment->customer_id) {
-                $this->debtLedgerService->createPaymentCredit($payment);
-            }
-        } elseif ($event === 'deleted' || $event === 'removed') {
-            // Remove payment from debt ledger
-            $this->debtLedgerService->deletePaymentCredits($payment->id);
-        } elseif ($event === 'updated') {
-            // Update payment in debt ledger
-            if ($payment->customer_id) {
-                $this->debtLedgerService->updatePaymentCredit($payment);
-            }
-        }
+//        // Step 1: Handle debt ledger
+//        if ($event === 'created') {
+//            // Create payment credit in debt ledger
+//            if ($payment->customer_id) {
+//                $this->debtLedgerService->createPaymentCredit($payment);
+//            }
+//        } elseif ($event === 'deleted' || $event === 'removed') {
+//            // Remove payment from debt ledger
+//            $this->debtLedgerService->deletePaymentCredits($payment->id);
+//        } elseif ($event === 'updated') {
+//            // Update payment in debt ledger
+//            if ($payment->customer_id) {
+//                $this->debtLedgerService->updatePaymentCredit($payment);
+//            }
+//        }
 
         // Step 2: Recalculate all payment allocations for customer (FIFO)
         $this->paymentAllocationService->recalculateCustomerAllocations($customerId);

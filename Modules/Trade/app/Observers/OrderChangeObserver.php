@@ -83,16 +83,16 @@ class OrderChangeObserver
 
         // Step 2: Handle customer-specific logic
         if ($order->customer_id) {
-            // Step 2.1: Handle debt ledger entry for change (refund)
-            if ($event === 'created') {
-                $this->debtLedgerService->createOrderChangeDebit($orderChange);
-            } elseif ($event === 'updated') {
-                $this->debtLedgerService->updateOrderChangeDebit($orderChange);
-            } elseif ($event === 'deleted' || $event === 'forceDeleted') {
-                $this->debtLedgerService->deleteOrderChangeDebits($orderChange->id);
-            } elseif ($event === 'restored') {
-                $this->debtLedgerService->createOrderChangeDebit($orderChange);
-            }
+//            // Step 2.1: Handle debt ledger entry for change (refund)
+//            if ($event === 'created') {
+//                $this->debtLedgerService->createOrderChangeDebit($orderChange);
+//            } elseif ($event === 'updated') {
+//                $this->debtLedgerService->updateOrderChangeDebit($orderChange);
+//            } elseif ($event === 'deleted' || $event === 'forceDeleted') {
+//                $this->debtLedgerService->deleteOrderChangeDebits($orderChange->id);
+//            } elseif ($event === 'restored') {
+//                $this->debtLedgerService->createOrderChangeDebit($orderChange);
+//            }
 
             // Step 2.2: Recalculate payment allocations
             // Changes are treated as deficits in FIFO algorithm

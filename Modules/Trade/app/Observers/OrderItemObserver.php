@@ -80,8 +80,8 @@ class OrderItemObserver
 
         // Step 2: Handle customer-specific logic
         if ($order->customer_id) {
-            // Step 2.1: Update order debit in debt ledger (total amount changed)
-            $this->debtLedgerService->updateOrderDebit($order);
+//            // Step 2.1: Update order debit in debt ledger (total amount changed)
+//            $this->debtLedgerService->updateOrderDebit($order);
 
             // Step 2.2: Recalculate payment allocations (FIFO)
             $this->paymentAllocationService->recalculateCustomerAllocations($order->customer_id);

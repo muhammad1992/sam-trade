@@ -5,7 +5,6 @@ namespace Modules\Trade\Actions;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Modules\Trade\Models\Customer;
 use Modules\Trade\Services\DebtLedgerService;
-use Modules\Trade\Services\OrderService;
 use Modules\Trade\Services\PaymentAllocationService;
 
 class RecalculateCustomerPayments
@@ -14,7 +13,6 @@ class RecalculateCustomerPayments
 
     public function __construct(
         protected DebtLedgerService        $debtLedgerService,
-        protected OrderService             $orderService,
         protected PaymentAllocationService $paymentAllocationService,
     )
     {
@@ -22,19 +20,15 @@ class RecalculateCustomerPayments
 
     /**
      * Recalculate all payment data for a customer
-     * - Debt ledgers
-     * - Order cached fields
-     * - Payment allocations (FIFO)
+     * - Payment allocations (FIFO) and order cached fields
+     * - Debt ledger balances
      */
     public function handle(int $customerId): void
     {
-        // 1. Recalculate customer payment allocations (FIFO)
+        // 1. Recalculate customer payment allocations (FIFO) and update order cached fields
         $this->paymentAllocationService->recalculateCustomerAllocations($customerId);
 
-        // 2. Update cached fields for all customer orders
-        $this->orderService->recalculateAllOrders($customerId);
-
-        // 3. Recalculate debt ledger balances
+        // 2. Recalculate debt ledger balances
         $this->debtLedgerService->rewriteCustomerAllHistory($customerId);
     }
 

@@ -45,7 +45,7 @@ class OrderObserver
     {
         // Step 1: If customer exists, delete related debt ledger entries
         if ($order->customer_id) {
-            $this->debtLedgerService->deleteOrderDebits($order->id);
+//            $this->debtLedgerService->deleteOrderDebits($order->id);
 
             // Step 2: Recalculate payment allocations (FIFO)
             $this->paymentAllocationService->recalculateCustomerAllocations($order->customer_id);
@@ -65,7 +65,7 @@ class OrderObserver
 
         // Step 2: If customer exists, restore debt ledger
         if ($order->customer_id) {
-            $this->debtLedgerService->createOrderDebit($order);
+//            $this->debtLedgerService->createOrderDebit($order);
 
             // Step 3: Recalculate payment allocations (FIFO)
             $this->paymentAllocationService->recalculateCustomerAllocations($order->customer_id);
@@ -85,7 +85,7 @@ class OrderObserver
     {
         // Hard delete - same as soft delete but permanent
         if ($order->customer_id) {
-            $this->debtLedgerService->deleteOrderDebits($order->id);
+//            $this->debtLedgerService->deleteOrderDebits($order->id);
             $this->paymentAllocationService->recalculateCustomerAllocations($order->customer_id);
             $this->debtLedgerService->rewriteCustomerAllHistory($order->customer_id);
         }
@@ -113,23 +113,23 @@ class OrderObserver
         if ($oldCustomerId != $newCustomerId) {
             // Remove from old customer
             if ($oldCustomerId) {
-                $this->debtLedgerService->deleteOrderDebits($order->id);
+//                $this->debtLedgerService->deleteOrderDebits($order->id);
                 $this->paymentAllocationService->recalculateCustomerAllocations($oldCustomerId);
                 $this->debtLedgerService->rewriteCustomerAllHistory($oldCustomerId);
             }
 
             // Add to new customer
             if ($newCustomerId) {
-                $this->debtLedgerService->createOrderDebit($order);
+//                $this->debtLedgerService->createOrderDebit($order);
                 $this->paymentAllocationService->recalculateCustomerAllocations($newCustomerId);
                 $this->debtLedgerService->rewriteCustomerAllHistory($newCustomerId);
             }
         } else if ($newCustomerId) {
             // Customer didn't change but order data changed (date, discount, etc.)
-            // Step 3: Update debt ledger if amount changed
-            if ($order->isDirty(['date', 'discount', 'currency_id'])) {
-                $this->debtLedgerService->updateOrderDebit($order);
-            }
+//            // Step 3: Update debt ledger if amount changed
+//            if ($order->isDirty(['date', 'discount', 'currency_id'])) {
+//                $this->debtLedgerService->updateOrderDebit($order);
+//            }
 
             // Step 4: Recalculate allocations (order date or discount might have changed)
             $this->paymentAllocationService->recalculateCustomerAllocations($newCustomerId);
@@ -137,8 +137,5 @@ class OrderObserver
             // Step 5: Recalculate customer balance
             $this->debtLedgerService->rewriteCustomerAllHistory($newCustomerId);
         }
-
-        // Step 6: Final cache update after all calculations
-        $this->orderService->updateCachedFields($order);
     }
 }
