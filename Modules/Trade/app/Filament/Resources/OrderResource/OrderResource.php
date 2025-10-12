@@ -5,6 +5,7 @@ namespace Modules\Trade\Filament\Resources\OrderResource;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
+use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\CreateOrder;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\EditOrder;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\ListOrders;
@@ -33,6 +34,16 @@ class OrderResource extends Resource
     protected static ?string $slug = 'orders';
 
     protected static ?int $navigationSort = 1;
+
+    public static function getNavigationBadge(): ?string
+    {
+        return (string) Order::where('status', OrderStatusesEnum::COMPLETED)->count();
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'primary';
+    }
 
     public static function form(Schema $schema): Schema
     {

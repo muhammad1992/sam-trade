@@ -21,7 +21,7 @@ class DebtorResource extends Resource
 {
     protected static ?string $model = DebtLedger::class;
 
-    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-banknotes';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-arrow-trending-down';
 
     protected static ?string $navigationLabel = 'Должники';
 
@@ -29,11 +29,34 @@ class DebtorResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Торговля';
 
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 4;
 
     protected static ?string $slug = 'debtors';
 
     protected static ?string $pluralModelLabel = 'Должники';
+
+    public static function getNavigationBadge(): ?string
+    {
+        $uzsId = Currency::UZS_ID;
+        $usdId = Currency::USD_ID;
+
+        return (string) DebtLedger::query()
+            ->select('customer_id')
+            ->whereIn('id', function ($subQuery) {
+                $subQuery->select(DB::raw('MAX(id)'))
+                    ->from('debt_ledgers')
+                    ->groupBy('customer_id', 'currency_id');
+            })
+            ->groupBy('customer_id')
+            ->havingRaw("SUM(CASE WHEN currency_id = {$uzsId} THEN balance ELSE 0 END) > 0
+                         OR SUM(CASE WHEN currency_id = {$usdId} THEN balance ELSE 0 END) > 0")
+            ->count();
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'danger';
+    }
 
     public static function table(Table $table): Table
     {

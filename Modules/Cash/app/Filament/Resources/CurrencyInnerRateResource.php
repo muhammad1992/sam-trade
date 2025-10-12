@@ -37,7 +37,7 @@ class CurrencyInnerRateResource extends Resource
     protected static ?string $pluralLabel = 'Внутренний курc';
 
     protected static string | \UnitEnum | null $navigationGroup = 'Торговля';
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 6;
 //    protected static ?string $navigationLabel = 'Внутренние курсы валют';
     protected static ?string $navigationLabel = 'Внутренний курc';
 

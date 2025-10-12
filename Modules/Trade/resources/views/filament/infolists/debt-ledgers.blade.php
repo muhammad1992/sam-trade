@@ -18,10 +18,13 @@
             </thead>
             <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                 @foreach($ledgers as $ledger)
-                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 @if($ledger->order_id) cursor-pointer @endif"
+                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-800 @if($ledger->order_id || $ledger->payment_id) cursor-pointer @endif"
                         @if($ledger->order_id)
                             onclick="window.location.href='{{ \Modules\Trade\Filament\Resources\OrderResource\OrderResource::getUrl('view', ['record' => $ledger->order_id]) }}'"
-                        @endif>
+                        @elseif($ledger->payment_id)
+                            onclick="window.location.href='{{ \Modules\Trade\Filament\Resources\Payments\PaymentResource::getUrl('view', ['record' => $ledger->payment_id]) }}'"
+                        @endif
+                    >
                         <td class="px-3 py-2 whitespace-nowrap text-sm">
                             {{ $ledger->date->format('d.m.Y') }}
                         </td>
@@ -41,7 +44,7 @@
                         </td>
                         <td class="px-3 py-2 text-sm">
                             {{ $ledger->description }}
-                            @if($ledger->order_id)
+                            @if($ledger->order_id || $ledger->payment_id)
                                 <x-filament::icon
                                     icon="heroicon-m-arrow-top-right-on-square"
                                     class="inline-block w-4 h-4 ml-1 text-gray-400"
