@@ -3,6 +3,7 @@
 namespace Modules\Trade\Filament\Resources\CustomerResource\Pages;
 
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Infolists\Components\TextEntry;
@@ -36,119 +37,126 @@ class ViewCustomer extends ViewRecord
         return [
             EditAction::make(),
 
-            Action::make('edit_opening_balance')
-                ->label('Редактировать начальный баланс')
-                ->icon('heroicon-o-pencil-square')
-                ->modalHeading('Редактировать начальный баланс')
-                ->modalDescription('Введите начальный баланс клиента')
-                ->modalSubmitActionLabel('Сохранить')
-                ->schema([
-                    Grid::make(3)
-                        ->schema([
-                            TextEntry::make('spacer')
-                                ->label(new HtmlString('&nbsp;'))
-                                ->columnSpan(2),
-                            DatePicker::make('opening_balance_date')
-                                ->label('Дата')
-                                ->required()
-                                ->default(fn() => app(DebtLedgerService::class)->getOpeningDate($this->record->id) ?? now()->format('Y-01-01'))
-                                ->columnSpan(1),
-                        ]),
+            ActionGroup::make([
 
-                    Fieldset::make('Долг')
-                        ->schema([
-                            Grid::make(2)
-                                ->schema([
-                                    \Filament\Forms\Components\TextInput::make('debt_uzs')
-                                        ->label('UZS')
-                                        ->numeric()
-                                        ->default(fn() => $this->openingBalances['uzs']['debit'])
-                                        ->suffix('сум')
-                                        ->placeholder('0.00'),
-                                    \Filament\Forms\Components\TextInput::make('debt_usd')
-                                        ->label('USD')
-                                        ->numeric()
-                                        ->default(fn() => $this->openingBalances['usd']['debit'])
-                                        ->suffix('$')
-                                        ->placeholder('0.00'),
-                                ])
-                        ])->columns(1),
-                    Fieldset::make('Аванс')
-                        ->schema([
-                            Grid::make(2)
-                                ->schema([
-                                    \Filament\Forms\Components\TextInput::make('advance_uzs')
-                                        ->label('UZS')
-                                        ->numeric()
-                                        ->default(fn() => $this->openingBalances['uzs']['credit'])
-                                        ->suffix('сум')
-                                        ->placeholder('0.00'),
-                                    \Filament\Forms\Components\TextInput::make('advance_usd')
-                                        ->label('USD')
-                                        ->numeric()
-                                        ->default(fn() => $this->openingBalances['usd']['credit'])
-                                        ->suffix('$')
-                                        ->placeholder('0.00'),
-                                ])
-                        ])->columns(1),
-                ])
-                ->action(function (array $data) {
-                    $this->saveOpeningBalances($data);
-                }),
+                Action::make('add_payment')
+                    ->label('Добавить оплату')
+                    ->icon('heroicon-o-banknotes')
+                    ->color('primary')
+                    ->modalHeading('Добавить оплату')
+                    ->modalDescription('Введите сумму оплаты от клиента')
+                    ->modalSubmitActionLabel('Сохранить')
+                    ->schema([
+                        Grid::make(2)
+                            ->schema([
+                                \Filament\Forms\Components\TextInput::make('amount')
+                                    ->label('Сумма')
+                                    ->numeric()
+                                    ->required()
+                                    ->placeholder('0.00'),
+                                \Filament\Forms\Components\Select::make('currency_id')
+                                    ->label('Валюта')
+                                    ->required()
+                                    ->options(Currency::all()->pluck('name', 'id'))
+                                    ->default(Currency::UZS_ID),
+                            ]),
+                        Grid::make(2)
+                            ->schema([
+                                DatePicker::make('payment_date')
+                                    ->label('Дата')
+                                    ->required()
+                                    ->default(now()),
+                                \Filament\Forms\Components\Select::make('cashbox_id')
+                                    ->label('Касса')
+                                    ->required()
+                                    ->options(Cashbox::all()->pluck('name', 'id'))
+                                    ->searchable(),
+                            ]),
+                        \Filament\Forms\Components\Textarea::make('note')
+                            ->label('Описание')
+                            ->placeholder('')
+                            ->rows(2),
+                    ])
+                    ->action(function (array $data) {
+                        $this->addPayment($data);
+                    }),
 
-            Action::make('add_payment')
-                ->label('Добавить оплату')
-                ->icon('heroicon-o-banknotes')
-                ->color('success')
-                ->modalHeading('Добавить оплату')
-                ->modalDescription('Введите сумму оплаты от клиента')
-                ->modalSubmitActionLabel('Сохранить')
-                ->schema([
-                    Grid::make(2)
-                        ->schema([
-                            \Filament\Forms\Components\TextInput::make('amount')
-                                ->label('Сумма')
-                                ->numeric()
-                                ->required()
-                                ->placeholder('0.00'),
-                            \Filament\Forms\Components\Select::make('currency_id')
-                                ->label('Валюта')
-                                ->required()
-                                ->options(Currency::all()->pluck('name', 'id'))
-                                ->default(Currency::UZS_ID),
-                        ]),
-                    Grid::make(2)
-                        ->schema([
-                            DatePicker::make('payment_date')
-                                ->label('Дата')
-                                ->required()
-                                ->default(now()),
-                            \Filament\Forms\Components\Select::make('cashbox_id')
-                                ->label('Касса')
-                                ->required()
-                                ->options(Cashbox::all()->pluck('name', 'id'))
-                                ->searchable(),
-                        ]),
-                    \Filament\Forms\Components\Textarea::make('note')
-                        ->label('Описание')
-                        ->placeholder('')
-                        ->rows(2),
-                ])
-                ->action(function (array $data) {
-                    $this->addPayment($data);
-                }),
 
-            Action::make('recalculate_balance')
-                ->label('Пересчитать баланс')
-                ->icon('heroicon-o-arrow-path')
-                ->color('warning')
-                ->requiresConfirmation()
-                ->modalHeading('Пересчитать баланс')
-                ->modalDescription('Вы уверены, что хотите пересчитать баланс клиента? Это пересчитает все балансы по всем валютам.')
-                ->modalSubmitActionLabel('Пересчитать')
-                ->action(function () {
-                    $this->recalculateBalance();
-                }),
+                Action::make('edit_opening_balance')
+                    ->label('Редактировать начальный баланс')
+                    ->icon('heroicon-o-pencil-square')
+                    ->modalHeading('Редактировать начальный баланс')
+                    ->modalDescription('Введите начальный баланс клиента')
+                    ->modalSubmitActionLabel('Сохранить')
+                    ->color('danger')
+                    ->schema([
+                        Grid::make(3)
+                            ->schema([
+                                TextEntry::make('spacer')
+                                    ->label(new HtmlString('&nbsp;'))
+                                    ->columnSpan(2),
+                                DatePicker::make('opening_balance_date')
+                                    ->label('Дата')
+                                    ->required()
+                                    ->default(fn() => app(DebtLedgerService::class)->getOpeningDate($this->record->id) ?? now()->format('Y-01-01'))
+                                    ->columnSpan(1),
+                            ]),
+
+                        Fieldset::make('Долг')
+                            ->schema([
+                                Grid::make(2)
+                                    ->schema([
+                                        \Filament\Forms\Components\TextInput::make('debt_uzs')
+                                            ->label('UZS')
+                                            ->numeric()
+                                            ->default(fn() => $this->openingBalances['uzs']['debit'])
+                                            ->suffix('сум')
+                                            ->placeholder('0.00'),
+                                        \Filament\Forms\Components\TextInput::make('debt_usd')
+                                            ->label('USD')
+                                            ->numeric()
+                                            ->default(fn() => $this->openingBalances['usd']['debit'])
+                                            ->suffix('$')
+                                            ->placeholder('0.00'),
+                                    ])
+                            ])->columns(1),
+                        Fieldset::make('Аванс')
+                            ->schema([
+                                Grid::make(2)
+                                    ->schema([
+                                        \Filament\Forms\Components\TextInput::make('advance_uzs')
+                                            ->label('UZS')
+                                            ->numeric()
+                                            ->default(fn() => $this->openingBalances['uzs']['credit'])
+                                            ->suffix('сум')
+                                            ->placeholder('0.00'),
+                                        \Filament\Forms\Components\TextInput::make('advance_usd')
+                                            ->label('USD')
+                                            ->numeric()
+                                            ->default(fn() => $this->openingBalances['usd']['credit'])
+                                            ->suffix('$')
+                                            ->placeholder('0.00'),
+                                    ])
+                            ])->columns(1),
+                    ])
+                    ->action(function (array $data) {
+                        $this->saveOpeningBalances($data);
+                    }),
+                Action::make('recalculate_balance')
+                    ->label('Пересчитать баланс')
+                    ->icon('heroicon-o-arrow-path')
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->modalHeading('Пересчитать баланс')
+                    ->modalDescription('Вы уверены, что хотите пересчитать баланс клиента? Это пересчитает все балансы по всем валютам.')
+                    ->modalSubmitActionLabel('Пересчитать')
+                    ->action(function () {
+                        $this->recalculateBalance();
+                    }),
+            ])
+                ->label('Действия')
+                ->icon('heroicon-o-ellipsis-vertical')
+                ->button(),
         ];
     }
 
@@ -299,13 +307,12 @@ class ViewCustomer extends ViewRecord
         ];
     }
 
-    public function getDebtLedgersProperty()
+    protected function getFooterWidgets(): array
     {
-        return DebtLedger::where('customer_id', $this->record->id)
-            ->with(['currency', 'order', 'payment'])
-            ->orderBy('date', 'desc')
-            ->orderBy('id', 'desc')
-            ->limit(50)
-            ->get();
+        return [
+            \Modules\Trade\Filament\Resources\CustomerResource\Widgets\DebtLedgerTable::make([
+                'customerId' => $this->record->id,
+            ]),
+        ];
     }
 }

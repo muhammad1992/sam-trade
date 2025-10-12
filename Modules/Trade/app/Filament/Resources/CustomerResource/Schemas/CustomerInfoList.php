@@ -94,14 +94,6 @@ class CustomerInfoList
                             ->hiddenLabel()
                             ->view('trade::filament.infolists.opening-balances'),
                     ]),
-
-                // Debt Ledger History Section
-                Section::make('История задолженности (последние 50)')
-                    ->schema([
-                        ViewEntry::make('debt_ledgers')
-                            ->hiddenLabel()
-                            ->view('trade::filament.infolists.debt-ledgers'),
-                    ]),
             ])->columns(1);
 
     }
