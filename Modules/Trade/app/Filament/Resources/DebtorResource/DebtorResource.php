@@ -3,8 +3,9 @@
 namespace Modules\Trade\Filament\Resources\DebtorResource;
 
 use Filament\Resources\Resource;
+use Filament\Tables\Actions\Action;
 use Filament\Tables\Columns\ColumnGroup;
-use Filament\Tables\Columns\Summarizers\Sum;
+use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
@@ -12,6 +13,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Cash\Models\Currency;
+use Modules\Trade\Filament\Actions\EditOpeningBalanceAction;
 use Modules\Trade\Filament\Resources\DebtorResource\Pages\ListDebtors;
 use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
 use Modules\Trade\Models\Customer;
@@ -76,7 +78,13 @@ class DebtorResource extends Resource
                         ->getStateUsing(fn(DebtLedger $record) => $record->uzs_balance > 0 ? $record->uzs_balance : null)
                         ->placeholder('—')
                         ->summarize([
-                            Sum::make()
+                            Summarizer::make()
+                                ->using(function ($query) {
+                                    // Faqat musbat balanslarni qo'shish (dolg)
+                                    return $query->get()->sum(function ($record) {
+                                        return $record->uzs_balance > 0 ? $record->uzs_balance : 0;
+                                    });
+                                })
                                 ->suffix(' сум')
                                 ->numeric()
                         ]),
@@ -89,8 +97,13 @@ class DebtorResource extends Resource
                         ->getStateUsing(fn(DebtLedger $record) => $record->usd_balance > 0 ? $record->usd_balance : null)
                         ->placeholder('—')
                         ->summarize([
-                            Sum::make()
-//                                ->label('USD')
+                            Summarizer::make()
+                                ->using(function ($query) {
+                                    // Faqat musbat balanslarni qo'shish (dolg)
+                                    return $query->get()->sum(function ($record) {
+                                        return $record->usd_balance > 0 ? $record->usd_balance : 0;
+                                    });
+                                })
                                 ->suffix(' $')
                                 ->numeric()
                         ]),
@@ -103,7 +116,7 @@ class DebtorResource extends Resource
                     ->searchable()
                     ->multiple()
                     ->preload(),
-            ], FiltersLayout::AboveContent)
+            ], FiltersLayout::AboveContentCollapsible)
             ->defaultSort('customer_id')
             ->modifyQueryUsing(function (Builder $query) {
                 // Get latest balance for each customer per currency

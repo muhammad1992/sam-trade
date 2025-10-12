@@ -34,14 +34,14 @@
 
     </div>
 
-    {{-- Avans (Advance) Card --}}
+    {{-- Predoplata (Prepayment) Card --}}
     <div class="p-6 bg-green-50 dark:bg-green-900/10 rounded-xl border border-green-200 dark:border-green-800">
         <div class="flex items-center gap-2 mb-4">
             <x-filament::icon
                 icon="heroicon-o-arrow-trending-up"
                 class="h-5 w-5 text-green-600"
             />
-            <span class="text-base font-semibold text-green-600 dark:text-green-400">Аванс</span>
+            <span class="text-base font-semibold text-green-600 dark:text-green-400">Предоплата</span>
         </div>
 
         <div class="flex">

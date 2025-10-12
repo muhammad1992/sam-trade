@@ -12,7 +12,7 @@
                     <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Описание</th>
                     <th class="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Сумма</th>
                     <th class="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Долг</th>
-                    <th class="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Аванс</th>
+                    <th class="px-3 py-2 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Предоплата</th>
                     <th class="px-3 py-2 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Валюта</th>
                 </tr>
             </thead>

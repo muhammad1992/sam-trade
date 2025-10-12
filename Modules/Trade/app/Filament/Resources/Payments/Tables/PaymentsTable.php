@@ -32,8 +32,7 @@ class PaymentsTable
                 TextColumn::make('date')
                     ->label('Дата')
                     ->date('d.m.Y')
-                    ->sortable()
-                    ->searchable(),
+                    ->sortable(),
 
                 TextColumn::make('customer.name')
                     ->label('Клиент')
@@ -70,6 +69,7 @@ class PaymentsTable
                     ->label('Описание')
                     ->limit(50)
                     ->toggleable()
+                    ->searchable()
                     ->placeholder('—'),
 
                 TextColumn::make('created_at')
@@ -135,7 +135,7 @@ class PaymentsTable
                             default => $query,
                         };
                     }),
-            ], FiltersLayout::AboveContent)
+            ], FiltersLayout::AboveContentCollapsible)
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make(),

@@ -86,7 +86,7 @@ class DebtLedgerTable extends BaseWidget
                     ->color('danger'),
 
                 TextColumn::make('advance')
-                    ->label('Аванс')
+                    ->label('Предоплата')
                     ->alignRight()
                     ->numeric()
                     ->getStateUsing(fn(DebtLedger $record) => $record->balance < 0 ? abs($record->balance) : null)

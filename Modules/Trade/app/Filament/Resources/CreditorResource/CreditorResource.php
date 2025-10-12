@@ -4,7 +4,7 @@ namespace Modules\Trade\Filament\Resources\CreditorResource;
 
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\ColumnGroup;
-use Filament\Tables\Columns\Summarizers\Sum;
+use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
@@ -23,9 +23,9 @@ class CreditorResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-arrow-trending-up';
 
-    protected static ?string $navigationLabel = 'Аванс';
+    protected static ?string $navigationLabel = 'Предоплаты';
 
-    protected static ?string $modelLabel = 'Аванс';
+    protected static ?string $modelLabel = 'Предоплата';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Торговля';
 
@@ -33,7 +33,7 @@ class CreditorResource extends Resource
 
     protected static ?string $slug = 'creditors';
 
-    protected static ?string $pluralModelLabel = 'Аванс';
+    protected static ?string $pluralModelLabel = 'Предоплаты';
 
     public static function getNavigationBadge(): ?string
     {
@@ -67,7 +67,7 @@ class CreditorResource extends Resource
                     ->searchable()
                     ->sortable(),
 
-                ColumnGroup::make('Аванс', [
+                ColumnGroup::make('Предоплата', [
                     TextColumn::make('uzs_balance')
                         ->label('UZS')
                         ->alignCenter()
@@ -75,7 +75,13 @@ class CreditorResource extends Resource
                         ->getStateUsing(fn(DebtLedger $record) => $record->uzs_balance < 0 ? abs($record->uzs_balance) : null)
                         ->placeholder('—')
                         ->summarize([
-                            Sum::make()
+                            Summarizer::make()
+                                ->using(function ($query) {
+                                    // Faqat manfiy balanslarni qo'shish (predoplata)
+                                    return $query->get()->sum(function ($record) {
+                                        return $record->uzs_balance < 0 ? abs($record->uzs_balance) : 0;
+                                    });
+                                })
                                 ->suffix(' сум')
                                 ->numeric()
                         ]),
@@ -88,7 +94,13 @@ class CreditorResource extends Resource
                         ->getStateUsing(fn(DebtLedger $record) => $record->usd_balance < 0 ? abs($record->usd_balance) : null)
                         ->placeholder('—')
                         ->summarize([
-                            Sum::make()
+                            Summarizer::make()
+                                ->using(function ($query) {
+                                    // Faqat manfiy balanslarni qo'shish (predoplata)
+                                    return $query->get()->sum(function ($record) {
+                                        return $record->usd_balance < 0 ? abs($record->usd_balance) : 0;
+                                    });
+                                })
                                 ->suffix(' $')
                                 ->numeric()
                         ]),
@@ -101,7 +113,7 @@ class CreditorResource extends Resource
                     ->searchable()
                     ->multiple()
                     ->preload(),
-            ], FiltersLayout::AboveContent)
+            ], FiltersLayout::AboveContentCollapsible)
             ->defaultSort('customer_id')
             ->modifyQueryUsing(function (Builder $query) {
                 // Get latest balance for each customer per currency (only negative balances = advance)
