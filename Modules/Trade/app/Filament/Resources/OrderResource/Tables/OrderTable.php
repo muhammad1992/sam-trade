@@ -22,6 +22,7 @@ use Filament\Tables\Table;
 use Modules\Cash\Models\Currency;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Enums\OrderStatusesEnum;
+use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
 use Modules\Trade\Models\Order;
 
 class OrderTable
@@ -38,7 +39,8 @@ class OrderTable
                 TextColumn::make('customer.name')
                     ->label('Клиент')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->url(fn(Order $record) => $record->customer_id ? CustomerResource::getUrl('view', ['record' => $record->customer_id]) : null),
 
 //                TextColumn::make('items_sum_amount')
 //                    ->label('Количество товаров')
@@ -103,7 +105,8 @@ class OrderTable
                                 return $query->where('currency_id', Currency::USD_ID)->sum('remaining_amount');
                             })->numeric(),
                     ])
-                    ->numeric(),
+                    ->numeric()
+                    ->url(fn(Order $record) => $record->customer_id ? CustomerResource::getUrl('view', ['record' => $record->customer_id]) : null),
 
 //                TextColumn::make('products')
 //                    ->label('Товары')

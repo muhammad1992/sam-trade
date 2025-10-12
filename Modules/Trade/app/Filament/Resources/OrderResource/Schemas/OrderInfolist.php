@@ -7,6 +7,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\TextSize;
 use Modules\Trade\Enums\OrderStatusesEnum;
+use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
 use Modules\Trade\Models\Order;
 
 class OrderInfolist
@@ -20,6 +21,8 @@ class OrderInfolist
 
                         TextEntry::make('customer.name')
                             ->label('Клиент')
+                            ->url(fn(Order $record) => $record->customer_id ? CustomerResource::getUrl('view', ['record' => $record->customer_id]) : null)
+                            ->color('primary')
                             ->columnSpan(2),
 
                         TextEntry::make('date')

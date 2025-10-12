@@ -114,6 +114,7 @@ class DebtLedgerTable extends BaseWidget
                     ->options(Currency::all()->pluck('name', 'id'))
                     ->placeholder('Все валюты'),
             ])
+            ->deferLoading()
             ->defaultSort(fn($query) => $query->orderBy('date', 'desc')->orderBy('id', 'desc'))
             ->paginated([10, 25, 50, 100])
             ->defaultPaginationPageOption(50)
