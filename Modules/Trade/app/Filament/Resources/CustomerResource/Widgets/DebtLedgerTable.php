@@ -109,6 +109,25 @@ class DebtLedgerTable extends BaseWidget
                     ->searchable(),
             ])
             ->filters([
+                SelectFilter::make('type')
+                    ->label('Тип')
+                    ->options([
+                        'debit' => 'Дебет',
+                        'credit' => 'Кредит',
+                    ])
+                    ->placeholder('Все типы'),
+
+                SelectFilter::make('reference_type')
+                    ->label('Операция')
+                    ->options([
+                        'opening' => 'Начальный баланс',
+                        'order' => 'Заказ',
+                        'payment' => 'Оплата',
+                        'adjustment' => 'Корректировка',
+                        'change' => 'Возврат',
+                    ])
+                    ->placeholder('Все операции'),
+
                 SelectFilter::make('currency_id')
                     ->label('Валюта')
                     ->options(Currency::all()->pluck('name', 'id'))
