@@ -2,10 +2,13 @@
 
 namespace Modules\Trade\Models;
 
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Cash\Models\Currency;
+use Modules\Trade\Observers\DebtLedgerObserver;
 
+#[ObservedBy(DebtLedgerObserver::class)]
 class DebtLedger extends Model
 {
     protected $table = 'debt_ledgers';

@@ -13,8 +13,11 @@ return new class extends Migration {
         Schema::table('debt_ledgers', function (Blueprint $table) {
             // Opening balance va reference type uchun
             $table->boolean('is_opening_balance')->default(false)->after('currency_id');
-            $table->string('reference_type', 50)->default('order')->after('is_opening_balance')
-                ->comment('opening|order|payment|adjustment|refund');
+            $table->string('reference_type', 50)->after('is_opening_balance')
+                ->comment('opening|order|payment|change|adjustment');
+
+            //change = refund
+            //adjustment - ? bu qayerda ishlatildi
 
             // Index for better query performance
             $table->index('is_opening_balance');

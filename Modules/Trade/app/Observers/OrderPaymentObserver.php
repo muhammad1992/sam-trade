@@ -143,7 +143,7 @@ class OrderPaymentObserver
         $this->paymentAllocationService->recalculateCustomerAllocations($customerId);
 
         // Step 3: Recalculate customer balance in debt ledger
-        $this->debtLedgerService->recalculateCustomerBalance($customerId);
+        $this->debtLedgerService->rewriteCustomerAllHistory($customerId);
 
         // Step 4: Update all customer orders' cached fields
         $this->updateCustomerOrders($customerId);

@@ -2,188 +2,292 @@
 
 namespace Modules\Trade\Filament\Resources\CustomerResource\Pages;
 
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
-use Filament\Resources\Pages\ViewRecord;
-use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
-use Modules\Trade\Models\DebtLedger;
-use Modules\Trade\Services\DebtLedgerService;
-use Modules\Cash\Models\Currency;
+use Filament\Forms\Components\DatePicker;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
+use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\DB;
-use Livewire\Attributes\Computed;
+use Illuminate\Support\HtmlString;
+use Modules\Cash\Models\Cashbox;
+use Modules\Cash\Models\Currency;
+use Modules\Trade\Actions\RecalculateCustomerPayments;
+use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
+use Modules\Trade\Filament\Resources\CustomerResource\Schemas\CustomerInfoList;
+use Modules\Trade\Models\DebtLedger;
+use Modules\Trade\Models\OrderPayment;
+use Modules\Trade\Services\DebtLedgerService;
 
 class ViewCustomer extends ViewRecord
 {
     protected static string $resource = CustomerResource::class;
 
-    protected string $view = 'trade::filament.resources.customer-resource.pages.view-customer';
-
-    public ?array $openingBalances = [];
-    public $uzs_amount = 0;
-    public $usd_amount = 0;
-
-    protected ?int $uzsId = null;
-    protected ?int $usdId = null;
+    public $payment_amount = 0;
+    public $payment_currency_id = null;
+    public $payment_date = null;
+    public $payment_description = '';
 
     protected function getHeaderActions(): array
     {
         return [
             EditAction::make(),
-            \Filament\Actions\Action::make('edit_opening_balance')
-                ->label('Boshlang\'ich balansni tahrirlash')
+
+            Action::make('edit_opening_balance')
+                ->label('Редактировать начальный баланс')
                 ->icon('heroicon-o-pencil-square')
-                ->modalHeading('Boshlang\'ich balansni tahrirlash')
-                ->modalDescription('Mijozning oldingi qarzlari (musbat qiymat = qarz, manfiy qiymat = oldindan to\'lov)')
-                ->form([
-                    \Filament\Forms\Components\Grid::make(2)
+                ->modalHeading('Редактировать начальный баланс')
+                ->modalDescription('Введите начальный баланс клиента')
+                ->modalSubmitActionLabel('Сохранить')
+                ->schema([
+                    Grid::make(3)
                         ->schema([
-                            \Filament\Forms\Components\TextInput::make('uzs_amount')
-                                ->label('UZS summa')
-                                ->numeric()
-                                ->default(fn() => $this->uzs_amount)
-                                ->suffix('UZS')
-                                ->placeholder('0.00'),
-                            \Filament\Forms\Components\TextInput::make('usd_amount')
-                                ->label('USD summa')
-                                ->numeric()
-                                ->default(fn() => $this->usd_amount)
-                                ->suffix('USD')
-                                ->placeholder('0.00'),
-                        ])
+                            TextEntry::make('spacer')
+                                ->label(new HtmlString('&nbsp;'))
+                                ->columnSpan(2),
+                            DatePicker::make('opening_balance_date')
+                                ->label('Дата')
+                                ->required()
+                                ->default(fn() => app(DebtLedgerService::class)->getOpeningDate($this->record->id) ?? now()->format('Y-01-01'))
+                                ->columnSpan(1),
+                        ]),
+
+                    Fieldset::make('Долг')
+                        ->schema([
+                            Grid::make(2)
+                                ->schema([
+                                    \Filament\Forms\Components\TextInput::make('debt_uzs')
+                                        ->label('UZS')
+                                        ->numeric()
+                                        ->default(fn() => $this->openingBalances['uzs']['debit'])
+                                        ->suffix('сум')
+                                        ->placeholder('0.00'),
+                                    \Filament\Forms\Components\TextInput::make('debt_usd')
+                                        ->label('USD')
+                                        ->numeric()
+                                        ->default(fn() => $this->openingBalances['usd']['debit'])
+                                        ->suffix('$')
+                                        ->placeholder('0.00'),
+                                ])
+                        ])->columns(1),
+                    Fieldset::make('Аванс')
+                        ->schema([
+                            Grid::make(2)
+                                ->schema([
+                                    \Filament\Forms\Components\TextInput::make('advance_uzs')
+                                        ->label('UZS')
+                                        ->numeric()
+                                        ->default(fn() => $this->openingBalances['uzs']['credit'])
+                                        ->suffix('сум')
+                                        ->placeholder('0.00'),
+                                    \Filament\Forms\Components\TextInput::make('advance_usd')
+                                        ->label('USD')
+                                        ->numeric()
+                                        ->default(fn() => $this->openingBalances['usd']['credit'])
+                                        ->suffix('$')
+                                        ->placeholder('0.00'),
+                                ])
+                        ])->columns(1),
                 ])
                 ->action(function (array $data) {
-                    $this->uzs_amount = $data['uzs_amount'] ?? 0;
-                    $this->usd_amount = $data['usd_amount'] ?? 0;
-                    $this->saveOpeningBalances();
+                    $this->saveOpeningBalances($data);
+                }),
+
+            Action::make('add_payment')
+                ->label('Добавить оплату')
+                ->icon('heroicon-o-banknotes')
+                ->color('success')
+                ->modalHeading('Добавить оплату')
+                ->modalDescription('Введите сумму оплаты от клиента')
+                ->modalSubmitActionLabel('Сохранить')
+                ->schema([
+                    Grid::make(2)
+                        ->schema([
+                            \Filament\Forms\Components\TextInput::make('amount')
+                                ->label('Сумма')
+                                ->numeric()
+                                ->required()
+                                ->placeholder('0.00'),
+                            \Filament\Forms\Components\Select::make('currency_id')
+                                ->label('Валюта')
+                                ->required()
+                                ->options(Currency::all()->pluck('name', 'id'))
+                                ->default(Currency::UZS_ID),
+                        ]),
+                    Grid::make(2)
+                        ->schema([
+                            DatePicker::make('payment_date')
+                                ->label('Дата')
+                                ->required()
+                                ->default(now()),
+                            \Filament\Forms\Components\Select::make('cashbox_id')
+                                ->label('Касса')
+                                ->required()
+                                ->options(Cashbox::all()->pluck('name', 'id'))
+                                ->searchable(),
+                        ]),
+                    \Filament\Forms\Components\Textarea::make('note')
+                        ->label('Описание')
+                        ->placeholder('')
+                        ->rows(2),
+                ])
+                ->action(function (array $data) {
+                    $this->addPayment($data);
+                }),
+
+            Action::make('recalculate_balance')
+                ->label('Пересчитать баланс')
+                ->icon('heroicon-o-arrow-path')
+                ->color('warning')
+                ->requiresConfirmation()
+                ->modalHeading('Пересчитать баланс')
+                ->modalDescription('Вы уверены, что хотите пересчитать баланс клиента? Это пересчитает все балансы по всем валютам.')
+                ->modalSubmitActionLabel('Пересчитать')
+                ->action(function () {
+                    $this->recalculateBalance();
                 }),
         ];
     }
 
-    public function mount(int | string $record): void
+    public function recalculateBalance(): void
     {
-        parent::mount($record);
+        $recalculateCustomerPayments = app(RecalculateCustomerPayments::class);
+        $recalculateCustomerPayments->handle($this->record->id);
 
-        // Initialize currency IDs
-        $this->uzsId = Currency::where('code', 'UZS')->first()?->id;
-        $this->usdId = Currency::where('code', 'USD')->first()?->id;
-
-        $this->loadOpeningBalances();
+        Notification::make()
+            ->success()
+            ->title('Готово!')
+            ->body('Баланс клиента успешно пересчитан.')
+            ->send();
     }
 
-    public function loadOpeningBalances(): void
+    public function addPayment(array $data): void
     {
-        if (!$this->uzsId || !$this->usdId) {
-            return;
-        }
-
-        // Load existing opening balances for UZS and USD
-        $uzsBalance = DebtLedger::where('customer_id', $this->record->id)
-            ->where('currency_id', $this->uzsId)
-            ->where('is_opening_balance', true)
-            ->first();
-
-        $usdBalance = DebtLedger::where('customer_id', $this->record->id)
-            ->where('currency_id', $this->usdId)
-            ->where('is_opening_balance', true)
-            ->first();
-
-        $this->uzs_amount = $uzsBalance?->amount ?? 0;
-        $this->usd_amount = $usdBalance?->amount ?? 0;
-    }
-
-    public function saveOpeningBalances(): void
-    {
-        if (!$this->uzsId || !$this->usdId) {
-            Notification::make()
-                ->danger()
-                ->title('Xatolik!')
-                ->body('Valyuta ID\'lari topilmadi.')
-                ->send();
-            return;
-        }
-
-        DB::transaction(function () {
-            $debtLedgerService = app(DebtLedgerService::class);
-
-            // Delete existing opening balances
-            DebtLedger::where('customer_id', $this->record->id)
-                ->where('is_opening_balance', true)
-                ->delete();
-
-            // Create new opening balance for UZS if not zero
-            if (!empty($this->uzs_amount) && $this->uzs_amount != 0) {
-                $debtLedgerService->createOpeningBalance(
-                    $this->record->id,
-                    (float) $this->uzs_amount,
-                    $this->uzsId,
-                    now()->format('Y-m-d'),
-                    'Boshlang\'ich balans'
-                );
-            }
-
-            // Create new opening balance for USD if not zero
-            if (!empty($this->usd_amount) && $this->usd_amount != 0) {
-                $debtLedgerService->createOpeningBalance(
-                    $this->record->id,
-                    (float) $this->usd_amount,
-                    $this->usdId,
-                    now()->format('Y-m-d'),
-                    'Boshlang\'ich balans'
-                );
-            }
-
-            // Recalculate customer balance
-            $debtLedgerService->recalculateCustomerBalance($this->record->id);
+        DB::transaction(function () use ($data) {
+            // OrderPayment yaratish - observer avtomatik DebtLedger yaratadi
+            OrderPayment::create([
+                'customer_id' => $this->record->id,
+                'order_id' => null, // Umumiy to'lov (orderga tegishli emas)
+                'currency_id' => $data['currency_id'],
+                'amount' => (float)$data['amount'],
+                'date' => $data['payment_date'],
+                'cashbox_id' => $data['cashbox_id'],
+                'note' => $data['note'] ?? null,
+            ]);
         });
 
         Notification::make()
             ->success()
-            ->title('Saqlandi!')
-            ->body('Boshlang\'ich balans muvaffaqiyatli saqlandi.')
+            ->title('Сохранено!')
+            ->body('Оплата успешно добавлена.')
             ->send();
-
-        $this->loadOpeningBalances();
     }
 
-    #[Computed]
-    public function openingBalances(): array
+    public function infolist(Schema $schema): Schema
     {
-        if (!$this->uzsId || !$this->usdId) {
-            return [
-                'uzs' => ['debit' => 0, 'credit' => 0],
-                'usd' => ['debit' => 0, 'credit' => 0],
-            ];
-        }
+        return CustomerInfoList::configure($schema);
+    }
 
+    public function saveOpeningBalances(array $data): void
+    {
+        DB::transaction(function () use ($data) {
+            $debtLedgerService = app(DebtLedgerService::class);
+
+            // Date'ni olish
+            $date = $data['opening_balance_date'] ?? now()->format('Y-m-d');
+            if ($date instanceof \Carbon\Carbon) {
+                $date = $date->format('Y-m-d');
+            }
+
+            DebtLedger::where('customer_id', $this->record->id)
+                ->where('is_opening_balance', true)
+                ->delete();
+
+            // UZS: debt musbat, advance manfiy saqlanadi
+            $uzsAmount = 0;
+            $debtUzs = $data['debt_uzs'] ?? 0;
+            $advanceUzs = $data['advance_uzs'] ?? 0;
+
+            if (!empty($debtUzs) && $debtUzs > 0) {
+                $uzsAmount = (float)$debtUzs;
+            } elseif (!empty($advanceUzs) && $advanceUzs > 0) {
+                $uzsAmount = -(float)$advanceUzs;
+            }
+
+            if ($uzsAmount != 0) {
+                $debtLedgerService->createOpeningBalance(
+                    $this->record->id,
+                    $uzsAmount,
+                    Currency::UZS_ID,
+                    $date,
+                    'Начальный баланс'
+                );
+            }
+
+            // USD: debt musbat, advance manfiy saqlanadi
+            $usdAmount = 0;
+            $debtUsd = $data['debt_usd'] ?? 0;
+            $advanceUsd = $data['advance_usd'] ?? 0;
+
+            if (!empty($debtUsd) && $debtUsd > 0) {
+                $usdAmount = (float)$debtUsd;
+            } elseif (!empty($advanceUsd) && $advanceUsd > 0) {
+                $usdAmount = -(float)$advanceUsd;
+            }
+
+            if ($usdAmount != 0) {
+                $debtLedgerService->createOpeningBalance(
+                    $this->record->id,
+                    $usdAmount,
+                    Currency::USD_ID,
+                    $date,
+                    'Начальный баланс'
+                );
+            }
+
+            $debtLedgerService->rewriteCustomerAllHistory($this->record->id);
+        });
+
+        Notification::make()
+            ->success()
+            ->title('Сохранено!')
+            ->body('Начальный баланс успешно сохранен.')
+            ->send();
+    }
+
+    public function getOpeningBalancesProperty(): array
+    {
         $uzsBalance = DebtLedger::where('customer_id', $this->record->id)
-            ->where('currency_id', $this->uzsId)
+            ->where('currency_id', Currency::UZS_ID)
             ->where('is_opening_balance', true)
             ->first();
 
         $usdBalance = DebtLedger::where('customer_id', $this->record->id)
-            ->where('currency_id', $this->usdId)
+            ->where('currency_id', Currency::USD_ID)
             ->where('is_opening_balance', true)
             ->first();
 
         return [
             'uzs' => [
-                'debit' => $uzsBalance && $uzsBalance->amount > 0 ? $uzsBalance->amount : 0,
-                'credit' => $uzsBalance && $uzsBalance->amount < 0 ? abs($uzsBalance->amount) : 0,
+                'debit' => $uzsBalance && $uzsBalance->balance > 0 ? $uzsBalance->amount : 0,
+                'credit' => $uzsBalance && $uzsBalance->balance < 0 ? abs($uzsBalance->amount) : 0,
             ],
             'usd' => [
-                'debit' => $usdBalance && $usdBalance->amount > 0 ? $usdBalance->amount : 0,
-                'credit' => $usdBalance && $usdBalance->amount < 0 ? abs($usdBalance->amount) : 0,
+                'debit' => $usdBalance && $usdBalance->balance > 0 ? $usdBalance->amount : 0,
+                'credit' => $usdBalance && $usdBalance->balance < 0 ? abs($usdBalance->amount) : 0,
             ],
         ];
     }
 
-    #[Computed]
-    public function currentBalances(): array
+    public function getCurrentBalancesProperty(): array
     {
         $debtLedgerService = app(DebtLedgerService::class);
 
-        $uzsBalance = $this->uzsId ? $debtLedgerService->getLatestBalanceByCurrency($this->record->id, $this->uzsId) : 0;
-        $usdBalance = $this->usdId ? $debtLedgerService->getLatestBalanceByCurrency($this->record->id, $this->usdId) : 0;
+        $uzsBalance = $debtLedgerService->getLatestBalanceByCurrency($this->record->id, Currency::UZS_ID);
+        $usdBalance = $debtLedgerService->getLatestBalanceByCurrency($this->record->id, Currency::USD_ID);
 
         return [
             'uzs' => [
@@ -197,18 +301,7 @@ class ViewCustomer extends ViewRecord
         ];
     }
 
-    #[Computed]
-    public function statistics(): array
-    {
-        return [
-            'total' => $this->record->orders()->count(),
-            'paid' => $this->record->orders()->where('payment_status', 'paid')->count(),
-            'unpaid' => $this->record->orders()->whereIn('payment_status', ['unpaid', 'partial'])->count(),
-        ];
-    }
-
-    #[Computed]
-    public function debtLedgers()
+    public function getDebtLedgersProperty()
     {
         return DebtLedger::where('customer_id', $this->record->id)
             ->with(['currency', 'order', 'payment'])

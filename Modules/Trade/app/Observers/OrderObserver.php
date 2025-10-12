@@ -51,7 +51,7 @@ class OrderObserver
             $this->paymentAllocationService->recalculateCustomerAllocations($order->customer_id);
 
             // Step 3: Recalculate customer balance
-            $this->debtLedgerService->recalculateCustomerBalance($order->customer_id);
+            $this->debtLedgerService->rewriteCustomerAllHistory($order->customer_id);
         }
     }
 
@@ -71,7 +71,7 @@ class OrderObserver
             $this->paymentAllocationService->recalculateCustomerAllocations($order->customer_id);
 
             // Step 4: Recalculate customer balance
-            $this->debtLedgerService->recalculateCustomerBalance($order->customer_id);
+            $this->debtLedgerService->rewriteCustomerAllHistory($order->customer_id);
         }
 
         // Step 5: Update cached fields again after allocations
@@ -87,7 +87,7 @@ class OrderObserver
         if ($order->customer_id) {
             $this->debtLedgerService->deleteOrderDebits($order->id);
             $this->paymentAllocationService->recalculateCustomerAllocations($order->customer_id);
-            $this->debtLedgerService->recalculateCustomerBalance($order->customer_id);
+            $this->debtLedgerService->rewriteCustomerAllHistory($order->customer_id);
         }
     }
 
@@ -115,14 +115,14 @@ class OrderObserver
             if ($oldCustomerId) {
                 $this->debtLedgerService->deleteOrderDebits($order->id);
                 $this->paymentAllocationService->recalculateCustomerAllocations($oldCustomerId);
-                $this->debtLedgerService->recalculateCustomerBalance($oldCustomerId);
+                $this->debtLedgerService->rewriteCustomerAllHistory($oldCustomerId);
             }
 
             // Add to new customer
             if ($newCustomerId) {
                 $this->debtLedgerService->createOrderDebit($order);
                 $this->paymentAllocationService->recalculateCustomerAllocations($newCustomerId);
-                $this->debtLedgerService->recalculateCustomerBalance($newCustomerId);
+                $this->debtLedgerService->rewriteCustomerAllHistory($newCustomerId);
             }
         } else if ($newCustomerId) {
             // Customer didn't change but order data changed (date, discount, etc.)
@@ -135,7 +135,7 @@ class OrderObserver
             $this->paymentAllocationService->recalculateCustomerAllocations($newCustomerId);
 
             // Step 5: Recalculate customer balance
-            $this->debtLedgerService->recalculateCustomerBalance($newCustomerId);
+            $this->debtLedgerService->rewriteCustomerAllHistory($newCustomerId);
         }
 
         // Step 6: Final cache update after all calculations
