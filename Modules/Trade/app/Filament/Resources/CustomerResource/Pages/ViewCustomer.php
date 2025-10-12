@@ -247,8 +247,6 @@ class ViewCustomer extends ViewRecord
                     'Начальный баланс'
                 );
             }
-
-            $debtLedgerService->rewriteCustomerAllHistory($this->record->id);
         });
 
         Notification::make()
