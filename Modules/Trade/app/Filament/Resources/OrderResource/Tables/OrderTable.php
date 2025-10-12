@@ -44,75 +44,63 @@ class OrderTable
 //                    ->label('Количество товаров')
 //                    ->sum('items', 'amount'),
 
-                TextColumn::make('summa')
+                TextColumn::make('total_amount')
                     ->label('Сумма')
                     ->alignRight()
                     ->summarize([
-                        Summarizer::make('summa_uzs_sum')
+                        Summarizer::make('total_amount_uzs_sum')
                             ->label('UZS')
                             ->hidden(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::USD_ID)
                             ->using(function ($query) {
-                                return \Modules\Trade\Models\OrderItem::query()
-                                    ->whereIn('order_id', $query->where('currency_id', Currency::UZS_ID)->pluck('id'))
-                                    ->get()
-                                    ->sum(fn($item) => $item->amount * $item->price);
+                                return $query->where('currency_id', Currency::UZS_ID)->sum('total_amount');
                             })->numeric(),
-                        Summarizer::make('summa_usd_sum')
+                        Summarizer::make('total_amount_usd_sum')
                             ->label('USD')
                             ->hidden(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::UZS_ID)
                             ->using(function ($query) {
-                                return \Modules\Trade\Models\OrderItem::query()
-                                    ->whereIn('order_id', $query->where('currency_id', Currency::USD_ID)->pluck('id'))
-                                    ->get()
-                                    ->sum(fn($item) => $item->amount * $item->price);
+                                return $query->where('currency_id', Currency::USD_ID)->sum('total_amount');
                             })->numeric(),
                     ])
                     ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->numeric(),
 
-                TextColumn::make('paid')
+                TextColumn::make('paid_amount')
                     ->label('Оплачено')
                     ->alignRight()
                     ->summarize([
-                        Summarizer::make('paid_uzs_sum')
+                        Summarizer::make('paid_amount_uzs_sum')
                             ->label('UZS')
-                            ->visible(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::UZS_ID)
+                            ->hidden(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::USD_ID)
                             ->using(function ($query) {
-                                return \Modules\Trade\Models\OrderPayment::query()
-                                    ->whereIn('order_id', $query->pluck('id'))
-                                    ->where('currency_id', Currency::UZS_ID)
-                                    ->sum('amount');
+                                return $query->where('currency_id', Currency::UZS_ID)->sum('paid_amount');
                             })->numeric(),
-                        Summarizer::make('paid_usd_sum')
+                        Summarizer::make('paid_amount_usd_sum')
                             ->label('USD')
-                            ->visible(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::USD_ID)
+                            ->hidden(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::UZS_ID)
                             ->using(function ($query) {
-                                return \Modules\Trade\Models\OrderPayment::query()
-                                    ->whereIn('order_id', $query->pluck('id'))
-                                    ->where('currency_id', Currency::USD_ID)
-                                    ->sum('amount');
+                                return $query->where('currency_id', Currency::USD_ID)->sum('paid_amount');
                             })->numeric(),
                     ])
                     ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->numeric(),
 
-                TextColumn::make('debt')
+                TextColumn::make('remaining_amount')
                     ->label('Долг')
                     ->alignRight()
                     ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->sortable()
                     ->summarize([
-                        Summarizer::make('debt_uzs_sum')
+                        Summarizer::make('remaining_amount_uzs_sum')
                             ->label('UZS')
                             ->hidden(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::USD_ID)
                             ->using(function ($query) {
-                                return $query->where('currency_id', Currency::UZS_ID)->sum('debt');
+                                return $query->where('currency_id', Currency::UZS_ID)->sum('remaining_amount');
                             })->numeric(),
-                        Summarizer::make('debt_usd_sum')
+                        Summarizer::make('remaining_amount_usd_sum')
                             ->label('USD')
                             ->hidden(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::UZS_ID)
                             ->using(function ($query) {
-                                return $query->where('currency_id', Currency::USD_ID)->sum('debt');
+                                return $query->where('currency_id', Currency::USD_ID)->sum('remaining_amount');
                             })->numeric(),
                     ])
                     ->numeric(),

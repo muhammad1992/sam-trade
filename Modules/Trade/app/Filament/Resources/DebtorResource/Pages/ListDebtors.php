@@ -3,7 +3,7 @@
 namespace Modules\Trade\Filament\Resources\DebtorResource\Pages;
 
 use Filament\Resources\Pages\ListRecords;
-use Modules\Trade\Filament\Resources\DebtorResource;
+use Modules\Trade\Filament\Resources\DebtorResource\DebtorResource;
 
 class ListDebtors extends ListRecords
 {

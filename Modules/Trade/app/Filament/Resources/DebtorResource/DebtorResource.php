@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Trade\Filament\Resources;
+namespace Modules\Trade\Filament\Resources\DebtorResource;
 
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\Summarizers\Summarizer;
@@ -13,7 +13,7 @@ use Illuminate\Support\HtmlString;
 use Modules\Cash\Models\Currency;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\DebtorResource\Pages\ListDebtors;
-use Modules\Trade\Filament\Resources\OrderResource;
+use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\Order;
 
@@ -30,6 +30,8 @@ class DebtorResource extends Resource
     protected static string|\UnitEnum|null $navigationGroup = 'Торговля';
 
     protected static ?int $navigationSort = 2;
+
+    protected static ?string $slug = 'debtors';
 
     protected static ?string $pluralModelLabel = 'Должники';
 

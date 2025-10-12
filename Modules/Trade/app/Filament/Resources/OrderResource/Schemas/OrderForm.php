@@ -466,7 +466,7 @@ class OrderForm
             'Сумма: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($total, 0, thousands_separator: ' ') . ' ' . $currencyName .
             '<br> Оплачено: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($paid, 0, thousands_separator: ' ') . ' ' . $currencyName .
             '<br> Сдача: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($returned, 0, thousands_separator: ' ') . ' ' . $currencyName .
-            '<br> Сделана уступка: &nbsp;&nbsp;&nbsp;' . number_format($discount, 0, thousands_separator: ' ') . ' ' . $currencyName .
+            '<br> Сделана уступка: &nbsp;&nbsp;' . number_format($discount, 0, thousands_separator: ' ') . ' ' . $currencyName .
             '<br> Долг: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($debt, 0, thousands_separator: ' ') . ' ' . $currencyName
         );
     }

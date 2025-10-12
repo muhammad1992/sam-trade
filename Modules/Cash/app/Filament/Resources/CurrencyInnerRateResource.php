@@ -29,7 +29,7 @@ class CurrencyInnerRateResource extends Resource
 
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-currency-dollar';
 
-    protected static ?string $slug = 'currency-inner-rate';
+    protected static ?string $slug = 'currency-inner-rates';
 
 //    protected static ?string $label = 'Внутренние курсы валют';
     protected static ?string $label = 'Внутренний курc';

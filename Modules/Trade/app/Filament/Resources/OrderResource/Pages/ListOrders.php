@@ -7,7 +7,7 @@ use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Modules\Repair\Enums\ContractStatusesEnum;
 use Modules\Trade\Enums\OrderStatusesEnum;
-use Modules\Trade\Filament\Resources\OrderResource;
+use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 use Modules\Trade\Models\Order;
 
 class ListOrders extends ListRecords

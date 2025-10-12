@@ -1,27 +1,26 @@
 <?php
 
-namespace Modules\Trade\Filament\Resources;
+namespace Modules\Trade\Filament\Resources\GoodResource;
 
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Schema;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
-use Filament\Tables\Columns\TextInputColumn;
-use Filament\Tables\Enums\FiltersLayout;
-use Modules\Trade\Filament\Resources\GoodResource\Pages\ListGoods;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Forms\Components\Select;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\TextInputColumn;
 use Filament\Tables\Columns\ToggleColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
-use Modules\Trade\Models\Good;
 use Modules\Cash\Models\Currency;
-use Modules\Trade\Filament\Resources\GoodResource\Pages;
+use Modules\Trade\Filament\Resources\GoodResource\Pages\ListGoods;
+use Modules\Trade\Models\Good;
 
 class GoodResource extends Resource
 {

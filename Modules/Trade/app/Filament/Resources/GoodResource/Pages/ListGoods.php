@@ -3,10 +3,10 @@
 namespace Modules\Trade\Filament\Resources\GoodResource\Pages;
 
 use Filament\Actions\CreateAction;
-use Filament\Actions\EditAction;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ListRecords;
-use Modules\Trade\Filament\Resources\GoodResource;
+use Modules\Trade\Filament\Resources\GoodResource\GoodResource;
 use pxlrbt\FilamentExcel\Actions\Pages\ExportAction;
 use pxlrbt\FilamentExcel\Exports\ExcelExport;
 

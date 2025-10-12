@@ -3,7 +3,6 @@
 namespace Modules\Trade\Models;
 
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,7 +11,6 @@ use Modules\Cash\Models\Currency;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Observers\OrderObserver;
-use Modules\Trade\Services\OrderService;
 
 #[ObservedBy([OrderObserver::class])]
 /**
@@ -81,46 +79,5 @@ class Order extends Model
     public function debtLedgers(): HasMany
     {
         return $this->hasMany(DebtLedger::class);
-    }
-
-    /**
-     * Computed summa attribute - deprecated, use OrderService::calculateTotalAmount() instead
-     * @deprecated Use OrderService::calculateTotalAmount()
-     */
-    protected function summa(): Attribute
-    {
-        return Attribute::make(
-            get: function () {
-                // Backward compatibility uchun saqlanmoqda
-                // Yangi kodda OrderService::calculateTotalAmount() ishlatilsin
-                return app(OrderService::class)->calculateTotalAmount($this);
-            },
-        );
-    }
-
-    /**
-     * Computed paid attribute - deprecated, use OrderService::calculatePaidAmount() instead
-     * @deprecated Use OrderService::calculatePaidAmount()
-     */
-    protected function paid(): Attribute
-    {
-        return Attribute::make(
-            get: function () {
-                // Backward compatibility uchun saqlanmoqda
-                // Yangi kodda OrderService::calculatePaidAmount() ishlatilsin
-                return app(OrderService::class)->calculatePaidAmount($this);
-            },
-        );
-    }
-
-    /**
-     * Calculate debt - deprecated, use OrderService::calculateDebt() instead
-     * @deprecated Use OrderService::calculateDebt()
-     */
-    public function calculateDebt($update = true): float
-    {
-        // Backward compatibility uchun saqlanmoqda
-        // Yangi kodda OrderService::calculateDebt() ishlatilsin
-        return app(OrderService::class)->calculateDebt($this, $update);
     }
 }

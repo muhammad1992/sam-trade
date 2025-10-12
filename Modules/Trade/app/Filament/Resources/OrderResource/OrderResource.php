@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Trade\Filament\Resources;
+namespace Modules\Trade\Filament\Resources\OrderResource;
 
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -9,7 +9,6 @@ use Modules\Trade\Filament\Resources\OrderResource\Pages\CreateOrder;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\EditOrder;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\ListOrders;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\ViewOrder;
-use Modules\Trade\Filament\Resources\OrderResource\RelationManagers;
 use Modules\Trade\Filament\Resources\OrderResource\Schemas\OrderForm;
 use Modules\Trade\Filament\Resources\OrderResource\Schemas\OrderInfolist;
 use Modules\Trade\Filament\Resources\OrderResource\Tables\OrderTable;
@@ -30,6 +29,8 @@ class OrderResource extends Resource
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-shopping-cart';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Торговля';
+
+    protected static ?string $slug = 'orders';
 
     protected static ?int $navigationSort = 1;
 

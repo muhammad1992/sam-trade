@@ -46,7 +46,7 @@ class OrderInfolist
                 Section::make('Финансовая информация')
                     ->schema([
 
-                        TextEntry::make('summa')
+                        TextEntry::make('total_amount')
                             ->label('Сумма')
                             ->badge()
                             ->color('info')
@@ -54,7 +54,7 @@ class OrderInfolist
                             ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                             ->numeric(),
 
-                        TextEntry::make('paid')
+                        TextEntry::make('paid_amount')
                             ->label('Оплачено')
                             ->badge()
                             ->color('success')
@@ -62,7 +62,7 @@ class OrderInfolist
                             ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                             ->numeric(),
 
-                        TextEntry::make('debt')
+                        TextEntry::make('remaining_amount')
                             ->label('Долг')
                             ->badge()
                             ->color(fn($state) => $state > 0 ? 'danger' : null)

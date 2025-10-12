@@ -4,9 +4,8 @@ namespace Modules\Trade\Filament\Resources\OrderResource\Pages;
 
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
-use Modules\Trade\Filament\Resources\OrderResource;
-use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
+use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 
 class EditOrder extends EditRecord
 {

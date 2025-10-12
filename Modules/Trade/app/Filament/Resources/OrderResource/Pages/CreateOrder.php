@@ -2,8 +2,8 @@
 
 namespace Modules\Trade\Filament\Resources\OrderResource\Pages;
 
-use Modules\Trade\Filament\Resources\OrderResource;
 use Filament\Resources\Pages\CreateRecord;
+use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 
 class CreateOrder extends CreateRecord
 {
