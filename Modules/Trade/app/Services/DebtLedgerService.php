@@ -418,7 +418,7 @@ class DebtLedgerService
         return DebtLedger::where('customer_id', $customerId)
             ->where('currency_id', $currencyId)
             ->where('is_opening_balance', true)
-            ->value('balance')->balance ?? 0.0;
+            ->value('balance') ?? 0.0;
     }
 
     public function getOpeningDate(int $customerId): ?string
