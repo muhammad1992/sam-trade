@@ -28,7 +28,6 @@ class Order extends Model
         'currency_id',
         'discount',
         'note',
-        'debt',
         'payment_status',
         'total_amount',
         'paid_amount',

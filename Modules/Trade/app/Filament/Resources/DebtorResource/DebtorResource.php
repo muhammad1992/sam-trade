@@ -3,23 +3,23 @@
 namespace Modules\Trade\Filament\Resources\DebtorResource;
 
 use Filament\Resources\Resource;
-use Filament\Tables\Columns\Summarizers\Summarizer;
+use Filament\Tables\Columns\ColumnGroup;
+use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\HtmlString;
+use Illuminate\Support\Facades\DB;
 use Modules\Cash\Models\Currency;
-use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\DebtorResource\Pages\ListDebtors;
-use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
+use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
 use Modules\Trade\Models\Customer;
-use Modules\Trade\Models\Order;
+use Modules\Trade\Models\DebtLedger;
 
 class DebtorResource extends Resource
 {
-    protected static ?string $model = Order::class;
+    protected static ?string $model = DebtLedger::class;
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-banknotes';
 
@@ -44,31 +44,34 @@ class DebtorResource extends Resource
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('debt')
-                    ->label('Долг')
-                    ->alignRight()
-                    ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
-                    ->numeric()
-                    ->summarize([
-                        Summarizer::make()
-                            ->label('Общий долг')
-                            ->using(function (string $attribute, \Illuminate\Database\Query\Builder $query) {
-                                // Distinct currencies present in the current result set
-                                $currencyIds = $query->clone()->select('currency_id')->distinct()->pluck('currency_id')->filter();
+                ColumnGroup::make('Долг', [
+                    TextColumn::make('uzs_balance')
+                        ->label('UZS')
+                        ->alignCenter()
+                        ->numeric()
+//                        ->suffix(' сум')
+                        ->getStateUsing(fn(DebtLedger $record) => $record->uzs_balance > 0 ? $record->uzs_balance : null)
+                        ->placeholder('—')
+                        ->summarize([
+                            Sum::make()
+                                ->suffix(' сум')
+                                ->numeric()
+                        ]),
 
-                                // Map currency id => name
-                                $namesById = Currency::whereIn('id', $currencyIds)->pluck('name', 'id');
-
-                                $parts = [];
-                                foreach ($currencyIds as $cid) {
-                                    $sum = (float) ($query->clone()->where('currency_id', $cid)->sum($attribute));
-                                    $name = $namesById[$cid] ?? (string) $cid;
-                                    $parts[] = sprintf('%s: %s', number_format($sum, 0, '.', ' '), $name);
-                                }
-
-                                return new HtmlString(implode('<br>', $parts));
-                            }),
-                    ]),
+                    TextColumn::make('usd_balance')
+                        ->label('USD')
+                        ->alignCenter()
+                        ->numeric()
+                        ->suffix(' $')
+                        ->getStateUsing(fn(DebtLedger $record) => $record->usd_balance > 0 ? $record->usd_balance : null)
+                        ->placeholder('—')
+                        ->summarize([
+                            Sum::make()
+//                                ->label('USD')
+                                ->suffix(' $')
+                                ->numeric()
+                        ]),
+                ]),
             ])
             ->filters([
                 SelectFilter::make('customer_id')
@@ -76,38 +79,34 @@ class DebtorResource extends Resource
                     ->options(fn() => Customer::query()->orderBy('name')->pluck('name', 'id')->all())
                     ->searchable()
                     ->multiple()
-                    ->preload()
-                    ->query(function (Builder $query, array $data) {
-                        if (! empty($data)) {
-                            $ids = array_values(array_filter($data));
-                            if (! empty($ids)) {
-                                $query->whereIn('customer_id', $ids);
-                            }
-                        }
-
-                        return $query;
-                    }),
+                    ->preload(),
             ], FiltersLayout::AboveContent)
-            ->defaultSort('debt', 'desc')
+            ->defaultSort('customer_id')
             ->modifyQueryUsing(function (Builder $query) {
-                // Aggregate debts by customer and currency
+                // Get latest balance for each customer per currency
+                $uzsId = Currency::UZS_ID;
+                $usdId = Currency::USD_ID;
+
                 $query
-                    ->where('debt', '>', 0)
-                    ->selectRaw('(customer_id+ currency_id*1000000000000000) as id, customer_id, currency_id, SUM(debt) as debt')
-                    ->groupBy('customer_id', 'currency_id');
+                    ->select([
+                        DB::raw('customer_id as id'),
+                        'customer_id',
+                        DB::raw("SUM(CASE WHEN currency_id = {$uzsId} THEN balance ELSE 0 END) as uzs_balance"),
+                        DB::raw("SUM(CASE WHEN currency_id = {$usdId} THEN balance ELSE 0 END) as usd_balance"),
+                    ])
+                    ->whereIn('id', function ($subQuery) {
+                        $subQuery->select(DB::raw('MAX(id)'))
+                            ->from('debt_ledgers')
+                            ->groupBy('customer_id', 'currency_id');
+                    })
+                    ->groupBy('customer_id')
+                    ->havingRaw("SUM(CASE WHEN currency_id = {$uzsId} THEN balance ELSE 0 END) > 0
+                                 OR SUM(CASE WHEN currency_id = {$usdId} THEN balance ELSE 0 END) > 0");
             })
             ->defaultKeySort(false)
-            ->defaultSort('customer_id')
-            ->recordUrl(function (Order $record): string {
-                // Open OrderResource list with Completed tab and filtered by customer
-                return OrderResource::getUrl('index', [
-                    'tab' => OrderStatusesEnum::COMPLETED->label(),
-                    'filters' => [
-                        'customer_id' => [
-                            'customer_id' => $record->customer_id,
-                        ],
-                    ],
-                ]);
+            ->recordUrl(function (DebtLedger $record): string {
+                // Open CustomerResource view page
+                return CustomerResource::getUrl('view', ['record' => $record->customer_id]);
             });
     }
 
