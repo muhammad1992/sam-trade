@@ -26,7 +26,7 @@ return new class extends Migration
             if ($payment->order) {
                 $payment->customer_id = $payment->order->customer_id;
 
-                $payment->save();
+                $payment->saveQuietly();
             }
         });
     }
