@@ -88,6 +88,7 @@ class CustomerInfoList
 
                 // Opening Balance Section
                 Section::make('Начальный баланс')
+                    ->collapsed()
                     ->schema([
                         ViewEntry::make('opening_balances')
                             ->hiddenLabel()

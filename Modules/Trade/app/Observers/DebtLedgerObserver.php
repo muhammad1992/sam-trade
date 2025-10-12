@@ -2,13 +2,13 @@
 
 namespace Modules\Trade\Observers;
 
+use Modules\Trade\Actions\RecalculateCustomerPayments;
 use Modules\Trade\Models\DebtLedger;
-use Modules\Trade\Services\DebtLedgerService;
 
 class DebtLedgerObserver
 {
     public function __construct(
-        protected DebtLedgerService $debtLedgerService
+        protected RecalculateCustomerPayments $recalculateCustomerPayments
     )
     {
     }
@@ -51,7 +51,7 @@ class DebtLedgerObserver
     protected function recalculateBalance(DebtLedger $debtLedger): void
     {
         if ($debtLedger->is_opening_balance) {
-            $this->debtLedgerService->rewriteCustomerAllHistory($debtLedger->customer_id);
+            $this->recalculateCustomerPayments->handle($debtLedger->customer_id);
         }
     }
 }

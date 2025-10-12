@@ -4,7 +4,7 @@ namespace Modules\Trade\Providers;
 
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
-use Modules\Trade\Actions\AllocateCustomerPayments;
+use Modules\Trade\Actions\NotNeeded\AllocateCustomerPayments;
 use Modules\Trade\Actions\RecalculateCustomerPayments;
 use Modules\Trade\Console\RecalculateDebtLedgers;
 use Modules\Trade\Providers\Filament\TradePanelProvider;

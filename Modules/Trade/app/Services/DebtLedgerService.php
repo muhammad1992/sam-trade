@@ -302,7 +302,6 @@ class DebtLedgerService
         //2. events: order, payment, order_change
         $events = $this->buildEventsForCurrency($customerId, $currencyId);
 
-
         foreach ($events as $date => $eventList) {
 
             $eventList = $this->sortByOrderIdInSameDate($eventList);
@@ -310,13 +309,19 @@ class DebtLedgerService
             foreach ($eventList as $event) {
                 if ($event instanceof Order) {
                     $saved = $this->createOrderDebit($event, $balance);
-                    $balance = $saved->balance;
+                    if (isset($saved->balance)) {
+                        $balance = $saved->balance;
+                    }
                 } elseif ($event instanceof OrderPayment) {
                     $saved = $this->createPaymentCredit($event);
-                    $balance = $saved->balance;
+                    if (isset($saved->balance)) {
+                        $balance = $saved->balance;
+                    }
                 } elseif ($event instanceof OrderChange) {
                     $saved = $this->createOrderChangeDebit($event);
-                    $balance = $saved->balance;
+                    if (isset($saved->balance)) {
+                        $balance = $saved->balance;
+                    }
                 }
             }
         }

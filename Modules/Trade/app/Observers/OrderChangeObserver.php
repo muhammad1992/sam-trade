@@ -98,11 +98,11 @@ class OrderChangeObserver
             // Changes are treated as deficits in FIFO algorithm
             $this->paymentAllocationService->recalculateCustomerAllocations($order->customer_id);
 
-            // Step 2.3: Recalculate customer balance in debt ledger
-            $this->debtLedgerService->rewriteCustomerAllHistory($order->customer_id);
-
-            // Step 2.4: Update all customer orders' cached fields
+            // Step 2.3: Update all customer orders' cached fields
             $this->updateCustomerOrders($order->customer_id);
+
+            // Step 2.4: Recalculate customer balance in debt ledger
+            $this->debtLedgerService->rewriteCustomerAllHistory($order->customer_id);
         } else {
             // No customer - just update order's cached fields
             // Changes affect calculatePaidAmount for direct orders
