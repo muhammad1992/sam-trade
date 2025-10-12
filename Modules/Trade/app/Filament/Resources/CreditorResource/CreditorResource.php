@@ -1,0 +1,117 @@
+<?php
+
+namespace Modules\Trade\Filament\Resources\CreditorResource;
+
+use Filament\Resources\Resource;
+use Filament\Tables\Columns\ColumnGroup;
+use Filament\Tables\Columns\Summarizers\Sum;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Modules\Cash\Models\Currency;
+use Modules\Trade\Filament\Resources\CreditorResource\Pages\ListCreditors;
+use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
+use Modules\Trade\Models\Customer;
+use Modules\Trade\Models\DebtLedger;
+
+class CreditorResource extends Resource
+{
+    protected static ?string $model = DebtLedger::class;
+
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-arrow-trending-up';
+
+    protected static ?string $navigationLabel = 'Аванс';
+
+    protected static ?string $modelLabel = 'Аванс';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Торговля';
+
+    protected static ?int $navigationSort = 3;
+
+    protected static ?string $slug = 'creditors';
+
+    protected static ?string $pluralModelLabel = 'Аванс';
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('customer.name')
+                    ->label('Клиент')
+                    ->searchable()
+                    ->sortable(),
+
+                ColumnGroup::make('Аванс', [
+                    TextColumn::make('uzs_balance')
+                        ->label('UZS')
+                        ->alignCenter()
+                        ->numeric()
+                        ->getStateUsing(fn(DebtLedger $record) => $record->uzs_balance < 0 ? abs($record->uzs_balance) : null)
+                        ->placeholder('—')
+                        ->summarize([
+                            Sum::make()
+                                ->suffix(' сум')
+                                ->numeric()
+                        ]),
+
+                    TextColumn::make('usd_balance')
+                        ->label('USD')
+                        ->alignCenter()
+                        ->numeric()
+                        ->suffix(' $')
+                        ->getStateUsing(fn(DebtLedger $record) => $record->usd_balance < 0 ? abs($record->usd_balance) : null)
+                        ->placeholder('—')
+                        ->summarize([
+                            Sum::make()
+                                ->suffix(' $')
+                                ->numeric()
+                        ]),
+                ]),
+            ])
+            ->filters([
+                SelectFilter::make('customer_id')
+                    ->label('Клиент')
+                    ->options(fn() => Customer::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->searchable()
+                    ->multiple()
+                    ->preload(),
+            ], FiltersLayout::AboveContent)
+            ->defaultSort('customer_id')
+            ->modifyQueryUsing(function (Builder $query) {
+                // Get latest balance for each customer per currency (only negative balances = advance)
+                $uzsId = Currency::UZS_ID;
+                $usdId = Currency::USD_ID;
+
+                $query
+                    ->select([
+                        DB::raw('customer_id as id'),
+                        'customer_id',
+                        DB::raw("SUM(CASE WHEN currency_id = {$uzsId} THEN balance ELSE 0 END) as uzs_balance"),
+                        DB::raw("SUM(CASE WHEN currency_id = {$usdId} THEN balance ELSE 0 END) as usd_balance"),
+                    ])
+                    ->whereIn('id', function ($subQuery) {
+                        $subQuery->select(DB::raw('MAX(id)'))
+                            ->from('debt_ledgers')
+                            ->groupBy('customer_id', 'currency_id');
+                    })
+                    ->groupBy('customer_id')
+                    ->havingRaw("SUM(CASE WHEN currency_id = {$uzsId} THEN balance ELSE 0 END) < 0
+                                 OR SUM(CASE WHEN currency_id = {$usdId} THEN balance ELSE 0 END) < 0");
+            })
+            ->defaultKeySort(false)
+            ->recordUrl(function (DebtLedger $record): string {
+                // Open CustomerResource view page
+                return CustomerResource::getUrl('view', ['record' => $record->customer_id]);
+            });
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListCreditors::route('/'),
+        ];
+    }
+}
