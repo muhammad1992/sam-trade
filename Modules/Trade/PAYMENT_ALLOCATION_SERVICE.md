@@ -1,195 +1,553 @@
 # PaymentAllocationService Dokumentatsiyasi
 
 ## Umumiy ko'rinish
-`PaymentAllocationService` - Trade modulidagi asosiy servis bo'lib, **FIFO (First In, First Out - Birinchi kirdi, Birinchi chiqdi)** prinsipi asosida to'lovlarni taqsimlashni boshqaradi. Bu servis mijozlarning to'lovlarini eng eski qarzlariga birinchi bo'lib tizimli ravishda taqsimlashni ta'minlaydi va bir nechta buyurtmalar hamda valyutalar bo'yicha qarzlarni aniq kuzatib boradi.
+`PaymentAllocationService` - Trade modulining markaziy servisi bo'lib, mijozlarning to'lovlarini **FIFO (First In, First Out)** prinsipi asosida buyurtmalarga taqsimlashni boshqaradi. Servis avtomatik ravishda eng eski qarzlarni birinchi bo'lib to'lashni ta'minlaydi va ko'p valyuta muhitida aniq hisob-kitoblarni saqlaydi.
 
-## Asosiy tushunchalar
+**Fayl manzili:** `/Modules/Trade/app/Services/PaymentAllocationService.php`
 
-### 1. FIFO Taqsimlash
-To'lovlar xronologik tartibda buyurtmalarga taqsimlanadi:
-- Eng eski buyurtmalar birinchi bo'lib to'lov oladi
-- Buyurtma to'liq to'langandan keyin, qolgan to'lov keyingi eng eski buyurtmaga o'tadi
-- Jarayon to'lov tugaguncha yoki barcha buyurtmalar to'langunga qadar davom etadi
+## Asosiy vazifalar
 
-### 2. Ko'p valyuta qo'llab-quvvatlash
-Servis turli valyutalardagi to'lovlar va buyurtmalarni boshqaradi:
-- Bir xil valyutadagi taqsimlashlar birinchi bo'lib ishlov beriladi (konversiya kerak emas)
-- Turli valyutalar orasidagi taqsimlashlar alohida kurs konversiyasi bilan amalga oshiriladi
-- Har bir valyuta o'zining FIFO navbatini saqlaydi
-
-### 3. Deficit boshqaruvi (Buyurtma o'zgarishlari/Qaytimlar)
-Mijozga pul qaytarilganda (buyurtma o'zgarishlari), bu deficit yaratadi:
-- Deficitlar buyurtmalarga taqsimlashdan oldin kelajakdagi to'lovlar tomonidan qoplanishi kerak
-- Qaytimlar bo'lganda aniq balansni ta'minlaydi
+1. **FIFO taqsimlash** - To'lovlarni xronologik tartibda buyurtmalarga taqsimlash
+2. **Ko'p valyuta qo'llab-quvvatlash** - Bir xil va turli valyutalar o'rtasida konversiya
+3. **Deficit boshqaruvi** - Qaytimlar (order changes) tufayli kelib chiqqan deficitlarni boshqarish
+4. **Avtomatik qayta hisoblash** - Order/Payment o'zgarishlarida taqsimlashlarni yangilash
+5. **Buyurtma kesh maydonlarini yangilash** - Taqsimlashdan keyin cached fields'larni yangilash
 
 ## Arxitektura
 
 ```
 PaymentAllocationService
-├── recalculateCustomerAllocations()  // Asosiy kirish nuqtasi
-├── processPaymentsForCurrency()      // Bir valyuta ichida FIFO
-├── processCrossCurrencyPayments()    // Turli valyutalar bilan ishlash
-├── calculateOrderNeed()              // Buyurtmaning qolgan summasi
-├── buildEventsForCurrency()          // To'lovlar/o'zgarishlar xronologiyasi
-├── createAllocation()                // Taqsimlash yozuvini yaratish
-└── deleteCustomerAllocations()       // Taqsimlashlarni tozalash
+│
+├── recalculateCustomerAllocations()    [ASOSIY METOD]
+│   ├── deleteCustomerAllocations()     (1. Tozalash)
+│   ├── getCustomerOrders()             (2. Ma'lumot yuklash)
+│   ├── Currency bo'yicha guruhlash     (3. Guruhlash)
+│   ├── processPaymentsForCurrency()    (4. Bir valyuta ichida FIFO)
+│   ├── processCrossCurrencyPayments()  (5. Turli valyutalar orasida)
+│   └── updateCachedFields()            (6. Kesh yangilash)
+│
+├── Helper metodlar
+│   ├── calculateOrderNeed()            - Buyurtmaning qolgan summasi
+│   ├── buildEventsForCurrency()        - Voqealar xronologiyasi
+│   ├── calculateDeficitsByCurrency()   - Valyuta bo'yicha deficitlar
+│   ├── createAllocation()              - Taqsimlash yozuvini yaratish
+│   └── getAllocatedAmountFor*()        - Taqsimlangan summalarni olish
 ```
 
 ## Asosiy metodlar
 
-### `recalculateCustomerAllocations(int $customerId)`
-Mijoz uchun butun FIFO taqsimlash jarayonini boshqaradigan asosiy metod.
+### 1. `recalculateCustomerAllocations(int $customerId)`
 
-**Jarayon:**
-1. Mavjud taqsimlashlarni o'chirish (yangi hisoblash)
-2. Barcha mijoz buyurtmalarini mahsulotlar, to'lovlar va o'zgarishlar bilan yuklash
-3. Buyurtmalarni valyuta bo'yicha guruhlash
-4. Avval bir xil valyutadagi taqsimlashlarni qayta ishlash
-5. Turli valyutalar orasidagi taqsimlashlarni boshqarish
-6. Hammasi database tranzaksiyasida o'ralgan
+Mijoz uchun to'liq taqsimlash jarayonini qayta hisoblaydigan asosiy kirish nuqtasi.
 
-**Misol:**
+**Jarayon ketma-ketligi:**
+
 ```php
-$service->recalculateCustomerAllocations(123);
-// 123-mijoz uchun barcha to'lov taqsimlashlarini qayta hisoblaydi
+DB::transaction(function () {
+    // 1. Barcha eski taqsimlashlarni o'chirish
+    $this->deleteCustomerAllocations($customerId);
+
+    // 2. Mijoz buyurtmalarini yuklash (items, payments, changes bilan)
+    $orders = $this->getCustomerOrders($customerId);
+
+    // 3. Buyurtmalarni valyuta bo'yicha guruhlash
+    $ordersByCurrency = $orders->groupBy('currency_id');
+
+    // 4. Har bir order uchun allocated tracker yaratish
+    $allocatedByOrder[$orderId] = 0.0;
+
+    // 5. Har bir valyuta uchun FIFO taqsimlash
+    foreach ($ordersByCurrency as $currencyId => $currencyOrders) {
+        $this->processPaymentsForCurrency(
+            $customerId,
+            $currencyId,
+            $currencyOrders,
+            $allocatedByOrder
+        );
+    }
+
+    // 6. Turli valyutalar orasidagi taqsimlash
+    $this->processCrossCurrencyPayments(
+        $customerId,
+        $orders,
+        $allocatedByOrder
+    );
+
+    // 7. Barcha buyurtmalar uchun cached fields'larni yangilash
+    foreach ($orders as $order) {
+        $this->orderService->updateCachedFields($order);
+    }
+});
 ```
 
-### `processPaymentsForCurrency()`
-Bitta valyuta ichida FIFO taqsimlashni amalga oshiradi.
-
-**Algoritm:**
+**Foydalanish:**
 ```php
-// 1. Voqealar xronologiyasini yaratish (to'lovlar va o'zgarishlar)
-$events = [
-    ['type' => 'payment', 'date' => '2024-01-01', 'amount' => 1000],
-    ['type' => 'change',  'date' => '2024-01-15', 'amount' => 200],  // Qaytim
-    ['type' => 'payment', 'date' => '2024-02-01', 'amount' => 500],
-];
+// Bitta mijoz uchun
+$paymentAllocationService->recalculateCustomerAllocations(123);
 
-// 2. Voqealarni xronologik tartibda qayta ishlash
+// Observer'lardan avtomatik chaqiriladi
+```
+
+---
+
+### 2. `processPaymentsForCurrency()`
+
+Bitta valyuta ichida FIFO algoritmi bo'yicha taqsimlashni amalga oshiradi.
+
+**Algoritm qadamlari:**
+
+```php
+// 1. Voqealar xronologiyasini yaratish (payments + changes)
+$events = $this->buildEventsForCurrency($orders, $currencyId);
+// Natija: [
+//   ['type' => 'payment', 'date' => '2024-01-01', 'amount' => 1000, ...],
+//   ['type' => 'change',  'date' => '2024-01-15', 'amount' => 200, ...],
+// ]
+
+// 2. Deficit tracker (qaytimlar uchun)
+$deficit = 0.0;
+
+// 3. Voqealarni ketma-ket qayta ishlash
 foreach ($events as $event) {
+
+    // CHANGE (Qaytim): Deficit yaratish
     if ($event['type'] === 'change') {
-        $deficit += $event['amount'];  // Deficitga qo'shish
+        $deficit += $event['amount'];
         continue;
     }
 
-    // To'lov: avval deficitni qoplash, keyin buyurtmalarga taqsimlash
-    $remaining = $event['amount'];
+    // PAYMENT: Avval deficit, keyin orders
+    $remainingPayment = $event['amount'];
 
-    // Avval deficitni qoplash
+    // A. Avval deficitni qoplash
     if ($deficit > 0) {
-        $offset = min($remaining, $deficit);
+        $offset = min($remainingPayment, $deficit);
         $deficit -= $offset;
-        $remaining -= $offset;
+        $remainingPayment -= $offset;
     }
 
-    // Qolganini buyurtmalarga taqsimlash
+    // B. Qolganini buyurtmalarga taqsimlash (FIFO)
     foreach ($orders as $order) {
-        $need = calculateOrderNeed($order);
-        $allocate = min($remaining, $need);
+        $needAmount = $this->calculateOrderNeed($order, $allocatedByOrder[$order->id]);
+
+        if ($needAmount <= 0) continue;
+
+        $applyAmount = min($remainingPayment, $needAmount);
+
         // Taqsimlash yozuvini yaratish
-        $remaining -= $allocate;
+        $this->createAllocation([
+            'payment_id' => $event['payment_id'],
+            'order_id' => $order->id,
+            'amount' => $applyAmount,
+            'amount_in_order_currency' => $applyAmount, // Bir xil valyuta
+            'exchange_rate' => 1.0,
+            // ...
+        ]);
+
+        $allocatedByOrder[$order->id] += $applyAmount;
+        $remainingPayment -= $applyAmount;
+
+        if ($remainingPayment <= 0) break;
     }
 }
 ```
 
-### `processCrossCurrencyPayments()`
-Buyurtmadan farq qiladigan valyutalardagi to'lovlarni boshqaradi.
+**Xususiyatlari:**
+- Bir xil valyutada ishlaydi (konversiya kerak emas)
+- Deficitlarni birinchi navbatda qoplaydi
+- FIFO tartibida buyurtmalarga taqsimlaydi
+- `exchange_rate = 1.0` (bir xil valyuta)
+
+---
+
+### 3. `processCrossCurrencyPayments()`
+
+Turli valyutalar o'rtasidagi taqsimlashlarni boshqaradi (masalan, UZS to'lov → USD order).
+
+**Algoritm:**
+
+```php
+// 1. Deficitlarni valyuta bo'yicha hisoblash
+$deficitByCurrency = $this->calculateDeficitsByCurrency($orders);
+
+// 2. Barcha to'lovlarni xronologik tartibda olish
+$payments = OrderPayment::where('customer_id', $customerId)
+    ->orderBy('date')->orderBy('id')->get();
+
+// 3. Har bir to'lovni qayta ishlash
+foreach ($payments as $payment) {
+
+    // A. Allaqachon taqsimlangan summani hisoblash
+    $alreadyAllocated = $this->getAllocatedAmountForPayment($payment->id);
+    $remainingPayment = $payment->amount - $alreadyAllocated;
+
+    // B. Avval to'lovning o'z valyutasidagi deficitni qoplash
+    if (isset($deficitByCurrency[$payment->currency_id])) {
+        $deficitToCover = min($remainingPayment, $deficitByCurrency[$payment->currency_id]);
+        $deficitByCurrency[$payment->currency_id] -= $deficitToCover;
+        $remainingPayment -= $deficitToCover;
+    }
+
+    // C. Turli valyutadagi buyurtmalarga taqsimlash
+    foreach ($orders as $order) {
+
+        // Bir xil valyutani o'tkazib yuborish (allaqachon qayta ishlangan)
+        if ($payment->currency_id == $order->currency_id) {
+            continue;
+        }
+
+        $needAmount = $this->calculateOrderNeed($order, $allocatedByOrder[$order->id]);
+
+        // Konversiya: Payment valyuta → Order valyuta
+        $convertedAmount = $this->currencyRateService->convert(
+            $remainingPayment,
+            $payment->currency_id,
+            $order->currency_id,
+            $payment->date->format('Y-m-d')
+        );
+
+        $applyAmount = min($convertedAmount, $needAmount);
+        $applyAmountInPaymentCurrency = ($applyAmount / $convertedAmount) * $remainingPayment;
+
+        // Taqsimlash yaratish
+        $this->createAllocation([
+            'payment_id' => $payment->id,
+            'order_id' => $order->id,
+            'amount' => $applyAmountInPaymentCurrency,        // To'lov valyutasida
+            'amount_in_order_currency' => $applyAmount,       // Order valyutasida
+            'exchange_rate' => $convertedAmount / $remainingPayment,
+            // ...
+        ]);
+
+        $allocatedByOrder[$order->id] += $applyAmount;
+        $remainingPayment -= $applyAmountInPaymentCurrency;
+    }
+}
+```
 
 **Xususiyatlari:**
-- Konversiya uchun CurrencyRateService'dan foydalanadi
-- Har bir taqsimlash uchun ayirboshlash kursini hisoblaydi
-- Asl va konversiya qilingan summalarni saqlaydi
+- CurrencyRateService orqali konversiya
+- Har bir taqsimlash uchun ayirboshlash kursini saqlaydi
+- Ikki summa: `amount` (to'lov valyutasi) va `amount_in_order_currency` (order valyutasi)
+- Bir xil valyutadagi taqsimlashlarni qayta ishlamaydi
 
-## Ma'lumotlar oqimi misoli
+---
+
+### 4. `calculateOrderNeed(Order $order, float $allocated)`
+
+Buyurtmaning qancha qarzlangan (to'lanmagan) summasi qolganini hisoblaydi.
+
+```php
+$total = $orderService->calculateTotalAmount($order);  // Items summasi
+$discount = $order->discount ?? 0;
+
+$need = $total - $discount - $allocated;
+
+return $need > 0.0000001 ? $need : 0.0;
+```
+
+**Formula:**
+```
+Order Need = Total Amount - Discount - Already Allocated
+```
+
+---
+
+### 5. `buildEventsForCurrency(Collection $orders, int $currencyId)`
+
+Berilgan valyuta uchun barcha voqealarni (payments va changes) xronologik tartibda yig'adi.
+
+```php
+$events = [
+    ['type' => 'payment', 'id' => 1, 'date' => '2024-01-01', 'amount' => 1000, ...],
+    ['type' => 'change',  'id' => 2, 'date' => '2024-01-15', 'amount' => 200, ...],
+    ['type' => 'payment', 'id' => 3, 'date' => '2024-02-01', 'amount' => 500, ...],
+];
+
+// Sorted by: date ASC, id ASC
+```
+
+---
+
+### 6. Yordamchi metodlar
+
+```php
+// Allocation yaratish
+createAllocation(array $data): ?PaymentAllocation
+
+// Allocationlarni o'chirish
+deleteCustomerAllocations(int $customerId): void
+deletePaymentAllocations(int $paymentId): void
+
+// Taqsimlangan summalarni olish
+getAllocatedAmountForOrder(int $orderId): float
+getAllocatedAmountForPayment(int $paymentId): float
+
+// Deficitlarni hisoblash
+calculateDeficitsByCurrency(Collection $orders): array
+
+// Buyurtmalarni olish
+getCustomerOrders(int $customerId): Collection
+```
+
+## Ma'lumotlar oqimi - To'liq misol
 
 ### Senariy: Ko'p buyurtmali mijoz
 
-**Boshlang'ich holat:**
+**Dastlabki holat:**
 ```
+Mijoz: Alisher (#123)
+Valyuta: USD
+
 Buyurtma #1: $1000 (2024-01-01) - To'lanmagan
 Buyurtma #2: $2000 (2024-02-01) - To'lanmagan
 Buyurtma #3: $500  (2024-03-01) - To'lanmagan
 ```
 
-**To'lov #1: $1200 (2024-01-15)**
+---
+
+**Voqea 1: To'lov #1 → $1200 (2024-01-15)**
+
 ```
-→ Buyurtma #1 ga $1000 taqsimlandi (to'liq to'landi)
-→ Buyurtma #2 ga $200 taqsimlandi (qisman)
+processPaymentsForCurrency() ishlaydi:
+
+1. Events = [
+     {type: 'payment', date: '2024-01-15', amount: 1200, payment_id: 1}
+   ]
+
+2. Deficit = 0
+
+3. Taqsimlash:
+   - Buyurtma #1: min(1200, 1000) = $1000 taqsimlanadi → To'liq to'landi
+   - Qoldi: 1200 - 1000 = $200
+   - Buyurtma #2: min(200, 2000) = $200 taqsimlanadi
+   - Qoldi: $0
+
 Natija:
-  Buyurtma #1: To'langan
-  Buyurtma #2: $1800 qoldi
-  Buyurtma #3: $500 qoldi
+  Buyurtma #1: $1000 to'langan (100%)
+  Buyurtma #2: $200 to'langan ($1800 qarz qoldi)
+  Buyurtma #3: $0 to'langan ($500 qarz qoldi)
 ```
 
-**O'zgarish/Qaytim: $300 (2024-02-10)**
+**payment_allocations jadvalidagi yozuvlar:**
+| payment_id | order_id | amount | amount_in_order_currency | exchange_rate |
+|------------|----------|--------|--------------------------|---------------|
+| 1          | 1        | 1000   | 1000                     | 1.0           |
+| 1          | 2        | 200    | 200                      | 1.0           |
+
+---
+
+**Voqea 2: Qaytim (Order Change) → $300 (2024-02-10)**
+
 ```
-→ $300 deficit yaratildi
-→ Darhol qayta taqsimlash yo'q
+Mijoz buyurtmadan $300 qaytarib oldi.
+
+buildEventsForCurrency() yangi event qo'shadi:
+
+Events = [
+  {type: 'payment', date: '2024-01-15', amount: 1200},
+  {type: 'change',  date: '2024-02-10', amount: 300},   ← Yangi
+]
+
+Qaytim deficitga aylanadi:
+  deficit = $300
 ```
 
-**To'lov #2: $1000 (2024-03-01)**
+**Natija:**
 ```
-→ Birinchi $300 deficitni qoplaydi
-→ Qolgan $700 Buyurtma #2 ga taqsimlanadi
+Taqsimlashlar o'zgarmaydi (faqat deficit paydo bo'ladi).
+Deficit keyingi to'lovlar tomonidan qoplanadi.
+```
+
+---
+
+**Voqea 3: To'lov #2 → $1000 (2024-03-01)**
+
+```
+processPaymentsForCurrency() ishlaydi:
+
+Events = [
+  {type: 'payment', date: '2024-01-15', amount: 1200, payment_id: 1},
+  {type: 'change',  date: '2024-02-10', amount: 300},
+  {type: 'payment', date: '2024-03-01', amount: 1000, payment_id: 2},  ← Yangi
+]
+
+Deficit = $300
+
+To'lov #2 jarayoni:
+  1. Deficitni qoplash: min(1000, 300) = $300
+     - deficit = 0
+     - remainingPayment = 1000 - 300 = $700
+
+  2. Buyurtmalarga taqsimlash:
+     - Buyurtma #1: Need = 0 (to'liq to'langan) → o'tkazib yuborish
+     - Buyurtma #2: Need = 1800, Allocate = min(700, 1800) = $700
+     - Qoldi: $0
+
 Natija:
-  Buyurtma #1: To'langan
-  Buyurtma #2: $1100 qoldi
-  Buyurtma #3: $500 qoldi
+  Buyurtma #1: $1000 to'langan (100%)
+  Buyurtma #2: $900 to'langan ($1100 qarz qoldi)
+  Buyurtma #3: $0 to'langan ($500 qarz qoldi)
 ```
+
+**payment_allocations jadvalidagi qo'shimcha yozuv:**
+| payment_id | order_id | amount | amount_in_order_currency |
+|------------|----------|--------|--------------------------|
+| 2          | 2        | 700    | 700                      |
+
+---
+
+**Voqea 4: Turli valyutali to'lov → 5,000,000 UZS (2024-04-01)**
+
+```
+processCrossCurrencyPayments() ishlaydi:
+
+To'lov: 5,000,000 UZS
+Buyurtmalar: USD
+
+Konversiya:
+  Rate = 12,500 UZS = 1 USD (CurrencyRateService'dan olinadi)
+  5,000,000 UZS / 12,500 = $400
+
+Taqsimlash:
+  - Buyurtma #2: Need = $1100, Allocate = min(400, 1100) = $400
+  - Qoldi: $0
+
+Natija:
+  Buyurtma #2: $1300 to'langan ($700 qarz qoldi)
+```
+
+**payment_allocations jadvalidagi yozuv:**
+| payment_id | order_id | amount      | amount_in_order_currency | currency_id | exchange_rate |
+|------------|----------|-------------|--------------------------|-------------|---------------|
+| 3          | 2        | 5,000,000   | 400                      | UZS         | 12,500        |
 
 ## Ma'lumotlar bazasi tuzilishi
 
-### payment_allocations jadvali
+### `payment_allocations` jadvali
+
 ```sql
-payment_allocations
-├── id
-├── payment_id              // Manba to'lov
-├── order_id                // Maqsad buyurtma
-├── customer_id             // Mijoz (majburiy)
-├── amount                  // To'lov valyutasidagi summa
-├── amount_in_order_currency // Konversiya qilingan summa
-├── currency_id             // To'lov valyutasi
-├── exchange_rate           // Ishlatilgan konversiya kursi
-├── allocation_date         // Taqsimlash sanasi
-├── allocation_type         // 'payment', 'adjustment', va h.k.
-├── created_by              // Yaratgan foydalanuvchi
-└── timestamps
+CREATE TABLE payment_allocations (
+    id BIGSERIAL PRIMARY KEY,
+    payment_id BIGINT,                    -- Manba to'lov (nullable)
+    order_id BIGINT NOT NULL,             -- Maqsad buyurtma
+    customer_id BIGINT NOT NULL,          -- Mijoz
+
+    amount DECIMAL(20,2) NOT NULL,        -- To'lov valyutasidagi summa
+    amount_in_order_currency DECIMAL(20,2), -- Order valyutasidagi summa
+    currency_id BIGINT NOT NULL,          -- To'lov valyutasi
+    exchange_rate DECIMAL(20,6) DEFAULT 1, -- Konversiya kursi
+
+    allocation_date TIMESTAMP NOT NULL,   -- Taqsimlash sanasi
+    allocation_type VARCHAR(50),          -- 'payment', 'adjustment'
+
+    created_by BIGINT,                    -- Yaratgan foydalanuvchi
+    created_at TIMESTAMP,
+    updated_at TIMESTAMP
+);
 ```
+
+**Asosiy maydonlar:**
+- `amount` - To'lov o'z valyutasidagi summa
+- `amount_in_order_currency` - Order valyutasiga konversiya qilingan summa
+- `exchange_rate` - Ishlatilgan kurs (cross-currency uchun)
 
 ## Boshqa servislar bilan integratsiya
 
 ### 1. OrderService
-- Taqsimlashdan keyin buyurtma kesh maydonlarini yangilaydi
-- Buyurtmalar uchun umumiy summalarni hisoblaydi
+```php
+// Taqsimlashdan keyin buyurtma keshini yangilash
+$orderService->updateCachedFields($order);
 
-### 2. DebtLedgerService
-- Mijoz qarz tarixini kuzatadi
-- Joriy balanslarni saqlaydi
+// Buyurtma jami summani hisoblash
+$total = $orderService->calculateTotalAmount($order);
+```
 
-### 3. CurrencyRateService
-- Turli valyutalar orasidagi taqsimlashlar uchun ayirboshlash kurslarini beradi
-- Sana bo'yicha tarixiy kurslarni qidirish
+### 2. CurrencyRateService
+```php
+// Valyuta konversiyasi (cross-currency uchun)
+$convertedAmount = $currencyRateService->convert(
+    $amount,
+    $fromCurrencyId,
+    $toCurrencyId,
+    $date
+);
+```
+
+### 3. DebtLedgerService
+```php
+// Debt ledger'ni qayta hisoblash
+$debtLedgerService->rewriteCustomerAllHistory($customerId);
+```
 
 ## Observer'larda foydalanish
 
 ### OrderPaymentObserver
+
 ```php
-public function created(OrderPayment $payment) {
-    if ($customerId) {
-        // Barcha taqsimlashlarni qayta hisoblash
-        $this->paymentAllocationService->recalculateCustomerAllocations($customerId);
-        // Buyurtma keshlarini yangilash
-        $this->updateCustomerOrders($customerId);
+class OrderPaymentObserver
+{
+    public function created(OrderPayment $payment)
+    {
+        if ($payment->customer_id) {
+            // 1. Taqsimlashlarni qayta hisoblash
+            $this->paymentAllocationService->recalculateCustomerAllocations($payment->customer_id);
+
+            // 2. Debt ledger'ni yangilash
+            $this->debtLedgerService->rewriteCustomerAllHistory($payment->customer_id);
+        }
+    }
+
+    public function updated(OrderPayment $payment)
+    {
+        // Customer o'zgardi
+        if ($payment->isDirty('customer_id')) {
+            $oldCustomerId = $payment->getOriginal('customer_id');
+
+            // Eski mijoz uchun qayta hisoblash
+            if ($oldCustomerId) {
+                $this->paymentAllocationService->recalculateCustomerAllocations($oldCustomerId);
+            }
+        }
+
+        // Yangi mijoz uchun qayta hisoblash
+        if ($payment->customer_id) {
+            $this->paymentAllocationService->recalculateCustomerAllocations($payment->customer_id);
+        }
+    }
+
+    public function deleted(OrderPayment $payment)
+    {
+        if ($payment->customer_id) {
+            $this->paymentAllocationService->recalculateCustomerAllocations($payment->customer_id);
+        }
     }
 }
 ```
 
 ### OrderItemObserver
+
 ```php
-public function updated(OrderItem $item) {
-    if ($order->customer_id) {
-        // Buyurtma summasi o'zgardi, taqsimlashlarni qayta hisoblash
+public function updated(OrderItem $item)
+{
+    $order = $item->order;
+
+    if ($order && $order->customer_id) {
+        // Buyurtma summasi o'zgardi → Taqsimlashni qayta hisoblash
+        $this->paymentAllocationService->recalculateCustomerAllocations($order->customer_id);
+    }
+}
+```
+
+### OrderChangeObserver
+
+```php
+public function created(OrderChange $change)
+{
+    $order = $change->order;
+
+    if ($order && $order->customer_id) {
+        // Qaytim (change) FIFO'da deficit yaratadi
         $this->paymentAllocationService->recalculateCustomerAllocations($order->customer_id);
     }
 }
@@ -197,114 +555,181 @@ public function updated(OrderItem $item) {
 
 ## Afzalliklari
 
-1. **Avtomatlashtirilgan qarz boshqaruvi**
-   - Qo'lda taqsimlash kerak emas
-   - Har doim eng eski qarzlarga birinchi taqsimlaydi
+### 1. Avtomatik qarz boshqaruvi
+- Qo'lda taqsimlash kerak emas
+- Har doim eng eski qarzlar birinchi to'lanadi
+- Aniq va izchil taqsimlash
 
-2. **Ko'p valyuta qo'llab-quvvatlashi**
-   - Murakkab valyuta senariylari bilan ishlaydi
-   - Aniq ayirboshlash kurs kuzatuvi
+### 2. Ko'p valyuta qo'llab-quvvatlashi
+- Bir xil valyuta: To'g'ridan-to'g'ri taqsimlash
+- Turli valyutalar: Avtomatik konversiya
+- Har bir taqsimlash uchun kurs saqlanadi
 
-3. **Audit izi**
-   - Har bir taqsimlash yoziladi
-   - To'lov taqsimoti to'liq tarixi
+### 3. Deficit boshqaruvi
+- Qaytimlar (order changes) deficitga aylanadi
+- Keyingi to'lovlar avval deficitni qoplaydi
+- Aniq balans hisobi
 
-4. **Deficit boshqaruvi**
-   - Qaytimlar va qaytarishlarni to'g'ri boshqaradi
-   - Aniq mijoz balansini saqlaydi
+### 4. To'liq audit izi
+- Har bir taqsimlash alohida yozuv
+- To'lov tarixi to'liq kuzatiladi
+- Kim, qachon, qancha taqsimlagan ma'lum
 
-5. **Ishlash samaradorligi**
-   - Tranzaksiyalarda paketli qayta ishlash
-   - Samarali ma'lumotlar bazasi so'rovlari
-   - Keshlangan hisoblamalar
+### 5. Yuqori ishlash samaradorligi
+- DB tranzaksiyalarida paketli qayta ishlash
+- Samarali so'rovlar (eager loading)
+- Keshlangan hisoblamalar
+
+### 6. Xatoliklarga chidamlilik
+- Validatsiya va guard clauses
+- Exception handling
+- Nol bo'lishi mumkin bo'lgan qiymatlarni tekshirish
 
 ## Eng yaxshi amaliyotlar
 
-### 1. Har doim tranzaksiyalar ichida foydalaning
+### 1. Har doim tranzaksiya ichida ishlash
 ```php
 DB::transaction(function() {
     $service->recalculateCustomerAllocations($customerId);
 });
 ```
 
-### 2. Har qanday o'zgarishdan keyin qayta hisoblang
-- Buyurtma elementlari o'zgardi → Qayta hisoblash
-- To'lov qo'shildi/yangilandi/o'chirildi → Qayta hisoblash
-- Buyurtma o'zgarishi (qaytim) → Qayta hisoblash
-- Mijoz o'zgardi → Eski va yangi uchun qayta hisoblash
-
-### 3. Taqsimlashdan keyin buyurtma keshlarini yangilang
+### 2. O'zgarishlardan keyin qayta hisoblash
 ```php
-// Qayta hisoblashdan keyin
+// Order element o'zgardi
+OrderItem updated → recalculateCustomerAllocations()
+
+// To'lov qo'shildi/o'zgartirildi
+OrderPayment created/updated/deleted → recalculateCustomerAllocations()
+
+// Qaytim berildi
+OrderChange created → recalculateCustomerAllocations()
+
+// Mijoz o'zgardi
+Customer changed → Eski va yangi mijoz uchun recalculate()
+```
+
+### 3. Cached fields'larni yangilash
+```php
+// Taqsimlashdan keyin
 foreach ($customer->orders as $order) {
     $orderService->updateCachedFields($order);
 }
+```
+
+### 4. Observer'lardan foydalanish
+```php
+// Observer'larda avtomatik qayta hisoblash
+// Qo'lda chaqirish kerak emas
 ```
 
 ## Umumiy senariolar
 
 ### 1. Yangi to'lov qo'shildi
 ```php
-// OrderPaymentObserver'da
-$this->paymentAllocationService->recalculateCustomerAllocations($customerId);
+// OrderPaymentObserver avtomatik chaqiradi
+→ recalculateCustomerAllocations($customerId)
 ```
 
 ### 2. Buyurtma summasi o'zgardi
 ```php
-// OrderItemObserver'da
-$this->debtLedgerService->updateOrderDebit($order);
-$this->paymentAllocationService->recalculateCustomerAllocations($customerId);
+// OrderItemObserver
+→ recalculateCustomerAllocations($customerId)
 ```
 
 ### 3. Qaytim berildi
 ```php
-// OrderChangeObserver'da
-// Qaytim FIFO'da deficit yaratadi
-$this->paymentAllocationService->recalculateCustomerAllocations($customerId);
+// OrderChangeObserver
+→ recalculateCustomerAllocations($customerId)
+// Deficit yaratiladi va keyingi to'lovlar uni qoplaydi
 ```
 
 ### 4. Qo'lda qayta hisoblash
 ```php
 // Konsol buyrug'i
-php artisan trade:allocate-customer-payments-fifo 123
+php artisan trade:recalculate-customer-payments 123
 ```
 
-## Potentsial muammolar
+### 5. Barcha mijozlar uchun qayta hisoblash
+```php
+php artisan trade:recalculate-customer-payments
+```
 
-### Mumkin bo'lgan muammo: Taqsimlashlar kutilgandek mos kelmasligi
-**Oldini olish uchun tekshiring:**
-1. Buyurtma sanalari to'g'ri kiritilganligini
-2. To'lov sanalari to'g'ri kiritilganligini
-3. Valyuta konversiyalari aniqligini
-4. Yetim taqsimlashlar mavjud emasligini
+## Muammolarni bartaraf qilish
 
-### Mumkin bo'lgan muammo: Ishlash samaradorligining pastligi
-**Oldini olish uchun:**
-1. Katta hajmdagi ma'lumotlarni kichikroq paketlarda qayta ishlang
-2. customer_id, date ustunlariga ma'lumotlar bazasi indekslarini qo'shing
-3. Katta hajmli operatsiyalar uchun queue'dan foydalaning
+### 1. Taqsimlashlar kutilgandek emas
+**Tekshirish:**
+- Buyurtma sanalari to'g'ri kiritilgan
+- To'lov sanalari to'g'ri kiritilgan
+- FIFO tartibi xronologik bo'yicha ishlaydi
 
-### Mumkin bo'lgan muammo: Qaytimdan keyin noto'g'ri balans
-**Oldini olish uchun tekshiring:**
-1. Buyurtma o'zgarishi to'g'ri yozilganligini
-2. Deficit hisobi to'g'ri hisoblanayotganini
-3. O'zgarishdan keyin qayta hisoblash ishga tushirilganligini
+**Yechim:**
+```php
+// Barcha taqsimlashlarni qayta hisoblash
+$service->recalculateCustomerAllocations($customerId);
+```
+
+### 2. Cross-currency taqsimlash xato
+**Tekshirish:**
+- CurrencyRateService'da kurs mavjudmi
+- Kurs to'g'ri sanada mavjudmi
+- Konversiya nol bo'lmagan qiymat qaytaradimi
+
+**Yechim:**
+```php
+// Kursni tekshirish
+$rate = $currencyRateService->getRate($fromCurrency, $toCurrency, $date);
+```
+
+### 3. Ishlash sekinlashgan
+**Optimizatsiya:**
+```php
+// 1. Katta hajmdagi ma'lumotlar uchun queue'dan foydalanish
+dispatch(new RecalculateCustomerPaymentsJob($customerId));
+
+// 2. Paketli qayta ishlash
+Customer::chunk(100, function($customers) {
+    foreach ($customers as $customer) {
+        $service->recalculateCustomerAllocations($customer->id);
+    }
+});
+```
+
+### 4. Orphan allocations (yetim taqsimlashlar)
+**Oldini olish:**
+```php
+// Tozalash
+$service->deleteCustomerAllocations($customerId);
+
+// Qayta hisoblash
+$service->recalculateCustomerAllocations($customerId);
+```
 
 ## Kelajakdagi yaxshilanishlar
 
-1. **Qisman taqsimlash nazorati**
-   - Maxsus to'lovlar uchun FIFO'ni qo'lda bekor qilishga ruxsat berish
+1. **Prioritet-based taqsimlash**
+   - Muayyan buyurtmalarni birinchi to'lash
+   - Shoshilinch buyurtmalar uchun
 
-2. **Ustuvorlikka asoslangan taqsimlash**
-   - Yuqori ustuvorlikli buyurtmalar birinchi to'lov oladi
+2. **Qisman FIFO override**
+   - Maxsus to'lovlar uchun qo'lda taqsimlash
+   - Foydalanuvchi nazorati
 
-3. **Taqsimlash shablonlari**
-   - Har bir mijoz uchun oldindan belgilangan taqsimlash qoidalari
+3. **Real vaqt bildirnomalari**
+   - Buyurtma to'liq to'langanda xabar
+   - Taqsimlash o'zgarishida ogohlantirish
 
-4. **Real vaqt bildirnomalari**
-   - Buyurtmalar to'liq to'langanda ogohlantirish
-   - Taqsimlash o'zgarishlarida xabardor qilish
+4. **Performance optimizatsiyasi**
+   - Queue-based qayta ishlash
+   - Parallel mijozlar uchun
+   - Katta hajm uchun
 
-5. **Ommaviy qayta ishlash**
-   - Katta mijozlar uchun queue asosidagi qayta ishlash
-   - Turli mijozlar uchun parallel qayta ishlash
+5. **Allocation templates**
+   - Mijoz uchun oldindan belgilangan qoidalar
+   - Custom taqsimlash strategiyalari
+
+## Xulosa
+
+`PaymentAllocationService` - bu SAM-TRADE tizimining muhim komponenti bo'lib, mijozlar qarzlarini avtomatik va aniq tizimda boshqaradi. FIFO prinsipi, ko'p valyuta qo'llab-quvvatlashi va deficit boshqaruvi bilan u murakkab biznes senarilarini samarali hal qiladi.
+
+**Eslatma:** Har qanday order yoki payment o'zgarishidan keyin observer'lar avtomatik ravishda `recalculateCustomerAllocations()` chaqiradi, shuning uchun qo'lda chaqirish kerak emas.
