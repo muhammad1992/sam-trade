@@ -31,6 +31,7 @@ endif
 	good good-dev install install-dev deploy passport restart-app \
 	node-build node-install node-dev \
 	permissions shield-generate admin-permissions study-department-permissions \
+	open-pgadmin \
 #	node-test phpunit frontend-build \
 #	telescope
 
@@ -322,3 +323,13 @@ sync: trade permissions-php
 
 command-payments:
 	@php artisan module:seed Repair --class=SeedFakeRepairPaymentsSeeder
+
+open-pgadmin:
+	@echo "Opening pgAdmin in browser..."
+ifeq ($(OS),Darwin)
+	@open http://localhost:$(DOCKER_PGADMIN_PORT)
+else ifeq ($(OS),Linux)
+	@xdg-open http://localhost:$(DOCKER_PGADMIN_PORT) 2>/dev/null || echo "Please open http://localhost:$(DOCKER_PGADMIN_PORT) in your browser"
+else
+	@echo "Please open http://localhost:$(DOCKER_PGADMIN_PORT) in your browser"
+endif
