@@ -76,20 +76,52 @@ class DebtLedgerService
     }
 
     /**
-     * Payment uchun credit ledger yaratish
+     * Payment uchun credit ledger yaratish (specific currency uchun)
+     * Cross-currency payment'lar uchun faqat shu currency'ga allocated qismini hisobga oladi
      */
-    public function createPaymentCredit(OrderPayment $payment, $previousBalance = null): ?DebtLedger
+    public function createPaymentCredit(OrderPayment $payment, $previousBalance = null, $forCurrencyId = null): ?DebtLedger
     {
         // Guard clause
         if (!$payment->customer_id) {
             return null;
         }
 
+        // Agar currency ko'rsatilmasa, payment currency ishlatiladi
+        $ledgerCurrencyId = $forCurrencyId ?? $payment->currency_id;
+
         if ($previousBalance === null) {
             $previousBalance = $this->getPreviousBalance(
                 $payment->customer_id,
-                $payment->currency_id
+                $ledgerCurrencyId
             );
+        }
+
+        // Shu currency'dagi order'larga allocated summani hisoblash
+        if ($payment->currency_id == $ledgerCurrencyId) {
+            // Payment currency bilan ledger currency bir xil
+            // Faqat shu currency'dagi order'larga allocated summani hisoblash
+            $amount = \Modules\Trade\Models\PaymentAllocation::where('payment_id', $payment->id)
+                ->whereHas('order', function ($query) use ($ledgerCurrencyId) {
+                    $query->where('currency_id', $ledgerCurrencyId);
+                })
+                ->sum('amount'); // Bu yerda 'amount' ishlatamiz, chunki payment va order currency bir xil
+
+            // Agar bu currency'ga allocation yo'q bo'lsa (masalan, to'liq boshqa currency'ga allocated bo'lsa), ledger yaratmaslik
+            if ($amount <= 0) {
+                return null;
+            }
+        } else {
+            // Cross-currency payment: shu currency'dagi order'larga allocated summani hisoblash
+            $amount = \Modules\Trade\Models\PaymentAllocation::where('payment_id', $payment->id)
+                ->whereHas('order', function ($query) use ($ledgerCurrencyId) {
+                    $query->where('currency_id', $ledgerCurrencyId);
+                })
+                ->sum('amount_in_order_currency');
+
+            // Agar bu currency'ga allocation yo'q bo'lsa, ledger yaratmaslik
+            if ($amount <= 0) {
+                return null;
+            }
         }
 
         return DebtLedger::create([
@@ -98,9 +130,9 @@ class DebtLedgerService
             'order_id' => $payment->order_id,
             'date' => $payment->date,
             'type' => 'credit',
-            'amount' => $payment->amount,
-            'balance' => $previousBalance - $payment->amount,
-            'currency_id' => $payment->currency_id,
+            'amount' => $amount,
+            'balance' => $previousBalance - $amount,
+            'currency_id' => $ledgerCurrencyId,
             'description' => "To'lov #{$payment->id}",
             'reference_type' => 'payment'
         ]);
@@ -313,12 +345,13 @@ class DebtLedgerService
                         $balance = $saved->balance;
                     }
                 } elseif ($event instanceof OrderPayment) {
-                    $saved = $this->createPaymentCredit($event);
+                    // Currency ID ni uzatish, cross-currency payment'lar uchun
+                    $saved = $this->createPaymentCredit($event, $balance, $currencyId);
                     if (isset($saved->balance)) {
                         $balance = $saved->balance;
                     }
                 } elseif ($event instanceof OrderChange) {
-                    $saved = $this->createOrderChangeDebit($event);
+                    $saved = $this->createOrderChangeDebit($event, $balance);
                     if (isset($saved->balance)) {
                         $balance = $saved->balance;
                     }
@@ -355,6 +388,7 @@ class DebtLedgerService
 
     /**
      * Currency uchun events yaratish
+     * Bu metod payment allocation'lardan foydalanib cross-currency payment'larni ham to'g'ri qayta ishlaydi
      */
     protected function buildEventsForCurrency(int $customerId, int $currencyId): array
     {
@@ -364,7 +398,12 @@ class DebtLedgerService
             ->orderBy('id')
             ->get();
 
-        $paymentEvents = OrderPayment::where('currency_id', $currencyId)
+        // Payment'larni allocation'lar orqali olish
+        // Bu cross-currency payment'larni ham to'g'ri qayta ishlash uchun
+        $paymentEvents = collect();
+
+        // 1. Shu currency'dagi barcha payment'lar
+        $directPayments = OrderPayment::where('currency_id', $currencyId)
             ->where(function ($query) use ($customerId) {
                 $query
                     ->where('customer_id', $customerId)
@@ -372,9 +411,30 @@ class DebtLedgerService
                         $query->where('customer_id', $customerId);
                     });
             })
+            ->with('allocations')
             ->orderBy('date')
             ->orderBy('id')
             ->get();
+
+        $paymentEvents = $paymentEvents->merge($directPayments);
+
+        // 2. Boshqa currency'dagi payment'lar, lekin shu currency'dagi order'larga allocated
+        $crossCurrencyPayments = OrderPayment::where('currency_id', '!=', $currencyId)
+            ->where('customer_id', $customerId)
+            ->whereHas('allocations', function ($query) use ($currencyId) {
+                $query->whereHas('order', function ($q) use ($currencyId) {
+                    $q->where('currency_id', $currencyId);
+                });
+            })
+            ->with('allocations')
+            ->orderBy('date')
+            ->orderBy('id')
+            ->get();
+
+        $paymentEvents = $paymentEvents->merge($crossCurrencyPayments)->sortBy([
+            ['date', 'asc'],
+            ['id', 'asc']
+        ])->values();
 
         $changeEvents = OrderChange::where('currency_id', $currencyId)
             ->whereHas('order', function ($query) use ($customerId) {
@@ -409,6 +469,9 @@ class DebtLedgerService
             }
             $res[$date][] = $change;
         }
+
+        // Sort by date key to ensure chronological order
+        ksort($res);
 
         return $res;
     }
