@@ -356,9 +356,7 @@ class DebtLedgerService
                     $saved = $this->createPaymentCredit($event, $balance, $currencyId);
                     if (isset($saved->balance)) {
                         $balance = $saved->balance;
-                        dump($saved->id);
                     }
-                    dump($event->id);
                 } elseif ($event instanceof OrderChange) {
                     $saved = $this->createOrderChangeDebit($event, $balance);
                     if (isset($saved->balance)) {
