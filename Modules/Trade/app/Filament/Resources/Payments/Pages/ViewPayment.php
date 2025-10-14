@@ -11,6 +11,7 @@ use Filament\Schemas\Schema;
 use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
 use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 use Modules\Trade\Filament\Resources\Payments\PaymentResource;
+use Modules\Trade\Models\OrderPayment;
 
 class ViewPayment extends ViewRecord
 {
@@ -46,8 +47,12 @@ class ViewPayment extends ViewRecord
                         Grid::make(2)
                             ->schema([
                                 TextEntry::make('customer.name')
+                                    ->getStateUsing(fn(OrderPayment $record) => $record->customer ? $record->customer->name : $record->order?->customer?->name)
                                     ->label('Клиент')
-                                    ->url(fn($record) => $record->customer_id ? CustomerResource::getUrl('view', ['record' => $record->customer_id]) : null)
+                                    ->url(function ($record) {
+                                        $customerId = $record->customer_id ?: $record->order?->customer_id;
+                                        return $customerId ? CustomerResource::getUrl('view', ['record' => $customerId]) : null;
+                                    })
                                     ->color('primary'),
 
                                 TextEntry::make('order_id')

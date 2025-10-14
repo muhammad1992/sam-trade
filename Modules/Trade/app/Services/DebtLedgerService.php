@@ -81,8 +81,14 @@ class DebtLedgerService
      */
     public function createPaymentCredit(OrderPayment $payment, $previousBalance = null, $forCurrencyId = null): ?DebtLedger
     {
-        // Guard clause
-        if (!$payment->customer_id) {
+        // Determine customer_id (fallback to order's customer_id if payment's is null)
+        $customerId = $payment->customer_id;
+        if (!$customerId && $payment->order) {
+            $customerId = $payment->order->customer_id;
+        }
+
+        // Guard clause - no customer at all
+        if (!$customerId) {
             return null;
         }
 
@@ -91,7 +97,7 @@ class DebtLedgerService
 
         if ($previousBalance === null) {
             $previousBalance = $this->getPreviousBalance(
-                $payment->customer_id,
+                $customerId,
                 $ledgerCurrencyId
             );
         }
@@ -125,7 +131,7 @@ class DebtLedgerService
         }
 
         return DebtLedger::create([
-            'customer_id' => $payment->customer_id,
+            'customer_id' => $customerId,
             'payment_id' => $payment->id,
             'order_id' => $payment->order_id,
             'date' => $payment->date,
@@ -273,7 +279,8 @@ class DebtLedgerService
         $this->deletePaymentCredits($payment->id);
 
         // Create new entry with updated values
-        if ($payment->customer_id) {
+        // Check if payment has customer (either directly or via order)
+        if ($payment->customer_id || ($payment->order && $payment->order->customer_id)) {
             $this->createPaymentCredit($payment);
         }
     }
@@ -349,7 +356,9 @@ class DebtLedgerService
                     $saved = $this->createPaymentCredit($event, $balance, $currencyId);
                     if (isset($saved->balance)) {
                         $balance = $saved->balance;
+                        dump($saved->id);
                     }
+                    dump($event->id);
                 } elseif ($event instanceof OrderChange) {
                     $saved = $this->createOrderChangeDebit($event, $balance);
                     if (isset($saved->balance)) {

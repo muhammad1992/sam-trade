@@ -17,6 +17,7 @@ use Modules\Cash\Models\Currency;
 use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
 use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 use Modules\Trade\Models\Customer;
+use Modules\Trade\Models\OrderPayment;
 
 class PaymentsTable
 {
@@ -36,8 +37,9 @@ class PaymentsTable
 
                 TextColumn::make('customer.name')
                     ->label('Клиент')
-                    ->sortable()
-                    ->searchable()
+                    ->getStateUsing(fn(OrderPayment $record) => $record->customer ? $record->customer->name : $record->order?->customer?->name)
+//                    ->sortable()
+//                    ->searchable()
                     ->url(fn($record) => $record->customer_id ? CustomerResource::getUrl('view', ['record' => $record->customer_id]) : null)
                     ->color('primary'),
 
