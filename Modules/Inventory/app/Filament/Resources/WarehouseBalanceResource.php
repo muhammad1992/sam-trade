@@ -61,13 +61,13 @@ class WarehouseBalanceResource extends Resource
                     ->sortable()
                     ->label('Запчасть'),
 
-                TextColumn::make('warehouse.name')
-                    ->sortable()
-                    ->label('Склад'),
-
                 TextColumn::make('amount')
                     ->sortable()
                     ->label('Количество'),
+
+                TextColumn::make('warehouse.name')
+                    ->sortable()
+                    ->label('Склад'),
             ])
             ->filters([
                 //date
