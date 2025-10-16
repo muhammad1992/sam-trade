@@ -29,9 +29,9 @@ class WarehouseBalanceResource extends Resource
     protected static ?string $label = 'Остаток';
     protected static ?string $pluralLabel = 'Остаток';
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Склад';
+    protected static string|\UnitEnum|null $navigationGroup = 'Склад';
     protected static ?int $navigationSort = 3;
 
 
@@ -114,6 +114,7 @@ class WarehouseBalanceResource extends Resource
                         return $query->where('item_id', $data['item_id']);
                     }),
             ], FiltersLayout::AboveContent)
+            ->defaultSort(fn($query) => $query->orderBy('warehouses.name', 'asc')->orderBy('goods.name', 'desc'))
             ->paginated(false);
     }
 
@@ -165,8 +166,9 @@ class WarehouseBalanceResource extends Resource
                     from warehouse_balances
                    ) warehouse_balances
               ")
-            ->where('rn', 1)
-            ;
+            ->join('warehouses', 'warehouses.id', '=', 'warehouse_balances.warehouse_id')
+            ->join('goods as goods', 'goods.id', '=', 'warehouse_balances.item_id')
+            ->where('rn', 1);
 //            ->ddRawSql();
     }
 }

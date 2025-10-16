@@ -30,6 +30,7 @@
         "filament/filament": "^4.0",
         "filament/forms": "^4.0",
         "ijpatricio/mingle": "v0.0.21",
+        "kirschbaum-development/eloquent-power-joins": "^4.2",
         "laravel/framework": "^12.0",
         "laravel/octane": "^2.8.1",
         "laravel/pulse": "^1.4",
