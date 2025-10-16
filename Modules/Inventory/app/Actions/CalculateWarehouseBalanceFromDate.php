@@ -72,7 +72,8 @@ class CalculateWarehouseBalanceFromDate
 
                      UNION
                      SELECT r.repaired_at::DATE as date, rup.warehouse_id, rup.part_id as item_id
-                     FROM repair_used_parts rup inner join repairs r on rup.repair_id = r.id
+                     FROM repair_used_parts rup
+                     inner join repairs r on rup.repair_id = r.id
                      WHERE r.repaired_at::DATE >= :from_date AND rup.deleted_at IS NULL AND r.deleted_at IS NULL
 
                      UNION
@@ -122,7 +123,7 @@ class CalculateWarehouseBalanceFromDate
                 LEFT JOIN (
                     SELECT r.repaired_at::DATE as date, rup.warehouse_id, rup.part_id as item_id, SUM(rup.amount) AS amount
                     FROM repair_used_parts rup
-                    inner join repairs  r on rup.repair_id = r.id
+                    inner join repairs r on rup.repair_id = r.id
                     WHERE rup.deleted_at IS NULL AND r.deleted_at IS NULL
                     GROUP BY r.repaired_at::DATE, rup.warehouse_id, rup.part_id
                 ) rp ON d.date = rp.date AND d.item_id = rp.item_id AND rp.warehouse_id = d.warehouse_id
