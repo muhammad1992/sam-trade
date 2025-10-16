@@ -115,6 +115,7 @@ class WarehouseBalanceResource extends Resource
                     }),
             ], FiltersLayout::AboveContent)
             ->defaultSort(fn($query) => $query->orderBy('item_sort_order', 'asc')->orderBy('item_name', 'asc')->orderBy('warehouse_name', 'asc'))
+            ->defaultKeySort(false)
             ->paginated(false);
     }
 
