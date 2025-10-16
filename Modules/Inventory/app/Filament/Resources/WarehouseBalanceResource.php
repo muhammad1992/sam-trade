@@ -46,7 +46,6 @@ class WarehouseBalanceResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-//            ->defaultGroup('item.sort_order')
             ->columns([
 //                Tables\Columns\TextColumn::make('date')
 //                    ->date()
