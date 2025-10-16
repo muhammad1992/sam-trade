@@ -114,7 +114,7 @@ class WarehouseBalanceResource extends Resource
                         return $query->where('item_id', $data['item_id']);
                     }),
             ], FiltersLayout::AboveContent)
-            ->defaultSort(fn($query) => $query->orderBy('warehouses.name', 'asc')->orderBy('goods.name', 'desc'))
+            ->defaultSort(fn($query) => $query->orderBy('warehouses.name', 'asc')->orderBy('goods.sort_order', 'asc')->orderBy('goods.name', 'asc'))
             ->paginated(false);
     }
 
@@ -167,7 +167,7 @@ class WarehouseBalanceResource extends Resource
                    ) warehouse_balances
               ")
             ->join('warehouses', 'warehouses.id', '=', 'warehouse_balances.warehouse_id')
-            ->join('goods as goods', 'goods.id', '=', 'warehouse_balances.item_id')
+            ->join('goods', 'goods.id', '=', 'warehouse_balances.item_id')
             ->where('rn', 1);
 //            ->ddRawSql();
     }
