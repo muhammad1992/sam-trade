@@ -46,15 +46,12 @@ class WarehouseBalanceResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+//            ->defaultGroup('item.sort_order')
             ->columns([
 //                Tables\Columns\TextColumn::make('date')
 //                    ->date()
 //                    ->sortable()
 //                    ->label('Дата'),
-
-                TextColumn::make('warehouse.name')
-                    ->sortable()
-                    ->label('Склад'),
 
 //                TextColumn::make('type_id')
 //                    ->default(fn ($record) => $record->item?->types->first()?->name ?? '-')
@@ -64,6 +61,10 @@ class WarehouseBalanceResource extends Resource
                 TextColumn::make('item.name')
                     ->sortable()
                     ->label('Запчасть'),
+
+                TextColumn::make('warehouse.name')
+                    ->sortable()
+                    ->label('Склад'),
 
                 TextColumn::make('amount')
                     ->sortable()
@@ -114,7 +115,7 @@ class WarehouseBalanceResource extends Resource
                         return $query->where('item_id', $data['item_id']);
                     }),
             ], FiltersLayout::AboveContent)
-            ->defaultSort(fn($query) => $query->orderBy('warehouses.name', 'asc')->orderBy('goods.sort_order', 'asc')->orderBy('goods.name', 'asc'))
+            ->defaultSort(fn($query) => $query->orderBy('item_sort_order', 'asc')->orderBy('item_name', 'asc')->orderBy('warehouse_name', 'asc'))
             ->paginated(false);
     }
 
@@ -163,11 +164,17 @@ class WarehouseBalanceResource extends Resource
                              PARTITION BY warehouse_id, item_id
                              ORDER BY date DESC
                              ) AS rn
-                    from warehouse_balances
-                   ) warehouse_balances
-              ")
+                        from warehouse_balances
+                    ) warehouse_balances
+            ")
+            ->addSelect([
+                'warehouse_balances.*',
+                'items.sort_order as item_sort_order',
+                'items.name as item_name',
+                'warehouses.name as warehouse_name'
+            ])
             ->join('warehouses', 'warehouses.id', '=', 'warehouse_balances.warehouse_id')
-            ->join('goods', 'goods.id', '=', 'warehouse_balances.item_id')
+            ->join('goods as items', 'items.id', '=', 'warehouse_balances.item_id')
             ->where('rn', 1);
 //            ->ddRawSql();
     }
