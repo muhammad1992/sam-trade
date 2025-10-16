@@ -84,6 +84,20 @@ class WarehouseBalanceResource extends Resource
 //                        return $query->where('date', $data['date']);
 //                    }),
 
+                //item_id
+                Filter::make('item_id')
+                    ->schema([
+                        Select::make('item_id')
+                            ->relationship('item', 'name')
+                            ->label('Товар')
+                            ->placeholder('Выберите товар')
+                    ])
+                    ->query(function ($query, $data) {
+                        if (!$data['item_id']) return $query;
+
+                        return $query->where('item_id', $data['item_id']);
+                    }),
+
                 //warehouse_id
                 Filter::make('warehouse_id')
                     ->schema([
@@ -98,20 +112,6 @@ class WarehouseBalanceResource extends Resource
                         if (!$data['warehouse_id']) return $query;
 
                         return $query->where('warehouse_id', $data['warehouse_id']);
-                    }),
-
-                //item_id
-                Filter::make('item_id')
-                    ->schema([
-                        Select::make('item_id')
-                            ->relationship('item', 'name')
-                            ->label('Товар')
-                            ->placeholder('Выберите товар')
-                    ])
-                    ->query(function ($query, $data) {
-                        if (!$data['item_id']) return $query;
-
-                        return $query->where('item_id', $data['item_id']);
                     }),
             ], FiltersLayout::AboveContent)
             ->defaultSort(fn($query) => $query->orderBy('item_sort_order', 'asc')->orderBy('item_name', 'asc')->orderBy('warehouse_name', 'asc'))
