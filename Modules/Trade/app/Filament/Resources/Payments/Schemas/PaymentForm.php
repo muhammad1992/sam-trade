@@ -64,6 +64,8 @@ class PaymentForm
                                     ->label('Сумма')
                                     ->required()
                                     ->numeric()
+                                    ->debounce()
+                                    ->hint(fn($state) => $state ? number_format($state, 0, '.', ' ') : '')
                                     ->minValue(0)
                                     ->step(0.01)
                                     ->placeholder('0.00'),
