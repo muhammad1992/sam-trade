@@ -67,7 +67,7 @@ class DebtLedgerTable extends BaseWidget
                         'order' => 'Заказ',
                         'payment' => 'Оплата',
                         'adjustment' => 'Корректировка',
-                        'change' => 'Возврат',
+                        'change' => 'Сдача',
                         default => $state,
                     }),
 
@@ -124,7 +124,7 @@ class DebtLedgerTable extends BaseWidget
                         'order' => 'Заказ',
                         'payment' => 'Оплата',
                         'adjustment' => 'Корректировка',
-                        'change' => 'Возврат',
+                        'change' => 'Сдача',
                     ])
                     ->placeholder('Все операции'),
 
