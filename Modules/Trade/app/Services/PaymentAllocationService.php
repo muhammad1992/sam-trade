@@ -91,6 +91,31 @@ class PaymentAllocationService
         // Events yaratish (payments va changes)
         $events = $this->buildEventsForCurrency($orders, $currencyId);
 
+        // Add unlinked payments for this currency (payments without order_id)
+        $unlinkedPayments = OrderPayment::where('customer_id', $customerId)
+            ->where('currency_id', $currencyId)
+            ->whereNull('order_id')
+            ->orderBy('date')
+            ->orderBy('id')
+            ->get();
+
+        foreach ($unlinkedPayments as $payment) {
+            $events->push([
+                'type' => 'payment',
+                'id' => $payment->id,
+                'date' => $payment->date,
+                'currency_id' => $payment->currency_id,
+                'amount' => (float)($payment->amount ?? 0),
+                'payment_id' => $payment->id,
+            ]);
+        }
+
+        // Re-sort events after adding unlinked payments
+        $events = $events->sortBy([
+            ['date', 'asc'],
+            ['id', 'asc'],
+        ])->values();
+
         // Deficit tracking
         $deficit = 0.0;
 
@@ -212,8 +237,15 @@ class PaymentAllocationService
 
             foreach ($orders as $order) {
                 // Skip same currency (already handled in processPaymentsForCurrency)
+                // IMPORTANT: If payment is not linked to a specific order,
+                // it should ONLY be allocated to orders with the same currency
                 if ($payment->currency_id == $order->currency_id) {
-                    continue;
+                    continue;  // Same currency payments are handled in processPaymentsForCurrency
+                }
+
+                // If payment is unlinked (no order_id), do NOT allow cross-currency allocation
+                if (!$payment->order_id) {
+                    continue;  // Unlinked payments should only go to same currency orders
                 }
 
                 $needAmount = $this->calculateOrderNeed($order, $allocatedByOrder[$order->id]);
@@ -355,7 +387,6 @@ class PaymentAllocationService
     {
         return Order::query()
             ->where('customer_id', $customerId)
-            ->whereNull('deleted_at')
             ->with(['items', 'payments', 'changes'])
             ->orderBy('date')
             ->orderBy('id')
