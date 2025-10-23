@@ -19,6 +19,21 @@ class OrderPaymentObserver
     }
 
     /**
+     * Handle the OrderPayment "creating" event.
+     * This runs before the payment is saved to database.
+     */
+    public function creating(OrderPayment $orderPayment): void
+    {
+        // If payment doesn't have customer_id but has order_id, get customer from order
+        if (!$orderPayment->customer_id && $orderPayment->order_id) {
+            $order = Order::find($orderPayment->order_id);
+            if ($order && $order->customer_id) {
+                $orderPayment->customer_id = $order->customer_id;
+            }
+        }
+    }
+
+    /**
      * Handle the OrderPayment "created" event.
      */
     public function created(OrderPayment $orderPayment): void
