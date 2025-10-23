@@ -126,12 +126,14 @@ class OrderObserver
             }
         } else if ($newCustomerId) {
             // Customer didn't change but order data changed (date, discount, etc.)
-//            // Step 3: Update debt ledger if amount changed
-//            if ($order->isDirty(['date', 'discount', 'currency_id'])) {
-//                $this->debtLedgerService->updateOrderDebit($order);
-//            }
+            // Step 3: Update debt ledger if discount or date changed
+            // This is important for proper debt calculation when discount changes
+            if ($order->isDirty(['date', 'discount', 'currency_id'])) {
+                $this->debtLedgerService->updateOrderDebit($order);
+            }
 
             // Step 4: Recalculate allocations (order date or discount might have changed)
+            // When discount changes, payments need to be redistributed
             $this->paymentAllocationService->recalculateCustomerAllocations($newCustomerId);
 
             // Step 5: Recalculate customer balance

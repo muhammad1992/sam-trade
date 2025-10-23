@@ -6,6 +6,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
@@ -55,7 +56,12 @@ class PaymentsTable
                     ->label('Сумма')
                     ->numeric()
                     ->sortable()
-                    ->alignEnd(),
+                    ->alignEnd()
+                    ->summarize([
+                        Sum::make()
+                            ->label('Итого')
+                            ->numeric()
+                    ]),
 
                 TextColumn::make('currency.name')
                     ->label('Валюта')
@@ -86,7 +92,19 @@ class PaymentsTable
                     ->options(fn() => Customer::query()->orderBy('name')->pluck('name', 'id')->all())
                     ->searchable()
                     ->multiple()
-                    ->preload(),
+                    ->preload()
+                    ->query(function (Builder $query, array $data): Builder {
+                        if (!isset($data['values']) || empty($data['values'])) {
+                            return $query;
+                        }
+
+                        return $query->where(function ($query) use ($data) {
+                            $query->whereIn('customer_id', $data['values'])
+                                ->orWhereHas('order', function ($query) use ($data) {
+                                    $query->whereIn('customer_id', $data['values']);
+                                });
+                        });
+                    }),
 
                 SelectFilter::make('currency_id')
                     ->label('Валюта')
