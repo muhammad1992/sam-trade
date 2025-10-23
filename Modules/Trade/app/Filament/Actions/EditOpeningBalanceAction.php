@@ -13,6 +13,7 @@ use Filament\Schemas\Components\Grid;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\HtmlString;
 use Modules\Cash\Models\Currency;
+use Modules\Trade\Actions\RecalculateCustomerPayments;
 use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\DebtLedger;
 use Modules\Trade\Services\DebtLedgerService;
@@ -120,11 +121,15 @@ class EditOpeningBalanceAction
                                     ->label('UZS')
                                     ->numeric()
                                     ->suffix('сум')
+                                    ->debounce()
+                                    ->hint(fn($state) => number_format($state, 0, '.', ' '))
                                     ->placeholder('0.00'),
                                 TextInput::make('debt_usd')
                                     ->label('USD')
                                     ->numeric()
                                     ->suffix('$')
+                                    ->debounce()
+                                    ->hint(fn($state) => number_format($state, 0, '.', ' '))
                                     ->placeholder('0.00'),
                             ])
                     ])->columns(1),
@@ -137,11 +142,15 @@ class EditOpeningBalanceAction
                                     ->label('UZS')
                                     ->numeric()
                                     ->suffix('сум')
+                                    ->debounce()
+                                    ->hint(fn($state) => number_format($state, 0, '.', ' '))
                                     ->placeholder('0.00'),
                                 TextInput::make('advance_usd')
                                     ->label('USD')
                                     ->numeric()
                                     ->suffix('$')
+                                    ->debounce()
+                                    ->hint(fn($state) => number_format($state, 0, '.', ' '))
                                     ->placeholder('0.00'),
                             ])
                     ])->columns(1),
@@ -173,6 +182,8 @@ class EditOpeningBalanceAction
 
     public static function saveOpeningBalances(Customer $customer, array $data): void
     {
+        cache()->set("customer_payments_recalculation_lock_for_opening_balance_.{$customer->id}", true);
+
         DB::transaction(function () use ($customer, $data) {
             $debtLedgerService = app(DebtLedgerService::class);
             $date = $data['opening_balance_date'] ?? now()->format('Y-m-d');
@@ -217,6 +228,10 @@ class EditOpeningBalanceAction
                 );
             }
         });
+
+        cache()->set("customer_payments_recalculation_lock_for_opening_balance_.{$customer->id}", false);
+
+        app(RecalculateCustomerPayments::class)->handle($customer->id);
 
         Notification::make()
             ->success()

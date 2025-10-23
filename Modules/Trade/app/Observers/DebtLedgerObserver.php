@@ -18,7 +18,10 @@ class DebtLedgerObserver
      */
     public function created(DebtLedger $debtLedger): void
     {
-        $this->recalculateBalance($debtLedger);
+        // Only recalculate when creating an opening balance entry
+        if ($debtLedger->is_opening_balance) {
+            $this->recalculateBalance($debtLedger);
+        }
     }
 
     /**
@@ -26,7 +29,14 @@ class DebtLedgerObserver
      */
     public function updated(DebtLedger $debtLedger): void
     {
-        $this->recalculateBalance($debtLedger);
+        // Check if is_opening_balance was changed
+        $wasOpeningBalance = $debtLedger->getOriginal('is_opening_balance');
+        $isOpeningBalance = $debtLedger->is_opening_balance;
+
+        // Recalculate if it's an opening balance OR was an opening balance before update
+        if ($isOpeningBalance || $wasOpeningBalance) {
+            $this->recalculateBalance($debtLedger);
+        }
     }
 
     /**
@@ -34,7 +44,10 @@ class DebtLedgerObserver
      */
     public function deleted(DebtLedger $debtLedger): void
     {
-        $this->recalculateBalance($debtLedger);
+        // Always recalculate when deleting an opening balance entry
+        if ($debtLedger->is_opening_balance) {
+            $this->recalculateBalance($debtLedger);
+        }
     }
 
     /**
@@ -42,7 +55,10 @@ class DebtLedgerObserver
      */
     public function restored(DebtLedger $debtLedger): void
     {
-        $this->recalculateBalance($debtLedger);
+        // Always recalculate when restoring an opening balance entry
+        if ($debtLedger->is_opening_balance) {
+            $this->recalculateBalance($debtLedger);
+        }
     }
 
     /**
@@ -50,7 +66,7 @@ class DebtLedgerObserver
      */
     protected function recalculateBalance(DebtLedger $debtLedger): void
     {
-        if ($debtLedger->is_opening_balance) {
+        if (cache()->get('customer_payments_recalculation_lock_for_opening_balance_' . $debtLedger->customer_id, false) === false) {
             $this->recalculateCustomerPayments->handle($debtLedger->customer_id);
         }
     }
