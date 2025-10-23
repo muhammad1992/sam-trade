@@ -145,8 +145,7 @@ class ViewCustomer extends ViewRecord
 
     public function recalculateBalance(): void
     {
-        $recalculateCustomerPayments = app(RecalculateCustomerPayments::class);
-        $recalculateCustomerPayments->handle($this->record->id);
+        app(RecalculateCustomerPayments::class)->handle($this->record->id);
 
         Notification::make()
             ->success()
