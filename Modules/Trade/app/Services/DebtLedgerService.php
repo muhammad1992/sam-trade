@@ -438,7 +438,15 @@ class DebtLedgerService
 
         // 2. Boshqa currency'dagi payment'lar, lekin shu currency'dagi order'larga allocated
         $crossCurrencyPayments = OrderPayment::where('currency_id', '!=', $currencyId)
-            ->where('customer_id', $customerId)
+            ->where(function ($query) use ($customerId) {
+                $query->where('customer_id', $customerId)
+                    ->orWhere(function ($q) use ($customerId) {
+                        $q->whereNull('customer_id')
+                          ->whereHas('order', function ($orderQuery) use ($customerId) {
+                              $orderQuery->where('customer_id', $customerId);
+                          });
+                    });
+            })
             ->whereHas('allocations', function ($query) use ($currencyId) {
                 $query->whereHas('order', function ($q) use ($currencyId) {
                     $q->where('currency_id', $currencyId);

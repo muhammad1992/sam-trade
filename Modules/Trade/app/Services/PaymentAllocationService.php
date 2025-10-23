@@ -92,8 +92,17 @@ class PaymentAllocationService
         $events = $this->buildEventsForCurrency($orders, $currencyId);
 
         // Add unlinked payments for this currency (payments without order_id)
-        $unlinkedPayments = OrderPayment::where('customer_id', $customerId)
-            ->where('currency_id', $currencyId)
+        // Also include payments where customer_id is null but order has this customer
+        $unlinkedPayments = OrderPayment::where('currency_id', $currencyId)
+            ->where(function ($query) use ($customerId) {
+                $query->where('customer_id', $customerId)
+                    ->orWhere(function ($q) use ($customerId) {
+                        $q->whereNull('customer_id')
+                          ->whereHas('order', function ($orderQuery) use ($customerId) {
+                              $orderQuery->where('customer_id', $customerId);
+                          });
+                    });
+            })
             ->whereNull('order_id')
             ->orderBy('date')
             ->orderBy('id')
@@ -204,7 +213,16 @@ class PaymentAllocationService
         $deficitByCurrency = $this->calculateDeficitsByCurrency($orders);
 
         // 2. Get all payments and changes for cross-currency processing
-        $payments = OrderPayment::where('customer_id', $customerId)
+        // Include payments where customer_id is null but order has this customer
+        $payments = OrderPayment::where(function ($query) use ($customerId) {
+                $query->where('customer_id', $customerId)
+                    ->orWhere(function ($q) use ($customerId) {
+                        $q->whereNull('customer_id')
+                          ->whereHas('order', function ($orderQuery) use ($customerId) {
+                              $orderQuery->where('customer_id', $customerId);
+                          });
+                    });
+            })
             ->whereNull('deleted_at')
             ->orderBy('date')
             ->orderBy('id')
