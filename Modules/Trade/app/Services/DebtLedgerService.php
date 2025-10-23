@@ -102,29 +102,38 @@ class DebtLedgerService
             );
         }
 
-        // Shu currency'dagi order'larga allocated summani hisoblash
+        // Payment amount calculation
         if ($payment->currency_id == $ledgerCurrencyId) {
-            // Payment currency bilan ledger currency bir xil
-            // Faqat shu currency'dagi order'larga allocated summani hisoblash
-            $amount = \Modules\Trade\Models\PaymentAllocation::where('payment_id', $payment->id)
-                ->whereHas('order', function ($query) use ($ledgerCurrencyId) {
-                    $query->where('currency_id', $ledgerCurrencyId);
-                })
-                ->sum('amount'); // Bu yerda 'amount' ishlatamiz, chunki payment va order currency bir xil
+            // Same currency payment
+            // Use full payment amount ONLY if the payment belongs to this customer
+            // Otherwise use only allocated amount to this customer's orders
 
-            // Agar bu currency'ga allocation yo'q bo'lsa (masalan, to'liq boshqa currency'ga allocated bo'lsa), ledger yaratmaslik
+            // If payment has direct customer_id, use full amount
+            if ($payment->customer_id == $customerId) {
+                $amount = $payment->amount;
+            } else {
+                // Payment belongs to different customer or no customer
+                // Only use amount allocated to this customer's orders
+                $amount = \Modules\Trade\Models\PaymentAllocation::where('payment_id', $payment->id)
+                    ->whereHas('order', function ($query) use ($ledgerCurrencyId) {
+                        $query->where('currency_id', $ledgerCurrencyId);
+                    })
+                    ->sum('amount');
+            }
+
+            // Don't create ledger if amount is zero or negative
             if ($amount <= 0) {
                 return null;
             }
         } else {
-            // Cross-currency payment: shu currency'dagi order'larga allocated summani hisoblash
+            // Cross-currency payment: only track allocated amounts to this currency's orders
             $amount = \Modules\Trade\Models\PaymentAllocation::where('payment_id', $payment->id)
                 ->whereHas('order', function ($query) use ($ledgerCurrencyId) {
                     $query->where('currency_id', $ledgerCurrencyId);
                 })
                 ->sum('amount_in_order_currency');
 
-            // Agar bu currency'ga allocation yo'q bo'lsa, ledger yaratmaslik
+            // Don't create ledger entry if no allocation to this currency
             if ($amount <= 0) {
                 return null;
             }
@@ -145,7 +154,9 @@ class DebtLedgerService
     }
 
     /**
-     * Create order change debit (refund) in ledger
+     * Create order change debit in ledger
+     * Order change means we return change/money to customer (e.g., they paid 1,200,000 for 1,000,000 order, we return 200,000)
+     * This is a DEBIT because it increases their debt (or reduces their credit balance)
      */
     public function createOrderChangeDebit(OrderChange $orderChange, $previousBalance = null): ?DebtLedger
     {
@@ -164,9 +175,9 @@ class DebtLedgerService
             'customer_id' => $orderChange->order->customer_id,
             'order_id' => $orderChange->order_id,
             'date' => $orderChange->date,
-            'type' => 'debit',
+            'type' => 'debit',  // Change is DEBIT (we give money back to customer, increasing their debt)
             'amount' => $orderChange->amount,
-            'balance' => $previousBalance + $orderChange->amount,
+            'balance' => $previousBalance + $orderChange->amount,  // Balance increases when we give change
             'currency_id' => $orderChange->currency_id,
             'description' => "Qaytim #{$orderChange->id}",
             'reference_type' => 'change'
