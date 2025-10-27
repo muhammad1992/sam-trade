@@ -19,6 +19,8 @@ use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\Expression;
 use Modules\Cash\Models\Currency;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Enums\OrderStatusesEnum;
@@ -49,18 +51,21 @@ class OrderTable
                 TextColumn::make('total_amount')
                     ->label('Сумма')
                     ->alignRight()
+                    ->getStateUsing(fn(Order $record) => $record->total_amount - $record->discount)
                     ->summarize([
                         Summarizer::make('total_amount_uzs_sum')
                             ->label('UZS')
                             ->hidden(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::USD_ID)
-                            ->using(function ($query) {
-                                return $query->where('currency_id', Currency::UZS_ID)->sum('total_amount');
+                            ->using(function (Builder $query) {
+                                return $query->where('currency_id', Currency::UZS_ID)
+                                    ->sum(new Expression('total_amount - discount'));
                             })->numeric(),
                         Summarizer::make('total_amount_usd_sum')
                             ->label('USD')
                             ->hidden(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::UZS_ID)
                             ->using(function ($query) {
-                                return $query->where('currency_id', Currency::USD_ID)->sum('total_amount');
+                                return $query->where('currency_id', Currency::USD_ID)
+                                    ->sum(new Expression('total_amount - discount'));
                             })->numeric(),
                     ])
                     ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
