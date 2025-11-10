@@ -1,0 +1,20 @@
+{
+    "mcpServers": {
+        "laravel-boost": {
+            "command": "/Users/m1pro/Library/Application Support/Herd/bin/php84",
+            "args": [
+                "/Users/m1pro/Documents/works/SalimAka/projects/sam-trade/artisan",
+                "boost:mcp"
+            ]
+        },
+        "herd": {
+            "command": "/Users/m1pro/Library/Application Support/Herd/bin/php84",
+            "args": [
+                "/Applications/Herd.app/Contents/Resources/herd-mcp.phar"
+            ],
+            "env": {
+                "SITE_PATH": "/Users/m1pro/Documents/works/SalimAka/projects/sam-trade"
+            }
+        }
+    }
+}

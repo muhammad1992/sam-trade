@@ -57,6 +57,7 @@
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^3.5.5",
         "fakerphp/faker": "^1.23",
+        "laravel/boost": "^1.7",
         "laravel/breeze": "^2.2",
         "laravel/pail": "^1.2.2",
         "laravel/pint": "^1.13",
@@ -97,7 +98,8 @@
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi",
             "@php artisan filament:upgrade",
-            "@php artisan log-viewer:publish"
+            "@php artisan log-viewer:publish",
+            "@php artisan boost:update --ansi"
         ],
         "post-update-cmd": [
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
