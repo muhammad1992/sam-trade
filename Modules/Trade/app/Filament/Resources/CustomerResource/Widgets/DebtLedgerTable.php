@@ -105,7 +105,7 @@ class DebtLedgerTable extends BaseWidget
 
                 TextColumn::make('description')
                     ->label('Описание')
-                    ->limit(30)
+                    ->wrap()
                     ->searchable(),
             ])
             ->filters([

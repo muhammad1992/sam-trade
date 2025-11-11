@@ -42,7 +42,7 @@ class OrderPaymentObserver
 
         // Recalculate cashbox balance
         if ($orderPayment->cashbox_id) {
-            CalculateCashboxBalanceFromDate::run($orderPayment->cashbox_id, $orderPayment->date);
+            CalculateCashboxBalanceFromDate::run($orderPayment->date);
         }
     }
 
@@ -66,11 +66,11 @@ class OrderPaymentObserver
         $oldDate = $orderPayment->getOriginal('date');
 
         if ($oldCashboxId && $oldCashboxId !== $orderPayment->cashbox_id) {
-            CalculateCashboxBalanceFromDate::run($oldCashboxId, $oldDate);
+            CalculateCashboxBalanceFromDate::run($oldDate);
         }
 
         if ($orderPayment->cashbox_id) {
-            CalculateCashboxBalanceFromDate::run($orderPayment->cashbox_id, $orderPayment->date);
+            CalculateCashboxBalanceFromDate::run($orderPayment->date);
         }
     }
 
@@ -91,7 +91,7 @@ class OrderPaymentObserver
 
         // Recalculate cashbox balance
         if ($orderPayment->cashbox_id) {
-            CalculateCashboxBalanceFromDate::run($orderPayment->cashbox_id, $orderPayment->date);
+            CalculateCashboxBalanceFromDate::run($orderPayment->date);
         }
     }
 
