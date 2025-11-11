@@ -4,16 +4,14 @@ namespace Modules\Trade\Actions;
 
 use Lorisleiva\Actions\Concerns\AsAction;
 use Modules\Trade\Models\Customer;
-use Modules\Trade\Services\DebtLedgerService;
-use Modules\Trade\Services\PaymentAllocationService;
+use Modules\Trade\Services\CustomerAccountingService;
 
 class RecalculateCustomerPayments
 {
     use AsAction;
 
     public function __construct(
-        protected DebtLedgerService        $debtLedgerService,
-        protected PaymentAllocationService $paymentAllocationService,
+        protected CustomerAccountingService $customerAccountingService,
     )
     {
     }
@@ -22,14 +20,13 @@ class RecalculateCustomerPayments
      * Recalculate all payment data for a customer
      * - Payment allocations (FIFO) and order cached fields
      * - Debt ledger balances
+     * - Opening balances
      */
     public function handle(int $customerId): void
     {
-        // 1. Recalculate customer payment allocations (FIFO) and update order cached fields
-        $this->paymentAllocationService->recalculateCustomerAllocations($customerId);
-
-        // 2. Recalculate debt ledger balances
-        $this->debtLedgerService->rewriteCustomerAllHistory($customerId);
+        // CustomerAccountingService orqali mijozning barcha accounting'ini qayta hisoblash
+        // null fromDate barcha tarixni qayta hisoblaydi
+        $this->customerAccountingService->recalculateCustomerAccountingFromDate($customerId, null);
     }
 
     /**

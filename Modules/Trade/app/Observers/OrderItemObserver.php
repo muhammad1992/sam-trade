@@ -5,16 +5,14 @@ namespace Modules\Trade\Observers;
 use Carbon\Carbon;
 use Modules\Inventory\Actions\CalculateWarehouseBalanceFromDate;
 use Modules\Trade\Models\OrderItem;
-use Modules\Trade\Services\DebtLedgerService;
+use Modules\Trade\Services\CustomerAccountingService;
 use Modules\Trade\Services\OrderService;
-use Modules\Trade\Services\PaymentAllocationService;
 
 class OrderItemObserver
 {
     public function __construct(
         protected OrderService $orderService,
-        protected PaymentAllocationService $paymentAllocationService,
-        protected DebtLedgerService $debtLedgerService
+        protected CustomerAccountingService $customerAccountingService
     ) {
     }
 
@@ -23,7 +21,24 @@ class OrderItemObserver
      */
     public function created(OrderItem $orderItem): void
     {
-        $this->handleOrderItemChange($orderItem, 'created');
+        $orderItem->load('order');
+
+        if ($orderItem->order) {
+            // Update order cached fields
+            $this->orderService->updateCachedFields($orderItem->order);
+
+            // Customer accounting'ni qayta hisoblash
+            $this->customerAccountingService->handleOrderItemChanged($orderItem);
+
+            // Warehouse balance recalculation
+            if ($orderItem->warehouse_id && $orderItem->product_id) {
+                CalculateWarehouseBalanceFromDate::run(
+                    $orderItem->warehouse_id,
+                    $orderItem->product_id,
+                    Carbon::parse($orderItem->order->date)
+                );
+            }
+        }
     }
 
     /**
@@ -31,7 +46,8 @@ class OrderItemObserver
      */
     public function updated(OrderItem $orderItem): void
     {
-        $this->handleOrderItemChange($orderItem, 'updated');
+        // Same as created
+        $this->created($orderItem);
     }
 
     /**
@@ -39,7 +55,24 @@ class OrderItemObserver
      */
     public function deleted(OrderItem $orderItem): void
     {
-        $this->handleOrderItemChange($orderItem, 'deleted');
+        $orderItem->load('order');
+
+        if ($orderItem->order) {
+            // Update order cached fields
+            $this->orderService->updateCachedFields($orderItem->order);
+
+            // Customer accounting'ni qayta hisoblash
+            $this->customerAccountingService->handleOrderItemChanged($orderItem);
+
+            // Warehouse balance recalculation
+            if ($orderItem->warehouse_id && $orderItem->product_id) {
+                CalculateWarehouseBalanceFromDate::run(
+                    $orderItem->warehouse_id,
+                    $orderItem->product_id,
+                    Carbon::parse($orderItem->order->date)
+                );
+            }
+        }
     }
 
     /**
@@ -47,7 +80,6 @@ class OrderItemObserver
      */
     public function restored(OrderItem $orderItem): void
     {
-        $this->handleOrderItemChange($orderItem, 'restored');
     }
 
     /**
@@ -55,45 +87,5 @@ class OrderItemObserver
      */
     public function forceDeleted(OrderItem $orderItem): void
     {
-        $this->handleOrderItemChange($orderItem, 'forceDeleted');
-    }
-
-    /**
-     * Common handler for order item changes
-     *
-     * Service call chain:
-     * 1. Update order cached fields (total_amount, etc.)
-     * 2. If customer exists: Recalculate payment allocations (FIFO)
-     * 3. If customer exists: Update debt ledger
-     * 4. Recalculate warehouse balance
-     */
-    protected function handleOrderItemChange(OrderItem $orderItem, string $event): void
-    {
-        if (!$orderItem->order || $orderItem->order->trashed()) {
-            return;
-        }
-
-        $order = $orderItem->order;
-
-        // Step 1: Update order cached fields first (total_amount will change)
-        $this->orderService->updateCachedFields($order);
-
-        // Step 2: Handle customer-specific logic
-        if ($order->customer_id) {
-//            // Step 2.1: Update order debit in debt ledger (total amount changed)
-//            $this->debtLedgerService->updateOrderDebit($order);
-
-            // Step 2.2: Recalculate payment allocations (FIFO)
-            $this->paymentAllocationService->recalculateCustomerAllocations($order->customer_id);
-
-            // Step 2.3: Update debt ledger balance
-            $this->debtLedgerService->rewriteCustomerAllHistory($order->customer_id);
-
-            // Step 2.4: Update order cached fields again after allocations changed
-            $this->orderService->updateCachedFields($order);
-        }
-
-        // Step 3: Recalculate warehouse balance (inventory tracking)
-        CalculateWarehouseBalanceFromDate::run($order->date);
     }
 }

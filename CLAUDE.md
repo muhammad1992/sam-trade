@@ -64,10 +64,11 @@ Location: `/Modules/[Module]/app/Actions/`
 
 ### 3. Service Layer
 Complex business operations in service classes:
-- `OrderCalculationService` - Order totals and payments
-- `DebtLedgerService` - Customer debt tracking
-- `CurrencyRateService` - Currency conversions
-- `AllocateCustomerPayments` - FIFO payment allocation
+- `OrderService` - Order management and operations
+- `DebtLedgerService` - Customer debt tracking with double-entry bookkeeping
+- `CurrencyRateService` - Currency conversions with historical rates
+- `PaymentAllocationService` - FIFO payment allocation logic
+- `CustomerService` - Customer management and debt calculations
 
 ### 4. Filament Resource Organization
 Resources use separated concerns pattern:
@@ -169,13 +170,13 @@ make deploy-dev     # Development deployment with seeding
 
 ## Docker Network
 
-Services use custom bridge network (172.147.0.0/24):
-- **App** (PHP-FPM): 172.147.0.2
-- **Nginx**: 172.147.0.3 (port 8001)
-- **PostgreSQL**: 172.147.0.4 (port 5447)
-- **pgAdmin**: 172.147.0.5 (port 8347)
-- **Node**: 172.147.0.7 (port 3047)
-- **Redis**: 172.147.0.9 (port 6347)
+Services use custom bridge network (172.136.0.0/24):
+- **App** (PHP-FPM): 172.136.0.2
+- **Nginx**: 172.136.0.3 (port 80)
+- **PostgreSQL**: 172.136.0.4 (port 5432)
+- **pgAdmin**: 172.136.0.5
+- **Node**: 172.136.0.7
+- **Redis**: 172.136.0.9
 
 ## Database Patterns
 
@@ -183,11 +184,17 @@ Services use custom bridge network (172.147.0.0/24):
 Located in `/Modules/[Module]/database/migrations/`
 
 ### Key Tables
-- `orders` - Soft deletes, status enum, currency support
+- `orders` - Soft deletes, status enum, currency support, payment tracking columns (total_amount, paid_amount, remaining_amount)
 - `order_items` - Product lines with pricing
 - `order_payments` - Payment tracking with currency
-- `debt_ledgers` - Double-entry bookkeeping (debit/credit)
+- `order_changes` - Customer change/refunds tracking (qaytim/sdacha)
+- `payment_allocations` - FIFO allocation tracking between payments and orders
+- `debt_ledgers` - Double-entry bookkeeping (debit/credit) with running balance
 - `customers` - Soft deletes, region/province relations
+- `warehouses` - Warehouse management
+- `warehouse_balances` - Stock tracking per warehouse
+- `currencies` - Currency definitions
+- `currency_rates` - Historical exchange rates
 
 ### Model Features
 - Soft deletes on most models
@@ -222,6 +229,7 @@ await props.wire.methodName(params)
 - Payments allocated to oldest orders first
 - Respects currency boundaries
 - Handles overpayments and changes
+- Order changes (qaytim/refunds) are subtracted from paid amount
 - Triggered by observers on order/payment events
 
 ### Debt Ledger System

@@ -7,7 +7,9 @@ use Modules\Trade\Models\DebtLedger;
 
 class CustomerService
 {
-    public function __construct(public DebtLedgerService $debtLedgerService)
+    public function __construct(
+        public DebtLedgerService $debtLedgerService
+    )
     {
     }
 
