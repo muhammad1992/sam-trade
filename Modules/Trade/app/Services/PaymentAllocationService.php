@@ -95,18 +95,65 @@ class PaymentAllocationService
                 $overpayment = max(0, $amountToAllocate - $actualAllocation);
 
                 if ($overpayment > 0) {
-                    // IMPORTANT: Overpayments should NOT be automatically allocated via FIFO
-                    // They should remain as credit balance for manual allocation only
-                    // This prevents issues like payment #178's overpayment being allocated to order #205
-
                     if (!$isCrossCurrency) {
-                        // Same currency: overpayment creates credit balance but NO auto-allocation
-                        // The credit will be tracked in debt_ledgers but not allocated
-                        return $overpayment; // Return overpayment amount for tracking
+                        // Same currency: overpayment creates credit but NO auto FIFO allocation
+                        // This prevents issues like payment #178 overpayment being allocated to order #205
+                        // Overpayment will be tracked as credit in debt_ledger but not allocated
+                        return $overpayment; // Return overpayment for tracking, but don't allocate
                     } else {
-                        // Cross-currency: DO NOT create credit balance
-                        // Cross-currency overpayments should be ignored
-                        return 0; // No credit balance for cross-currency overpayments
+                        // Cross-currency: Allocate overpayment to other orders in ORDER currency
+                        // This allows cross-currency overpayments to be used for other orders in the converted currency
+
+                        // Find unpaid orders in ORDER currency (not payment currency)
+                        $unpaidOrdersInOrderCurrency = DB::table('orders')
+                            ->where('customer_id', $customerId)
+                            ->where('currency_id', $order->currency_id) // ORDER currency, not payment currency!
+                            ->whereRaw('(total_amount - COALESCE(discount, 0)) > paid_amount')
+                            ->whereNull('deleted_at')
+                            ->where('id', '!=', $order->id) // Exclude current order
+                            ->orderBy('date')
+                            ->orderBy('id')
+                            ->get();
+
+                        $remainingOverpayment = $overpayment; // In order currency
+
+                        foreach ($unpaidOrdersInOrderCurrency as $unpaidOrder) {
+                            if ($remainingOverpayment <= 0) {
+                                break;
+                            }
+
+                            $netOrderAmount = $unpaidOrder->total_amount - ($unpaidOrder->discount ?? 0);
+                            $orderDebt = $netOrderAmount - $unpaidOrder->paid_amount;
+                            $amountToAllocate = min($remainingOverpayment, $orderDebt);
+
+                            // Create allocation in order currency
+                            $this->createAllocation(
+                                $customerId,
+                                $payment->id,
+                                $unpaidOrder->id,
+                                $amountToAllocate,
+                                $order->currency_id, // Order currency
+                                $payment->date
+                            );
+
+                            // Update order paid amount
+                            $this->updateOrderPaidAmount($unpaidOrder->id);
+
+                            $remainingOverpayment -= $amountToAllocate;
+                        }
+
+                        // Convert any remaining overpayment back to payment currency for tracking
+                        if ($remainingOverpayment > 0) {
+                            $overpaymentInPaymentCurrency = $this->currencyRateService->convert(
+                                $remainingOverpayment,
+                                $order->currency_id,  // from order currency
+                                $paymentCurrencyId,   // to payment currency
+                                $payment->date
+                            );
+                            return $overpaymentInPaymentCurrency;
+                        }
+
+                        return 0;
                     }
                 }
 

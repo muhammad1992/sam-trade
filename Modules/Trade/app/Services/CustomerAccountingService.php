@@ -558,11 +558,10 @@ class CustomerAccountingService
                     $this->debtLedgerService->handleOrderCreated($operation);
 
                     // AUTO CREDIT ALLOCATION DISABLED
-                    // Reason: Overpayments should not be automatically allocated to other orders
-                    // This prevents issues like payment #178's overpayment being allocated to order #205
-                    // Credits should only be allocated manually or through explicit business rules
+                    // Reason: Prevents automatic allocation of overpayment credits to unrelated orders
+                    // Example: Payment #178 overpayment should not be auto-allocated to order #205
+                    // Credits should only be allocated when explicitly intended
 
-                    // ORIGINAL CODE COMMENTED OUT:
                     // // Check if we have credit balance to allocate
                     // $currencyId = $operation->currency_id;
                     // // Net order amount = total_amount - discount
