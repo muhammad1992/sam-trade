@@ -122,22 +122,25 @@ class CalculateCustomerBalanceDirectly
         $totalOrders = ($orderStats->total ?? 0) - ($orderStats->total_discount ?? 0);
 
         // 3. Total payments (decreases debt) - from order_payments table
-        // Include both direct customer payments and payments through orders
+        // Direct payments in the same currency
         $directPayments = DB::table('order_payments')
             ->where('customer_id', $customerId)
             ->where('currency_id', $currencyId)
             ->whereNull('deleted_at')
             ->sum('amount') ?? 0;
 
-        $orderPayments = DB::table('order_payments')
-            ->join('orders', 'order_payments.order_id', '=', 'orders.id')
-            ->where('orders.customer_id', $customerId)
-            ->where('order_payments.currency_id', $currencyId)
-            ->whereNull('order_payments.customer_id') // Avoid double counting
-            ->whereNull('order_payments.deleted_at')
-            ->sum('order_payments.amount') ?? 0;
+        // Cross-currency payments that were allocated to orders in this currency
+        // Get from payment_allocations where payment currency differs from allocation currency
+        $crossCurrencyPayments = DB::table('payment_allocations as pa')
+            ->join('order_payments as op', 'pa.payment_id', '=', 'op.id')
+            ->where('pa.customer_id', $customerId)
+            ->where('pa.currency_id', $currencyId)  // Allocation in target currency
+            ->where('op.currency_id', '!=', $currencyId)  // Payment in different currency
+            ->where('pa.allocation_type', 'payment')
+            ->whereNull('pa.deleted_at')
+            ->sum('pa.amount') ?? 0;
 
-        $totalPayments = $directPayments + $orderPayments;
+        $totalPayments = $directPayments + $crossCurrencyPayments;
 
         // 4. Total order changes/refunds (increases debt again) - from order_changes table
         $totalChanges = DB::table('order_changes')

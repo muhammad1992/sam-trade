@@ -130,7 +130,9 @@ class DebtLedgerService
 
                 $currencyId = $order->currency_id;
                 $amount = $convertedAmount;
-                $description .= " (Converted from {$payment->currency_id} to {$order->currency_id})";
+                $fromCurrency = Currency::find($payment->currency_id);
+                $toCurrency = Currency::find($order->currency_id);
+                $description .= " (Converted from {$payment->amount}{$fromCurrency->name} to {$convertedAmount}{$toCurrency->name})";
             }
         }
 
