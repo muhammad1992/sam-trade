@@ -5,6 +5,7 @@ namespace Modules\Trade\Providers;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use Modules\Trade\Actions\CalculateCustomerBalanceDirectly;
+use Modules\Trade\Actions\CompareCustomerBalanceCalculations;
 use Modules\Trade\Actions\RecalculateCustomerPayments;
 use Modules\Trade\Console\RecalculateDebtLedgers;
 use Modules\Trade\Providers\Filament\TradePanelProvider;
@@ -49,6 +50,7 @@ class TradeServiceProvider extends ServiceProvider
     {
          $this->commands([
              CalculateCustomerBalanceDirectly::class,
+             CompareCustomerBalanceCalculations::class,
              RecalculateCustomerPayments::class,
              RecalculateDebtLedgers::class,
          ]);
