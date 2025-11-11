@@ -82,15 +82,9 @@ class CalculateCustomerBalanceDirectly
 
         $currencies = array_merge($currencies, $orderCurrencies);
 
-        // From payments (direct customer payments)
-        $paymentCurrencies = DB::table('order_payments')
-            ->where('customer_id', $customerId)
-            ->whereNull('deleted_at')
-            ->distinct()
-            ->pluck('currency_id')
-            ->toArray();
-
-        $currencies = array_merge($currencies, $paymentCurrencies);
+        // Don't include payment currencies - only show balances for currencies
+        // where customer has orders or opening balance
+        // Payments alone don't create a balance, they only pay for orders
 
         return array_unique($currencies);
     }
