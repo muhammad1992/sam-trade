@@ -40,10 +40,13 @@ class PaymentAllocationService
                 ->first();
 
             if ($order) {
+                // Check if this is a cross-currency payment
+                $isCrossCurrency = $order->currency_id != $paymentCurrencyId;
+
                 // Currency conversion kerak bo'lishi mumkin
                 $amountToAllocate = $paymentAmount;
 
-                if ($order->currency_id != $paymentCurrencyId) {
+                if ($isCrossCurrency) {
                     $amountToAllocate = $this->currencyRateService->convert(
                         $paymentAmount,
                         $paymentCurrencyId,
@@ -88,31 +91,23 @@ class PaymentAllocationService
                     $this->updateOrderPaidAmount($order->id);
                 }
 
-                // If there's overpayment, allocate it via FIFO
+                // If there's overpayment, handle based on currency type
                 $overpayment = max(0, $amountToAllocate - $actualAllocation);
 
-                if ($overpayment > 0 && $order->currency_id == $paymentCurrencyId) {
-                    // For same currency overpayment, use FIFO
-                    $tempPayment = clone $payment;
-                    $tempPayment->amount = $overpayment;
-                    $tempPayment->order_id = null; // Clear order_id to force FIFO
+                if ($overpayment > 0) {
+                    // IMPORTANT: Overpayments should NOT be automatically allocated via FIFO
+                    // They should remain as credit balance for manual allocation only
+                    // This prevents issues like payment #178's overpayment being allocated to order #205
 
-                    return $this->allocatePaymentFIFO($tempPayment);
-                } elseif ($overpayment > 0 && $order->currency_id != $paymentCurrencyId) {
-                    // For cross-currency, convert back to original currency and use FIFO
-                    // Overpayment is in order currency, convert back to payment currency
-                    $overpaymentInPaymentCurrency = $this->currencyRateService->convert(
-                        $overpayment,
-                        $order->currency_id,
-                        $paymentCurrencyId,
-                        $payment->date
-                    );
-
-                    $tempPayment = clone $payment;
-                    $tempPayment->amount = $overpaymentInPaymentCurrency;
-                    $tempPayment->order_id = null; // Clear order_id to force FIFO
-
-                    return $this->allocatePaymentFIFO($tempPayment);
+                    if (!$isCrossCurrency) {
+                        // Same currency: overpayment creates credit balance but NO auto-allocation
+                        // The credit will be tracked in debt_ledgers but not allocated
+                        return $overpayment; // Return overpayment amount for tracking
+                    } else {
+                        // Cross-currency: DO NOT create credit balance
+                        // Cross-currency overpayments should be ignored
+                        return 0; // No credit balance for cross-currency overpayments
+                    }
                 }
 
                 return $overpayment;

@@ -557,39 +557,45 @@ class CustomerAccountingService
                     // Debt ledger'ga order uchun debit yozish
                     $this->debtLedgerService->handleOrderCreated($operation);
 
-                    // Check if we have credit balance to allocate
-                    $currencyId = $operation->currency_id;
-                    // Net order amount = total_amount - discount
-                    $orderAmount = ($operation->total_amount ?? $operation->calculated_total ?? 0) - ($operation->discount ?? 0);
+                    // AUTO CREDIT ALLOCATION DISABLED
+                    // Reason: Overpayments should not be automatically allocated to other orders
+                    // This prevents issues like payment #178's overpayment being allocated to order #205
+                    // Credits should only be allocated manually or through explicit business rules
 
-                    if (isset($creditBalances[$currencyId]) && $creditBalances[$currencyId] > 0 && $orderAmount > 0) {
-                        // Allocate existing credit to this order
-                        $amountToAllocate = min($creditBalances[$currencyId], $orderAmount);
+                    // ORIGINAL CODE COMMENTED OUT:
+                    // // Check if we have credit balance to allocate
+                    // $currencyId = $operation->currency_id;
+                    // // Net order amount = total_amount - discount
+                    // $orderAmount = ($operation->total_amount ?? $operation->calculated_total ?? 0) - ($operation->discount ?? 0);
 
-                        // Create virtual payment for allocation
-                        $virtualPayment = (object)[
-                            'id' => null,  // No actual payment
-                            'customer_id' => $customerId,
-                            'resolved_customer_id' => $customerId,
-                            'order_id' => $operation->id,
-                            'amount' => $amountToAllocate,
-                            'currency_id' => $currencyId,
-                            'date' => $operation->date,
-                            'is_credit_allocation' => true  // Flag for credit allocation
-                        ];
+                    // if (isset($creditBalances[$currencyId]) && $creditBalances[$currencyId] > 0 && $orderAmount > 0) {
+                    //     // Allocate existing credit to this order
+                    //     $amountToAllocate = min($creditBalances[$currencyId], $orderAmount);
 
-                        // Allocate credit to order
-                        $this->paymentAllocationService->allocateCreditToOrder(
-                            $customerId,
-                            $operation->id,
-                            $amountToAllocate,
-                            $currencyId,
-                            $operation->date
-                        );
+                    //     // Create virtual payment for allocation
+                    //     $virtualPayment = (object)[
+                    //         'id' => null,  // No actual payment
+                    //         'customer_id' => $customerId,
+                    //         'resolved_customer_id' => $customerId,
+                    //         'order_id' => $operation->id,
+                    //         'amount' => $amountToAllocate,
+                    //         'currency_id' => $currencyId,
+                    //         'date' => $operation->date,
+                    //         'is_credit_allocation' => true  // Flag for credit allocation
+                    //     ];
 
-                        // Reduce credit balance
-                        $creditBalances[$currencyId] -= $amountToAllocate;
-                    }
+                    //     // Allocate credit to order
+                    //     $this->paymentAllocationService->allocateCreditToOrder(
+                    //         $customerId,
+                    //         $operation->id,
+                    //         $amountToAllocate,
+                    //         $currencyId,
+                    //         $operation->date
+                    //     );
+
+                    //     // Reduce credit balance
+                    //     $creditBalances[$currencyId] -= $amountToAllocate;
+                    // }
                     break;
 
                 case 'payment':
