@@ -2,7 +2,6 @@
 
 namespace Modules\Trade\Observers;
 
-use Carbon\Carbon;
 use Modules\Inventory\Actions\CalculateWarehouseBalanceFromDate;
 use Modules\Trade\Models\OrderItem;
 use Modules\Trade\Services\CustomerAccountingService;
@@ -29,16 +28,9 @@ class OrderItemObserver
 
             // Customer accounting'ni qayta hisoblash
             $this->customerAccountingService->handleOrderItemChanged($orderItem);
-
-            // Warehouse balance recalculation
-            if ($orderItem->warehouse_id && $orderItem->product_id) {
-                CalculateWarehouseBalanceFromDate::run(
-                    $orderItem->warehouse_id,
-                    $orderItem->product_id,
-                    Carbon::parse($orderItem->order->date)
-                );
-            }
         }
+
+        $this->handleOrderItemChange($orderItem);
     }
 
     /**
@@ -63,16 +55,9 @@ class OrderItemObserver
 
             // Customer accounting'ni qayta hisoblash
             $this->customerAccountingService->handleOrderItemChanged($orderItem);
-
-            // Warehouse balance recalculation
-            if ($orderItem->warehouse_id && $orderItem->product_id) {
-                CalculateWarehouseBalanceFromDate::run(
-                    $orderItem->warehouse_id,
-                    $orderItem->product_id,
-                    Carbon::parse($orderItem->order->date)
-                );
-            }
         }
+
+        $this->handleOrderItemChange($orderItem);
     }
 
     /**
@@ -80,6 +65,7 @@ class OrderItemObserver
      */
     public function restored(OrderItem $orderItem): void
     {
+        $this->handleOrderItemChange($orderItem);
     }
 
     /**
@@ -87,5 +73,18 @@ class OrderItemObserver
      */
     public function forceDeleted(OrderItem $orderItem): void
     {
+        $this->handleOrderItemChange($orderItem);
+    }
+
+    protected function handleOrderItemChange(OrderItem $orderItem): void
+    {
+        if (!$orderItem->order || $orderItem->order->trashed()) {
+            return;
+        }
+
+        $order = $orderItem->order;
+
+        // Step 3: Recalculate warehouse balance (inventory tracking)
+        CalculateWarehouseBalanceFromDate::run($order->date);
     }
 }
