@@ -88,8 +88,34 @@ class PaymentAllocationService
                     $this->updateOrderPaidAmount($order->id);
                 }
 
-                // Return any overpayment
-                return max(0, $amountToAllocate - $actualAllocation);
+                // If there's overpayment, allocate it via FIFO
+                $overpayment = max(0, $amountToAllocate - $actualAllocation);
+
+                if ($overpayment > 0 && $order->currency_id == $paymentCurrencyId) {
+                    // For same currency overpayment, use FIFO
+                    $tempPayment = clone $payment;
+                    $tempPayment->amount = $overpayment;
+                    $tempPayment->order_id = null; // Clear order_id to force FIFO
+
+                    return $this->allocatePaymentFIFO($tempPayment);
+                } elseif ($overpayment > 0 && $order->currency_id != $paymentCurrencyId) {
+                    // For cross-currency, convert back to original currency and use FIFO
+                    // Overpayment is in order currency, convert back to payment currency
+                    $overpaymentInPaymentCurrency = $this->currencyRateService->convert(
+                        $overpayment,
+                        $order->currency_id,
+                        $paymentCurrencyId,
+                        $payment->date
+                    );
+
+                    $tempPayment = clone $payment;
+                    $tempPayment->amount = $overpaymentInPaymentCurrency;
+                    $tempPayment->order_id = null; // Clear order_id to force FIFO
+
+                    return $this->allocatePaymentFIFO($tempPayment);
+                }
+
+                return $overpayment;
             }
         } else {
             // FIFO bo'yicha allocation qilish
