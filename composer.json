@@ -57,7 +57,7 @@
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^3.5.5",
         "fakerphp/faker": "^1.23",
-        "laravel/boost": "^1.7",
+        "laravel/boost": "^v2.0.1",
         "laravel/breeze": "^2.2",
         "laravel/pail": "^1.2.2",
         "laravel/pint": "^1.13",
