@@ -11,8 +11,7 @@ class OrderObserver
     public function __construct(
         protected OrderService $orderService,
         protected CustomerAccountingService $customerAccountingService
-    ) {
-    }
+    ) {}
 
     /**
      * Handle the Order "created" event.
@@ -36,6 +35,20 @@ class OrderObserver
 
         // Customer accounting'ni qayta hisoblash
         $this->customerAccountingService->handleOrderUpdated($order);
+    }
+
+    /**
+     * Handle the Order "deleting" event.
+     * Order o'chirilishdan OLDIN payment'larni soft-delete qilish.
+     * Bu CASCADE constraint ishlamasdan oldin payment'larni o'chirib,
+     * debt_ledger'da to'g'ri credit yozuvlari qolishini ta'minlaydi.
+     */
+    public function deleting(Order $order): void
+    {
+        // Order'ga bog'langan payment'larni soft-delete qilish
+        $order->payments()->each(function ($payment) {
+            $payment->delete();
+        });
     }
 
     /**
