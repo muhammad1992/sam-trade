@@ -22,6 +22,7 @@ const props = defineProps({
 const wire = props.wire;
 
 const currencies = props.mingleData.currencies;
+const cashboxes = props.mingleData.cashboxes;
 const categories = props.mingleData.categories;
 const cashbox_id = props.mingleData.cashbox_id;
 
@@ -34,7 +35,6 @@ const form = ref({
     year: moment().format('YYYY'),
     month: moment().format('M'),
 });
-console.log(form.value)
 
 const dates = reactive({
     date_from: moment(form.value.date[0]).format('YYYY-MM-DD'),
@@ -42,7 +42,7 @@ const dates = reactive({
 });
 
 onBeforeMount(() => {
-    console.log('cashapp mounted')
+    // console.log('cashapp mounted')
     dates.date_from = form.value.date ? form.value.date[0] : null;
     dates.date_to = form.value.date ? form.value.date[1] : null;
     wire.setFilters(
@@ -51,7 +51,7 @@ onBeforeMount(() => {
         moment(dates.date_to).format('YYYY-MM-DD')
     )
         .then(data => {
-            console.log(data)
+            // console.log(data)
         })
 })
 
@@ -69,7 +69,7 @@ const fetchBalances = async () => {
         summaries.value = await wire.getSummaries();
         totalExpenses.value = await wire.getTotalExpenses();
 
-        console.log(summaries.value);
+        // console.log(summaries.value);
 
     } catch (error) {
         console.error('Error fetching balances:', error);
@@ -87,8 +87,25 @@ const formatCurrency = (value, maximumFractionDigits = 2) => {
     }).format(value);
 };
 
+watch([() => form.value.month, () => form.value.year], ([newMonth, newYear]) => {
+    const startOfMonth = moment(`${newYear}-${newMonth}`, "YYYY-M").startOf('month').toDate();
+    const endOfMonth = moment(`${newYear}-${newMonth}`, "YYYY-M").endOf('month').toDate();
+
+    form.value.date = [startOfMonth, endOfMonth];
+
+    dates.date_from = moment(startOfMonth).format('YYYY-MM-DD');
+    dates.date_to = moment(endOfMonth).format('YYYY-MM-DD');
+
+    wire.setFilters(
+        form.value.year,
+        form.value.month,
+        dates.date_from,
+        dates.date_to
+    ).then(fetchBalances);
+});
+
 watch([() => form.value.year, () => form.value.month, () => form.value.date], () => {
-    console.log(form.value.date, 'form.value.date')
+    // console.log(form.value.date, 'form.value.date')
     dates.date_from = form.value.date ? form.value.date[0] : null;
     dates.date_to = form.value.date ? form.value.date[1] : null;
     if (dates.date_to == null) {
@@ -105,12 +122,12 @@ watch([() => form.value.year, () => form.value.month, () => form.value.date], ()
 });
 
 onMounted(() => {
-    console.log('Component mounted');
+    // console.log('Component mounted');
     fetchBalances();
 });
 
 onBeforeMount(() => {
-    console.log('Component mounted');
+    // console.log('Component mounted');
     fetchBalances();
 });
 // wire.filterByYear(form.value.year)
@@ -118,13 +135,19 @@ onBeforeMount(() => {
 //         console.log(data) // 4
 //     })
 
-const years = ref([
-    {id: '2021', name: '2021'},
-    {id: '2022', name: '2022'},
-    {id: '2023', name: '2023'},
-    {id: '2024', name: '2024'},
-    {id: '2025', name: '2025'},
-])
+
+// Yillar ro'yxatini dinamik generatsiya qilish (begin_year dan current_year gacha)
+const beginYear = props.mingleData.begin_year || moment().year();
+const currentYear = props.mingleData.current_year || moment().year();
+const years = ref(
+    Array.from(
+        {length: currentYear - beginYear + 1},
+        (_, i) => {
+            const year = String(beginYear + i);
+            return {id: year, name: year};
+        }
+    )
+)
 
 const months = ref([
     {id: '1', name: 'Январь'},
@@ -351,13 +374,13 @@ const months = ref([
 
         <div class="tables flex mt-10">
 
-            <Incomes :currencies="currencies" :cashbox_id="cashbox_id" :wire="wire" @loadBalances="fetchBalances()"
-                     :date="form.date"/>
+            <Incomes :cashbox_id="cashbox_id" :date="form.date" :wire="wire" @loadBalances="fetchBalances()"
+                     :currencies="currencies" :cashboxes="cashboxes"/>
 
             <Divider layout="vertical"/>
 
-            <Expenses :wire="wire" :currencies="currencies" :categories="categories" :cashbox_id="cashbox_id"
-                      @loadBalances="fetchBalances()" :date="form.date"/>
+            <Expenses :cashbox_id="cashbox_id" :date="form.date" :wire="wire" @loadBalances="fetchBalances()"
+                      :currencies="currencies" :cashboxes="cashboxes" :categories="categories"/>
         </div>
     </div>
 

@@ -73,21 +73,20 @@ const categoryOptions = computed(() =>
     }))
 );
 
-
 async function submitForm() {
-
-    //convert to yyyy-mm-dd format
-    if (form.date) {
-        form.date = moment(form.date).format('YYYY-MM-DD');
-    }
-
     errors.amount = form.amount ? null : 'Сумма обязательна';
     errors.currency_id = form.currency_id ? null : 'Валюта обязательна';
     errors.category_id = form.category_id ? null : 'Валюта обязательна';
     errors.cashbox_id = form.cashbox_id ? null : 'Валюта обязательна';
     errors.date = form.date ? null : 'Дата обязательна';
 
-    props.wire.addExpense(form)
+    const dataToSend = {...form};
+    //convert to yyyy-mm-dd format
+    if (dataToSend.date) {
+        dataToSend.date = moment(dataToSend.date).format('YYYY-MM-DD');
+    }
+
+    props.wire.addExpense(dataToSend)
         .then(data => {
             console.log(data)
 

@@ -37,13 +37,22 @@ class CashApp extends Component implements HasMingles
 
     public function mingleData(): array
     {
+        $cashboxes = Cashbox::all();
         $categories = ExpenseCategory::all();
         $currencies = Currency::all();
 
+        // Bazadagi eng eski yilni topish (Income va Expense jadvallaridan)
+        $oldestIncomeYear = Income::min(DB::raw('EXTRACT(YEAR FROM date)'));
+        $oldestExpenseYear = Expense::min(DB::raw('EXTRACT(YEAR FROM date)'));
+        $beginYear = min(array_filter([$oldestIncomeYear, $oldestExpenseYear, now()->year]));
+
         return [
-            'currencies' => $currencies,
+            'cashboxes' => $cashboxes,
             'categories' => $categories,
+            'currencies' => $currencies,
             'cashbox_id' => $this->cashbox_id,
+            'begin_year' => (int) $beginYear,
+            'current_year' => (int) now()->year,
         ];
     }
 
@@ -215,11 +224,21 @@ class CashApp extends Component implements HasMingles
             ->keyBy('id')
             ->toArray();
 
-        $incomes = $results->map(function ($row) use ($currencies) {
+        $cashboxes = Cashbox::query()
+            ->get(['id', 'name'])
+            ->keyBy('id')
+            ->toArray();
+
+        $incomes = $results->map(function ($row) use ($currencies, $cashboxes) {
             if ($row->currency_id) {
                 $row->currency = $currencies[$row->currency_id];
             } else {
                 $row->currency = null;
+            }
+            if ($row->cashbox_id) {
+                $row->cashbox = $cashboxes[$row->cashbox_id];
+            } else {
+                $row->cashbox = null;
             }
             $row->amount = (float)$row->amount;
             return $row;
@@ -251,17 +270,17 @@ class CashApp extends Component implements HasMingles
             ->keyBy('id')
             ->toArray();
 
-        $category_ids = $results
-            ->unique('category_id')
-            ->pluck('category_id')
-            ->toArray();
-
-        $categories = ExpenseCategory::whereIn('id', $category_ids)
+        $categories = ExpenseCategory::query()
             ->get(['id', 'name'])
             ->keyBy('id')
             ->toArray();
 
-        $expenses = $results->map(function ($row) use ($currencies, $categories) {
+        $cashboxes = Cashbox::query()
+            ->get(['id', 'name'])
+            ->keyBy('id')
+            ->toArray();
+
+        $expenses = $results->map(function ($row) use ($currencies, $categories, $cashboxes) {
             if ($row->currency_id) {
                 $row->currency = $currencies[$row->currency_id];
             } else {
@@ -271,6 +290,11 @@ class CashApp extends Component implements HasMingles
                 $row->category = $categories[$row->category_id];
             } else {
                 $row->category = null;
+            }
+            if ($row->cashbox_id) {
+                $row->cashbox = $cashboxes[$row->cashbox_id];
+            } else {
+                $row->cashbox = null;
             }
             $row->amount = (float)$row->amount;
             return $row;

@@ -3,7 +3,7 @@ import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import Button from 'primevue/button';
 import moment from "moment";
-import {computed, ref, watch} from "vue";
+import {computed, ref, toRaw, watch} from "vue";
 import DatePicker from "primevue/datepicker";
 import InputNumber from "primevue/inputnumber";
 import Textarea from "primevue/textarea";
@@ -17,6 +17,10 @@ const props = defineProps({
         default: [],
     },
     currencies: {
+        type: Array,
+        default: [],
+    },
+    cashboxes: {
         type: Array,
         default: [],
     },
@@ -114,7 +118,12 @@ const confirmDeleteRow = (prod) => {
 };
 
 const editIncome = (prod) => {
-    cashFlow.value = {...prod};
+    const data = {...toRaw(prod)};
+    // Convert date string to Date object for DatePicker
+    if (data.date) {
+        data.date = new Date(data.date);
+    }
+    cashFlow.value = data;
     editDialog.value = true;
 };
 
@@ -130,11 +139,12 @@ const saveEditedIncome = () => {
         return;
     }
 
-    if (cashFlow.value.date) {
-        cashFlow.value.date = moment(cashFlow.value.date).format('YYYY-MM-DD');
+    const dataToSend = {...cashFlow.value};
+    if (dataToSend.date) {
+        dataToSend.date = moment(dataToSend.date).format('YYYY-MM-DD');
     }
 
-    props.wire.updateIncome(cashFlow.value)
+    props.wire.updateIncome(dataToSend)
         .then(data => {
             if (data === 'success') {
                 emit('loadIncomes');
@@ -201,6 +211,16 @@ const saveEditedIncome = () => {
                     <Textarea v-model="data[field]" size="small" fluid/>
                 </template>
             </Column>
+            <Column field="note" header="Касса" v-if="parseInt(cashbox_id) === -1">
+                <template #body="{ data }">
+                    {{ data.cashbox.name }}
+                </template>
+                <template #editor="{ data, field }">
+                    <Select v-model="data[field]" :options="props.cashboxes" optionLabel="name" optionValue="id"
+                            placeholder="Выберите кассу" size="small" fluid>
+                    </Select>
+                </template>
+            </Column>
             <Column field="link">
                 <template #body="{ data }">
 
@@ -208,31 +228,22 @@ const saveEditedIncome = () => {
                         label="Обмен валюты"
                         icon="pi pi-arrow-up-right"
                         v-if="data.source==='currency_exchanges'"
-                        as="a" :href="`/repair/currency-exchanges/${data.id}`"
+                        as="a" :href="`/trade/currency-exchanges/${data.id}`"
                         target="_blank"
                         severity="info"
                         variant="text"
                         size="small"
                     />
 
-                    <Button label="Оплата за ремонт"
-                            icon="pi pi-arrow-up-right"
-                            v-if="data.source==='repair_payments'"
-                            as="a" :href="`/repair/repair-payments/${data.id}/edit`"
-                            target="_blank"
-                            severity="info"
-                            variant="text"
-                            size="small"/>
-
                     <Button label="Переводы между кассами"
                             icon="pi pi-arrow-up-right"
                             v-if="data.source==='cashbox_transfers'"
-                            as="a" :href="`/repair/cashbox-transfers/${data.id}/edit`"
+                            as="a" :href="`/trade/cashbox-transfers/${data.id}`"
                             target="_blank"
                             severity="info"
                             variant="text"
-                            size="small"/>
-
+                            size="small"
+                    />
 
                     <Button label="Оплата за продажи"
                             icon="pi pi-arrow-up-right"
@@ -245,7 +256,7 @@ const saveEditedIncome = () => {
 
                     <Button v-if="data.source==='incomes'" icon="pi pi-pencil" variant="text" rounded class="mr-2"
                             @click="editIncome(data)"/>
-                    <Button v-if="data.source==='incomes'" outlined icon="pi pi-trash" variant="text" rounded
+                    <Button v-if="data.source==='incomes'" icon="pi pi-trash" variant="text" rounded
                             severity="danger"
                             @click="confirmDeleteRow(data)"/>
 
@@ -272,7 +283,7 @@ const saveEditedIncome = () => {
             <div class="grid grid-cols-2 gap-4">
                 <div>
                     <label for="amount" class="block font-bold mb-2">Количество</label>
-                    <InputNumber id="amount" v-model="cashFlow.amount" mode="decimal" maxFractionDigits="2"
+                    <InputNumber id="amount" v-model="cashFlow.amount" mode="decimal" :maxFractionDigits="2"
                                  locale="ru-RU" size="small" fluid/>
                     <small class="text-red-500" v-if="errors.amount">{{ errors.amount }}</small>
                 </div>
@@ -285,11 +296,21 @@ const saveEditedIncome = () => {
                 </div>
             </div>
 
-            <div class="w-1/2">
-                <label for="date" class="block font-bold mb-2">Дата</label>
-                <DatePicker id="date" v-model="cashFlow.date" dateFormat="dd.mm.yy" size="small" fluid/>
-                <small class="text-red-500" v-if="errors.date">{{ errors.date }}</small>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="w-1/2">
+                    <label for="date" class="block font-bold mb-2">Дата</label>
+                    <DatePicker id="date" v-model="cashFlow.date" dateFormat="dd.mm.yy" size="small" fluid/>
+                    <small class="text-red-500" v-if="errors.date">{{ errors.date }}</small>
+                </div>
+
+                <div>
+                    <label for="cashbox" class="block font-bold mb-2">Касса</label>
+                    <Select id="cashbox" v-model="cashFlow.cashbox_id" :options="props.cashboxes" optionLabel="name"
+                            optionValue="id" placeholder="Кассани тангланг" size="small" fluid/>
+                    <small class="text-red-500" v-if="errors.cashbox_id">{{ errors.cashbox_id }}</small>
+                </div>
             </div>
+
 
             <div>
                 <label for="note" class="block font-bold mb-2">Примечание</label>

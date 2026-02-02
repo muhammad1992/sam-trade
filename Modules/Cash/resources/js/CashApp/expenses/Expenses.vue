@@ -8,11 +8,15 @@ const props = defineProps({
         type: Array,
         default: [],
     },
+    cashboxes: {
+        type: Array,
+        default: [],
+    },
     categories: {
         type: Array,
         default: [],
     },
-    date: Date,
+    date: Array,
     cashbox_id: Number | String,
     wire: Object
 });
@@ -22,7 +26,7 @@ const emit = defineEmits(['loadBalances']);
 const expenses = ref([]);
 
 watch([() => props.date], () => {
-    console.log(props.date, 'props.date')
+    // console.log(props.date, 'props.date')
 
     props.wire.loadExpenses()
         .then(data => {
@@ -33,7 +37,7 @@ watch([() => props.date], () => {
 const loadExpenses = () => {
     props.wire.loadExpenses()
         .then(data => {
-            console.log(data)
+            // console.log(data)
             expenses.value = data.expenses
         })
 
@@ -66,6 +70,7 @@ onMounted(() => {
             <ExpensesTable
                 :expenses="expenses"
                 :currencies="currencies"
+                :cashboxes="cashboxes"
                 :categories="categories"
                 :cashbox_id="cashbox_id"
                 :wire="wire"

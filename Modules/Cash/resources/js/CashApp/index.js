@@ -35,9 +35,6 @@ createMingle('Modules/Cash/resources/js/CashApp/index.js', ({createApp, props, e
 
     const app = createApp(CashApp, props)
 
-    console.log(mingleData, props)
-
-
 // const app = createApp(App);
 // app.use(PrimeVue);
 

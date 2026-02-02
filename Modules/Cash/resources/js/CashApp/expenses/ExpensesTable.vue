@@ -7,12 +7,16 @@ import InputNumber from "primevue/inputnumber";
 import Textarea from "primevue/textarea";
 import Button from 'primevue/button';
 import moment from "moment";
-import {ref, watch, computed} from "vue";
+import {ref, watch, computed, toRaw} from "vue";
 import {useToast} from "primevue/usetoast";
 import Dialog from "primevue/dialog";
 
 const props = defineProps({
     expenses: {
+        type: Array,
+        default: [],
+    },
+    cashboxes: {
         type: Array,
         default: [],
     },
@@ -120,7 +124,12 @@ const confirmDeleteRow = (prod) => {
 };
 
 const editExpense = (prod) => {
-    cashFlow.value = {...prod};
+    const data = JSON.parse(JSON.stringify(toRaw(prod)));
+    // Convert date string to Date object for DatePicker
+    if (data.date) {
+        data.date = new Date(data.date);
+    }
+    cashFlow.value = data;
     editDialog.value = true;
 };
 
@@ -136,11 +145,12 @@ const saveEditedExpense = () => {
         return;
     }
 
-    if (cashFlow.value.date) {
-        cashFlow.value.date = moment(cashFlow.value.date).format('YYYY-MM-DD');
+    const dataToSend = {...cashFlow.value};
+    if (dataToSend.date) {
+        dataToSend.date = moment(dataToSend.date).format('YYYY-MM-DD');
     }
 
-    props.wire.updateExpense(cashFlow.value)
+    props.wire.updateExpense(dataToSend)
         .then(data => {
             if (data === 'success') {
                 emit('loadExpenses');
@@ -194,7 +204,7 @@ const saveEditedExpense = () => {
                     <span class="whitespace-nowrap">{{ formatCurrency(data.amount, 0) }}</span>
                 </template>
                 <template #editor="{ data, field }">
-                    <InputNumber v-model="data[field]" size="small" mode="decimal" maxFractionDigits="2"
+                    <InputNumber v-model="data[field]" size="small" mode="decimal" :maxFractionDigits="2"
                                  locale="ru-RU"/>
                 </template>
             </Column>
@@ -216,6 +226,16 @@ const saveEditedExpense = () => {
                     <Textarea v-model="data[field]" size="small" fluid/>
                 </template>
             </Column>
+            <Column field="note" header="Касса">
+                <template #body="{ data }">
+                    {{ data.cashbox.name }}
+                </template>
+                <template #editor="{ data, field }">
+                    <Select v-model="data[field]" :options="props.cashboxes" optionLabel="name" optionValue="id"
+                            placeholder="Выберите кассу" size="small" fluid>
+                    </Select>
+                </template>
+            </Column>
             <column field="link">
                 <template #body="{ data }">
 
@@ -223,7 +243,7 @@ const saveEditedExpense = () => {
                         label="Обмен валюты"
                         icon="pi pi-arrow-up-right"
                         v-if="data.source==='currency_exchanges'"
-                        as="a" :href="`/repair/currency-exchanges/${data.id}`"
+                        as="a" :href="`/trade/currency-exchanges/${data.id}`"
                         target="_blank"
                         severity="info"
                         variant="text"
@@ -231,13 +251,14 @@ const saveEditedExpense = () => {
                     />
 
                     <Button label="Переводы между кассами"
-                            icon="pi pi-arrow-up-right"
-                            v-if="data.source==='cashbox_transfers'"
-                            as="a" :href="`/repair/cashbox-transfers/${data.id}/edit`"
-                            target="_blank"
-                            severity="info"
-                            variant="text"
-                            size="small"/>
+                        icon="pi pi-arrow-up-right"
+                        v-if="data.source==='cashbox_transfers'"
+                        as="a" :href="`/trade/cashbox-transfers/${data.id}`"
+                        target="_blank"
+                        severity="info"
+                        variant="text"
+                        size="small"
+                    />
 
                     <Button label="Сдача за продажи"
                             icon="pi pi-arrow-up-right"
@@ -277,7 +298,7 @@ const saveEditedExpense = () => {
             <div class="grid grid-cols-2 gap-4">
                 <div>
                     <label for="amount" class="block font-bold mb-2">Количество</label>
-                    <InputNumber id="amount" v-model="cashFlow.amount" mode="decimal" maxFractionDigits="2"
+                    <InputNumber id="amount" v-model="cashFlow.amount" mode="decimal" :maxFractionDigits="2"
                                  locale="ru-RU" size="small" fluid/>
                     <small class="text-red-500" v-if="errors.amount">{{ errors.amount }}</small>
                 </div>
