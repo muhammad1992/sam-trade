@@ -2,6 +2,7 @@
 
 namespace Modules\Trade\Observers;
 
+use Modules\Inventory\Actions\CalculateWarehouseBalanceFromDate;
 use Modules\Trade\Models\Order;
 use Modules\Trade\Services\CustomerAccountingService;
 use Modules\Trade\Services\OrderService;
@@ -35,6 +36,11 @@ class OrderObserver
 
         // Customer accounting'ni qayta hisoblash
         $this->customerAccountingService->handleOrderUpdated($order);
+
+        // Agar status o'zgargan bo'lsa, warehouse balance'ni qayta hisoblash
+        if ($order->wasChanged('status')) {
+            CalculateWarehouseBalanceFromDate::run($order->date);
+        }
     }
 
     /**
