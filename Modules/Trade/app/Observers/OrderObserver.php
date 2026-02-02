@@ -39,15 +39,22 @@ class OrderObserver
 
     /**
      * Handle the Order "deleting" event.
-     * Order o'chirilishdan OLDIN payment'larni soft-delete qilish.
-     * Bu CASCADE constraint ishlamasdan oldin payment'larni o'chirib,
-     * debt_ledger'da to'g'ri credit yozuvlari qolishini ta'minlaydi.
+     * Order o'chirilishdan OLDIN payment'lar va items'larni soft-delete qilish.
+     * Bu CASCADE constraint ishlamasdan oldin ularni o'chirib,
+     * debt_ledger va warehouse_balances'da to'g'ri yozuvlar qolishini ta'minlaydi.
      */
     public function deleting(Order $order): void
     {
         // Order'ga bog'langan payment'larni soft-delete qilish
         $order->payments()->each(function ($payment) {
             $payment->delete();
+        });
+
+        // Order items larni ham soft-delete qilish
+        // Har bir item uchun OrderItemObserver::deleted() chaqiriladi
+        // va warehouse balance yangilanadi
+        $order->items()->each(function ($item) {
+            $item->delete();
         });
     }
 

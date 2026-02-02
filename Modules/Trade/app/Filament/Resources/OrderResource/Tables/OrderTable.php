@@ -9,10 +9,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\Utilities\Set;
 use Filament\Tables\Columns\SelectColumn;
-use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
@@ -26,6 +23,7 @@ use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
 use Modules\Trade\Models\Order;
+use Modules\Trade\Observers\OrderObserver;
 
 class OrderTable
 {
@@ -42,33 +40,33 @@ class OrderTable
                     ->label('Клиент')
                     ->searchable()
                     ->sortable()
-                    ->url(fn(Order $record) => $record->customer_id ? CustomerResource::getUrl('view', ['record' => $record->customer_id]) : null),
+                    ->url(fn (Order $record) => $record->customer_id ? CustomerResource::getUrl('view', ['record' => $record->customer_id]) : null),
 
-//                TextColumn::make('items_sum_amount')
-//                    ->label('Количество товаров')
-//                    ->sum('items', 'amount'),
+                //                TextColumn::make('items_sum_amount')
+                //                    ->label('Количество товаров')
+                //                    ->sum('items', 'amount'),
 
                 TextColumn::make('total_amount')
                     ->label('Сумма')
                     ->alignRight()
-                    ->getStateUsing(fn(Order $record) => $record->total_amount - $record->discount)
+                    ->getStateUsing(fn (Order $record) => $record->total_amount - $record->discount)
                     ->summarize([
                         Summarizer::make('total_amount_uzs_sum')
                             ->label('UZS')
-                            ->hidden(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::USD_ID)
+                            ->hidden(fn ($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::USD_ID)
                             ->using(function (Builder $query) {
                                 return $query->where('currency_id', Currency::UZS_ID)
                                     ->sum(new Expression('total_amount - discount'));
                             })->numeric(),
                         Summarizer::make('total_amount_usd_sum')
                             ->label('USD')
-                            ->hidden(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::UZS_ID)
+                            ->hidden(fn ($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::UZS_ID)
                             ->using(function ($query) {
                                 return $query->where('currency_id', Currency::USD_ID)
                                     ->sum(new Expression('total_amount - discount'));
                             })->numeric(),
                     ])
-                    ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
+                    ->suffix(fn (Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->numeric(),
 
                 TextColumn::make('paid_amount')
@@ -77,66 +75,66 @@ class OrderTable
                     ->summarize([
                         Summarizer::make('paid_amount_uzs_sum')
                             ->label('UZS')
-                            ->hidden(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::USD_ID)
+                            ->hidden(fn ($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::USD_ID)
                             ->using(function ($query) {
                                 return $query->where('currency_id', Currency::UZS_ID)->sum('paid_amount');
                             })->numeric(),
                         Summarizer::make('paid_amount_usd_sum')
                             ->label('USD')
-                            ->hidden(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::UZS_ID)
+                            ->hidden(fn ($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::UZS_ID)
                             ->using(function ($query) {
                                 return $query->where('currency_id', Currency::USD_ID)->sum('paid_amount');
                             })->numeric(),
                     ])
-                    ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
+                    ->suffix(fn (Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->numeric(),
 
                 TextColumn::make('remaining_amount')
                     ->label('Долг')
                     ->alignRight()
-                    ->suffix(fn(Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
+                    ->suffix(fn (Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
                     ->sortable()
                     ->summarize([
                         Summarizer::make('remaining_amount_uzs_sum')
                             ->label('UZS')
-                            ->hidden(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::USD_ID)
+                            ->hidden(fn ($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::USD_ID)
                             ->using(function ($query) {
                                 return $query->where('currency_id', Currency::UZS_ID)->sum('remaining_amount');
                             })->numeric(),
                         Summarizer::make('remaining_amount_usd_sum')
                             ->label('USD')
-                            ->hidden(fn($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::UZS_ID)
+                            ->hidden(fn ($livewire) => $livewire->tableFilters['currency_id']['value'] == Currency::UZS_ID)
                             ->using(function ($query) {
                                 return $query->where('currency_id', Currency::USD_ID)->sum('remaining_amount');
                             })->numeric(),
                     ])
                     ->numeric()
-                    ->url(fn(Order $record) => $record->customer_id ? CustomerResource::getUrl('view', ['record' => $record->customer_id]) : null),
+                    ->url(fn (Order $record) => $record->customer_id ? CustomerResource::getUrl('view', ['record' => $record->customer_id]) : null),
 
-//                TextColumn::make('products')
-//                    ->label('Товары')
-//                    ->getStateUsing(fn() => 'Tavarlar')
-//                    ->description(function (Order $record) {
-//                        if ($record->items->isEmpty()) {
-//                            return '—';
-//                        }
-//
-//                        return $record->items
-//                            ->map(fn($item) => "{$item->item->name} - {$item->amount}")
-//                            ->implode(PHP_EOL);
-//                    })
-//                    ->limit(2, end: ' (more)'),
+                //                TextColumn::make('products')
+                //                    ->label('Товары')
+                //                    ->getStateUsing(fn() => 'Tavarlar')
+                //                    ->description(function (Order $record) {
+                //                        if ($record->items->isEmpty()) {
+                //                            return '—';
+                //                        }
+                //
+                //                        return $record->items
+                //                            ->map(fn($item) => "{$item->item->name} - {$item->amount}")
+                //                            ->implode(PHP_EOL);
+                //                    })
+                //                    ->limit(2, end: ' (more)'),
 
                 TextColumn::make('products')
                     ->label('Товары')
-                    ->getStateUsing(fn() => 'Tavarlar')
+                    ->getStateUsing(fn () => 'Tavarlar')
                     ->formatStateUsing(function ($state, Order $record) {
                         if ($record->items->isEmpty()) {
                             return '—';
                         }
 
                         return $record->items
-                            ->map(fn($item) => "{$item->item->name} - {$item->amount}")
+                            ->map(fn ($item) => "{$item->item->name} - {$item->amount}")
                             ->join('<br>');
                     })
                     ->html()
@@ -145,6 +143,10 @@ class OrderTable
                 SelectColumn::make('status')
                     ->label('Статус')
                     ->options(OrderStatusesEnum::getAllAsOptions())
+                    ->afterStateUpdated(function (Order $record) {
+                        // Observer'ni qo'lda chaqirish
+                        app(OrderObserver::class)->updated($record);
+                    })
                     ->sortable(),
             ])
             ->filters([
@@ -158,11 +160,11 @@ class OrderTable
                             ->placeholder('Выберите дату'),
                     ])
                     ->query(function ($query, $data) {
-                        if (!empty($data['date_from'])) {
+                        if (! empty($data['date_from'])) {
                             $query->whereDate('date', '>=', $data['date_from']);
                         }
 
-                        if (!empty($data['date_to'])) {
+                        if (! empty($data['date_to'])) {
                             $query->whereDate('date', '<=', $data['date_to']);
                         }
 
@@ -176,10 +178,12 @@ class OrderTable
                             ->label('Клиент')
                             ->placeholder('Выберите клиента')
                             ->searchable()
-                            ->preload()
+                            ->preload(),
                     ])
                     ->query(function ($query, $data) {
-                        if (!$data['customer_id']) return $query;
+                        if (! $data['customer_id']) {
+                            return $query;
+                        }
 
                         return $query->where('customer_id', $data['customer_id']);
                     }),
@@ -192,10 +196,10 @@ class OrderTable
                             ->multiple()
                             ->preload()
                             ->searchable()
-                            ->placeholder('Выберите товар')
+                            ->placeholder('Выберите товар'),
                     ])
                     ->query(function ($query, $data) {
-                        if (!empty($data['item_ids'])) {
+                        if (! empty($data['item_ids'])) {
 
                             return $query->whereHas('items', function ($query) use ($data) {
                                 $query->whereIn('item_id', $data['item_ids']);
@@ -211,7 +215,7 @@ class OrderTable
                     ->label('Валюта')
                     ->options(Currency::query()->pluck('name', 'id')),
             ], FiltersLayout::AboveContentCollapsible)
-            ->defaultSort(fn($query) => $query->orderBy('date', 'desc')->orderBy('created_at', 'desc'))
+            ->defaultSort(fn ($query) => $query->orderBy('date', 'desc')->orderBy('created_at', 'desc'))
             ->defaultKeySort(false)
             ->recordActions([
                 ViewAction::make()
