@@ -71,6 +71,9 @@ class OrderObserver
     {
         // Customer accounting'ni qayta hisoblash
         $this->customerAccountingService->handleOrderDeleted($order);
+
+        // Warehouse balance'ni qayta hisoblash
+        CalculateWarehouseBalanceFromDate::run($order->date);
     }
 
     /**
@@ -78,8 +81,21 @@ class OrderObserver
      */
     public function restored(Order $order): void
     {
+        // Order'ga bog'langan payment'larni restore qilish
+        $order->payments()->onlyTrashed()->each(function ($payment) {
+            $payment->restore();
+        });
+
+        // Order items'larni restore qilish
+        $order->items()->onlyTrashed()->each(function ($item) {
+            $item->restore();
+        });
+
         // Same as created
         $this->created($order);
+
+        // Warehouse balance'ni qayta hisoblash
+        CalculateWarehouseBalanceFromDate::run($order->date);
     }
 
     /**
