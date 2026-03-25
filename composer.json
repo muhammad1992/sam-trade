@@ -47,6 +47,7 @@
         "psr/simple-cache": "^3.0",
         "pxlrbt/filament-excel": "^v3.0.0",
         "sentry/sentry-laravel": "^4.15",
+        "spatie/laravel-backup": "*",
         "spatie/laravel-medialibrary": "^11.12",
         "spiral/roadrunner-cli": "^2.6.0",
         "spiral/roadrunner-http": "^3.3.0",
