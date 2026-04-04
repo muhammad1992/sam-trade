@@ -5,8 +5,10 @@ namespace Modules\Trade\Models;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Inventory\Models\Warehouse;
+use Modules\Repair\Models\Device;
 use Modules\Trade\Observers\OrderItemObserver;
 
 #[ObservedBy([OrderItemObserver::class])]
@@ -44,5 +46,10 @@ class OrderItem extends Model
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    public function devices(): BelongsToMany
+    {
+        return $this->belongsToMany(Device::class, 'order_item_devices')->withTimestamps();
     }
 }

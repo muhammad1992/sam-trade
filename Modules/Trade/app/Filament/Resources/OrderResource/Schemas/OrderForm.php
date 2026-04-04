@@ -25,6 +25,7 @@ use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
 use Modules\Inventory\Models\Warehouse;
+use Modules\Repair\Models\Device;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Models\Item;
 use Modules\Trade\Models\Order;
@@ -69,7 +70,7 @@ class OrderForm
                                 Textarea::make('note')
                                     ->label('Заметка')
                                     ->rows(3),
-                            ])
+                            ]),
                     ]),
 
                 DatePicker::make('date')
@@ -77,11 +78,11 @@ class OrderForm
                     ->default(now())
                     ->required(),
 
-//                Select::make('status')
-//                    ->label('Статус')
-//                    ->options(OrderStatusesEnum::getAllAsOptions())
-//                    ->default(OrderStatusesEnum::NEW->value)
-//                    ->required(),
+                //                Select::make('status')
+                //                    ->label('Статус')
+                //                    ->options(OrderStatusesEnum::getAllAsOptions())
+                //                    ->default(OrderStatusesEnum::NEW->value)
+                //                    ->required(),
 
                 ToggleButtons::make('status')
                     ->label('Статус')
@@ -109,12 +110,13 @@ class OrderForm
                             ->label('Пересчитать')
                             ->icon(Heroicon::OutlinedArrowPath)
                             ->action(function (Get $get, Set $set) {
-                                $set('contract_sum_refresh', (int)($get('contract_sum_refresh') ?? 0) + 1);
+                                $set('contract_sum_refresh', (int) ($get('contract_sum_refresh') ?? 0) + 1);
                             })
                     )
                     ->state(function (Get $get) {
                         // create dependency on the hidden refresh toggle so clicking the action re-evaluates
                         $get('contract_sum_refresh');
+
                         return self::buildSummaryHtml($get);
                     }),
 
@@ -123,18 +125,130 @@ class OrderForm
                     Section::make()
                         ->contained(false)
                         ->schema([
-                            Select::make('warehouse_id')
-                                ->label('С какого склада')
-                                ->default(Warehouse::MainId)
-                                ->options(Warehouse::query()->pluck('name', 'id'))
-                                ->reactive()
-                                ->afterStateUpdated(function ($state, Set $set, Get $get) {
-                                    $items = $get('items') ?? [];
-                                    foreach ($items as $index => $item) {
-                                        $set("items.$index.warehouse_id", $state);
-                                    }
-                                })
-                                ->required(),
+                            Grid::make(2)
+                                ->columnSpanFull()
+                                ->schema([
+                                    Select::make('warehouse_id')
+                                        ->label('С какого склада')
+                                        ->default(Warehouse::MainId)
+                                        ->options(Warehouse::query()->pluck('name', 'id'))
+                                        ->reactive()
+                                        ->afterStateUpdated(function ($state, Set $set, Get $get) {
+                                            $items = $get('items') ?? [];
+                                            foreach ($items as $index => $item) {
+                                                $set("items.$index.warehouse_id", $state);
+                                            }
+                                        })
+                                        ->required(),
+
+                                    TextInput::make('barcode_scanner')
+                                        ->label('Сканируйте штрих-код')
+                                        ->placeholder('Штрих-код...')
+                                        ->dehydrated(false)
+                                        ->live()
+                                        ->extraInputAttributes([
+                                            'x-on:keydown.enter.prevent' => '',
+                                            'class' => 'barcode-global-input',
+                                        ])
+                                        ->extraAlpineAttributes([
+                                            'x-init' => "
+                                                if (!window._orderBarcodeListenerAdded) {
+                                                    window._orderBarcodeListenerAdded = true;
+                                                    let scanBuffer = '';
+                                                    let scanTimeout = null;
+                                                    const wire = \$wire;
+                                                    document.addEventListener('keydown', (e) => {
+                                                        if (document.activeElement?.classList?.contains('barcode-global-input')) return;
+                                                        if (e.key === 'Enter' && scanBuffer.length > 0) {
+                                                            e.preventDefault();
+                                                            wire.set('data.barcode_scanner', scanBuffer);
+                                                            scanBuffer = '';
+                                                            clearTimeout(scanTimeout);
+                                                            return;
+                                                        }
+                                                        if (e.key.length === 1) {
+                                                            scanBuffer += e.key;
+                                                            clearTimeout(scanTimeout);
+                                                            scanTimeout = setTimeout(() => { scanBuffer = ''; }, 200);
+                                                        }
+                                                    });
+                                                }
+                                            ",
+                                        ])
+                                        ->afterStateUpdated(function ($state, Get $get, Set $set) {
+                                            if (empty($state)) {
+                                                return;
+                                            }
+
+                                            $barcode = trim($state);
+                                            $set('barcode_scanner', '');
+
+                                            $device = Device::where('barcode', $barcode)->first();
+                                            $items = $get('items') ?? [];
+
+                                            // Bo'sh row'larni olib tashlash
+                                            $items = array_filter($items, fn ($item) => ! empty($item['item_id']));
+
+                                            // Duplicate barcode tekshirish
+                                            foreach ($items as $existingItem) {
+                                                $existingBarcodes = array_map('trim', explode(',', $existingItem['barcodes'] ?? ''));
+                                                if (in_array($barcode, $existingBarcodes, true)) {
+                                                    return;
+                                                }
+                                            }
+
+                                            if ($device) {
+                                                // Bir xil item_id mavjud bo'lsa — soni +1, barcode qo'shiladi
+                                                $found = false;
+                                                foreach ($items as $key => $existingItem) {
+                                                    if (isset($existingItem['item_id']) && (int) $existingItem['item_id'] === (int) $device->model_id) {
+                                                        $newAmount = ((float) ($existingItem['amount'] ?? 1)) + 1;
+                                                        $existingBarcodes = $existingItem['barcodes'] ?? '';
+                                                        $newBarcodes = $existingBarcodes ? $existingBarcodes.', '.$barcode : $barcode;
+
+                                                        $set("items.{$key}.amount", $newAmount);
+                                                        $set("items.{$key}.barcodes", $newBarcodes);
+                                                        $found = true;
+
+                                                        break;
+                                                    }
+                                                }
+
+                                                if (! $found) {
+                                                    $item = Item::find($device->model_id);
+                                                    $orderCurrencyId = (int) ($get('currency_id') ?? Currency::UZS_ID);
+                                                    $orderDate = $get('date') ?? now()->format('Y-m-d');
+
+                                                    $price = $item ? OrderForm::convertPrice(
+                                                        (float) $item->price,
+                                                        (int) $item->currency_id,
+                                                        $orderCurrencyId,
+                                                        $orderDate
+                                                    ) : 0;
+
+                                                    $items[] = [
+                                                        'item_id' => $device->model_id,
+                                                        'amount' => 1,
+                                                        'price' => $price,
+                                                        'item_price' => $item?->price,
+                                                        'item_currency_id' => $item?->currency_id,
+                                                        'warehouse_id' => $get('warehouse_id') ?? Warehouse::MainId,
+                                                        'barcodes' => $barcode,
+                                                    ];
+                                                    $set('items', $items);
+                                                }
+                                            } else {
+                                                $items[] = [
+                                                    'item_id' => null,
+                                                    'amount' => 1,
+                                                    'price' => 0,
+                                                    'warehouse_id' => $get('warehouse_id') ?? Warehouse::MainId,
+                                                    'barcodes' => $barcode,
+                                                ];
+                                                $set('items', $items);
+                                            }
+                                        }),
+                                ]),
 
                             Fieldset::make('Товары')
                                 ->schema([
@@ -160,10 +274,10 @@ class OrderForm
                                                             // Determine current order currency and date
                                                             $orderCurrencyId = $get('../../currency_id');
                                                             $orderDate = $get('../../date') ?? now()->format('Y-m-d');
-//                                                            $orderDate = is_string($orderDate) ? substr($orderDate, 0, 10) : (string)$orderDate;
+                                                            //                                                            $orderDate = is_string($orderDate) ? substr($orderDate, 0, 10) : (string)$orderDate;
 
                                                             // Convert and set the visible price in order currency
-                                                            $price = OrderForm::convertPrice((float)$item->price, (int)$item->currency_id, (int)$orderCurrencyId, $orderDate);
+                                                            $price = OrderForm::convertPrice((float) $item->price, (int) $item->currency_id, (int) $orderCurrencyId, $orderDate);
                                                             $set('price', $price);
                                                         }
                                                     } else {
@@ -191,12 +305,12 @@ class OrderForm
                                                             TextInput::make('cost')
                                                                 ->label('Себестоимость')
                                                                 ->numeric()
-                                                                ->suffix(fn(Get $get) => $get('currency_id') ? Currency::find($get('currency_id'))->name : ''),
+                                                                ->suffix(fn (Get $get) => $get('currency_id') ? Currency::find($get('currency_id'))->name : ''),
 
                                                             TextInput::make('price')
                                                                 ->label('Цена')
                                                                 ->numeric()
-                                                                ->suffix(fn(Get $get) => $get('currency_id') ? Currency::find($get('currency_id'))->name : ''),
+                                                                ->suffix(fn (Get $get) => $get('currency_id') ? Currency::find($get('currency_id'))->name : ''),
 
                                                             TextInput::make('sort_order')
                                                                 ->default(1000)
@@ -207,7 +321,7 @@ class OrderForm
                                                                 ->label('Актив')
                                                                 ->default(true)
                                                                 ->required(),
-                                                        ])
+                                                        ]),
                                                 ]),
 
                                             TextInput::make('amount')
@@ -229,29 +343,39 @@ class OrderForm
                                                     if ($state) {
                                                         return number_format($state, 0, '.', ' ');
                                                     }
+
                                                     return '';
                                                 })
                                                 ->columnSpan(2)
                                                 ->numeric()
-                                                ->suffix(fn(Get $get) => $get('../../currency_id') ? Currency::find($get('../../currency_id'))->name : '')
+                                                ->suffix(fn (Get $get) => $get('../../currency_id') ? Currency::find($get('../../currency_id'))->name : '')
                                                 ->debounce()
                                                 ->required()
                                                 ->minValue(0),
 
-                                            //warehouse_id
+                                            // warehouse_id
                                             Select::make('warehouse_id')
                                                 ->label('С какого склада')
                                                 ->relationship('warehouse', 'name')
-                                                ->default(fn(Get $get) => $get('../../warehouse_id') ?? Warehouse::MainId)
+                                                ->default(fn (Get $get) => $get('../../warehouse_id') ?? Warehouse::MainId)
                                                 ->columnSpan(3)
                                                 ->required(),
+
+                                            TextInput::make('barcodes')
+                                                ->label('Штрих-код')
+                                                ->columnSpan(3)
+                                                ->afterStateHydrated(function (Set $set, $record) {
+                                                    if ($record && method_exists($record, 'devices')) {
+                                                        $barcodes = $record->devices->pluck('barcode')->implode(', ');
+                                                        $set('barcodes', $barcodes);
+                                                    }
+                                                }),
                                         ])
-                                        ->columns(6)->columnSpanFull()
+                                        ->columns(6)->columnSpanFull(),
                                 ])
                                 ->columnSpanFull(),
                         ])
                         ->columns(2),
-
 
                     Section::make()
                         ->contained(false)
@@ -265,21 +389,21 @@ class OrderForm
                                 ->afterStateUpdated(function ($state, Set $set, Get $get) {
                                     $items = $get('items') ?? [];
                                     $date = $get('date') ?? now()->format('Y-m-d');
-//                                    $date = is_string($date) ? substr($date, 0, 10) : (string)$date;
+                                    //                                    $date = is_string($date) ? substr($date, 0, 10) : (string)$date;
 
                                     foreach ($items as $index => $item) {
-                                        $item_id = isset($item['item_id']) ? (int)$item['item_id'] : null;
-                                        if (!$item_id) {
+                                        $item_id = isset($item['item_id']) ? (int) $item['item_id'] : null;
+                                        if (! $item_id) {
                                             continue;
                                         }
                                         $item = Item::find($item_id);
-                                        if (!$item) {
+                                        if (! $item) {
                                             continue;
                                         }
-                                        $itemPrice = isset($item['item_price']) ? (float)$item['item_price'] : $item->price;
-                                        $itemCurrencyId = isset($item['item_currency_id']) ? (int)$item['item_currency_id'] : $item->currency_id;
+                                        $itemPrice = isset($item['item_price']) ? (float) $item['item_price'] : $item->price;
+                                        $itemCurrencyId = isset($item['item_currency_id']) ? (int) $item['item_currency_id'] : $item->currency_id;
                                         if ($itemPrice !== null && $itemCurrencyId) {
-                                            $converted = OrderForm::convertPrice($itemPrice, $itemCurrencyId, (int)$state, $date);
+                                            $converted = OrderForm::convertPrice($itemPrice, $itemCurrencyId, (int) $state, $date);
                                             $set("items.$index.price", $converted);
                                         }
                                     }
@@ -292,15 +416,16 @@ class OrderForm
                                 ->numeric()
                                 ->default(0)
                                 ->dehydrateStateUsing(function ($state) {
-                                    return ($state === null || $state === '' || !is_numeric($state)) ? 0 : (float)$state;
+                                    return ($state === null || $state === '' || ! is_numeric($state)) ? 0 : (float) $state;
                                 })
                                 ->hint(function ($state) {
                                     if ($state) {
                                         return number_format($state, 0, ',', ' ');
                                     }
+
                                     return '';
                                 })
-                                ->suffix(fn(Get $get) => $get('currency_id') ? Currency::find($get('currency_id'))->name : '')
+                                ->suffix(fn (Get $get) => $get('currency_id') ? Currency::find($get('currency_id'))->name : '')
                                 ->minValue(0)
                                 ->debounce(),
 
@@ -327,6 +452,7 @@ class OrderForm
                                                     if ($state) {
                                                         return number_format($state, 0, '.', ' ');
                                                     }
+
                                                     return '';
                                                 })
                                                 ->minValue(0),
@@ -334,7 +460,7 @@ class OrderForm
                                             Select::make('currency_id')
                                                 ->label('Валюта')
                                                 ->default(Currency::UZS_ID)
-                                                ->default(fn(Get $get) => $get('../../currency_id') ?? Currency::UZS_ID)
+                                                ->default(fn (Get $get) => $get('../../currency_id') ?? Currency::UZS_ID)
                                                 ->relationship('currency', 'name')
                                                 ->required()
                                                 ->reactive()
@@ -349,7 +475,7 @@ class OrderForm
                                                 ->searchable()
                                                 ->preload(),
                                         ])
-                                        ->columns(4)->columnSpanFull()
+                                        ->columns(4)->columnSpanFull(),
                                 ])
                                 ->columnSpanFull(),
 
@@ -376,13 +502,14 @@ class OrderForm
                                                     if ($state) {
                                                         return number_format($state, 0, '.', ' ');
                                                     }
+
                                                     return '';
                                                 })
                                                 ->minValue(0),
 
                                             Select::make('currency_id')
                                                 ->label('Валюта')
-                                                ->default(fn(Get $get) => $get('../../currency_id') ?? Currency::UZS_ID)
+                                                ->default(fn (Get $get) => $get('../../currency_id') ?? Currency::UZS_ID)
                                                 ->relationship('currency', 'name')
                                                 ->required()
                                                 ->reactive()
@@ -403,30 +530,30 @@ class OrderForm
                                             $rows = $get('changes') ?? [];
                                             foreach ($rows as $index => $row) {
                                                 $date = $row['date'] ?? now()->format('Y-m-d');
-                                                $amount = (float)($row['amount'] ?? 0);
-                                                $fromCurrencyId = (int)($row['currency_id'] ?? Currency::UZS_ID);
-                                                $set("changes.$index.amount_uzs", OrderForm::convertPrice($amount, $fromCurrencyId, Currency::UZS_ID, (string)$date));
+                                                $amount = (float) ($row['amount'] ?? 0);
+                                                $fromCurrencyId = (int) ($row['currency_id'] ?? Currency::UZS_ID);
+                                                $set("changes.$index.amount_uzs", OrderForm::convertPrice($amount, $fromCurrencyId, Currency::UZS_ID, (string) $date));
                                             }
-                                        })
+                                        }),
                                 ])
-                                ->columnSpanFull()
+                                ->columnSpanFull(),
                         ])->columns(2),
-                ])->from('2xl')->columnSpanFull()
+                ])->from('2xl')->columnSpanFull(),
             ])->columns(3);
     }
 
     // Общий билдер HTML для суммы/оплаты/сдачи/долга — вызывается из Placeholder::content()
     private static function buildSummaryHtml(Get $get): HtmlString
     {
-        $orderCurrencyId = (int)($get('currency_id'));
+        $orderCurrencyId = (int) ($get('currency_id'));
         $currencyName = Currency::find($orderCurrencyId)->name ?? '';
         $date = $get('date') ?? now()->format('Y-m-d');
 
         $items = $get('items') ?? [];
         $total = 0.0;
         foreach ($items as $item) {
-            $amount = (float)($item['amount'] ?? 0);
-            $price = (float)($item['price'] ?? 0);
+            $amount = (float) ($item['amount'] ?? 0);
+            $price = (float) ($item['price'] ?? 0);
             if ($amount > 0 && $price >= 0) {
                 $total += $amount * $price;
             }
@@ -435,12 +562,12 @@ class OrderForm
         $payments = $get('payments') ?? [];
         $paid = 0.0;
         foreach ($payments as $payment) {
-            $amount = (float)($payment['amount'] ?? 0);
+            $amount = (float) ($payment['amount'] ?? 0);
             if ($amount > 0) {
-                $fromCurrencyId = (int)($payment['currency_id'] ?? Currency::UZS_ID);
+                $fromCurrencyId = (int) ($payment['currency_id'] ?? Currency::UZS_ID);
                 $paymentDate = isset($payment['date'])
-                    ? substr((string)$payment['date'], 0, 10)
-                    : substr((string)$date, 0, 10);
+                    ? substr((string) $payment['date'], 0, 10)
+                    : substr((string) $date, 0, 10);
                 $paid += self::convertPrice($amount, $fromCurrencyId, $orderCurrencyId, $paymentDate);
             }
         }
@@ -449,60 +576,54 @@ class OrderForm
         $changes = $get('changes') ?? [];
         $returned = 0.0;
         foreach ($changes as $change) {
-            $amount = (float)($change['amount'] ?? 0);
+            $amount = (float) ($change['amount'] ?? 0);
             if ($amount > 0) {
-                $fromCurrencyId = (int)($change['currency_id'] ?? Currency::UZS_ID);
+                $fromCurrencyId = (int) ($change['currency_id'] ?? Currency::UZS_ID);
                 $changeDate = isset($change['date'])
-                    ? substr((string)$change['date'], 0, 10)
-                    : substr((string)$date, 0, 10);
+                    ? substr((string) $change['date'], 0, 10)
+                    : substr((string) $date, 0, 10);
                 $returned += self::convertPrice($amount, $fromCurrencyId, $orderCurrencyId, $changeDate);
             }
         }
 
-        $discount = (float)($get('discount') ?? 0);
+        $discount = (float) ($get('discount') ?? 0);
         $debt = $total - $paid + $returned - $discount;
 
         return new HtmlString(
-            'Сумма: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($total, 0, thousands_separator: ' ') . ' ' . $currencyName .
-            '<br> Оплачено: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($paid, 0, thousands_separator: ' ') . ' ' . $currencyName .
-            '<br> Сдача: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($returned, 0, thousands_separator: ' ') . ' ' . $currencyName .
-            '<br> Сделана уступка: &nbsp;&nbsp;' . number_format($discount, 0, thousands_separator: ' ') . ' ' . $currencyName .
-            '<br> Долг: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' . number_format($debt, 0, thousands_separator: ' ') . ' ' . $currencyName
+            'Сумма: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'.number_format($total, 0, thousands_separator: ' ').' '.$currencyName.
+            '<br> Оплачено: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'.number_format($paid, 0, thousands_separator: ' ').' '.$currencyName.
+            '<br> Сдача: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'.number_format($returned, 0, thousands_separator: ' ').' '.$currencyName.
+            '<br> Сделана уступка: &nbsp;&nbsp;'.number_format($discount, 0, thousands_separator: ' ').' '.$currencyName.
+            '<br> Долг: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'.number_format($debt, 0, thousands_separator: ' ').' '.$currencyName
         );
     }
 
-
     /**
      * Important: only USD to UZS and UZS to USD conversion is supported
-     * @param float $price
-     * @param int $fromCurrencyId
-     * @param int $toCurrencyId
-     * @param string $date
-     * @return float
      */
     public static function convertPrice(float $price, int $fromCurrencyId, int $toCurrencyId, string $date): float
     {
         if ($fromCurrencyId === $toCurrencyId) {
-            return (float)$price;
+            return (float) $price;
         }
 
         $date = substr($date, 0, 10);
 
-        $rate = (float)(CurrencyRate::getRate($date, Currency::USD_ID) ?? 0);
+        $rate = (float) (CurrencyRate::getRate($date, Currency::USD_ID) ?? 0);
 
         if ($rate <= 0) {
             return 0.0;
         }
 
         if ($fromCurrencyId === Currency::UZS_ID && $toCurrencyId === Currency::USD_ID) {
-            return (float)($price / $rate);
+            return (float) ($price / $rate);
         }
 
         if ($fromCurrencyId === Currency::USD_ID && $toCurrencyId === Currency::UZS_ID) {
-            return (float)($price * $rate);
+            return (float) ($price * $rate);
         }
 
-        return (float)$price;
+        return (float) $price;
     }
 
     public static function mutateFormDataBeforeFill(array $data): array
@@ -520,10 +641,10 @@ class OrderForm
         $year = $data['year'];
         $month = $data['month'];
 
-        $data['date'] = $year . '-' . str_pad($month, 2, '0', STR_PAD_LEFT) . '-01';
+        $data['date'] = $year.'-'.str_pad($month, 2, '0', STR_PAD_LEFT).'-01';
 
         // Ensure discount is saved as 0 when empty
-        if (!isset($data['discount']) || $data['discount'] === null || $data['discount'] === '' || !is_numeric($data['discount'])) {
+        if (! isset($data['discount']) || $data['discount'] === null || $data['discount'] === '' || ! is_numeric($data['discount'])) {
             $data['discount'] = 0;
         }
 
