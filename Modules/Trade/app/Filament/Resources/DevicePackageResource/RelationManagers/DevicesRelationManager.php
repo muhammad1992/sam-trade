@@ -23,6 +23,8 @@ class DevicesRelationManager extends RelationManager
 
     protected static ?string $title = 'Устройства';
 
+    protected static bool $shouldSkipAuthorization = true;
+
     public function form(Schema $schema): Schema
     {
         return $schema
