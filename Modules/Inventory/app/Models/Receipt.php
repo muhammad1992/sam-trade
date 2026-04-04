@@ -6,9 +6,10 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Modules\Inventory\database\factories\ReceiptFactory;
 use Modules\Inventory\Observers\ReceiptObserver;
-use Modules\Trade\Models\Good;
+use Modules\Repair\Models\Device;
 
 #[ObservedBy([ReceiptObserver::class])]
 /**
@@ -46,5 +47,10 @@ class Receipt extends Model
     public function item(): BelongsTo
     {
         return $this->belongsTo(Item::class, 'item_id');
+    }
+
+    public function devices(): BelongsToMany
+    {
+        return $this->belongsToMany(Device::class, 'receipt_devices')->withTimestamps();
     }
 }

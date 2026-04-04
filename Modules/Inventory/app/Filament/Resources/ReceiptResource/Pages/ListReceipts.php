@@ -2,10 +2,10 @@
 
 namespace Modules\Inventory\Filament\Resources\ReceiptResource\Pages;
 
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
-use Modules\Inventory\Filament\Resources\ReceiptResource;
-use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
+use Modules\Inventory\Filament\Resources\ReceiptResource;
 use pxlrbt\FilamentExcel\Actions\Pages\ExportAction;
 use pxlrbt\FilamentExcel\Exports\ExcelExport;
 
@@ -21,6 +21,11 @@ class ListReceipts extends ListRecords
             ExportAction::make()->exports([
                 ExcelExport::make('table')->fromTable(),
             ])->color('success'),
+            Action::make('batch_receipt')
+                ->label('Партийный приход')
+                ->icon('heroicon-o-qr-code')
+                ->color('info')
+                ->url(ReceiptResource::getUrl('batch')),
             CreateAction::make(),
         ];
     }

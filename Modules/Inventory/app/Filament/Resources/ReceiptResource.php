@@ -21,6 +21,7 @@ use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
+use Modules\Inventory\Filament\Resources\ReceiptResource\Pages\BatchReceipt;
 use Modules\Inventory\Filament\Resources\ReceiptResource\Pages\ListReceipts;
 use Modules\Inventory\Models\Receipt;
 use Modules\Inventory\Models\Warehouse;
@@ -30,7 +31,7 @@ class ReceiptResource extends Resource
 {
     protected static ?string $model = Receipt::class;
 
-    protected static ?string $navigationLabel = "Приход";
+    protected static ?string $navigationLabel = 'Приход';
 
     protected static ?string $modelLabel = 'Приход';
 
@@ -39,6 +40,7 @@ class ReceiptResource extends Resource
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Склад';
+
     protected static ?int $navigationSort = 1;
 
     public static function form(Schema $schema): Schema
@@ -73,7 +75,7 @@ class ReceiptResource extends Resource
                     ->label('Цена')
                     ->hint('(*Себестоимость)')
                     ->numeric()
-                    ->suffix(fn(Get $get) => $get('item_id') ? Good::find($get('item_id'))->currency->name : '')
+                    ->suffix(fn (Get $get) => $get('item_id') ? Good::find($get('item_id'))->currency->name : '')
                     ->required(),
 
                 Select::make('warehouse_id')
@@ -92,8 +94,8 @@ class ReceiptResource extends Resource
                     ->columnSpan(3)
                     ->schema([
                         Textarea::make('note')
-                            ->label('Примечание')
-                    ])
+                            ->label('Примечание'),
+                    ]),
             ])
             ->columns(3);
     }
@@ -128,15 +130,20 @@ class ReceiptResource extends Resource
 
                 TextColumn::make('amount')
                     ->label('Количество')
-                    ->wrap()
+                    ->alignCenter()
                     ->summarize(Sum::make()->label('Сумма')->numeric())
                     ->sortable(),
 
                 TextColumn::make('cost')
                     ->label('Цена')
-                    ->wrap()
                     ->numeric()
+                    ->alignRight()
                     ->summarize(Sum::make()->label('Сумма')->numeric())
+                    ->sortable(),
+
+                TextColumn::make('item.currency.name')
+                    ->label('Валюта')
+                    ->alignLeft()
                     ->sortable(),
 
                 TextColumn::make('note')
@@ -150,7 +157,7 @@ class ReceiptResource extends Resource
                         Select::make('item_id')
                             ->label('Товар')
                             ->searchable()
-                            ->options(Good::all()->pluck('name', 'id'))
+                            ->options(Good::all()->pluck('name', 'id')),
                     ])
                     ->query(function ($query, $data) {
                         if ($data['item_id']) {
@@ -177,7 +184,7 @@ class ReceiptResource extends Resource
                     DeleteBulkAction::make(),
                 ]),
             ])
-            ->defaultSort(fn($query) => $query->orderBy('date', 'desc')->orderBy('created_at', 'desc'))
+            ->defaultSort(fn ($query) => $query->orderBy('date', 'desc')->orderBy('created_at', 'desc'))
             ->defaultKeySort(false);
     }
 
@@ -192,6 +199,7 @@ class ReceiptResource extends Resource
     {
         return [
             'index' => ListReceipts::route('/'),
+            'batch' => BatchReceipt::route('/batch'),
         ];
     }
 }

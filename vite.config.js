@@ -11,7 +11,10 @@ import collectModuleAssetsPaths from './vite-module-loader.js';
 
 // import findMingles from './resources/js/autoImport.js'
 import findMingles from './vendor/ijpatricio/mingle/resources/js/autoImport.js'
-const mingles = findMingles('Modules/Cash/resources/js')
+const mingles = [
+    ...findMingles('Modules/Cash/resources/js'),
+    ...findMingles('Modules/Inventory/resources/js'),
+]
 
 async function getConfig() {
 

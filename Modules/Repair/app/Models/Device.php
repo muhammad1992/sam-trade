@@ -5,6 +5,8 @@ namespace Modules\Repair\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Modules\Inventory\Models\Receipt;
 use Modules\Repair\Database\Factories\DeviceFactory;
 use Modules\Repair\Enums\DeviceStatusEnum;
 use Modules\Trade\Models\Good;
@@ -44,5 +46,10 @@ class Device extends Model
     public function package(): BelongsTo
     {
         return $this->belongsTo(DevicePackage::class, 'device_package_id');
+    }
+
+    public function receipts(): BelongsToMany
+    {
+        return $this->belongsToMany(Receipt::class, 'receipt_devices')->withTimestamps();
     }
 }
