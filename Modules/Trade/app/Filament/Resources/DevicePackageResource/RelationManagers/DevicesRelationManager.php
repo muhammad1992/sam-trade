@@ -25,6 +25,11 @@ class DevicesRelationManager extends RelationManager
 
     protected static bool $shouldSkipAuthorization = true;
 
+    public function isReadOnly(): bool
+    {
+        return false;
+    }
+
     public function form(Schema $schema): Schema
     {
         return $schema
