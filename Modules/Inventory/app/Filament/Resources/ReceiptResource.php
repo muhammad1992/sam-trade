@@ -103,17 +103,19 @@ class ReceiptResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->groupingDirectionSettingHidden()
             ->groups([
                 Group::make('date')
                     ->label('Дата')
                     ->date('d.m.Y')
-                    ->orderQueryUsing(function ($query, $direction) {
+                    ->orderQueryUsing(function ($query) {
                         $query->orderBy('date', 'desc');
                     }),
             ])
+            ->defaultGroup('date')
+            ->groupingDirectionSettingHidden()
             ->columns([
                 TextColumn::make('date')->label('Дата')
+                    ->sortable()
                     ->date('d.m.Y'),
 
                 TextColumn::make('warehouse.name')
@@ -131,14 +133,13 @@ class ReceiptResource extends Resource
                 TextColumn::make('amount')
                     ->label('Количество')
                     ->alignCenter()
-                    ->summarize(Sum::make()->label('Сумма')->numeric())
+//                    ->summarize(Sum::make()->label('Сумма')->numeric())
                     ->sortable(),
 
                 TextColumn::make('cost')
                     ->label('Цена')
                     ->numeric()
                     ->alignRight()
-                    ->summarize(Sum::make()->label('Сумма')->numeric())
                     ->sortable(),
 
                 TextColumn::make('item.currency.name')
