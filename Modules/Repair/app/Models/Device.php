@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Modules\Repair\Database\Factories\DeviceFactory;
+use Modules\Repair\Enums\DeviceStatusEnum;
+use Modules\Trade\Models\Good;
 
 /**
  * @mixin IdeHelperDevice
@@ -22,10 +24,25 @@ class Device extends Model
     protected $fillable = [
         'factory_number',
         'model_id',
+        'device_package_id',
+        'barcode',
+        'status',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => DeviceStatusEnum::class,
+        ];
+    }
 
     public function model(): BelongsTo
     {
-        return $this->belongsTo(DeviceModel::class);
+        return $this->belongsTo(Good::class, 'model_id');
+    }
+
+    public function package(): BelongsTo
+    {
+        return $this->belongsTo(DevicePackage::class, 'device_package_id');
     }
 }
