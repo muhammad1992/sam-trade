@@ -6,6 +6,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 use Modules\Trade\Enums\OrderStatusesEnum;
+use Modules\Trade\Filament\Resources\OrderResource\Pages\BarcodeOrderPage;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\CreateOrder;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\EditOrder;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\ListOrders;
@@ -19,10 +20,12 @@ class OrderResource extends Resource
 {
     protected static ?string $model = Order::class;
 
-    protected static ?string $navigationLabel = "Продажи";
+    protected static ?string $navigationLabel = 'Продажи';
+
     protected static ?string $modelLabel = 'Продажа';
 
     protected static ?string $label = 'Продажа';
+
     protected static ?string $pluralLabel = 'Продажи';
 
     protected static ?string $breadcrumb = 'Продажи';
@@ -72,7 +75,9 @@ class OrderResource extends Resource
     {
         return [
             'index' => ListOrders::route('/'),
+            'barcode-create' => BarcodeOrderPage::route('/barcode-create'),
             'create' => CreateOrder::route('/create'),
+            'barcode-edit' => BarcodeOrderPage::route('/{record}/barcodes'),
             'edit' => EditOrder::route('/{record}/edit'),
             'view' => ViewOrder::route('/{record}'),
         ];

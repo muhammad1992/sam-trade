@@ -1,0 +1,237 @@
+<?php
+
+namespace Modules\Trade\Livewire;
+
+use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
+use Ijpatricio\Mingle\Contracts\HasMingles;
+use Illuminate\Support\Facades\DB;
+use Livewire\Component;
+use Modules\Cash\Models\Cashbox;
+use Modules\Cash\Models\Currency;
+use Modules\Cash\Models\CurrencyRate;
+use Modules\Inventory\Models\Warehouse;
+use Modules\Repair\Models\Device;
+use Modules\Trade\Enums\OrderStatusesEnum;
+use Modules\Trade\Models\Customer;
+use Modules\Trade\Models\Item;
+use Modules\Trade\Models\Order;
+
+class OrderBarcodeApp extends Component implements HasMingles
+{
+    use InteractsWithMingles;
+
+    public ?int $orderId = null;
+
+    public function component(): string
+    {
+        return 'Modules/Trade/resources/js/OrderBarcodeApp/index.js';
+    }
+
+    public function mingleData(): array
+    {
+        $orderData = null;
+        if ($this->orderId) {
+            $orderData = $this->loadOrder($this->orderId);
+        }
+
+        return [
+            'goods' => Item::query()->with('currency')->orderBy('sort_order')->get()->map(fn (Item $g) => [
+                'id' => $g->id,
+                'name' => $g->name,
+                'price' => $g->price,
+                'cost' => $g->cost,
+                'currency_id' => $g->currency_id,
+                'currency' => $g->currency?->name ?? '',
+            ])->toArray(),
+            'warehouses' => Warehouse::query()->get(['id', 'name'])->toArray(),
+            'currencies' => Currency::query()->get(['id', 'name'])->toArray(),
+            'customers' => Customer::query()->orderBy('name')->get(['id', 'name'])->toArray(),
+            'cashboxes' => Cashbox::query()->get(['id', 'name'])->toArray(),
+            'statuses' => OrderStatusesEnum::getAllAsOptions(),
+            'defaultWarehouseId' => Warehouse::MainId,
+            'defaultCurrencyId' => Currency::UZS_ID,
+            'defaultCashboxId' => Cashbox::DEFAULT_ID,
+            'defaultDate' => now()->format('Y-m-d'),
+            'orderId' => $this->orderId,
+            'orderData' => $orderData,
+        ];
+    }
+
+    public function scanBarcode(string $barcode): array
+    {
+        $device = Device::where('barcode', $barcode)->first();
+
+        if ($device) {
+            $item = Item::with('currency')->find($device->model_id);
+
+            return [
+                'found' => true,
+                'device_id' => $device->id,
+                'barcode' => $device->barcode,
+                'item_id' => $device->model_id,
+                'item_name' => $item?->name ?? '',
+                'price' => $item?->price ?? 0,
+                'currency_id' => $item?->currency_id,
+                'currency' => $item?->currency?->name ?? '',
+            ];
+        }
+
+        return ['found' => false, 'barcode' => $barcode];
+    }
+
+    public function convertPrice(float $price, int $fromCurrencyId, int $toCurrencyId, string $date): float
+    {
+        if ($fromCurrencyId === $toCurrencyId) {
+            return $price;
+        }
+
+        $date = substr($date, 0, 10);
+        $rate = (float) (CurrencyRate::getRate($date, Currency::USD_ID) ?? 0);
+
+        if ($rate <= 0) {
+            return 0.0;
+        }
+
+        if ($fromCurrencyId === Currency::UZS_ID && $toCurrencyId === Currency::USD_ID) {
+            return $price / $rate;
+        }
+
+        if ($fromCurrencyId === Currency::USD_ID && $toCurrencyId === Currency::UZS_ID) {
+            return $price * $rate;
+        }
+
+        return $price;
+    }
+
+    public function save(array $data): array
+    {
+        try {
+            $result = DB::transaction(function () use ($data) {
+                $orderData = [
+                    'date' => $data['date'],
+                    'customer_id' => $data['customer_id'] ?: null,
+                    'warehouse_id' => $data['warehouse_id'],
+                    'currency_id' => $data['currency_id'],
+                    'status' => $data['status'] ?? OrderStatusesEnum::NEW->value,
+                    'discount' => (float) ($data['discount'] ?? 0),
+                    'note' => $data['note'] ?? null,
+                ];
+
+                if (! empty($data['order_id'])) {
+                    $order = Order::findOrFail($data['order_id']);
+                    $order->update($orderData);
+                    $order->items()->delete();
+                    $order->payments()->delete();
+                    $order->changes()->delete();
+                } else {
+                    $order = Order::create($orderData);
+                }
+
+                // Items + devices
+                foreach ($data['items'] ?? [] as $itemData) {
+                    if (empty($itemData['item_id'])) {
+                        continue;
+                    }
+
+                    $orderItem = $order->items()->create([
+                        'item_id' => $itemData['item_id'],
+                        'amount' => (float) ($itemData['amount'] ?? 1),
+                        'price' => (float) ($itemData['price'] ?? 0),
+                        'warehouse_id' => $itemData['warehouse_id'] ?? $data['warehouse_id'],
+                    ]);
+
+                    // Barcodes → devices
+                    $barcodes = $itemData['barcodes'] ?? '';
+                    if (! empty($barcodes)) {
+                        $barcodeList = array_filter(array_map('trim', explode(',', $barcodes)));
+                        $deviceIds = [];
+                        foreach ($barcodeList as $barcode) {
+                            $device = Device::updateOrCreate(
+                                ['barcode' => $barcode],
+                                [
+                                    'factory_number' => $barcode,
+                                    'model_id' => $itemData['item_id'],
+                                    'device_package_id' => null,
+                                ]
+                            );
+                            $deviceIds[] = $device->id;
+                        }
+                        $orderItem->devices()->sync($deviceIds);
+                    }
+                }
+
+                // Payments
+                foreach ($data['payments'] ?? [] as $paymentData) {
+                    if (empty($paymentData['amount'])) {
+                        continue;
+                    }
+                    $order->payments()->create([
+                        'date' => $paymentData['date'] ?? $data['date'],
+                        'amount' => (float) $paymentData['amount'],
+                        'currency_id' => $paymentData['currency_id'] ?? $data['currency_id'],
+                        'cashbox_id' => $paymentData['cashbox_id'] ?? Cashbox::DEFAULT_ID,
+                    ]);
+                }
+
+                // Changes (sdacha)
+                foreach ($data['changes'] ?? [] as $changeData) {
+                    if (empty($changeData['amount'])) {
+                        continue;
+                    }
+                    $order->changes()->create([
+                        'date' => $changeData['date'] ?? $data['date'],
+                        'amount' => (float) $changeData['amount'],
+                        'currency_id' => $changeData['currency_id'] ?? $data['currency_id'],
+                        'cashbox_id' => $changeData['cashbox_id'] ?? Cashbox::DEFAULT_ID,
+                    ]);
+                }
+
+                return $order;
+            });
+
+            return ['success' => true, 'message' => 'Заказ сохранен!', 'order_id' => $result->id];
+        } catch (\Exception $e) {
+            return ['success' => false, 'message' => 'Ошибка: '.$e->getMessage()];
+        }
+    }
+
+    private function loadOrder(int $orderId): ?array
+    {
+        $order = Order::with(['items.devices', 'items.item', 'items.warehouse', 'payments', 'changes'])->find($orderId);
+
+        if (! $order) {
+            return null;
+        }
+
+        return [
+            'id' => $order->id,
+            'date' => $order->date->format('Y-m-d'),
+            'customer_id' => $order->customer_id,
+            'warehouse_id' => $order->warehouse_id,
+            'currency_id' => $order->currency_id,
+            'status' => $order->status->value,
+            'discount' => $order->discount,
+            'note' => $order->note,
+            'items' => $order->items->map(fn ($item) => [
+                'item_id' => $item->item_id,
+                'item_name' => $item->item?->name ?? '',
+                'amount' => $item->amount,
+                'price' => $item->price,
+                'warehouse_id' => $item->warehouse_id,
+                'barcodes' => $item->devices->pluck('barcode')->implode(', '),
+            ])->toArray(),
+            'payments' => $order->payments->map(fn ($p) => [
+                'date' => $p->date->format('Y-m-d'),
+                'amount' => $p->amount,
+                'currency_id' => $p->currency_id,
+                'cashbox_id' => $p->cashbox_id,
+            ])->toArray(),
+            'changes' => $order->changes->map(fn ($c) => [
+                'date' => $c->date->format('Y-m-d'),
+                'amount' => $c->amount,
+                'currency_id' => $c->currency_id,
+                'cashbox_id' => $c->cashbox_id,
+            ])->toArray(),
+        ];
+    }
+}

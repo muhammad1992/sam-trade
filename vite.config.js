@@ -14,6 +14,7 @@ import findMingles from './vendor/ijpatricio/mingle/resources/js/autoImport.js'
 const mingles = [
     ...findMingles('Modules/Cash/resources/js'),
     ...findMingles('Modules/Inventory/resources/js'),
+    ...findMingles('Modules/Trade/resources/js'),
 ]
 
 async function getConfig() {

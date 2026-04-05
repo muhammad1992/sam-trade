@@ -2,6 +2,7 @@
 
 namespace Modules\Trade\Filament\Resources\OrderResource\Tables;
 
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -22,6 +23,7 @@ use Modules\Cash\Models\Currency;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
+use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 use Modules\Trade\Models\Order;
 use Modules\Trade\Observers\OrderObserver;
 
@@ -224,6 +226,12 @@ class OrderTable
                 EditAction::make()
                     ->button()
                     ->label(''),
+                Action::make('barcodes')
+                    ->label('')
+                    ->icon('heroicon-o-qr-code')
+                    ->color('info')
+                    ->button()
+                    ->url(fn ($record) => OrderResource::getUrl('barcode-edit', ['record' => $record])),
                 DeleteAction::make()
                     ->button()
                     ->label(''),

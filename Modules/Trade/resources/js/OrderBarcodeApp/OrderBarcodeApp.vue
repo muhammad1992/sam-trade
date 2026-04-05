@@ -1,0 +1,547 @@
+<script setup>
+import {ref, computed, onMounted, onUnmounted, watch} from 'vue'
+import {useToast} from 'primevue/usetoast'
+import Toast from 'primevue/toast'
+import DatePicker from 'primevue/datepicker'
+import Select from 'primevue/select'
+import InputText from 'primevue/inputtext'
+import InputNumber from 'primevue/inputnumber'
+import InputGroup from 'primevue/inputgroup'
+import ButtonGroup from 'primevue/buttongroup'
+import InputGroupAddon from 'primevue/inputgroupaddon'
+import Button from 'primevue/button'
+import Textarea from 'primevue/textarea'
+import SelectButton from 'primevue/selectbutton'
+import Fieldset from 'primevue/fieldset'
+import Divider from 'primevue/divider'
+import BarcodeListModal from './BarcodeListModal.vue'
+
+const props = defineProps({
+    wire: Object,
+    wireId: String,
+    mingleData: {type: Object, default: () => ({})}
+})
+
+const toast = useToast()
+const wire = props.wire
+
+// Reference data
+const goods = props.mingleData.goods || []
+const warehouses = props.mingleData.warehouses || []
+const currencies = props.mingleData.currencies || []
+const customers = props.mingleData.customers || []
+const cashboxes = props.mingleData.cashboxes || []
+const statuses = props.mingleData.statuses || {}
+const isEdit = !!props.mingleData.orderId
+
+// Form state
+const form = ref({
+    order_id: props.mingleData.orderId || null,
+    customer_id: null,
+    date: new Date(props.mingleData.defaultDate),
+    status: 1,
+    note: '',
+    warehouse_id: props.mingleData.defaultWarehouseId,
+    currency_id: props.mingleData.defaultCurrencyId,
+    discount: 0,
+})
+
+const items = ref([])
+const payments = ref([])
+const changes = ref([])
+const barcodeInput = ref('')
+const saving = ref(false)
+
+// Options
+const warehouseOptions = computed(() => warehouses.map(w => ({label: w.name, value: w.id})))
+const currencyOptions = computed(() => currencies.map(c => ({label: c.name, value: c.id})))
+const customerOptions = computed(() => [{label: '—', value: null}, ...customers.map(c => ({label: c.name, value: c.id}))])
+const cashboxOptions = computed(() => cashboxes.map(c => ({label: c.name, value: c.id})))
+const goodOptions = computed(() => goods.map(g => ({label: g.name, value: g.id})))
+const statusColors = {1: 'contrast', 2: 'warn', 3: 'success'}
+const statusOptions = computed(() => Object.entries(statuses).map(([value, label]) => ({
+    label, value: parseInt(value), color: statusColors[parseInt(value)] || 'secondary'
+})))
+
+function findGood(itemId) {
+    return goods.find(g => g.id === itemId)
+}
+
+// Valyuta o'zgarganda barcha item narxlarini qayta hisoblash
+watch(() => form.value.currency_id, async (newCurrencyId, oldCurrencyId) => {
+    if (!newCurrencyId || !oldCurrencyId || newCurrencyId === oldCurrencyId) return
+    const date = formatDate(form.value.date)
+    for (const item of items.value) {
+        if (!item.item_id) continue
+        const good = findGood(item.item_id)
+        if (!good) continue
+        item.price = await wire.convertPrice(
+            parseFloat(good.price) || 0,
+            good.currency_id,
+            newCurrencyId,
+            date
+        )
+    }
+})
+
+function getCurrencyName(currencyId) {
+    const c = currencies.find(c => c.id === currencyId)
+    return c ? c.name : ''
+}
+
+// Summary
+const totalAmount = computed(() => {
+    return items.value.reduce((sum, item) => {
+        return sum + ((parseFloat(item.amount) || 0) * (parseFloat(item.price) || 0))
+    }, 0)
+})
+
+const paidAmount = ref(0)
+const changesAmount = ref(0)
+
+const debtAmount = computed(() => {
+    return totalAmount.value - paidAmount.value + changesAmount.value - (parseFloat(form.value.discount) || 0)
+})
+
+// Payment/change summani valyuta konvertatsiyasi bilan hisoblash
+async function recalcSummary() {
+    const orderCurrencyId = form.value.currency_id
+    const orderDate = formatDate(form.value.date)
+
+    let paid = 0
+    for (const p of payments.value) {
+        const amount = parseFloat(p.amount) || 0
+        if (amount > 0) {
+            paid += await wire.convertPrice(amount, p.currency_id || orderCurrencyId, orderCurrencyId, formatDate(p.date) || orderDate)
+        }
+    }
+    paidAmount.value = paid
+
+    let returned = 0
+    for (const c of changes.value) {
+        const amount = parseFloat(c.amount) || 0
+        if (amount > 0) {
+            returned += await wire.convertPrice(amount, c.currency_id || orderCurrencyId, orderCurrencyId, formatDate(c.date) || orderDate)
+        }
+    }
+    changesAmount.value = returned
+}
+
+watch([() => form.value.currency_id, payments, changes], () => { recalcSummary() }, {deep: true})
+
+// Global barcode scanner
+let scanBuffer = ''
+let scanTimeout = null
+
+function onGlobalKeydown(e) {
+    if (document.activeElement?.classList?.contains('barcode-global-input')) return
+
+    if (e.key === 'Enter' && scanBuffer.length > 0) {
+        e.preventDefault()
+        processScan(scanBuffer)
+        scanBuffer = ''
+        clearTimeout(scanTimeout)
+        return
+    }
+
+    if (e.key.length === 1) {
+        scanBuffer += e.key
+        clearTimeout(scanTimeout)
+        scanTimeout = setTimeout(() => { scanBuffer = '' }, 200)
+    }
+}
+
+onMounted(() => {
+    document.addEventListener('keydown', onGlobalKeydown)
+
+    // Edit mode — load existing data
+    if (props.mingleData.orderData) {
+        const od = props.mingleData.orderData
+        form.value = {
+            order_id: od.id,
+            customer_id: od.customer_id,
+            date: new Date(od.date),
+            status: od.status,
+            note: od.note || '',
+            warehouse_id: od.warehouse_id,
+            currency_id: od.currency_id,
+            discount: parseFloat(od.discount) || 0,
+        }
+        items.value = (od.items || []).map(i => ({...i}))
+        payments.value = (od.payments || []).map(p => ({...p, date: new Date(p.date)}))
+        changes.value = (od.changes || []).map(c => ({...c, date: new Date(c.date)}))
+    }
+})
+
+onUnmounted(() => document.removeEventListener('keydown', onGlobalKeydown))
+
+// Barcode scan from input
+function onBarcodeScan() {
+    const barcode = barcodeInput.value.trim()
+    barcodeInput.value = ''
+    processScan(barcode)
+}
+
+async function processScan(barcode) {
+    if (!barcode) return
+
+    // Duplicate check
+    for (const item of items.value) {
+        const existing = (item.barcodes || '').split(',').map(b => b.trim())
+        if (existing.includes(barcode)) {
+            toast.add({severity: 'warn', summary: 'Это устройство уже в списке', detail: barcode, life: 3000})
+            return
+        }
+    }
+
+    try {
+        const result = await wire.scanBarcode(barcode)
+
+        if (result.found) {
+            // Same item_id exists? → increment amount + append barcode
+            const existingIdx = items.value.findIndex(i => i.item_id === result.item_id)
+            if (existingIdx >= 0) {
+                items.value[existingIdx].amount = (parseFloat(items.value[existingIdx].amount) || 1) + 1
+                const prev = items.value[existingIdx].barcodes || ''
+                items.value[existingIdx].barcodes = prev ? prev + ', ' + barcode : barcode
+            } else {
+                // Convert price to order currency
+                const convertedPrice = await wire.convertPrice(
+                    parseFloat(result.price) || 0,
+                    result.currency_id || form.value.currency_id,
+                    form.value.currency_id,
+                    formatDate(form.value.date)
+                )
+                items.value.push({
+                    item_id: result.item_id,
+                    item_name: result.item_name,
+                    amount: 1,
+                    price: convertedPrice,
+                    warehouse_id: form.value.warehouse_id,
+                    barcodes: barcode,
+                })
+            }
+        } else {
+            items.value.push({
+                item_id: null,
+                item_name: '',
+                amount: 1,
+                price: 0,
+                warehouse_id: form.value.warehouse_id,
+                barcodes: barcode,
+            })
+            toast.add({severity: 'info', summary: 'Новое устройство', detail: `${barcode} не найден. Выберите товар.`, life: 4000})
+        }
+    } catch (e) {
+        toast.add({severity: 'error', summary: 'Ошибка', detail: e.message, life: 3000})
+    }
+}
+
+function onItemChange(item, event) {
+    const good = findGood(event.value)
+    if (good) {
+        item.item_id = good.id
+        item.item_name = good.name
+        item.price = parseFloat(good.price) || 0
+    }
+}
+
+function removeItem(index) { items.value.splice(index, 1) }
+
+function addPayment() {
+    payments.value.push({
+        date: new Date(form.value.date),
+        amount: 0,
+        currency_id: form.value.currency_id,
+        cashbox_id: props.mingleData.defaultCashboxId,
+    })
+}
+
+function removePayment(index) { payments.value.splice(index, 1) }
+
+function addChange() {
+    changes.value.push({
+        date: new Date(form.value.date),
+        amount: 0,
+        currency_id: form.value.currency_id,
+        cashbox_id: props.mingleData.defaultCashboxId,
+    })
+}
+
+function removeChange(index) { changes.value.splice(index, 1) }
+
+function formatDate(d) {
+    if (!d) return new Date().toISOString().slice(0, 10)
+    const dt = d instanceof Date ? d : new Date(d)
+    const y = dt.getFullYear()
+    const m = String(dt.getMonth() + 1).padStart(2, '0')
+    const day = String(dt.getDate()).padStart(2, '0')
+    return `${y}-${m}-${day}`
+}
+
+function formatNumber(n) {
+    return new Intl.NumberFormat('ru-RU').format(n || 0)
+}
+
+async function save() {
+    if (items.value.length === 0) {
+        toast.add({severity: 'error', summary: 'Добавьте хотя бы один товар', life: 3000})
+        return
+    }
+    if (items.value.some(i => !i.item_id)) {
+        toast.add({severity: 'error', summary: 'Выберите товар для всех строк', life: 3000})
+        return
+    }
+
+    saving.value = true
+    try {
+        const data = {
+            order_id: form.value.order_id,
+            date: formatDate(form.value.date),
+            customer_id: form.value.customer_id,
+            warehouse_id: form.value.warehouse_id,
+            currency_id: form.value.currency_id,
+            status: form.value.status,
+            discount: parseFloat(form.value.discount) || 0,
+            note: form.value.note || '',
+            items: items.value.map(i => ({
+                item_id: i.item_id,
+                amount: parseFloat(i.amount) || 1,
+                price: parseFloat(i.price) || 0,
+                warehouse_id: i.warehouse_id || form.value.warehouse_id,
+                barcodes: i.barcodes || '',
+            })),
+            payments: payments.value.map(p => ({
+                date: formatDate(p.date),
+                amount: parseFloat(p.amount) || 0,
+                currency_id: p.currency_id,
+                cashbox_id: p.cashbox_id,
+            })),
+            changes: changes.value.map(c => ({
+                date: formatDate(c.date),
+                amount: parseFloat(c.amount) || 0,
+                currency_id: c.currency_id,
+                cashbox_id: c.cashbox_id,
+            })),
+        }
+
+        const result = await wire.save(data)
+        if (result.success) {
+            toast.add({severity: 'success', summary: result.message, life: 3000})
+            if (!isEdit) {
+                items.value = []
+                payments.value = []
+                changes.value = []
+            }
+        } else {
+            toast.add({severity: 'error', summary: result.message, life: 5000})
+        }
+    } catch (e) {
+        toast.add({severity: 'error', summary: 'Ошибка', detail: e.message, life: 5000})
+    } finally {
+        saving.value = false
+    }
+}
+</script>
+
+<template>
+    <div v-bind="$attrs">
+        <!-- Row 1: Client, Date, Status -->
+        <div class="mb-4 grid grid-cols-3 gap-4">
+            <div class="flex flex-col gap-1">
+                <label class="text-sm font-medium">Клиент</label>
+                <Select v-model="form.customer_id" :options="customerOptions" optionLabel="label" optionValue="value"
+                        placeholder="Выбрать вариант" filter fluid />
+            </div>
+            <div class="flex flex-col gap-1">
+                <label class="text-sm font-medium">Дата <span class="text-red-500">*</span></label>
+                <DatePicker v-model="form.date" dateFormat="dd/mm/yy" showIcon fluid />
+            </div>
+            <div class="flex flex-col gap-1">
+                <label class="text-sm font-medium">Статус</label>
+                <div class="flex gap-1">
+                    <ButtonGroup>
+                        <Button v-for="s in statusOptions" :key="s.value" :label="s.label" size="small"
+                                :severity="form.status === s.value ? s.color : 'secondary'"
+                                :outlined="form.status !== s.value"
+                                @click="form.status = s.value" />
+                    </ButtonGroup>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 2: Note + Summary -->
+        <div class="mb-4 grid grid-cols-3 gap-4">
+            <div class="col-span-2 flex flex-col gap-1">
+                <label class="text-sm font-medium">Примечание</label>
+                <Textarea v-model="form.note" rows="4" fluid />
+            </div>
+            <div class="flex flex-col gap-1 rounded-lg bg-gray-50 p-3 text-sm dark:bg-gray-800">
+                <div class="flex justify-between"><span>Сумма:</span><strong>{{ formatNumber(totalAmount) }} {{ getCurrencyName(form.currency_id) }}</strong></div>
+                <div class="flex justify-between"><span>Оплачено:</span><strong>{{ formatNumber(paidAmount) }} {{ getCurrencyName(form.currency_id) }}</strong></div>
+                <div class="flex justify-between"><span>Сдача:</span><strong>{{ formatNumber(changesAmount) }} {{ getCurrencyName(form.currency_id) }}</strong></div>
+                <div class="flex justify-between"><span>Уступка:</span><strong>{{ formatNumber(form.discount) }} {{ getCurrencyName(form.currency_id) }}</strong></div>
+                <Divider />
+                <div class="flex justify-between text-base"><span>Долг:</span><strong :class="debtAmount > 0 ? 'text-red-500' : 'text-green-500'">{{ formatNumber(debtAmount) }} {{ getCurrencyName(form.currency_id) }}</strong></div>
+            </div>
+        </div>
+
+        <!-- Row 3: Warehouse, Barcode, Currency, Discount -->
+        <div class="mb-4 grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1">
+                    <label class="text-sm font-medium">С какого склада <span class="text-red-500">*</span></label>
+                    <Select v-model="form.warehouse_id" :options="warehouseOptions" optionLabel="label" optionValue="value" fluid />
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label class="text-sm font-medium">Сканируйте штрих-код</label>
+                    <InputText v-model="barcodeInput" @keydown.enter.prevent="onBarcodeScan"
+                               placeholder="Штрих-код..." class="barcode-global-input" fluid />
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="flex flex-col gap-1">
+                    <label class="text-sm font-medium">Валюта продажи <span class="text-red-500">*</span></label>
+                    <Select v-model="form.currency_id" :options="currencyOptions" optionLabel="label" optionValue="value" fluid />
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label class="text-sm font-medium">Сделана уступка</label>
+                    <InputGroup>
+                        <InputNumber v-model="form.discount" :minFractionDigits="0" fluid mode="decimal" locale="ru-RU" />
+                        <InputGroupAddon>{{ getCurrencyName(form.currency_id) }}</InputGroupAddon>
+                    </InputGroup>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main content: Items + Payments/Changes -->
+        <div class="grid grid-cols-2 gap-4">
+            <!-- Left: Items -->
+            <Fieldset legend="Товары">
+                <div v-for="(item, index) in items" :key="index" class="relative mb-4 rounded-lg border border-gray-200 p-4 pt-2 dark:border-gray-700">
+                    <div style="margin-bottom: 16px !important" class="flex justify-end">
+                        <Button icon="pi pi-trash" severity="danger" text rounded size="small" @click="removeItem(index)" />
+                    </div>
+
+                    <!-- Row 1: Товар + Количество + Цена -->
+                    <div style="margin-bottom: 16px !important" class="flex flex-nowrap items-end gap-3">
+                        <div class="flex min-w-0 flex-1 flex-col gap-1" style="flex: 3">
+                            <label class="text-sm font-medium">Товар <span class="text-red-500">*</span></label>
+                            <Select v-model="item.item_id" :options="goodOptions" optionLabel="label" optionValue="value"
+                                    placeholder="Выбрать вариант" filter fluid @change="onItemChange(item, $event)" />
+                        </div>
+                        <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
+                            <label class="text-sm font-medium">Количество <span class="text-red-500">*</span></label>
+                            <InputNumber v-model="item.amount" :min="0.01" fluid />
+                        </div>
+                        <div class="flex min-w-0 flex-col gap-1" style="flex: 2">
+                            <label class="text-sm font-medium">Цена <span class="text-red-500">*</span></label>
+                            <InputGroup>
+                                <InputNumber v-model="item.price" :minFractionDigits="0" fluid mode="decimal" locale="ru-RU" />
+                                <InputGroupAddon>{{ getCurrencyName(form.currency_id) }}</InputGroupAddon>
+                            </InputGroup>
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Склад + Штрих-коды -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="flex flex-col gap-1">
+                            <label class="text-sm font-medium">С какого склада <span class="text-red-500">*</span></label>
+                            <Select v-model="item.warehouse_id" :options="warehouseOptions" optionLabel="label" optionValue="value" fluid />
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label class="text-sm font-medium">Штрих-коды</label>
+                            <div class="flex items-center gap-2" style="min-height: 38px">
+                                <span class="truncate text-sm text-gray-700 dark:text-gray-300" :title="item.barcodes">
+                                    {{ item.barcodes || '—' }}
+                                </span>
+                                <Button v-if="item.barcodes" icon="pi pi-pencil" severity="secondary" text rounded size="small"
+                                        @click="$refs['barcodeModal_' + index][0].open()" />
+                            </div>
+                            <BarcodeListModal :ref="'barcodeModal_' + index"
+                                              :barcodes="item.barcodes"
+                                              @update:barcodes="val => { item.barcodes = val; item.amount = val ? val.split(',').filter(b => b.trim()).length : 0 }" />
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="items.length === 0" class="rounded-lg border border-dashed border-gray-300 p-6 text-center text-gray-400 dark:border-gray-600">
+                    Отсканируйте штрих-код или добавьте товар вручную
+                </div>
+
+                <div class="mt-2 text-center">
+                    <Button label="Добавить товар" icon="pi pi-plus" severity="secondary" outlined
+                            @click="items.push({item_id: null, item_name: '', amount: 1, price: 0, warehouse_id: form.warehouse_id, barcodes: ''})" />
+                </div>
+            </Fieldset>
+
+            <!-- Right: Payments + Changes -->
+            <div class="flex flex-col gap-4">
+                <Fieldset legend="Платежи">
+                    <div v-for="(payment, pi) in payments" :key="pi" class="mb-3 rounded-lg border border-gray-200 p-3 pt-2 dark:border-gray-700">
+                        <div style="margin-bottom: 12px !important" class="flex justify-end">
+                            <Button icon="pi pi-trash" severity="danger" text rounded size="small" @click="removePayment(pi)" />
+                        </div>
+                        <div class="flex flex-nowrap items-end gap-3">
+                            <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
+                                <label class="text-sm font-medium">Дата <span class="text-red-500">*</span></label>
+                                <DatePicker v-model="payment.date" dateFormat="dd/mm/yy" showIcon fluid />
+                            </div>
+                            <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
+                                <label class="text-sm font-medium">Сумма <span class="text-red-500">*</span></label>
+                                <InputNumber v-model="payment.amount" :minFractionDigits="0" fluid mode="decimal" locale="ru-RU" />
+                            </div>
+                            <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
+                                <label class="text-sm font-medium">Валюта <span class="text-red-500">*</span></label>
+                                <Select v-model="payment.currency_id" :options="currencyOptions" optionLabel="label" optionValue="value" fluid />
+                            </div>
+                            <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
+                                <label class="text-sm font-medium">Касса <span class="text-red-500">*</span></label>
+                                <Select v-model="payment.cashbox_id" :options="cashboxOptions" optionLabel="label" optionValue="value" fluid />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <Button label="Добавить платеж" icon="pi pi-plus" severity="secondary" outlined @click="addPayment" />
+                    </div>
+                </Fieldset>
+
+                <Fieldset legend="Сдача">
+                    <div v-for="(change, ci) in changes" :key="ci" class="mb-3 rounded-lg border border-gray-200 p-3 pt-2 dark:border-gray-700">
+                        <div style="margin-bottom: 12px !important" class="flex justify-end">
+                            <Button icon="pi pi-trash" severity="danger" text rounded size="small" @click="removeChange(ci)" />
+                        </div>
+                        <div class="flex flex-nowrap items-end gap-3">
+                            <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
+                                <label class="text-sm font-medium">Дата <span class="text-red-500">*</span></label>
+                                <DatePicker v-model="change.date" dateFormat="dd/mm/yy" showIcon fluid />
+                            </div>
+                            <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
+                                <label class="text-sm font-medium">Сумма <span class="text-red-500">*</span></label>
+                                <InputNumber v-model="change.amount" :minFractionDigits="0" fluid mode="decimal" locale="ru-RU" />
+                            </div>
+                            <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
+                                <label class="text-sm font-medium">Валюта <span class="text-red-500">*</span></label>
+                                <Select v-model="change.currency_id" :options="currencyOptions" optionLabel="label" optionValue="value" fluid />
+                            </div>
+                            <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
+                                <label class="text-sm font-medium">Касса <span class="text-red-500">*</span></label>
+                                <Select v-model="change.cashbox_id" :options="cashboxOptions" optionLabel="label" optionValue="value" fluid />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <Button label="Добавить сдачу" icon="pi pi-plus" severity="secondary" outlined @click="addChange" />
+                    </div>
+                </Fieldset>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="mt-6">
+            <Button :label="isEdit ? 'Сохранить' : 'Создать'" icon="pi pi-check" :loading="saving" @click="save" />
+        </div>
+
+        <Toast />
+    </div>
+</template>

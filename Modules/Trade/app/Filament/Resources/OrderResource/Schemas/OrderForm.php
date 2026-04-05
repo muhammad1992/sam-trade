@@ -25,7 +25,6 @@ use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
 use Modules\Inventory\Models\Warehouse;
-use Modules\Repair\Models\Device;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Models\Item;
 use Modules\Trade\Models\Order;
@@ -125,130 +124,18 @@ class OrderForm
                     Section::make()
                         ->contained(false)
                         ->schema([
-                            Grid::make(2)
-                                ->columnSpanFull()
-                                ->schema([
-                                    Select::make('warehouse_id')
-                                        ->label('С какого склада')
-                                        ->default(Warehouse::MainId)
-                                        ->options(Warehouse::query()->pluck('name', 'id'))
-                                        ->reactive()
-                                        ->afterStateUpdated(function ($state, Set $set, Get $get) {
-                                            $items = $get('items') ?? [];
-                                            foreach ($items as $index => $item) {
-                                                $set("items.$index.warehouse_id", $state);
-                                            }
-                                        })
-                                        ->required(),
-
-                                    TextInput::make('barcode_scanner')
-                                        ->label('Сканируйте штрих-код')
-                                        ->placeholder('Штрих-код...')
-                                        ->dehydrated(false)
-                                        ->live()
-                                        ->extraInputAttributes([
-                                            'x-on:keydown.enter.prevent' => '',
-                                            'class' => 'barcode-global-input',
-                                        ])
-                                        ->extraAlpineAttributes([
-                                            'x-init' => "
-                                                if (!window._orderBarcodeListenerAdded) {
-                                                    window._orderBarcodeListenerAdded = true;
-                                                    let scanBuffer = '';
-                                                    let scanTimeout = null;
-                                                    const wire = \$wire;
-                                                    document.addEventListener('keydown', (e) => {
-                                                        if (document.activeElement?.classList?.contains('barcode-global-input')) return;
-                                                        if (e.key === 'Enter' && scanBuffer.length > 0) {
-                                                            e.preventDefault();
-                                                            wire.set('data.barcode_scanner', scanBuffer);
-                                                            scanBuffer = '';
-                                                            clearTimeout(scanTimeout);
-                                                            return;
-                                                        }
-                                                        if (e.key.length === 1) {
-                                                            scanBuffer += e.key;
-                                                            clearTimeout(scanTimeout);
-                                                            scanTimeout = setTimeout(() => { scanBuffer = ''; }, 200);
-                                                        }
-                                                    });
-                                                }
-                                            ",
-                                        ])
-                                        ->afterStateUpdated(function ($state, Get $get, Set $set) {
-                                            if (empty($state)) {
-                                                return;
-                                            }
-
-                                            $barcode = trim($state);
-                                            $set('barcode_scanner', '');
-
-                                            $device = Device::where('barcode', $barcode)->first();
-                                            $items = $get('items') ?? [];
-
-                                            // Bo'sh row'larni olib tashlash
-                                            $items = array_filter($items, fn ($item) => ! empty($item['item_id']));
-
-                                            // Duplicate barcode tekshirish
-                                            foreach ($items as $existingItem) {
-                                                $existingBarcodes = array_map('trim', explode(',', $existingItem['barcodes'] ?? ''));
-                                                if (in_array($barcode, $existingBarcodes, true)) {
-                                                    return;
-                                                }
-                                            }
-
-                                            if ($device) {
-                                                // Bir xil item_id mavjud bo'lsa — soni +1, barcode qo'shiladi
-                                                $found = false;
-                                                foreach ($items as $key => $existingItem) {
-                                                    if (isset($existingItem['item_id']) && (int) $existingItem['item_id'] === (int) $device->model_id) {
-                                                        $newAmount = ((float) ($existingItem['amount'] ?? 1)) + 1;
-                                                        $existingBarcodes = $existingItem['barcodes'] ?? '';
-                                                        $newBarcodes = $existingBarcodes ? $existingBarcodes.', '.$barcode : $barcode;
-
-                                                        $set("items.{$key}.amount", $newAmount);
-                                                        $set("items.{$key}.barcodes", $newBarcodes);
-                                                        $found = true;
-
-                                                        break;
-                                                    }
-                                                }
-
-                                                if (! $found) {
-                                                    $item = Item::find($device->model_id);
-                                                    $orderCurrencyId = (int) ($get('currency_id') ?? Currency::UZS_ID);
-                                                    $orderDate = $get('date') ?? now()->format('Y-m-d');
-
-                                                    $price = $item ? OrderForm::convertPrice(
-                                                        (float) $item->price,
-                                                        (int) $item->currency_id,
-                                                        $orderCurrencyId,
-                                                        $orderDate
-                                                    ) : 0;
-
-                                                    $items[] = [
-                                                        'item_id' => $device->model_id,
-                                                        'amount' => 1,
-                                                        'price' => $price,
-                                                        'item_price' => $item?->price,
-                                                        'item_currency_id' => $item?->currency_id,
-                                                        'warehouse_id' => $get('warehouse_id') ?? Warehouse::MainId,
-                                                        'barcodes' => $barcode,
-                                                    ];
-                                                    $set('items', $items);
-                                                }
-                                            } else {
-                                                $items[] = [
-                                                    'item_id' => null,
-                                                    'amount' => 1,
-                                                    'price' => 0,
-                                                    'warehouse_id' => $get('warehouse_id') ?? Warehouse::MainId,
-                                                    'barcodes' => $barcode,
-                                                ];
-                                                $set('items', $items);
-                                            }
-                                        }),
-                                ]),
+                            Select::make('warehouse_id')
+                                ->label('С какого склада')
+                                ->default(Warehouse::MainId)
+                                ->options(Warehouse::query()->pluck('name', 'id'))
+                                ->reactive()
+                                ->afterStateUpdated(function ($state, Set $set, Get $get) {
+                                    $items = $get('items') ?? [];
+                                    foreach ($items as $index => $item) {
+                                        $set("items.$index.warehouse_id", $state);
+                                    }
+                                })
+                                ->required(),
 
                             Fieldset::make('Товары')
                                 ->schema([
@@ -361,15 +248,6 @@ class OrderForm
                                                 ->columnSpan(3)
                                                 ->required(),
 
-                                            TextInput::make('barcodes')
-                                                ->label('Штрих-код')
-                                                ->columnSpan(3)
-                                                ->afterStateHydrated(function (Set $set, $record) {
-                                                    if ($record && method_exists($record, 'devices')) {
-                                                        $barcodes = $record->devices->pluck('barcode')->implode(', ');
-                                                        $set('barcodes', $barcodes);
-                                                    }
-                                                }),
                                         ])
                                         ->columns(6)->columnSpanFull(),
                                 ])
