@@ -6,6 +6,10 @@
 @source '../../../resources/views/filament';
 @source '../../../Modules/Cash/resources/js/**/*.js';
 @source '../../../Modules/Cash/resources/js/**/*.vue';
+@source '../../../Modules/Trade/resources/js/**/*.js';
+@source '../../../Modules/Trade/resources/js/**/*.vue';
+@source '../../../Modules/Inventory/resources/js/**/*.js';
+@source '../../../Modules/Inventory/resources/js/**/*.vue';
 
 
 @custom-variant dark (&:where(.dark, .dark *));

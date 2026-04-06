@@ -59,6 +59,7 @@ class DevicePackageApp extends Component implements HasMingles
                     $package->update([
                         'model_id' => $modelId,
                         'barcode' => $data['barcode'],
+                        'container_number' => $data['container_number'] ?? null,
                         'note' => $data['note'] ?? null,
                     ]);
 
@@ -69,6 +70,7 @@ class DevicePackageApp extends Component implements HasMingles
                     $package = DevicePackage::create([
                         'model_id' => $modelId,
                         'barcode' => $data['barcode'],
+                        'container_number' => $data['container_number'] ?? null,
                         'note' => $data['note'] ?? null,
                     ]);
                 }
@@ -111,6 +113,7 @@ class DevicePackageApp extends Component implements HasMingles
             'id' => $package->id,
             'model_id' => $package->model_id,
             'barcode' => $package->barcode,
+            'container_number' => $package->container_number,
             'note' => $package->note,
             'devices' => $package->devices->map(fn (Device $d) => [
                 'barcode' => $d->barcode,

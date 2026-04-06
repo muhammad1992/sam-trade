@@ -26,6 +26,7 @@ const isEdit = !!props.mingleData.packageId
 const form = ref({
     model_id: null,
     barcode: '',
+    container_number: '',
     note: '',
 })
 
@@ -72,6 +73,7 @@ onMounted(() => {
         form.value = {
             model_id: pd.model_id,
             barcode: pd.barcode,
+            container_number: pd.container_number || '',
             note: pd.note || '',
         }
         devices.value = (pd.devices || []).map(d => ({...d}))
@@ -143,6 +145,7 @@ async function save() {
             package_id: props.mingleData.packageId || null,
             model_id: form.value.model_id,
             barcode: form.value.barcode,
+            container_number: form.value.container_number || '',
             note: form.value.note || '',
             devices: devices.value
                 .filter(d => d.barcode)
@@ -157,7 +160,7 @@ async function save() {
         if (result.success) {
             toast.add({severity: 'success', summary: result.message, life: 3000})
             if (!isEdit) {
-                form.value = {model_id: form.value.model_id, barcode: '', note: ''}
+                form.value = {model_id: form.value.model_id, barcode: '', container_number: '', note: ''}
                 devices.value = []
             }
         } else {
@@ -173,8 +176,8 @@ async function save() {
 
 <template>
     <div v-bind="$attrs">
-        <!-- Tepasi: Товар, Штрих-код коробки, Примечание -->
-        <div class="mb-4 grid grid-cols-3 gap-4">
+        <!-- Tepasi: Товар, Штрих-код коробки, Контейнер, Примечание -->
+        <div class="mb-4 grid grid-cols-4 gap-4">
             <div class="flex flex-col gap-1">
                 <label class="text-sm font-medium text-gray-950 dark:text-white">Товар <span class="text-red-500">*</span></label>
                 <Select v-model="form.model_id" :options="goodOptions" optionLabel="label" optionValue="value"
@@ -183,6 +186,10 @@ async function save() {
             <div class="flex flex-col gap-1">
                 <label class="text-sm font-medium text-gray-950 dark:text-white">Штрих-код коробки <span class="text-red-500">*</span></label>
                 <InputText v-model="form.barcode" placeholder="Штрих-код коробки..." fluid />
+            </div>
+            <div class="flex flex-col gap-1">
+                <label class="text-sm font-medium text-gray-950 dark:text-white">Номер контейнера</label>
+                <InputText v-model="form.container_number" placeholder="Номер контейнера..." fluid />
             </div>
             <div class="flex flex-col gap-1">
                 <label class="text-sm font-medium text-gray-950 dark:text-white">Примечание</label>

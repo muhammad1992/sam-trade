@@ -26,6 +26,10 @@ class DevicePackageForm
                     ->unique(ignoreRecord: true)
                     ->maxLength(255),
 
+                TextInput::make('container_number')
+                    ->label('Номер контейнера')
+                    ->maxLength(255),
+
                 Textarea::make('note')
                     ->label('Заметка')
                     ->rows(2),

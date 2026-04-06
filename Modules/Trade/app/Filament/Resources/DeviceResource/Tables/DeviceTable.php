@@ -98,7 +98,7 @@ class DeviceTable
                         true: fn ($query) => $query->whereNotNull('device_package_id'),
                         false: fn ($query) => $query->whereNull('device_package_id'),
                     ),
-            ], FiltersLayout::AboveContentCollapsible)
+            ], FiltersLayout::AboveContent)
             ->deferFilters(false)
             ->toolbarActions([
                 BulkActionGroup::make([

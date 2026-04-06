@@ -9,12 +9,21 @@ use Filament\Resources\Pages\ListRecords;
 use Maatwebsite\Excel\Facades\Excel;
 use Modules\Trade\Export\DevicePackageExport;
 use Modules\Trade\Filament\Resources\DevicePackageResource\DevicePackageResource;
+use Modules\Trade\Filament\Resources\DeviceResource\DeviceResource;
 
 class ListDevicePackages extends ListRecords
 {
     protected static string $resource = DevicePackageResource::class;
 
     protected static ?string $title = 'Коробки';
+
+    public function getBreadcrumbs(): array
+    {
+        return [
+            DeviceResource::getUrl('index') => 'Устройства',
+            DevicePackageResource::getUrl('index') => 'Коробки',
+        ];
+    }
 
     protected function getHeaderActions(): array
     {

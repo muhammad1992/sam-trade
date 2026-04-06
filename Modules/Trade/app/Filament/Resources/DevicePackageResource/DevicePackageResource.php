@@ -29,6 +29,10 @@ class DevicePackageResource extends Resource
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-archive-box';
 
+    protected static bool $shouldRegisterNavigation = false;
+
+    protected static ?string $breadcrumb = 'Коробки';
+
     public static function form(Schema $schema): Schema
     {
         return DevicePackageForm::configure($schema);

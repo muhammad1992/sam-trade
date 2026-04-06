@@ -10,6 +10,7 @@ use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Enums\Size;
 use Maatwebsite\Excel\Facades\Excel;
 use Modules\Trade\Export\DeviceExport;
+use Modules\Trade\Filament\Resources\DevicePackageResource\DevicePackageResource;
 use Modules\Trade\Filament\Resources\DeviceResource\DeviceResource;
 use Modules\Trade\Import\DevicePackageImport;
 
@@ -22,6 +23,12 @@ class ListDevices extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('packages')
+                ->label('Коробки')
+                ->icon('heroicon-o-archive-box')
+                ->color('info')
+                ->url(DevicePackageResource::getUrl('index')),
+
             ActionGroup::make([
                 $this->getImportAction(),
                 Action::make('download_sample')

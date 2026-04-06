@@ -24,6 +24,12 @@ class DevicePackageTable
                     ->sortable()
                     ->copyable(),
 
+                TextColumn::make('container_number')
+                    ->label('Контейнер')
+                    ->searchable()
+                    ->sortable()
+                    ->placeholder('—'),
+
                 TextColumn::make('good.name')
                     ->label('Товар')
                     ->searchable()
@@ -54,6 +60,15 @@ class DevicePackageTable
                     ->relationship('good', 'name')
                     ->searchable()
                     ->preload(),
+
+                SelectFilter::make('container_number')
+                    ->label('Контейнер')
+                    ->options(fn () => \Modules\Trade\Models\DevicePackage::query()
+                        ->whereNotNull('container_number')
+                        ->distinct()
+                        ->pluck('container_number', 'container_number')
+                        ->toArray())
+                    ->searchable(),
             ], FiltersLayout::AboveContentCollapsible)
             ->deferFilters(false)
             ->recordActions([
