@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Imports;
+namespace Modules\Trade\Import;
 
 use Exception;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Row;
-use Modules\Repair\Models\Device;
+use Modules\Trade\Models\Device;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Models\DevicePackage;
 

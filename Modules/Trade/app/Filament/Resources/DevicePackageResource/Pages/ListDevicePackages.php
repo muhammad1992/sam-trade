@@ -2,7 +2,6 @@
 
 namespace Modules\Trade\Filament\Resources\DevicePackageResource\Pages;
 
-use App\Imports\DevicePackageImport;
 use Exception;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -14,6 +13,7 @@ use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Enums\Size;
 use Maatwebsite\Excel\Facades\Excel;
 use Modules\Trade\Filament\Resources\DevicePackageResource\DevicePackageResource;
+use Modules\Trade\Import\DevicePackageImport;
 use Modules\Trade\Models\Good;
 
 class ListDevicePackages extends ListRecords
