@@ -24,20 +24,19 @@ class GivePermissionsToOperatorRole extends Command
      *
      * @var string
      */
-    protected $description = 'Command description';
+    protected $description = 'Assign selected Filament resource permissions to the Operator role.';
 
-    public function handle()
+    public function handle(): int
     {
-        $resources = FilamentShield::getResources();
+        $resources = FilamentShield::getResources() ?? [];
 
         collect($resources)
             ->values()
-            ->each(function ($entity) {
-
-                if (in_array($entity['resource'], ['contract', 'device', 'device::model'])) {
+            ->each(function (array $entity): void {
+                // In v4 the entity contains 'model' (e.g. Contract, Device, DeviceModel)
+                if (in_array($entity['model'] ?? '', ['Order', 'Customer'], true)) {
                     $this->generateForResource($entity);
                 }
-
             });
 
         return Command::SUCCESS;
@@ -45,26 +44,28 @@ class GivePermissionsToOperatorRole extends Command
 
     protected function generateForResource(array $entity): void
     {
-        $resourceByFQCN = $entity['fqcn'];
-        $permissionPrefixes = Utils::getResourcePermissionPrefixes($resourceByFQCN);
-
-        if (Utils::isResourceEntityEnabled()) {
-            $permissions = collect();
-            collect($permissionPrefixes)
-                ->each(function ($prefix) use ($entity, $permissions) {
-                    $permissions->push(Utils::getPermissionModel()::firstOrCreate(
-                        ['name' => $prefix . '_' . $entity['resource']],
-                        ['guard_name' => Utils::getFilamentAuthGuard()]
-                    ));
-                });
-
-            $this->givePermissions($permissions);
+        $resourceFqcn = $entity['resourceFqcn'] ?? null;
+        if ($resourceFqcn === null) {
+            return;
         }
+
+        $permissions = collect(FilamentShield::getResourcePermissions($resourceFqcn) ?? [])
+            ->map(function (string $permission) {
+                return Utils::getPermissionModel()::firstOrCreate(
+                    ['name' => $permission],
+                    ['guard_name' => Utils::getFilamentAuthGuard()]
+                );
+            });
+
+        $this->givePermissions($permissions);
     }
 
     protected function givePermissions(string|array|Collection $permissions): void
     {
         $role = Role::where('name', RolesEnum::OPERATOR->value)->first();
+        if ($role === null) {
+            return;
+        }
 
         $role->givePermissionTo($permissions);
 

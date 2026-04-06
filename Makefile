@@ -204,9 +204,11 @@ repairman-permissions:
 permissions: shield-generate operator-permissions certifier-permissions director-permissions repairman-permissions
 
 permissions-php:
-	@php artisan shield:generate --all --panel=repair
+	@php artisan shield:generate --all --panel=trade
 	@php artisan give-permissions-to-director-role
 	@php artisan give-permissions-to-operator-role
+	@php artisan give-permissions-to-seller-role
+	@php artisan give-permissions-to-storekeeper-role
 #	@php artisan give-permissions-to-certifier-role
 #	@php artisan give-permissions-to-repairman-role
 
@@ -274,7 +276,7 @@ deploy:
 	@/usr/bin/php8.4 artisan view:cache
 	@/usr/bin/php8.4 artisan event:cache
 	@/usr/bin/php8.4 artisan filament:optimize
-	@/usr/bin/php8.4 artisan shield:generate --all --panel=repair
+	@/usr/bin/php8.4 artisan shield:generate --all --panel=trade
 #	@/usr/bin/php8.4 artisan opcache:clear
 	@/usr/bin/php8.4 artisan octane:reload
 	@npm install

@@ -24,43 +24,91 @@ class GivePermissionsToDirectorRole extends Command
      *
      * @var string
      */
-    protected $description = 'Command description';
+    protected $description = 'Assign all Filament resource permissions to the Director role.';
 
-    public function handle()
+    public function handle(): int
     {
-        $resources = FilamentShield::getResources();
-
+        // Resources uchun permissions
+        $resources = FilamentShield::getResources() ?? [];
         collect($resources)
             ->values()
-            ->each(function ($entity) {
+            ->each(function (array $entity): void {
                 $this->generateForResource($entity);
             });
+
+        // Pages uchun permissions
+        $pages = FilamentShield::getPages() ?? [];
+        collect($pages)
+            ->values()
+            ->each(function (array $entity): void {
+                $this->generateForPage($entity);
+            });
+
+        // Widgets uchun permissions
+        $widgets = FilamentShield::getWidgets() ?? [];
+        collect($widgets)
+            ->values()
+            ->each(function (array $entity): void {
+                $this->generateForWidget($entity);
+            });
+
+        $this->info('Director roliga barcha permissions berildi.');
 
         return Command::SUCCESS;
     }
 
     protected function generateForResource(array $entity): void
     {
-        $resourceByFQCN = $entity['fqcn'];
-        $permissionPrefixes = Utils::getResourcePermissionPrefixes($resourceByFQCN);
-
-        if (Utils::isResourceEntityEnabled()) {
-            $permissions = collect();
-            collect($permissionPrefixes)
-                ->each(function ($prefix) use ($entity, $permissions) {
-                    $permissions->push(Utils::getPermissionModel()::firstOrCreate(
-                        ['name' => $prefix . '_' . $entity['resource']],
-                        ['guard_name' => Utils::getFilamentAuthGuard()]
-                    ));
-                });
-
-            $this->givePermissions($permissions);
+        $resourceFqcn = $entity['resourceFqcn'] ?? null;
+        if ($resourceFqcn === null) {
+            return;
         }
+
+        $permissions = collect(FilamentShield::getResourcePermissions($resourceFqcn) ?? [])
+            ->map(function (string $permission) {
+                return Utils::getPermissionModel()::firstOrCreate(
+                    ['name' => $permission],
+                    ['guard_name' => Utils::getFilamentAuthGuard()]
+                );
+            });
+
+        $this->givePermissions($permissions);
+    }
+
+    protected function generateForPage(array $entity): void
+    {
+        $permissions = collect($entity['permissions'] ?? [])
+            ->keys()
+            ->map(function (string $permission) {
+                return Utils::getPermissionModel()::firstOrCreate(
+                    ['name' => $permission],
+                    ['guard_name' => Utils::getFilamentAuthGuard()]
+                );
+            });
+
+        $this->givePermissions($permissions);
+    }
+
+    protected function generateForWidget(array $entity): void
+    {
+        $permissions = collect($entity['permissions'] ?? [])
+            ->keys()
+            ->map(function (string $permission) {
+                return Utils::getPermissionModel()::firstOrCreate(
+                    ['name' => $permission],
+                    ['guard_name' => Utils::getFilamentAuthGuard()]
+                );
+            });
+
+        $this->givePermissions($permissions);
     }
 
     protected function givePermissions(string|array|Collection $permissions): void
     {
         $role = Role::where('name', RolesEnum::DIRECTOR->value)->first();
+        if ($role === null) {
+            return;
+        }
 
         $role->givePermissionTo($permissions);
 
