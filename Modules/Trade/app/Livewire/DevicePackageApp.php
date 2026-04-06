@@ -6,9 +6,9 @@ use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
 use Ijpatricio\Mingle\Contracts\HasMingles;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
-use Modules\Inventory\Enums\DeviceStatusEnum;
 use Modules\Repair\Models\Device;
-use Modules\Repair\Models\DevicePackage;
+use Modules\Trade\Enums\DeviceStatusEnum;
+use Modules\Trade\Models\DevicePackage;
 use Modules\Trade\Models\Good;
 
 class DevicePackageApp extends Component implements HasMingles

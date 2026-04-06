@@ -5,13 +5,13 @@ namespace Modules\Trade\Filament\Resources\DevicePackageResource;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
-use Modules\Repair\Models\DevicePackage;
 use Modules\Trade\Filament\Resources\DevicePackageResource\Pages\DevicePackageFormPage;
 use Modules\Trade\Filament\Resources\DevicePackageResource\Pages\ListDevicePackages;
 use Modules\Trade\Filament\Resources\DevicePackageResource\Pages\ViewDevicePackage;
 use Modules\Trade\Filament\Resources\DevicePackageResource\RelationManagers\DevicesRelationManager;
 use Modules\Trade\Filament\Resources\DevicePackageResource\Schemas\DevicePackageForm;
 use Modules\Trade\Filament\Resources\DevicePackageResource\Tables\DevicePackageTable;
+use Modules\Trade\Models\DevicePackage;
 
 class DevicePackageResource extends Resource
 {

@@ -1,10 +1,10 @@
 <?php
 
-namespace Modules\Repair\Policies;
+namespace Modules\Trade\Policies;
 
 use App\Models\User;
-use Modules\Repair\Models\DevicePackage;
 use Illuminate\Auth\Access\HandlesAuthorization;
+use Modules\Trade\Models\DevicePackage;
 
 class DevicePackagePolicy
 {

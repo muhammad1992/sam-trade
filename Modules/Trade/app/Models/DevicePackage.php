@@ -1,11 +1,11 @@
 <?php
 
-namespace Modules\Repair\Models;
+namespace Modules\Trade\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Modules\Trade\Models\Good;
+use Modules\Repair\Models\Device;
 
 class DevicePackage extends Model
 {

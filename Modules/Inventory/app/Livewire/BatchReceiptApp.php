@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Modules\Inventory\Models\Receipt;
 use Modules\Inventory\Models\Warehouse;
-use Modules\Inventory\Enums\DeviceStatusEnum;
 use Modules\Repair\Models\Device;
+use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Models\Good;
 
 class BatchReceiptApp extends Component implements HasMingles

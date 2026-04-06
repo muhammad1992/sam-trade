@@ -6,9 +6,9 @@ use Exception;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Row;
-use Modules\Inventory\Enums\DeviceStatusEnum;
 use Modules\Repair\Models\Device;
-use Modules\Repair\Models\DevicePackage;
+use Modules\Trade\Enums\DeviceStatusEnum;
+use Modules\Trade\Models\DevicePackage;
 
 class DevicePackageImport implements OnEachRow
 {

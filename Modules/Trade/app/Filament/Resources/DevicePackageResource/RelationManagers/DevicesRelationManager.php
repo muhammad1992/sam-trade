@@ -13,7 +13,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Modules\Inventory\Enums\DeviceStatusEnum;
+use Modules\Trade\Enums\DeviceStatusEnum;
 
 class DevicesRelationManager extends RelationManager
 {
