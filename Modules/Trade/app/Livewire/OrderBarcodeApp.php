@@ -10,9 +10,11 @@ use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
 use Modules\Inventory\Models\Warehouse;
-use Modules\Trade\Models\Device;
+use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Models\Customer;
+use Modules\Trade\Models\Device;
+use Modules\Trade\Models\DevicePackage;
 use Modules\Trade\Models\Item;
 use Modules\Trade\Models\Order;
 
@@ -59,6 +61,11 @@ class OrderBarcodeApp extends Component implements HasMingles
 
     public function scanBarcode(string $barcode): array
     {
+        // Katta "C" bilan boshlansa — DevicePackage (korobka)
+        if (str_starts_with($barcode, 'C')) {
+            return $this->scanPackageBarcode($barcode);
+        }
+
         $device = Device::where('barcode', $barcode)->first();
 
         if ($device) {
@@ -76,7 +83,49 @@ class OrderBarcodeApp extends Component implements HasMingles
             ];
         }
 
+        // detectModelId orqali tovarni aniqlash
+        $modelId = Device::detectModelId($barcode);
+
+        if ($modelId) {
+            $item = Item::with('currency')->find($modelId);
+
+            return [
+                'found' => false,
+                'barcode' => $barcode,
+                'item_id' => $modelId,
+                'item_name' => $item?->name ?? '',
+                'price' => $item?->price ?? 0,
+                'currency_id' => $item?->currency_id,
+                'currency' => $item?->currency?->name ?? '',
+            ];
+        }
+
         return ['found' => false, 'barcode' => $barcode];
+    }
+
+    private function scanPackageBarcode(string $barcode): array
+    {
+        $package = DevicePackage::with('devices')->where('barcode', $barcode)->first();
+
+        if (! $package) {
+            return ['found' => false, 'barcode' => $barcode];
+        }
+
+        $item = Item::with('currency')->find($package->model_id);
+        $deviceBarcodes = $package->devices->pluck('barcode')->implode(', ');
+        $deviceCount = $package->devices->count();
+
+        return [
+            'found' => true,
+            'isPackage' => true,
+            'item_id' => $package->model_id,
+            'item_name' => $item?->name ?? '',
+            'price' => $item?->price ?? 0,
+            'currency_id' => $item?->currency_id,
+            'currency' => $item?->currency?->name ?? '',
+            'barcodes' => $deviceBarcodes,
+            'amount' => $deviceCount ?: 1,
+        ];
     }
 
     public function convertPrice(float $price, int $fromCurrencyId, int $toCurrencyId, string $date): float
@@ -151,7 +200,7 @@ class OrderBarcodeApp extends Component implements HasMingles
                                 [
                                     'factory_number' => $barcode,
                                     'model_id' => $itemData['item_id'],
-                                    'device_package_id' => null,
+                                    'status' => DeviceStatusEnum::Sold,
                                 ]
                             );
                             $deviceIds[] = $device->id;

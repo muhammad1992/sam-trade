@@ -331,7 +331,7 @@ async function save() {
             </Column>
             <Column header="Количество" style="width: 130px">
                 <template #body="{data}">
-                    <InputNumber v-model="data.amount" :min="1" fluid />
+                    <InputNumber v-model="data.amount" :min="1" fluid locale="ru-RU" />
                 </template>
             </Column>
             <Column style="width: 200px">
@@ -343,7 +343,7 @@ async function save() {
                 </template>
                 <template #body="{data}">
                     <InputGroup>
-                        <InputNumber v-model="data.cost" :maxFractionDigits="2" fluid mode="decimal" />
+                        <InputNumber v-model="data.cost" :maxFractionDigits="2" fluid mode="decimal" locale="ru-RU" />
                         <InputGroupAddon v-if="data.currency">{{ data.currency }}</InputGroupAddon>
                     </InputGroup>
                 </template>

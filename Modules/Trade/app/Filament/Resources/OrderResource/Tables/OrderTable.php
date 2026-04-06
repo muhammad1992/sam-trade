@@ -110,8 +110,7 @@ class OrderTable
                                 return $query->where('currency_id', Currency::USD_ID)->sum('remaining_amount');
                             })->numeric(),
                     ])
-                    ->numeric()
-                    ->url(fn (Order $record) => $record->customer_id ? CustomerResource::getUrl('view', ['record' => $record->customer_id]) : null),
+                    ->numeric(),
 
                 //                TextColumn::make('products')
                 //                    ->label('Товары')
@@ -136,7 +135,7 @@ class OrderTable
                         }
 
                         return $record->items
-                            ->map(fn ($item) => "{$item->item->name} - {$item->amount}")
+                            ->map(fn ($item) => "{$item->item->name} - " . (int) $item->amount . ' шт')
                             ->join('<br>');
                     })
                     ->html()

@@ -197,7 +197,32 @@ async function processScan(barcode) {
     try {
         const result = await wire.scanBarcode(barcode)
 
-        if (result.found) {
+        if (result.found && result.isPackage) {
+            // Korobka skanlandi — barcha devicelarni qo'shish
+            const packageBarcodes = result.barcodes || ''
+            const existingIdx = items.value.findIndex(i => i.item_id === result.item_id)
+            if (existingIdx >= 0) {
+                items.value[existingIdx].amount = (parseFloat(items.value[existingIdx].amount) || 0) + result.amount
+                const prev = items.value[existingIdx].barcodes || ''
+                items.value[existingIdx].barcodes = prev ? prev + ', ' + packageBarcodes : packageBarcodes
+            } else {
+                const convertedPrice = await wire.convertPrice(
+                    parseFloat(result.price) || 0,
+                    result.currency_id || form.value.currency_id,
+                    form.value.currency_id,
+                    formatDate(form.value.date)
+                )
+                items.value.push({
+                    item_id: result.item_id,
+                    item_name: result.item_name,
+                    amount: result.amount,
+                    price: convertedPrice,
+                    warehouse_id: form.value.warehouse_id,
+                    barcodes: packageBarcodes,
+                })
+            }
+            toast.add({severity: 'success', summary: 'Коробка', detail: `${result.item_name} — ${result.amount} шт.`, life: 3000})
+        } else if (result.found) {
             // Same item_id exists? → increment amount + append barcode
             const existingIdx = items.value.findIndex(i => i.item_id === result.item_id)
             if (existingIdx >= 0) {
@@ -222,15 +247,42 @@ async function processScan(barcode) {
                 })
             }
         } else {
-            items.value.push({
-                item_id: null,
-                item_name: '',
-                amount: 1,
-                price: 0,
-                warehouse_id: form.value.warehouse_id,
-                barcodes: barcode,
-            })
-            toast.add({severity: 'info', summary: 'Новое устройство', detail: `${barcode} не найден. Выберите товар.`, life: 4000})
+            // detectModelId orqali aniqlangan bo'lsa — avto tanlash
+            const detectedId = result.item_id || null
+            if (detectedId) {
+                const existingIdx = items.value.findIndex(i => i.item_id === detectedId)
+                if (existingIdx >= 0) {
+                    items.value[existingIdx].amount = (parseFloat(items.value[existingIdx].amount) || 1) + 1
+                    const prev = items.value[existingIdx].barcodes || ''
+                    items.value[existingIdx].barcodes = prev ? prev + ', ' + barcode : barcode
+                } else {
+                    const convertedPrice = await wire.convertPrice(
+                        parseFloat(result.price) || 0,
+                        result.currency_id || form.value.currency_id,
+                        form.value.currency_id,
+                        formatDate(form.value.date)
+                    )
+                    items.value.push({
+                        item_id: detectedId,
+                        item_name: result.item_name || '',
+                        amount: 1,
+                        price: convertedPrice,
+                        warehouse_id: form.value.warehouse_id,
+                        barcodes: barcode,
+                    })
+                }
+                toast.add({severity: 'success', summary: 'Товар определён', detail: result.item_name, life: 3000})
+            } else {
+                items.value.push({
+                    item_id: null,
+                    item_name: '',
+                    amount: 1,
+                    price: 0,
+                    warehouse_id: form.value.warehouse_id,
+                    barcodes: barcode,
+                })
+                toast.add({severity: 'info', summary: 'Новое устройство', detail: `${barcode} не найден. Выберите товар.`, life: 4000})
+            }
         }
     } catch (e) {
         toast.add({severity: 'error', summary: 'Ошибка', detail: e.message, life: 3000})
@@ -407,7 +459,7 @@ async function save() {
                 <div class="flex flex-col gap-1">
                     <label class="text-sm font-medium">Сделана уступка</label>
                     <InputGroup>
-                        <InputNumber v-model="form.discount" :minFractionDigits="0" fluid mode="decimal" locale="ru-RU" />
+                        <InputNumber v-model="form.discount" :minFractionDigits="0" :maxFractionDigits="2" fluid mode="decimal" locale="ru-RU" />
                         <InputGroupAddon>{{ getCurrencyName(form.currency_id) }}</InputGroupAddon>
                     </InputGroup>
                 </div>
@@ -432,12 +484,12 @@ async function save() {
                         </div>
                         <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
                             <label class="text-sm font-medium">Количество <span class="text-red-500">*</span></label>
-                            <InputNumber v-model="item.amount" :min="0.01" fluid />
+                            <InputNumber v-model="item.amount" :min="0.01" fluid locale="ru-RU" />
                         </div>
                         <div class="flex min-w-0 flex-col gap-1" style="flex: 2">
                             <label class="text-sm font-medium">Цена <span class="text-red-500">*</span></label>
                             <InputGroup>
-                                <InputNumber v-model="item.price" :minFractionDigits="0" fluid mode="decimal" locale="ru-RU" />
+                                <InputNumber v-model="item.price" :minFractionDigits="0" :maxFractionDigits="2" fluid mode="decimal" locale="ru-RU" />
                                 <InputGroupAddon>{{ getCurrencyName(form.currency_id) }}</InputGroupAddon>
                             </InputGroup>
                         </div>
@@ -452,7 +504,8 @@ async function save() {
                         <div class="flex flex-col gap-1">
                             <label class="text-sm font-medium">Штрих-коды</label>
                             <div class="flex items-center gap-2" style="min-height: 38px">
-                                <span class="truncate text-sm text-gray-700 dark:text-gray-300" :title="item.barcodes">
+                                <span class="text-sm text-gray-700 dark:text-gray-300" :title="item.barcodes"
+                                      style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
                                     {{ item.barcodes || '—' }}
                                 </span>
                                 <Button v-if="item.barcodes" icon="pi pi-pencil" severity="secondary" text rounded size="small"
@@ -489,7 +542,7 @@ async function save() {
                             </div>
                             <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
                                 <label class="text-sm font-medium">Сумма <span class="text-red-500">*</span></label>
-                                <InputNumber v-model="payment.amount" :minFractionDigits="0" fluid mode="decimal" locale="ru-RU" />
+                                <InputNumber v-model="payment.amount" :minFractionDigits="0" :maxFractionDigits="2" fluid mode="decimal" locale="ru-RU" />
                             </div>
                             <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
                                 <label class="text-sm font-medium">Валюта <span class="text-red-500">*</span></label>
@@ -518,7 +571,7 @@ async function save() {
                             </div>
                             <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
                                 <label class="text-sm font-medium">Сумма <span class="text-red-500">*</span></label>
-                                <InputNumber v-model="change.amount" :minFractionDigits="0" fluid mode="decimal" locale="ru-RU" />
+                                <InputNumber v-model="change.amount" :minFractionDigits="0" :maxFractionDigits="2" fluid mode="decimal" locale="ru-RU" />
                             </div>
                             <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
                                 <label class="text-sm font-medium">Валюта <span class="text-red-500">*</span></label>
