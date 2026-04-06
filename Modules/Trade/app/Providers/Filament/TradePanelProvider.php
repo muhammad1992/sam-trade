@@ -34,6 +34,7 @@ class TradePanelProvider extends PanelProvider
     public function panel(Panel $panel): Panel
     {
         return $panel
+            ->default()
             ->brandName('Торговля')
             ->id('trade')
             ->path('trade')
