@@ -16,7 +16,7 @@ return new class extends Migration {
             $table->string('barcode')->unique();
 
             //status
-            $table->integer('status')->default(DeviceStatusEnum::InStock->value);
+            $table->integer('status')->default(DeviceStatusEnum::Pending->value);
 
             //model_id FK: device_models -> goods
             $table->dropForeign(['model_id']);

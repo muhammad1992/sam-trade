@@ -6,16 +6,12 @@ use Exception;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Row;
-use Modules\Trade\Models\Device;
 use Modules\Trade\Enums\DeviceStatusEnum;
+use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
 
 class DevicePackageImport implements OnEachRow
 {
-    public function __construct(
-        protected int $modelId,
-    ) {}
-
     /**
      * @throws Exception
      */
@@ -30,23 +26,33 @@ class DevicePackageImport implements OnEachRow
             return;
         }
 
+        $modelId = Device::detectModelId($deviceBarcode);
+
+        if ($modelId === null) {
+            return;
+        }
+
         DB::beginTransaction();
 
         try {
             $package = DevicePackage::firstOrCreate([
                 'barcode' => $boxBarcode,
             ], [
-                'model_id' => $this->modelId,
+                'model_id' => $modelId,
             ]);
 
-            Device::firstOrCreate([
+            $device = Device::firstOrCreate([
                 'barcode' => $deviceBarcode,
             ], [
                 'device_package_id' => $package->id,
-                'model_id' => $this->modelId,
+                'model_id' => $modelId,
                 'factory_number' => $deviceBarcode,
-                'status' => DeviceStatusEnum::InStock->value,
+                'status' => DeviceStatusEnum::Pending->value,
             ]);
+
+            if ($device->device_package_id === null) {
+                $device->update(['device_package_id' => $package->id]);
+            }
 
             DB::commit();
         } catch (Exception $e) {

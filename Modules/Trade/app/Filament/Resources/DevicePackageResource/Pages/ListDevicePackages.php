@@ -7,14 +7,12 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Enums\Size;
 use Maatwebsite\Excel\Facades\Excel;
 use Modules\Trade\Filament\Resources\DevicePackageResource\DevicePackageResource;
 use Modules\Trade\Import\DevicePackageImport;
-use Modules\Trade\Models\Good;
 
 class ListDevicePackages extends ListRecords
 {
@@ -56,7 +54,7 @@ class ListDevicePackages extends ListRecords
             ->label('Импортировать Excel')
             ->action(function (array $data) {
                 try {
-                    $filePath = storage_path('app/public/' . $data['file']);
+                    $filePath = storage_path('app/public/'.$data['file']);
 
                     if (! file_exists($filePath)) {
                         return Notification::make()
@@ -66,7 +64,7 @@ class ListDevicePackages extends ListRecords
                             ->send();
                     }
 
-                    Excel::import(new DevicePackageImport($data['model_id']), $filePath);
+                    Excel::import(new DevicePackageImport, $filePath);
 
                     Notification::make()
                         ->title('Импорт успешно завершен')
@@ -83,12 +81,6 @@ class ListDevicePackages extends ListRecords
             ->color('success')
             ->icon('heroicon-o-arrow-up-tray')
             ->schema([
-                Select::make('model_id')
-                    ->label('Товар')
-                    ->options(Good::query()->orderBy('name')->pluck('name', 'id'))
-                    ->required()
-                    ->searchable()
-                    ->preload(),
                 FileUpload::make('file')
                     ->label('Выберите файл для импорта')
                     ->required()
