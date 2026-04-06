@@ -1,108 +1,70 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Modules\Trade\Policies;
 
-use App\Models\User;
+use Illuminate\Foundation\Auth\User as AuthUser;
 use Modules\Trade\Models\Device;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class DevicePolicy
 {
     use HandlesAuthorization;
-
-    /**
-     * Determine whether the user can view any models.
-     */
-    public function viewAny(User $user): bool
+    
+    public function viewAny(AuthUser $authUser): bool
     {
-        return $user->can('view_any_device::resource::device');
+        return $authUser->can('ViewAny:Device');
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
-    public function view(User $user, Device $device): bool
+    public function view(AuthUser $authUser, Device $device): bool
     {
-        return $user->can('view_device::resource::device');
+        return $authUser->can('View:Device');
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
-    public function create(User $user): bool
+    public function create(AuthUser $authUser): bool
     {
-        return $user->can('create_device::resource::device');
+        return $authUser->can('Create:Device');
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
-    public function update(User $user, Device $device): bool
+    public function update(AuthUser $authUser, Device $device): bool
     {
-        return $user->can('update_device::resource::device');
+        return $authUser->can('Update:Device');
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
-    public function delete(User $user, Device $device): bool
+    public function delete(AuthUser $authUser, Device $device): bool
     {
-        return $user->can('delete_device::resource::device');
+        return $authUser->can('Delete:Device');
     }
 
-    /**
-     * Determine whether the user can bulk delete.
-     */
-    public function deleteAny(User $user): bool
+    public function restore(AuthUser $authUser, Device $device): bool
     {
-        return $user->can('delete_any_device::resource::device');
+        return $authUser->can('Restore:Device');
     }
 
-    /**
-     * Determine whether the user can permanently delete.
-     */
-    public function forceDelete(User $user, Device $device): bool
+    public function forceDelete(AuthUser $authUser, Device $device): bool
     {
-        return $user->can('force_delete_device::resource::device');
+        return $authUser->can('ForceDelete:Device');
     }
 
-    /**
-     * Determine whether the user can permanently bulk delete.
-     */
-    public function forceDeleteAny(User $user): bool
+    public function forceDeleteAny(AuthUser $authUser): bool
     {
-        return $user->can('force_delete_any_device::resource::device');
+        return $authUser->can('ForceDeleteAny:Device');
     }
 
-    /**
-     * Determine whether the user can restore.
-     */
-    public function restore(User $user, Device $device): bool
+    public function restoreAny(AuthUser $authUser): bool
     {
-        return $user->can('restore_device::resource::device');
+        return $authUser->can('RestoreAny:Device');
     }
 
-    /**
-     * Determine whether the user can bulk restore.
-     */
-    public function restoreAny(User $user): bool
+    public function replicate(AuthUser $authUser, Device $device): bool
     {
-        return $user->can('restore_any_device::resource::device');
+        return $authUser->can('Replicate:Device');
     }
 
-    /**
-     * Determine whether the user can replicate.
-     */
-    public function replicate(User $user, Device $device): bool
+    public function reorder(AuthUser $authUser): bool
     {
-        return $user->can('replicate_device::resource::device');
+        return $authUser->can('Reorder:Device');
     }
 
-    /**
-     * Determine whether the user can reorder.
-     */
-    public function reorder(User $user): bool
-    {
-        return $user->can('reorder_device::resource::device');
-    }
 }

@@ -1,108 +1,70 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Modules\Cash\Policies;
 
-use App\Models\User;
+use Illuminate\Foundation\Auth\User as AuthUser;
 use Modules\Cash\Models\CurrencyExchange;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class CurrencyExchangePolicy
 {
     use HandlesAuthorization;
-
-    /**
-     * Determine whether the user can view any models.
-     */
-    public function viewAny(User $user): bool
+    
+    public function viewAny(AuthUser $authUser): bool
     {
-        return $user->can('view_any_currency::exchange');
+        return $authUser->can('ViewAny:CurrencyExchange');
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
-    public function view(User $user, CurrencyExchange $currencyExchange): bool
+    public function view(AuthUser $authUser, CurrencyExchange $currencyExchange): bool
     {
-        return $user->can('view_currency::exchange');
+        return $authUser->can('View:CurrencyExchange');
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
-    public function create(User $user): bool
+    public function create(AuthUser $authUser): bool
     {
-        return $user->can('create_currency::exchange');
+        return $authUser->can('Create:CurrencyExchange');
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
-    public function update(User $user, CurrencyExchange $currencyExchange): bool
+    public function update(AuthUser $authUser, CurrencyExchange $currencyExchange): bool
     {
-        return $user->can('update_currency::exchange');
+        return $authUser->can('Update:CurrencyExchange');
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
-    public function delete(User $user, CurrencyExchange $currencyExchange): bool
+    public function delete(AuthUser $authUser, CurrencyExchange $currencyExchange): bool
     {
-        return $user->can('delete_currency::exchange');
+        return $authUser->can('Delete:CurrencyExchange');
     }
 
-    /**
-     * Determine whether the user can bulk delete.
-     */
-    public function deleteAny(User $user): bool
+    public function restore(AuthUser $authUser, CurrencyExchange $currencyExchange): bool
     {
-        return $user->can('delete_any_currency::exchange');
+        return $authUser->can('Restore:CurrencyExchange');
     }
 
-    /**
-     * Determine whether the user can permanently delete.
-     */
-    public function forceDelete(User $user, CurrencyExchange $currencyExchange): bool
+    public function forceDelete(AuthUser $authUser, CurrencyExchange $currencyExchange): bool
     {
-        return $user->can('force_delete_currency::exchange');
+        return $authUser->can('ForceDelete:CurrencyExchange');
     }
 
-    /**
-     * Determine whether the user can permanently bulk delete.
-     */
-    public function forceDeleteAny(User $user): bool
+    public function forceDeleteAny(AuthUser $authUser): bool
     {
-        return $user->can('force_delete_any_currency::exchange');
+        return $authUser->can('ForceDeleteAny:CurrencyExchange');
     }
 
-    /**
-     * Determine whether the user can restore.
-     */
-    public function restore(User $user, CurrencyExchange $currencyExchange): bool
+    public function restoreAny(AuthUser $authUser): bool
     {
-        return $user->can('restore_currency::exchange');
+        return $authUser->can('RestoreAny:CurrencyExchange');
     }
 
-    /**
-     * Determine whether the user can bulk restore.
-     */
-    public function restoreAny(User $user): bool
+    public function replicate(AuthUser $authUser, CurrencyExchange $currencyExchange): bool
     {
-        return $user->can('restore_any_currency::exchange');
+        return $authUser->can('Replicate:CurrencyExchange');
     }
 
-    /**
-     * Determine whether the user can replicate.
-     */
-    public function replicate(User $user, CurrencyExchange $currencyExchange): bool
+    public function reorder(AuthUser $authUser): bool
     {
-        return $user->can('replicate_currency::exchange');
+        return $authUser->can('Reorder:CurrencyExchange');
     }
 
-    /**
-     * Determine whether the user can reorder.
-     */
-    public function reorder(User $user): bool
-    {
-        return $user->can('reorder_currency::exchange');
-    }
 }

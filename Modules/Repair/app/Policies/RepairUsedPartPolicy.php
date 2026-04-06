@@ -1,108 +1,70 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Modules\Repair\Policies;
 
-use App\Models\User;
+use Illuminate\Foundation\Auth\User as AuthUser;
 use Modules\Repair\Models\RepairUsedPart;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class RepairUsedPartPolicy
 {
     use HandlesAuthorization;
-
-    /**
-     * Determine whether the user can view any models.
-     */
-    public function viewAny(User $user): bool
+    
+    public function viewAny(AuthUser $authUser): bool
     {
-        return $user->can('view_any_repair::used::part');
+        return $authUser->can('ViewAny:RepairUsedPart');
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
-    public function view(User $user, RepairUsedPart $repairUsedPart): bool
+    public function view(AuthUser $authUser, RepairUsedPart $repairUsedPart): bool
     {
-        return $user->can('view_repair::used::part');
+        return $authUser->can('View:RepairUsedPart');
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
-    public function create(User $user): bool
+    public function create(AuthUser $authUser): bool
     {
-        return $user->can('create_repair::used::part');
+        return $authUser->can('Create:RepairUsedPart');
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
-    public function update(User $user, RepairUsedPart $repairUsedPart): bool
+    public function update(AuthUser $authUser, RepairUsedPart $repairUsedPart): bool
     {
-        return $user->can('update_repair::used::part');
+        return $authUser->can('Update:RepairUsedPart');
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
-    public function delete(User $user, RepairUsedPart $repairUsedPart): bool
+    public function delete(AuthUser $authUser, RepairUsedPart $repairUsedPart): bool
     {
-        return $user->can('delete_repair::used::part');
+        return $authUser->can('Delete:RepairUsedPart');
     }
 
-    /**
-     * Determine whether the user can bulk delete.
-     */
-    public function deleteAny(User $user): bool
+    public function restore(AuthUser $authUser, RepairUsedPart $repairUsedPart): bool
     {
-        return $user->can('delete_any_repair::used::part');
+        return $authUser->can('Restore:RepairUsedPart');
     }
 
-    /**
-     * Determine whether the user can permanently delete.
-     */
-    public function forceDelete(User $user, RepairUsedPart $repairUsedPart): bool
+    public function forceDelete(AuthUser $authUser, RepairUsedPart $repairUsedPart): bool
     {
-        return $user->can('force_delete_repair::used::part');
+        return $authUser->can('ForceDelete:RepairUsedPart');
     }
 
-    /**
-     * Determine whether the user can permanently bulk delete.
-     */
-    public function forceDeleteAny(User $user): bool
+    public function forceDeleteAny(AuthUser $authUser): bool
     {
-        return $user->can('force_delete_any_repair::used::part');
+        return $authUser->can('ForceDeleteAny:RepairUsedPart');
     }
 
-    /**
-     * Determine whether the user can restore.
-     */
-    public function restore(User $user, RepairUsedPart $repairUsedPart): bool
+    public function restoreAny(AuthUser $authUser): bool
     {
-        return $user->can('restore_repair::used::part');
+        return $authUser->can('RestoreAny:RepairUsedPart');
     }
 
-    /**
-     * Determine whether the user can bulk restore.
-     */
-    public function restoreAny(User $user): bool
+    public function replicate(AuthUser $authUser, RepairUsedPart $repairUsedPart): bool
     {
-        return $user->can('restore_any_repair::used::part');
+        return $authUser->can('Replicate:RepairUsedPart');
     }
 
-    /**
-     * Determine whether the user can replicate.
-     */
-    public function replicate(User $user, RepairUsedPart $repairUsedPart): bool
+    public function reorder(AuthUser $authUser): bool
     {
-        return $user->can('replicate_repair::used::part');
+        return $authUser->can('Reorder:RepairUsedPart');
     }
 
-    /**
-     * Determine whether the user can reorder.
-     */
-    public function reorder(User $user): bool
-    {
-        return $user->can('reorder_repair::used::part');
-    }
 }

@@ -1,108 +1,70 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Modules\Trade\Policies;
 
-use App\Models\User;
+use Illuminate\Foundation\Auth\User as AuthUser;
 use Modules\Trade\Models\DevicePackage;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class DevicePackagePolicy
 {
     use HandlesAuthorization;
-
-    /**
-     * Determine whether the user can view any models.
-     */
-    public function viewAny(User $user): bool
+    
+    public function viewAny(AuthUser $authUser): bool
     {
-        return $user->can('view_any_device::package::resource::device::package');
+        return $authUser->can('ViewAny:DevicePackage');
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
-    public function view(User $user, DevicePackage $devicePackage): bool
+    public function view(AuthUser $authUser, DevicePackage $devicePackage): bool
     {
-        return $user->can('view_device::package::resource::device::package');
+        return $authUser->can('View:DevicePackage');
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
-    public function create(User $user): bool
+    public function create(AuthUser $authUser): bool
     {
-        return $user->can('create_device::package::resource::device::package');
+        return $authUser->can('Create:DevicePackage');
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
-    public function update(User $user, DevicePackage $devicePackage): bool
+    public function update(AuthUser $authUser, DevicePackage $devicePackage): bool
     {
-        return $user->can('update_device::package::resource::device::package');
+        return $authUser->can('Update:DevicePackage');
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
-    public function delete(User $user, DevicePackage $devicePackage): bool
+    public function delete(AuthUser $authUser, DevicePackage $devicePackage): bool
     {
-        return $user->can('delete_device::package::resource::device::package');
+        return $authUser->can('Delete:DevicePackage');
     }
 
-    /**
-     * Determine whether the user can bulk delete.
-     */
-    public function deleteAny(User $user): bool
+    public function restore(AuthUser $authUser, DevicePackage $devicePackage): bool
     {
-        return $user->can('delete_any_device::package::resource::device::package');
+        return $authUser->can('Restore:DevicePackage');
     }
 
-    /**
-     * Determine whether the user can permanently delete.
-     */
-    public function forceDelete(User $user, DevicePackage $devicePackage): bool
+    public function forceDelete(AuthUser $authUser, DevicePackage $devicePackage): bool
     {
-        return $user->can('force_delete_device::package::resource::device::package');
+        return $authUser->can('ForceDelete:DevicePackage');
     }
 
-    /**
-     * Determine whether the user can permanently bulk delete.
-     */
-    public function forceDeleteAny(User $user): bool
+    public function forceDeleteAny(AuthUser $authUser): bool
     {
-        return $user->can('force_delete_any_device::package::resource::device::package');
+        return $authUser->can('ForceDeleteAny:DevicePackage');
     }
 
-    /**
-     * Determine whether the user can restore.
-     */
-    public function restore(User $user, DevicePackage $devicePackage): bool
+    public function restoreAny(AuthUser $authUser): bool
     {
-        return $user->can('restore_device::package::resource::device::package');
+        return $authUser->can('RestoreAny:DevicePackage');
     }
 
-    /**
-     * Determine whether the user can bulk restore.
-     */
-    public function restoreAny(User $user): bool
+    public function replicate(AuthUser $authUser, DevicePackage $devicePackage): bool
     {
-        return $user->can('restore_any_device::package::resource::device::package');
+        return $authUser->can('Replicate:DevicePackage');
     }
 
-    /**
-     * Determine whether the user can replicate.
-     */
-    public function replicate(User $user, DevicePackage $devicePackage): bool
+    public function reorder(AuthUser $authUser): bool
     {
-        return $user->can('replicate_device::package::resource::device::package');
+        return $authUser->can('Reorder:DevicePackage');
     }
 
-    /**
-     * Determine whether the user can reorder.
-     */
-    public function reorder(User $user): bool
-    {
-        return $user->can('reorder_device::package::resource::device::package');
-    }
 }

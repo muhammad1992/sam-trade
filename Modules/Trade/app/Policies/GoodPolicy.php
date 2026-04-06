@@ -1,108 +1,70 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Modules\Trade\Policies;
 
-use App\Models\User;
+use Illuminate\Foundation\Auth\User as AuthUser;
 use Modules\Trade\Models\Good;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class GoodPolicy
 {
     use HandlesAuthorization;
-
-    /**
-     * Determine whether the user can view any models.
-     */
-    public function viewAny(User $user): bool
+    
+    public function viewAny(AuthUser $authUser): bool
     {
-        return $user->can('view_any_good::resource::good');
+        return $authUser->can('ViewAny:Good');
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
-    public function view(User $user, Good $good): bool
+    public function view(AuthUser $authUser, Good $good): bool
     {
-        return $user->can('view_good::resource::good');
+        return $authUser->can('View:Good');
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
-    public function create(User $user): bool
+    public function create(AuthUser $authUser): bool
     {
-        return $user->can('create_good::resource::good');
+        return $authUser->can('Create:Good');
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
-    public function update(User $user, Good $good): bool
+    public function update(AuthUser $authUser, Good $good): bool
     {
-        return $user->can('update_good::resource::good');
+        return $authUser->can('Update:Good');
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
-    public function delete(User $user, Good $good): bool
+    public function delete(AuthUser $authUser, Good $good): bool
     {
-        return $user->can('delete_good::resource::good');
+        return $authUser->can('Delete:Good');
     }
 
-    /**
-     * Determine whether the user can bulk delete.
-     */
-    public function deleteAny(User $user): bool
+    public function restore(AuthUser $authUser, Good $good): bool
     {
-        return $user->can('delete_any_good::resource::good');
+        return $authUser->can('Restore:Good');
     }
 
-    /**
-     * Determine whether the user can permanently delete.
-     */
-    public function forceDelete(User $user, Good $good): bool
+    public function forceDelete(AuthUser $authUser, Good $good): bool
     {
-        return $user->can('force_delete_good::resource::good');
+        return $authUser->can('ForceDelete:Good');
     }
 
-    /**
-     * Determine whether the user can permanently bulk delete.
-     */
-    public function forceDeleteAny(User $user): bool
+    public function forceDeleteAny(AuthUser $authUser): bool
     {
-        return $user->can('force_delete_any_good::resource::good');
+        return $authUser->can('ForceDeleteAny:Good');
     }
 
-    /**
-     * Determine whether the user can restore.
-     */
-    public function restore(User $user, Good $good): bool
+    public function restoreAny(AuthUser $authUser): bool
     {
-        return $user->can('restore_good::resource::good');
+        return $authUser->can('RestoreAny:Good');
     }
 
-    /**
-     * Determine whether the user can bulk restore.
-     */
-    public function restoreAny(User $user): bool
+    public function replicate(AuthUser $authUser, Good $good): bool
     {
-        return $user->can('restore_any_good::resource::good');
+        return $authUser->can('Replicate:Good');
     }
 
-    /**
-     * Determine whether the user can replicate.
-     */
-    public function replicate(User $user, Good $good): bool
+    public function reorder(AuthUser $authUser): bool
     {
-        return $user->can('replicate_good::resource::good');
+        return $authUser->can('Reorder:Good');
     }
 
-    /**
-     * Determine whether the user can reorder.
-     */
-    public function reorder(User $user): bool
-    {
-        return $user->can('reorder_good::resource::good');
-    }
 }

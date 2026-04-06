@@ -1,108 +1,70 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Modules\Cash\Policies;
 
-use App\Models\User;
+use Illuminate\Foundation\Auth\User as AuthUser;
 use Modules\Cash\Models\ExpenseCategory;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class ExpenseCategoryPolicy
 {
     use HandlesAuthorization;
-
-    /**
-     * Determine whether the user can view any models.
-     */
-    public function viewAny(User $user): bool
+    
+    public function viewAny(AuthUser $authUser): bool
     {
-        return $user->can('view_any_expense::category');
+        return $authUser->can('ViewAny:ExpenseCategory');
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
-    public function view(User $user, ExpenseCategory $expenseCategory): bool
+    public function view(AuthUser $authUser, ExpenseCategory $expenseCategory): bool
     {
-        return $user->can('view_expense::category');
+        return $authUser->can('View:ExpenseCategory');
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
-    public function create(User $user): bool
+    public function create(AuthUser $authUser): bool
     {
-        return $user->can('create_expense::category');
+        return $authUser->can('Create:ExpenseCategory');
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
-    public function update(User $user, ExpenseCategory $expenseCategory): bool
+    public function update(AuthUser $authUser, ExpenseCategory $expenseCategory): bool
     {
-        return $user->can('update_expense::category');
+        return $authUser->can('Update:ExpenseCategory');
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
-    public function delete(User $user, ExpenseCategory $expenseCategory): bool
+    public function delete(AuthUser $authUser, ExpenseCategory $expenseCategory): bool
     {
-        return $user->can('delete_expense::category');
+        return $authUser->can('Delete:ExpenseCategory');
     }
 
-    /**
-     * Determine whether the user can bulk delete.
-     */
-    public function deleteAny(User $user): bool
+    public function restore(AuthUser $authUser, ExpenseCategory $expenseCategory): bool
     {
-        return $user->can('delete_any_expense::category');
+        return $authUser->can('Restore:ExpenseCategory');
     }
 
-    /**
-     * Determine whether the user can permanently delete.
-     */
-    public function forceDelete(User $user, ExpenseCategory $expenseCategory): bool
+    public function forceDelete(AuthUser $authUser, ExpenseCategory $expenseCategory): bool
     {
-        return $user->can('force_delete_expense::category');
+        return $authUser->can('ForceDelete:ExpenseCategory');
     }
 
-    /**
-     * Determine whether the user can permanently bulk delete.
-     */
-    public function forceDeleteAny(User $user): bool
+    public function forceDeleteAny(AuthUser $authUser): bool
     {
-        return $user->can('force_delete_any_expense::category');
+        return $authUser->can('ForceDeleteAny:ExpenseCategory');
     }
 
-    /**
-     * Determine whether the user can restore.
-     */
-    public function restore(User $user, ExpenseCategory $expenseCategory): bool
+    public function restoreAny(AuthUser $authUser): bool
     {
-        return $user->can('restore_expense::category');
+        return $authUser->can('RestoreAny:ExpenseCategory');
     }
 
-    /**
-     * Determine whether the user can bulk restore.
-     */
-    public function restoreAny(User $user): bool
+    public function replicate(AuthUser $authUser, ExpenseCategory $expenseCategory): bool
     {
-        return $user->can('restore_any_expense::category');
+        return $authUser->can('Replicate:ExpenseCategory');
     }
 
-    /**
-     * Determine whether the user can replicate.
-     */
-    public function replicate(User $user, ExpenseCategory $expenseCategory): bool
+    public function reorder(AuthUser $authUser): bool
     {
-        return $user->can('replicate_expense::category');
+        return $authUser->can('Reorder:ExpenseCategory');
     }
 
-    /**
-     * Determine whether the user can reorder.
-     */
-    public function reorder(User $user): bool
-    {
-        return $user->can('reorder_expense::category');
-    }
 }

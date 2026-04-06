@@ -1,108 +1,70 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Modules\Cash\Policies;
 
-use App\Models\User;
+use Illuminate\Foundation\Auth\User as AuthUser;
 use Modules\Cash\Models\Income;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
 class IncomePolicy
 {
     use HandlesAuthorization;
-
-    /**
-     * Determine whether the user can view any models.
-     */
-    public function viewAny(User $user): bool
+    
+    public function viewAny(AuthUser $authUser): bool
     {
-        return $user->can('view_any_income');
+        return $authUser->can('ViewAny:Income');
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
-    public function view(User $user, Income $income): bool
+    public function view(AuthUser $authUser, Income $income): bool
     {
-        return $user->can('view_income');
+        return $authUser->can('View:Income');
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
-    public function create(User $user): bool
+    public function create(AuthUser $authUser): bool
     {
-        return $user->can('create_income');
+        return $authUser->can('Create:Income');
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
-    public function update(User $user, Income $income): bool
+    public function update(AuthUser $authUser, Income $income): bool
     {
-        return $user->can('update_income');
+        return $authUser->can('Update:Income');
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
-    public function delete(User $user, Income $income): bool
+    public function delete(AuthUser $authUser, Income $income): bool
     {
-        return $user->can('delete_income');
+        return $authUser->can('Delete:Income');
     }
 
-    /**
-     * Determine whether the user can bulk delete.
-     */
-    public function deleteAny(User $user): bool
+    public function restore(AuthUser $authUser, Income $income): bool
     {
-        return $user->can('delete_any_income');
+        return $authUser->can('Restore:Income');
     }
 
-    /**
-     * Determine whether the user can permanently delete.
-     */
-    public function forceDelete(User $user, Income $income): bool
+    public function forceDelete(AuthUser $authUser, Income $income): bool
     {
-        return $user->can('force_delete_income');
+        return $authUser->can('ForceDelete:Income');
     }
 
-    /**
-     * Determine whether the user can permanently bulk delete.
-     */
-    public function forceDeleteAny(User $user): bool
+    public function forceDeleteAny(AuthUser $authUser): bool
     {
-        return $user->can('force_delete_any_income');
+        return $authUser->can('ForceDeleteAny:Income');
     }
 
-    /**
-     * Determine whether the user can restore.
-     */
-    public function restore(User $user, Income $income): bool
+    public function restoreAny(AuthUser $authUser): bool
     {
-        return $user->can('restore_income');
+        return $authUser->can('RestoreAny:Income');
     }
 
-    /**
-     * Determine whether the user can bulk restore.
-     */
-    public function restoreAny(User $user): bool
+    public function replicate(AuthUser $authUser, Income $income): bool
     {
-        return $user->can('restore_any_income');
+        return $authUser->can('Replicate:Income');
     }
 
-    /**
-     * Determine whether the user can replicate.
-     */
-    public function replicate(User $user, Income $income): bool
+    public function reorder(AuthUser $authUser): bool
     {
-        return $user->can('replicate_income');
+        return $authUser->can('Reorder:Income');
     }
 
-    /**
-     * Determine whether the user can reorder.
-     */
-    public function reorder(User $user): bool
-    {
-        return $user->can('reorder_income');
-    }
 }
