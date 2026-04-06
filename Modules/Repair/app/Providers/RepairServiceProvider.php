@@ -6,10 +6,8 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use Modules\Repair\Actions\CalculateRepairsPayment;
 use Modules\Repair\Actions\FixRepairUsedServices;
-use Modules\Repair\Console\Commands\GivePermissionsToCertifierRole;
 use Modules\Repair\Console\Commands\GivePermissionsToDirectorRole;
 use Modules\Repair\Console\Commands\GivePermissionsToOperatorRole;
-use Modules\Repair\Console\Commands\GivePermissionsToRepairmanRole;
 use Modules\Repair\Providers\Filament\RepairPanelProvider;
 use Nwidart\Modules\Traits\PathNamespace;
 use RecursiveDirectoryIterator;
@@ -56,9 +54,7 @@ class RepairServiceProvider extends ServiceProvider
     {
         $this->commands([
             GivePermissionsToOperatorRole::class,
-            GivePermissionsToRepairmanRole::class,
             GivePermissionsToDirectorRole::class,
-            GivePermissionsToCertifierRole::class,
             CalculateRepairsPayment::class,
             FixRepairUsedServices::class,
         ]);
