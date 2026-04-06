@@ -12,7 +12,6 @@ use Filament\Actions\EditAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use App\Filament\Resources\RoleResource\Pages\ListRoles;
-use App\Filament\Resources\RoleResource\Pages\CreateRole;
 use App\Filament\Resources\RoleResource\Pages\ViewRole;
 use App\Filament\Resources\RoleResource\Pages\EditRole;
 use Filament\Panel;
@@ -35,6 +34,11 @@ class RoleResource extends Resource implements HasShieldPermissions
     use HasShieldFormComponents;
 
     protected static ?string $recordTitleAttribute = 'name';
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
 
     public static function getPermissionPrefixes(): array
     {
@@ -147,7 +151,6 @@ class RoleResource extends Resource implements HasShieldPermissions
     {
         return [
             'index' => ListRoles::route('/'),
-            'create' => CreateRole::route('/create'),
             'view' => ViewRole::route('/{record}'),
             'edit' => EditRole::route('/{record}/edit'),
         ];

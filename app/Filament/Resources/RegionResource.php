@@ -33,7 +33,7 @@ class RegionResource extends Resource
     protected static ?string $pluralLabel = 'Регионы';
 
     protected static string | \UnitEnum | null $navigationGroup = 'Данные';
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 5;
 
     protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
 
