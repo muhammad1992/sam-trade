@@ -6,7 +6,7 @@ use Exception;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\OnEachRow;
 use Maatwebsite\Excel\Row;
-use Modules\Repair\Enums\DeviceStatusEnum;
+use Modules\Inventory\Enums\DeviceStatusEnum;
 use Modules\Repair\Models\Device;
 use Modules\Repair\Models\DevicePackage;
 

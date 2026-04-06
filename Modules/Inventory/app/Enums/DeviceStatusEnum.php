@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Repair\Enums;
+namespace Modules\Inventory\Enums;
 
 enum DeviceStatusEnum: int
 {
