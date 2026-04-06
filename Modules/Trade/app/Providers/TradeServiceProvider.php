@@ -7,6 +7,7 @@ use Illuminate\Support\ServiceProvider;
 use Modules\Trade\Actions\CalculateCustomerBalanceDirectly;
 use Modules\Trade\Actions\CompareCustomerBalanceCalculations;
 use Modules\Trade\Actions\RecalculateCustomerPayments;
+use Modules\Trade\Actions\RecalculateDeviceStatuses;
 use Modules\Trade\Console\RecalculateDebtLedgers;
 use Modules\Trade\Providers\Filament\TradePanelProvider;
 use Nwidart\Modules\Traits\PathNamespace;
@@ -53,6 +54,7 @@ class TradeServiceProvider extends ServiceProvider
              CompareCustomerBalanceCalculations::class,
              RecalculateCustomerPayments::class,
              RecalculateDebtLedgers::class,
+             RecalculateDeviceStatuses::class,
          ]);
     }
 
