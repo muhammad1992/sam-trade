@@ -32,7 +32,10 @@ defineExpose({open})
 </script>
 
 <template>
-    <Dialog v-model:visible="visible" header="Штрих-коды" modal :style="{width: '500px'}">
+    <Dialog v-model:visible="visible" modal :style="{width: '500px'}">
+        <template #header>
+            <span class="font-semibold">Штрих-коды <span v-if="barcodeList.length > 0" class="text-sm font-normal text-gray-500">- {{ barcodeList.length }} шт</span></span>
+        </template>
         <DataTable :value="barcodeList" v-if="barcodeList.length > 0">
             <Column header="#" style="width: 50px">
                 <template #body="{index}">{{ index + 1 }}</template>

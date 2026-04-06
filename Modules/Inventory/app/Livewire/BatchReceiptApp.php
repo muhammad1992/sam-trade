@@ -69,30 +69,20 @@ class BatchReceiptApp extends Component implements HasMingles
 
         try {
             DB::transaction(function () use ($date, $warehouseId, $rows) {
-                // Tovar bo'yicha guruhlash
-                $grouped = [];
                 foreach ($rows as $row) {
                     $itemId = $row['item_id'];
-                    if (! isset($grouped[$itemId])) {
-                        $grouped[$itemId] = [
-                            'cost' => $row['cost'],
-                            'devices' => [],
-                        ];
-                    }
-                    $grouped[$itemId]['devices'][] = $row;
-                }
 
-                foreach ($grouped as $itemId => $group) {
+                    // Barcodes → devices
+                    $barcodes = $row['barcodes'] ?? '';
                     $deviceIds = [];
 
-                    foreach ($group['devices'] as $deviceData) {
-                        if (! empty($deviceData['device_id'])) {
-                            $deviceIds[] = $deviceData['device_id'];
-                        } else {
+                    if (! empty($barcodes)) {
+                        $barcodeList = array_filter(array_map('trim', explode(',', $barcodes)));
+                        foreach ($barcodeList as $barcode) {
                             $device = Device::updateOrCreate(
-                                ['barcode' => $deviceData['barcode']],
+                                ['barcode' => $barcode],
                                 [
-                                    'factory_number' => $deviceData['barcode'],
+                                    'factory_number' => $barcode,
                                     'model_id' => $itemId,
                                     'status' => DeviceStatusEnum::InStock,
                                     'device_package_id' => null,
@@ -102,20 +92,25 @@ class BatchReceiptApp extends Component implements HasMingles
                         }
                     }
 
-                    $totalAmount = array_sum(array_column($group['devices'], 'amount')) ?: count($deviceIds);
+                    $totalAmount = (float) ($row['amount'] ?? 1);
+                    if (count($deviceIds) > 0) {
+                        $totalAmount = max($totalAmount, count($deviceIds));
+                    }
 
                     $receipt = Receipt::create([
                         'date' => $date,
                         'item_id' => $itemId,
                         'warehouse_id' => $warehouseId,
-                        'cost' => $group['cost'],
+                        'cost' => (float) ($row['cost'] ?? 0),
                         'amount' => $totalAmount,
                     ]);
 
-                    $receipt->devices()->attach($deviceIds);
+                    if (! empty($deviceIds)) {
+                        $receipt->devices()->attach($deviceIds);
 
-                    Device::whereIn('id', $deviceIds)
-                        ->update(['status' => DeviceStatusEnum::InStock]);
+                        Device::whereIn('id', $deviceIds)
+                            ->update(['status' => DeviceStatusEnum::InStock]);
+                    }
                 }
             });
 
