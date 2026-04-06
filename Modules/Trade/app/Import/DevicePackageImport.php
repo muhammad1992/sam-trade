@@ -50,7 +50,7 @@ class DevicePackageImport implements OnEachRow
                 'status' => DeviceStatusEnum::Pending->value,
             ]);
 
-            if ($device->device_package_id === null) {
+            if ($device->device_package_id === null || $device->device_package_id !== $package->id) {
                 $device->update(['device_package_id' => $package->id]);
             }
 
