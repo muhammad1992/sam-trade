@@ -1,20 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\RoleResource\Pages;
 
-use Filament\Actions\EditAction;
 use App\Filament\Resources\RoleResource;
-use Filament\Actions;
-use Filament\Resources\Pages\ViewRecord;
+use BezhanSalleh\FilamentShield\Resources\Roles\Pages\ViewRole as ShieldViewRole;
 
-class ViewRole extends ViewRecord
+class ViewRole extends ShieldViewRole
 {
     protected static string $resource = RoleResource::class;
-
-    protected function getActions(): array
-    {
-        return [
-            EditAction::make(),
-        ];
-    }
 }

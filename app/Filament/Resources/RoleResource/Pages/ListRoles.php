@@ -1,19 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\Resources\RoleResource\Pages;
 
 use App\Filament\Resources\RoleResource;
-use Filament\Actions;
-use Filament\Resources\Pages\ListRecords;
+use BezhanSalleh\FilamentShield\Resources\Roles\Pages\ListRoles as ShieldListRoles;
+use Filament\Actions\CreateAction;
 
-class ListRoles extends ListRecords
+class ListRoles extends ShieldListRoles
 {
     protected static string $resource = RoleResource::class;
 
     protected function getActions(): array
     {
-        return [
-//            Actions\CreateAction::make(),
-        ];
+        return [];
     }
 }

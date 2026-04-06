@@ -7,8 +7,6 @@ enum RolesEnum: string
     case ADMIN = 'admin';
     case DIRECTOR = 'director';
     case OPERATOR = 'operator';
-    case REPAIRMAN = 'repairman';
-    case CERTIFIER = 'certifier';
     case SELLER = 'seller';
     case STOREKEEPER = 'storekeeper';
 
@@ -19,8 +17,6 @@ enum RolesEnum: string
             self::ADMIN => 'Админ',
             self::DIRECTOR => 'Директор',
             self::OPERATOR => 'Оператор',
-            self::REPAIRMAN => 'Ремонтник',
-            self::CERTIFIER => 'Сертификатор',
             self::SELLER => 'Продавец',
             self::STOREKEEPER => 'Складщик',
         };

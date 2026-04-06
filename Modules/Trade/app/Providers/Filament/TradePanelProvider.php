@@ -2,11 +2,9 @@
 
 namespace Modules\Trade\Providers\Filament;
 
-use Filament\Support\Enums\Width;
-use Filament\Pages\Dashboard;
-use Filament\Widgets\AccountWidget;
 use App\Filament\Resources\ProvinceResource;
 use App\Filament\Resources\RegionResource;
+use App\Filament\Resources\RoleResource;
 use App\Filament\Resources\UserResource;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\Enums\ThemeMode;
@@ -14,11 +12,12 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
-use Filament\Pages;
+use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Widgets;
+use Filament\Support\Enums\Width;
+use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -68,6 +67,7 @@ class TradePanelProvider extends PanelProvider
             ])
             ->resources([
                 UserResource::class,
+                RoleResource::class,
                 ProvinceResource::class,
                 RegionResource::class,
 
