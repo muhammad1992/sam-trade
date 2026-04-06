@@ -6,7 +6,7 @@ use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
 use Ijpatricio\Mingle\Contracts\HasMingles;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
-use Modules\Repair\Models\Device;
+use Modules\Trade\Models\Device;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Models\DevicePackage;
 use Modules\Trade\Models\Good;

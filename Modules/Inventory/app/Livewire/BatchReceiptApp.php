@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Modules\Inventory\Models\Receipt;
 use Modules\Inventory\Models\Warehouse;
-use Modules\Repair\Models\Device;
+use Modules\Trade\Models\Device;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Models\Good;
 

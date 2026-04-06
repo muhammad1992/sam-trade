@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Modules\Inventory\Models\Receipt;
 use Modules\Repair\Database\Factories\DeviceFactory;
-use Modules\Repair\Models\IdeHelperDevice;
 use Modules\Trade\Enums\DeviceStatusEnum;
 
 /**

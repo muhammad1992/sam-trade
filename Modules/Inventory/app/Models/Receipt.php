@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Modules\Inventory\database\factories\ReceiptFactory;
 use Modules\Inventory\Observers\ReceiptObserver;
-use Modules\Repair\Models\Device;
+use Modules\Trade\Models\Device;
 
 #[ObservedBy([ReceiptObserver::class])]
 /**

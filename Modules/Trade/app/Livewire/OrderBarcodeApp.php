@@ -10,7 +10,7 @@ use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
 use Modules\Inventory\Models\Warehouse;
-use Modules\Repair\Models\Device;
+use Modules\Trade\Models\Device;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\Item;

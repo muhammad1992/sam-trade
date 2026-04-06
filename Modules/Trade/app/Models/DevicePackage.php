@@ -5,7 +5,7 @@ namespace Modules\Trade\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Modules\Repair\Models\Device;
+use Modules\Trade\Models\Device;
 
 class DevicePackage extends Model
 {

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Inventory\Models\Warehouse;
-use Modules\Repair\Models\Device;
+use Modules\Trade\Models\Device;
 use Modules\Trade\Observers\OrderItemObserver;
 
 #[ObservedBy([OrderItemObserver::class])]
