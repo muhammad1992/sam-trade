@@ -8,6 +8,8 @@ use Modules\Repair\Actions\CalculateRepairsPayment;
 use Modules\Repair\Actions\FixRepairUsedServices;
 use Modules\Repair\Console\Commands\GivePermissionsToDirectorRole;
 use Modules\Repair\Console\Commands\GivePermissionsToOperatorRole;
+use Modules\Repair\Console\Commands\GivePermissionsToSellerRole;
+use Modules\Repair\Console\Commands\GivePermissionsToStorekeeperRole;
 use Modules\Repair\Providers\Filament\RepairPanelProvider;
 use Nwidart\Modules\Traits\PathNamespace;
 use RecursiveDirectoryIterator;
@@ -53,8 +55,10 @@ class RepairServiceProvider extends ServiceProvider
     protected function registerCommands(): void
     {
         $this->commands([
-            GivePermissionsToOperatorRole::class,
             GivePermissionsToDirectorRole::class,
+            GivePermissionsToOperatorRole::class,
+            GivePermissionsToSellerRole::class,
+            GivePermissionsToStorekeeperRole::class,
             CalculateRepairsPayment::class,
             FixRepairUsedServices::class,
         ]);
