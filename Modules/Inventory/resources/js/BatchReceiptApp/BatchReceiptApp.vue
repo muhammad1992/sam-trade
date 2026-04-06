@@ -110,7 +110,33 @@ async function processScan(barcode) {
         // Bo'sh qator bormi — item_id yo'q va barcodes bo'sh
         const emptyIdx = items.value.findIndex(i => !i.item_id && !i.barcodes)
 
-        if (result.found) {
+        if (result.found && result.isPackage) {
+            // Korobka skanlandi — barcha devicelarni qo'shish
+            const packageBarcodes = result.barcodes || ''
+            const existingIdx = items.value.findIndex(i => i.item_id === result.item_id)
+            if (existingIdx >= 0) {
+                items.value[existingIdx].amount = (parseFloat(items.value[existingIdx].amount) || 0) + result.amount
+                const prev = items.value[existingIdx].barcodes || ''
+                items.value[existingIdx].barcodes = prev ? prev + ', ' + packageBarcodes : packageBarcodes
+            } else if (emptyIdx >= 0) {
+                items.value[emptyIdx].item_id = result.item_id
+                items.value[emptyIdx].item_name = result.item_name
+                items.value[emptyIdx].amount = result.amount
+                items.value[emptyIdx].cost = parseFloat(result.cost) || 0
+                items.value[emptyIdx].currency = result.currency || ''
+                items.value[emptyIdx].barcodes = packageBarcodes
+            } else {
+                items.value.push({
+                    item_id: result.item_id,
+                    item_name: result.item_name,
+                    amount: result.amount,
+                    cost: parseFloat(result.cost) || 0,
+                    currency: result.currency || '',
+                    barcodes: packageBarcodes,
+                })
+            }
+            toast.add({severity: 'success', summary: 'Коробка', detail: `${result.item_name} — ${result.amount} шт.`, life: 3000})
+        } else if (result.found) {
             // Same item_id exists? → increment amount + append barcode
             const existingIdx = items.value.findIndex(i => i.item_id === result.item_id)
             if (existingIdx >= 0) {
@@ -136,20 +162,51 @@ async function processScan(barcode) {
                 })
             }
         } else {
-            if (emptyIdx >= 0) {
-                // Bo'sh qatorga barcode yozish
-                items.value[emptyIdx].barcodes = barcode
+            const detectedId = result.item_id || null
+            const detectedName = result.item_name || ''
+            const detectedCost = parseFloat(result.cost) || 0
+            const detectedCurrency = result.currency || ''
+
+            if (detectedId) {
+                // detectModelId orqali tovar aniqlandi
+                const existingIdx = items.value.findIndex(i => i.item_id === detectedId)
+                if (existingIdx >= 0) {
+                    items.value[existingIdx].amount = (parseFloat(items.value[existingIdx].amount) || 1) + 1
+                    const prev = items.value[existingIdx].barcodes || ''
+                    items.value[existingIdx].barcodes = prev ? prev + ', ' + barcode : barcode
+                } else if (emptyIdx >= 0) {
+                    items.value[emptyIdx].item_id = detectedId
+                    items.value[emptyIdx].item_name = detectedName
+                    items.value[emptyIdx].amount = 1
+                    items.value[emptyIdx].cost = detectedCost
+                    items.value[emptyIdx].currency = detectedCurrency
+                    items.value[emptyIdx].barcodes = barcode
+                } else {
+                    items.value.push({
+                        item_id: detectedId,
+                        item_name: detectedName,
+                        amount: 1,
+                        cost: detectedCost,
+                        currency: detectedCurrency,
+                        barcodes: barcode,
+                    })
+                }
+                toast.add({severity: 'success', summary: 'Товар определён', detail: `${detectedName}`, life: 3000})
             } else {
-                items.value.push({
-                    item_id: null,
-                    item_name: '',
-                    amount: 1,
-                    cost: 0,
-                    currency: '',
-                    barcodes: barcode,
-                })
+                if (emptyIdx >= 0) {
+                    items.value[emptyIdx].barcodes = barcode
+                } else {
+                    items.value.push({
+                        item_id: null,
+                        item_name: '',
+                        amount: 1,
+                        cost: 0,
+                        currency: '',
+                        barcodes: barcode,
+                    })
+                }
+                toast.add({severity: 'info', summary: 'Новое устройство', detail: `${barcode} не найден. Выберите товар.`, life: 4000})
             }
-            toast.add({severity: 'info', summary: 'Новое устройство', detail: `${barcode} не найден. Выберите товар.`, life: 4000})
         }
     } catch (e) {
         toast.add({severity: 'error', summary: 'Ошибка', detail: e.message, life: 3000})

@@ -8,8 +8,9 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Modules\Inventory\Models\Receipt;
 use Modules\Inventory\Models\Warehouse;
-use Modules\Trade\Models\Device;
 use Modules\Trade\Enums\DeviceStatusEnum;
+use Modules\Trade\Models\Device;
+use Modules\Trade\Models\DevicePackage;
 use Modules\Trade\Models\Good;
 
 class BatchReceiptApp extends Component implements HasMingles
@@ -47,6 +48,11 @@ class BatchReceiptApp extends Component implements HasMingles
 
     public function scanBarcode(string $barcode): array
     {
+        // Katta "C" bilan boshlansa — DevicePackage (korobka)
+        if (str_starts_with($barcode, 'C')) {
+            return $this->scanPackageBarcode($barcode);
+        }
+
         $device = Device::where('barcode', $barcode)->first();
 
         if ($device) {
@@ -64,9 +70,48 @@ class BatchReceiptApp extends Component implements HasMingles
             ];
         }
 
+        $modelId = Device::detectModelId($barcode);
+
+        if ($modelId) {
+            $good = Good::find($modelId);
+
+            return [
+                'found' => false,
+                'barcode' => $barcode,
+                'item_id' => $modelId,
+                'item_name' => $good?->name ?? '',
+                'cost' => $good?->cost ?? 0,
+                'currency' => $good?->currency?->name ?? '',
+            ];
+        }
+
         return [
             'found' => false,
             'barcode' => $barcode,
+        ];
+    }
+
+    private function scanPackageBarcode(string $barcode): array
+    {
+        $package = DevicePackage::with('devices')->where('barcode', $barcode)->first();
+
+        if (! $package) {
+            return ['found' => false, 'barcode' => $barcode];
+        }
+
+        $good = Good::find($package->model_id);
+        $deviceBarcodes = $package->devices->pluck('barcode')->implode(', ');
+        $deviceCount = $package->devices->count();
+
+        return [
+            'found' => true,
+            'isPackage' => true,
+            'item_id' => $package->model_id,
+            'item_name' => $good?->name ?? '',
+            'cost' => $good?->cost ?? 0,
+            'currency' => $good?->currency?->name ?? '',
+            'barcodes' => $deviceBarcodes,
+            'amount' => $deviceCount ?: 1,
         ];
     }
 
@@ -160,7 +205,6 @@ class BatchReceiptApp extends Component implements HasMingles
                     'factory_number' => $barcode,
                     'model_id' => $itemId,
                     'status' => DeviceStatusEnum::InStock,
-                    'device_package_id' => null,
                 ]
             );
             $deviceIds[] = $device->id;
