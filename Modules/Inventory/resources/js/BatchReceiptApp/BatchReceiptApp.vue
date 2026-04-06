@@ -24,6 +24,7 @@ const wire = props.wire
 
 const goods = props.mingleData.goods || []
 const warehouses = props.mingleData.warehouses || []
+const isEdit = !!props.mingleData.receiptId
 
 const date = ref(new Date(props.mingleData.defaultDate))
 const warehouseId = ref(props.mingleData.defaultWarehouseId)
@@ -71,7 +72,17 @@ function onGlobalKeydown(e) {
     }
 }
 
-onMounted(() => document.addEventListener('keydown', onGlobalKeydown))
+onMounted(() => {
+    document.addEventListener('keydown', onGlobalKeydown)
+
+    // Edit mode — load existing data
+    if (props.mingleData.receiptData) {
+        const rd = props.mingleData.receiptData
+        date.value = new Date(rd.date)
+        warehouseId.value = rd.warehouse_id
+        items.value = [{ ...rd.item }]
+    }
+})
 onUnmounted(() => document.removeEventListener('keydown', onGlobalKeydown))
 
 // Barcode scan from input
@@ -210,11 +221,13 @@ async function save() {
             barcodes: i.barcodes || '',
         }))
 
-        const result = await wire.save(formatDate(date.value), warehouseId.value, data)
+        const result = await wire.save(formatDate(date.value), warehouseId.value, data, props.mingleData.receiptId || null)
 
         if (result.success) {
             toast.add({severity: 'success', summary: result.message, life: 3000})
-            items.value = []
+            if (!isEdit) {
+                items.value = []
+            }
         } else {
             toast.add({severity: 'error', summary: result.message, life: 5000})
         }
@@ -301,7 +314,7 @@ async function save() {
 
         <!-- Footer -->
         <div class="mt-4 flex items-center justify-between">
-            <Button label="Сохранить" icon="pi pi-check" :loading="saving" @click="save"
+            <Button :label="isEdit ? 'Сохранить' : 'Создать'" icon="pi pi-check" :loading="saving" @click="save"
                     :disabled="items.length === 0" />
 
             <span v-if="totalDevices > 0" class="text-sm font-medium text-gray-600 dark:text-gray-400">

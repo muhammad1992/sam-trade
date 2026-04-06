@@ -16,11 +16,20 @@ class BatchReceipt extends Page
 
     protected static ?string $title = 'Партийный приход';
 
-    public function mount(): void
+    public ?int $receiptId = null;
+
+    public function mount(?int $record = null): void
     {
+        $this->receiptId = $record;
+
         FilamentView::registerRenderHook(
             name: PanelsRenderHook::HEAD_START,
             hook: fn () => Blade::render('@mingles'),
         );
+    }
+
+    public function getTitle(): string
+    {
+        return $this->receiptId ? 'Редактировать приход' : 'Партийный приход';
     }
 }

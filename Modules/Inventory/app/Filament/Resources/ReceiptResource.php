@@ -2,10 +2,10 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -15,6 +15,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
@@ -168,16 +169,11 @@ class ReceiptResource extends Resource
             ], FiltersLayout::AboveContent)
             ->deferFilters(false)
             ->recordActions([
-                EditAction::make()->beforeFormFilled(function ($record) {
-                    if ($record->cost === null) {
-                        $item = Good::find($record->item_id);
-                        if ($item) {
-                            $record->cost = $item->cost;
-                        }
-                    }
-
-                    return $record;
-                }),
+                Action::make('edit')
+                    ->label('Изменить')
+//                    ->icon('heroicon-pencil-square')
+                    ->icon(Heroicon::PencilSquare)
+                    ->url(fn (Receipt $record) => static::getUrl('batch-edit', ['record' => $record])),
                 DeleteAction::make(),
             ])
             ->toolbarActions([
@@ -201,6 +197,7 @@ class ReceiptResource extends Resource
         return [
             'index' => ListReceipts::route('/'),
             'batch' => BatchReceipt::route('/batch'),
+            'batch-edit' => BatchReceipt::route('/{record}/batch-edit'),
         ];
     }
 }

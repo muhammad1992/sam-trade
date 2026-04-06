@@ -16,6 +16,8 @@ class BatchReceiptApp extends Component implements HasMingles
 {
     use InteractsWithMingles;
 
+    public ?int $receiptId = null;
+
     public function component(): string
     {
         return 'Modules/Inventory/resources/js/BatchReceiptApp/index.js';
@@ -23,6 +25,11 @@ class BatchReceiptApp extends Component implements HasMingles
 
     public function mingleData(): array
     {
+        $receiptData = null;
+        if ($this->receiptId) {
+            $receiptData = $this->loadReceipt($this->receiptId);
+        }
+
         return [
             'goods' => Good::query()->with('currency')->orderBy('sort_order')->get()->map(fn (Good $g) => [
                 'id' => $g->id,
@@ -33,6 +40,8 @@ class BatchReceiptApp extends Component implements HasMingles
             'warehouses' => Warehouse::query()->get(['id', 'name'])->toArray(),
             'defaultWarehouseId' => Warehouse::MainId,
             'defaultDate' => now()->format('Y-m-d'),
+            'receiptId' => $this->receiptId,
+            'receiptData' => $receiptData,
         ];
     }
 
@@ -61,36 +70,51 @@ class BatchReceiptApp extends Component implements HasMingles
         ];
     }
 
-    public function save(string $date, int $warehouseId, array $rows): array
+    public function save(string $date, int $warehouseId, array $rows, ?int $receiptId = null): array
     {
         if (empty($rows)) {
             return ['success' => false, 'message' => 'Добавьте хотя бы одно устройство'];
         }
 
         try {
-            DB::transaction(function () use ($date, $warehouseId, $rows) {
-                foreach ($rows as $row) {
+            DB::transaction(function () use ($date, $warehouseId, $rows, $receiptId) {
+                // Edit rejimda — mavjud receipt ni yangilash
+                if ($receiptId) {
+                    $receipt = Receipt::findOrFail($receiptId);
+                    $receipt->devices()->detach();
+
+                    $row = $rows[0];
                     $itemId = $row['item_id'];
 
-                    // Barcodes → devices
-                    $barcodes = $row['barcodes'] ?? '';
-                    $deviceIds = [];
+                    $deviceIds = $this->processBarcodesForItem($row['barcodes'] ?? '', $itemId);
 
-                    if (! empty($barcodes)) {
-                        $barcodeList = array_filter(array_map('trim', explode(',', $barcodes)));
-                        foreach ($barcodeList as $barcode) {
-                            $device = Device::updateOrCreate(
-                                ['barcode' => $barcode],
-                                [
-                                    'factory_number' => $barcode,
-                                    'model_id' => $itemId,
-                                    'status' => DeviceStatusEnum::InStock,
-                                    'device_package_id' => null,
-                                ]
-                            );
-                            $deviceIds[] = $device->id;
-                        }
+                    $totalAmount = (float) ($row['amount'] ?? 1);
+                    if (count($deviceIds) > 0) {
+                        $totalAmount = max($totalAmount, count($deviceIds));
                     }
+
+                    $receipt->update([
+                        'date' => $date,
+                        'item_id' => $itemId,
+                        'warehouse_id' => $warehouseId,
+                        'cost' => (float) ($row['cost'] ?? 0),
+                        'amount' => $totalAmount,
+                    ]);
+
+                    if (! empty($deviceIds)) {
+                        $receipt->devices()->attach($deviceIds);
+
+                        Device::whereIn('id', $deviceIds)
+                            ->update(['status' => DeviceStatusEnum::InStock]);
+                    }
+
+                    return;
+                }
+
+                // Create rejim — yangi receipt lar yaratish
+                foreach ($rows as $row) {
+                    $itemId = $row['item_id'];
+                    $deviceIds = $this->processBarcodesForItem($row['barcodes'] ?? '', $itemId);
 
                     $totalAmount = (float) ($row['amount'] ?? 1);
                     if (count($deviceIds) > 0) {
@@ -114,9 +138,57 @@ class BatchReceiptApp extends Component implements HasMingles
                 }
             });
 
-            return ['success' => true, 'message' => 'Партийный приход сохранен!'];
+            return ['success' => true, 'message' => $receiptId ? 'Приход обновлен!' : 'Партийный приход сохранен!'];
         } catch (\Exception $e) {
             return ['success' => false, 'message' => 'Ошибка: '.$e->getMessage()];
         }
+    }
+
+    private function processBarcodesForItem(string $barcodes, int $itemId): array
+    {
+        $deviceIds = [];
+
+        if (empty($barcodes)) {
+            return $deviceIds;
+        }
+
+        $barcodeList = array_filter(array_map('trim', explode(',', $barcodes)));
+        foreach ($barcodeList as $barcode) {
+            $device = Device::updateOrCreate(
+                ['barcode' => $barcode],
+                [
+                    'factory_number' => $barcode,
+                    'model_id' => $itemId,
+                    'status' => DeviceStatusEnum::InStock,
+                    'device_package_id' => null,
+                ]
+            );
+            $deviceIds[] = $device->id;
+        }
+
+        return $deviceIds;
+    }
+
+    private function loadReceipt(int $receiptId): ?array
+    {
+        $receipt = Receipt::with(['devices', 'item.currency', 'warehouse'])->find($receiptId);
+
+        if (! $receipt) {
+            return null;
+        }
+
+        return [
+            'id' => $receipt->id,
+            'date' => $receipt->date->format('Y-m-d'),
+            'warehouse_id' => $receipt->warehouse_id,
+            'item' => [
+                'item_id' => $receipt->item_id,
+                'item_name' => $receipt->item?->name ?? '',
+                'amount' => $receipt->amount,
+                'cost' => $receipt->cost,
+                'currency' => $receipt->item?->currency?->name ?? '',
+                'barcodes' => $receipt->devices->pluck('barcode')->implode(', '),
+            ],
+        ];
     }
 }
