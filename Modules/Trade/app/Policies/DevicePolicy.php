@@ -3,8 +3,8 @@
 namespace Modules\Trade\Policies;
 
 use App\Models\User;
-use Illuminate\Auth\Access\HandlesAuthorization;
 use Modules\Trade\Models\Device;
+use Illuminate\Auth\Access\HandlesAuthorization;
 
 class DevicePolicy
 {
@@ -15,7 +15,7 @@ class DevicePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->can('view_any_device');
+        return $user->can('view_any_device::resource::device');
     }
 
     /**
@@ -23,7 +23,7 @@ class DevicePolicy
      */
     public function view(User $user, Device $device): bool
     {
-        return $user->can('view_device');
+        return $user->can('view_device::resource::device');
     }
 
     /**
@@ -31,7 +31,7 @@ class DevicePolicy
      */
     public function create(User $user): bool
     {
-        return $user->can('create_device');
+        return $user->can('create_device::resource::device');
     }
 
     /**
@@ -39,7 +39,7 @@ class DevicePolicy
      */
     public function update(User $user, Device $device): bool
     {
-        return $user->can('update_device');
+        return $user->can('update_device::resource::device');
     }
 
     /**
@@ -47,7 +47,7 @@ class DevicePolicy
      */
     public function delete(User $user, Device $device): bool
     {
-        return $user->can('delete_device');
+        return $user->can('delete_device::resource::device');
     }
 
     /**
@@ -55,7 +55,7 @@ class DevicePolicy
      */
     public function deleteAny(User $user): bool
     {
-        return $user->can('delete_any_device');
+        return $user->can('delete_any_device::resource::device');
     }
 
     /**
@@ -63,7 +63,7 @@ class DevicePolicy
      */
     public function forceDelete(User $user, Device $device): bool
     {
-        return $user->can('force_delete_device');
+        return $user->can('force_delete_device::resource::device');
     }
 
     /**
@@ -71,7 +71,7 @@ class DevicePolicy
      */
     public function forceDeleteAny(User $user): bool
     {
-        return $user->can('force_delete_any_device');
+        return $user->can('force_delete_any_device::resource::device');
     }
 
     /**
@@ -79,7 +79,7 @@ class DevicePolicy
      */
     public function restore(User $user, Device $device): bool
     {
-        return $user->can('restore_device');
+        return $user->can('restore_device::resource::device');
     }
 
     /**
@@ -87,7 +87,7 @@ class DevicePolicy
      */
     public function restoreAny(User $user): bool
     {
-        return $user->can('restore_any_device');
+        return $user->can('restore_any_device::resource::device');
     }
 
     /**
@@ -95,7 +95,7 @@ class DevicePolicy
      */
     public function replicate(User $user, Device $device): bool
     {
-        return $user->can('replicate_device');
+        return $user->can('replicate_device::resource::device');
     }
 
     /**
@@ -103,6 +103,6 @@ class DevicePolicy
      */
     public function reorder(User $user): bool
     {
-        return $user->can('reorder_device');
+        return $user->can('reorder_device::resource::device');
     }
 }

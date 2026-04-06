@@ -3,8 +3,8 @@
 namespace Modules\Trade\Policies;
 
 use App\Models\User;
-use Illuminate\Auth\Access\HandlesAuthorization;
 use Modules\Trade\Models\DevicePackage;
+use Illuminate\Auth\Access\HandlesAuthorization;
 
 class DevicePackagePolicy
 {

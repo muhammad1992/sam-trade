@@ -28,13 +28,13 @@ class ListDevicePackages extends ListRecords
                 Action::make('download_sample')
                     ->label('Скачать пример файла')
                     ->action(function () {
-                        $filePath = public_path('assets/excel/barcode_sample.xlsx');
+                        $filePath = public_path('assets/excel/образец_импорта.csv');
 
                         if (! file_exists($filePath)) {
                             abort(404, 'Файл не найден');
                         }
 
-                        return response()->download($filePath, 'barcode_sample.xlsx');
+                        return response()->download($filePath, 'образец_импорта.csv');
                     })
                     ->icon('heroicon-o-arrow-down-on-square')
                     ->color('success')
@@ -51,7 +51,7 @@ class ListDevicePackages extends ListRecords
     private function getImportAction(): Action
     {
         return Action::make('import')
-            ->label('Импортировать Excel')
+            ->label('Импортировать Excel/CSV')
             ->action(function (array $data) {
                 try {
                     $filePath = storage_path('app/public/'.$data['file']);
@@ -86,7 +86,13 @@ class ListDevicePackages extends ListRecords
                     ->required()
                     ->directory('imports')
                     ->disk('public')
-                    ->acceptedFileTypes(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel']),
+                    ->acceptedFileTypes([
+                        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        'application/vnd.ms-excel',
+                        'text/csv',
+                        'text/plain',
+                        'application/csv',
+                    ]),
             ]);
     }
 }

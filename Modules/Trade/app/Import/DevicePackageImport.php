@@ -2,63 +2,63 @@
 
 namespace Modules\Trade\Import;
 
-use Exception;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Concerns\OnEachRow;
-use Maatwebsite\Excel\Row;
+use Maatwebsite\Excel\Concerns\ToCollection;
+use Maatwebsite\Excel\Concerns\WithChunkReading;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
 
-class DevicePackageImport implements OnEachRow
+class DevicePackageImport implements ToCollection, WithChunkReading
 {
-    /**
-     * @throws Exception
-     */
-    public function onRow(Row $row): void
+    public function collection(Collection $rows): void
     {
-        $row = $row->toArray();
+        DB::transaction(function () use ($rows) {
+            foreach ($rows as $row) {
+                $containerNumber = trim((string) ($row[0] ?? '')); // A — konteyner raqami
+                $deviceBarcode = trim((string) ($row[2] ?? ''));    // C — ESN (device barcode)
+                $boxBarcode = trim((string) ($row[3] ?? ''));       // D — package barcode
 
-        $boxBarcode = trim((string) ($row[0] ?? ''));
-        $deviceBarcode = trim((string) ($row[1] ?? ''));
+                if (empty($boxBarcode) || empty($deviceBarcode)) {
+                    continue;
+                }
 
-        if (empty($boxBarcode) || empty($deviceBarcode)) {
-            return;
-        }
+                $modelId = Device::detectModelId($deviceBarcode);
 
-        $modelId = Device::detectModelId($deviceBarcode);
+                if ($modelId === null) {
+                    continue;
+                }
 
-        if ($modelId === null) {
-            return;
-        }
+                $package = DevicePackage::firstOrCreate([
+                    'barcode' => $boxBarcode,
+                ], [
+                    'model_id' => $modelId,
+                    'container_number' => $containerNumber ?: null,
+                ]);
 
-        DB::beginTransaction();
+                if (! empty($containerNumber) && $package->container_number !== $containerNumber) {
+                    $package->update(['container_number' => $containerNumber]);
+                }
 
-        try {
-            $package = DevicePackage::firstOrCreate([
-                'barcode' => $boxBarcode,
-            ], [
-                'model_id' => $modelId,
-            ]);
+                $device = Device::firstOrCreate([
+                    'barcode' => $deviceBarcode,
+                ], [
+                    'device_package_id' => $package->id,
+                    'model_id' => $modelId,
+                    'factory_number' => $deviceBarcode,
+                    'status' => DeviceStatusEnum::Pending->value,
+                ]);
 
-            $device = Device::firstOrCreate([
-                'barcode' => $deviceBarcode,
-            ], [
-                'device_package_id' => $package->id,
-                'model_id' => $modelId,
-                'factory_number' => $deviceBarcode,
-                'status' => DeviceStatusEnum::Pending->value,
-            ]);
-
-            if ($device->device_package_id === null || $device->device_package_id !== $package->id) {
-                $device->update(['device_package_id' => $package->id]);
+                if ($device->device_package_id === null || $device->device_package_id !== $package->id) {
+                    $device->update(['device_package_id' => $package->id]);
+                }
             }
+        });
+    }
 
-            DB::commit();
-        } catch (Exception $e) {
-            DB::rollBack();
-
-            throw $e;
-        }
+    public function chunkSize(): int
+    {
+        return 500;
     }
 }

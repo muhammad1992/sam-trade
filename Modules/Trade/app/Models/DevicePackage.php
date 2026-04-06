@@ -14,6 +14,7 @@ class DevicePackage extends Model
     protected $fillable = [
         'model_id',
         'barcode',
+        'container_number',
         'note',
     ];
 

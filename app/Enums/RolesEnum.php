@@ -10,6 +10,7 @@ enum RolesEnum: string
     case REPAIRMAN = 'repairman';
     case CERTIFIER = 'certifier';
     case SELLER = 'seller';
+    case STOREKEEPER = 'storekeeper';
 
     // extra helper to allow for greater customization of displayed values, without disclosing the name/value data directly
     public function label(): string
@@ -21,6 +22,7 @@ enum RolesEnum: string
             self::REPAIRMAN => 'Ремонтник',
             self::CERTIFIER => 'Сертификатор',
             self::SELLER => 'Продавец',
+            self::STOREKEEPER => 'Складщик',
         };
     }
 
