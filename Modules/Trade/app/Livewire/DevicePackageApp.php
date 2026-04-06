@@ -1,0 +1,121 @@
+<?php
+
+namespace Modules\Trade\Livewire;
+
+use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
+use Ijpatricio\Mingle\Contracts\HasMingles;
+use Illuminate\Support\Facades\DB;
+use Livewire\Component;
+use Modules\Inventory\Enums\DeviceStatusEnum;
+use Modules\Repair\Models\Device;
+use Modules\Repair\Models\DevicePackage;
+use Modules\Trade\Models\Good;
+
+class DevicePackageApp extends Component implements HasMingles
+{
+    use InteractsWithMingles;
+
+    public ?int $packageId = null;
+
+    public function component(): string
+    {
+        return 'Modules/Trade/resources/js/DevicePackageApp/index.js';
+    }
+
+    public function mingleData(): array
+    {
+        $packageData = null;
+        if ($this->packageId) {
+            $packageData = $this->loadPackage($this->packageId);
+        }
+
+        return [
+            'goods' => Good::query()->with('currency')->orderBy('sort_order')->get()->map(fn (Good $g) => [
+                'id' => $g->id,
+                'name' => $g->name,
+            ])->toArray(),
+            'packageId' => $this->packageId,
+            'packageData' => $packageData,
+        ];
+    }
+
+    public function save(array $data): array
+    {
+        if (empty($data['model_id'])) {
+            return ['success' => false, 'message' => 'Выберите товар'];
+        }
+
+        if (empty($data['barcode'])) {
+            return ['success' => false, 'message' => 'Введите штрих-код коробки'];
+        }
+
+        try {
+            DB::transaction(function () use ($data) {
+                $modelId = $data['model_id'];
+
+                if (! empty($data['package_id'])) {
+                    // Edit
+                    $package = DevicePackage::findOrFail($data['package_id']);
+                    $package->update([
+                        'model_id' => $modelId,
+                        'barcode' => $data['barcode'],
+                        'note' => $data['note'] ?? null,
+                    ]);
+
+                    // Eski devices lardan package_id ni olib tashlash
+                    $package->devices()->update(['device_package_id' => null]);
+                } else {
+                    // Create
+                    $package = DevicePackage::create([
+                        'model_id' => $modelId,
+                        'barcode' => $data['barcode'],
+                        'note' => $data['note'] ?? null,
+                    ]);
+                }
+
+                // Devices yaratish/yangilash
+                foreach ($data['devices'] ?? [] as $deviceData) {
+                    if (empty($deviceData['barcode'])) {
+                        continue;
+                    }
+
+                    Device::updateOrCreate(
+                        ['barcode' => $deviceData['barcode']],
+                        [
+                            'factory_number' => $deviceData['factory_number'] ?? $deviceData['barcode'],
+                            'model_id' => $modelId,
+                            'device_package_id' => $package->id,
+                            'status' => DeviceStatusEnum::InStock,
+                        ]
+                    );
+                }
+            });
+
+            $message = ! empty($data['package_id']) ? 'Коробка обновлена!' : 'Коробка создана!';
+
+            return ['success' => true, 'message' => $message];
+        } catch (\Exception $e) {
+            return ['success' => false, 'message' => 'Ошибка: '.$e->getMessage()];
+        }
+    }
+
+    private function loadPackage(int $packageId): ?array
+    {
+        $package = DevicePackage::with(['devices', 'good'])->find($packageId);
+
+        if (! $package) {
+            return null;
+        }
+
+        return [
+            'id' => $package->id,
+            'model_id' => $package->model_id,
+            'barcode' => $package->barcode,
+            'note' => $package->note,
+            'devices' => $package->devices->map(fn (Device $d) => [
+                'barcode' => $d->barcode,
+                'factory_number' => $d->factory_number,
+            ])->toArray(),
+        ];
+    }
+}

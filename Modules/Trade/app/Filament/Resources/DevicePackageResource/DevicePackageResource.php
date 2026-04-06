@@ -6,8 +6,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 use Modules\Repair\Models\DevicePackage;
-use Modules\Trade\Filament\Resources\DevicePackageResource\Pages\CreateDevicePackage;
-use Modules\Trade\Filament\Resources\DevicePackageResource\Pages\EditDevicePackage;
+use Modules\Trade\Filament\Resources\DevicePackageResource\Pages\DevicePackageFormPage;
 use Modules\Trade\Filament\Resources\DevicePackageResource\Pages\ListDevicePackages;
 use Modules\Trade\Filament\Resources\DevicePackageResource\Pages\ViewDevicePackage;
 use Modules\Trade\Filament\Resources\DevicePackageResource\RelationManagers\DevicesRelationManager;
@@ -51,9 +50,9 @@ class DevicePackageResource extends Resource
     {
         return [
             'index' => ListDevicePackages::route('/'),
-            'create' => CreateDevicePackage::route('/create'),
+            'create' => DevicePackageFormPage::route('/create'),
             'view' => ViewDevicePackage::route('/{record}'),
-            'edit' => EditDevicePackage::route('/{record}/edit'),
+            'edit' => DevicePackageFormPage::route('/{record}/edit'),
         ];
     }
 
