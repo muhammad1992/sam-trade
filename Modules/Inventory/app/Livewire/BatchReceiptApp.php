@@ -96,7 +96,7 @@ class BatchReceiptApp extends Component implements HasMingles
         $package = DevicePackage::with('devices')->where('barcode', $barcode)->first();
 
         if (! $package) {
-            return ['found' => false, 'barcode' => $barcode];
+            return ['found' => false, 'isPackage' => true, 'barcode' => $barcode];
         }
 
         $good = Good::find($package->model_id);
@@ -115,14 +115,14 @@ class BatchReceiptApp extends Component implements HasMingles
         ];
     }
 
-    public function save(string $date, int $warehouseId, array $rows, ?int $receiptId = null): array
+    public function save(string $date, int $warehouseId, array $rows, ?int $receiptId = null, ?string $packageBarcode = null): array
     {
         if (empty($rows)) {
             return ['success' => false, 'message' => 'Добавьте хотя бы одно устройство'];
         }
 
         try {
-            DB::transaction(function () use ($date, $warehouseId, $rows, $receiptId) {
+            DB::transaction(function () use ($date, $warehouseId, $rows, $receiptId, $packageBarcode) {
                 // Edit rejimda — mavjud receipt ni yangilash
                 if ($receiptId) {
                     $receipt = Receipt::findOrFail($receiptId);
@@ -153,10 +153,17 @@ class BatchReceiptApp extends Component implements HasMingles
                             ->update(['status' => DeviceStatusEnum::InStock]);
                     }
 
+                    // Korobka barkodi bilan DevicePackage yaratish
+                    if ($packageBarcode && ! empty($deviceIds)) {
+                        $this->linkDevicesToPackage($packageBarcode, $itemId, $deviceIds);
+                    }
+
                     return;
                 }
 
                 // Create rejim — yangi receipt lar yaratish
+                $allDeviceIdsByItem = [];
+
                 foreach ($rows as $row) {
                     $itemId = $row['item_id'];
                     $deviceIds = $this->processBarcodesForItem($row['barcodes'] ?? '', $itemId);
@@ -179,6 +186,15 @@ class BatchReceiptApp extends Component implements HasMingles
 
                         Device::whereIn('id', $deviceIds)
                             ->update(['status' => DeviceStatusEnum::InStock]);
+
+                        $allDeviceIdsByItem[$itemId] = array_merge($allDeviceIdsByItem[$itemId] ?? [], $deviceIds);
+                    }
+                }
+
+                // Korobka barkodi bilan DevicePackage yaratish
+                if ($packageBarcode && ! empty($allDeviceIdsByItem)) {
+                    foreach ($allDeviceIdsByItem as $itemId => $deviceIds) {
+                        $this->linkDevicesToPackage($packageBarcode, $itemId, $deviceIds);
                     }
                 }
             });
@@ -211,6 +227,17 @@ class BatchReceiptApp extends Component implements HasMingles
         }
 
         return $deviceIds;
+    }
+
+    private function linkDevicesToPackage(string $packageBarcode, int $modelId, array $deviceIds): void
+    {
+        $package = DevicePackage::updateOrCreate(
+            ['barcode' => $packageBarcode],
+            ['model_id' => $modelId]
+        );
+
+        Device::whereIn('id', $deviceIds)
+            ->update(['device_package_id' => $package->id]);
     }
 
     private function loadReceipt(int $receiptId): ?array

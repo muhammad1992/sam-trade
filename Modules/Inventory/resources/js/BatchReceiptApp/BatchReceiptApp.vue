@@ -11,6 +11,7 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import InputGroup from 'primevue/inputgroup'
 import InputGroupAddon from 'primevue/inputgroupaddon'
+import Tag from 'primevue/tag'
 import BarcodeListModal from './BarcodeListModal.vue'
 
 const props = defineProps({
@@ -33,6 +34,9 @@ const items = ref([])
 const saving = ref(false)
 const barcodeModalRef = ref(null)
 const editingBarcodeIndex = ref(null)
+const activeBoxItemId = ref(null)
+const activeBoxItemName = ref('')
+const packageBarcode = ref(null)
 
 // Options
 const warehouseOptions = computed(() => warehouses.map(w => ({label: w.name, value: w.id})))
@@ -107,24 +111,18 @@ async function processScan(barcode) {
     try {
         const result = await wire.scanBarcode(barcode)
 
-        // Bo'sh qator bormi — item_id yo'q va barcodes bo'sh
-        const emptyIdx = items.value.findIndex(i => !i.item_id && !i.barcodes)
-
         if (result.found && result.isPackage) {
-            // Korobka skanlandi — barcha devicelarni qo'shish
+            // Korobka skanlandi — aktiv korobka sifatida saqlash
+            activeBoxItemId.value = result.item_id
+            activeBoxItemName.value = result.item_name
+            packageBarcode.value = barcode
+
             const packageBarcodes = result.barcodes || ''
             const existingIdx = items.value.findIndex(i => i.item_id === result.item_id)
             if (existingIdx >= 0) {
                 items.value[existingIdx].amount = (parseFloat(items.value[existingIdx].amount) || 0) + result.amount
                 const prev = items.value[existingIdx].barcodes || ''
                 items.value[existingIdx].barcodes = prev ? prev + ', ' + packageBarcodes : packageBarcodes
-            } else if (emptyIdx >= 0) {
-                items.value[emptyIdx].item_id = result.item_id
-                items.value[emptyIdx].item_name = result.item_name
-                items.value[emptyIdx].amount = result.amount
-                items.value[emptyIdx].cost = parseFloat(result.cost) || 0
-                items.value[emptyIdx].currency = result.currency || ''
-                items.value[emptyIdx].barcodes = packageBarcodes
             } else {
                 items.value.push({
                     item_id: result.item_id,
@@ -135,32 +133,24 @@ async function processScan(barcode) {
                     barcodes: packageBarcodes,
                 })
             }
-            toast.add({severity: 'success', summary: 'Коробка', detail: `${result.item_name} — ${result.amount} шт.`, life: 3000})
-        } else if (result.found) {
-            // Same item_id exists? → increment amount + append barcode
-            const existingIdx = items.value.findIndex(i => i.item_id === result.item_id)
-            if (existingIdx >= 0) {
-                items.value[existingIdx].amount = (parseFloat(items.value[existingIdx].amount) || 1) + 1
-                const prev = items.value[existingIdx].barcodes || ''
-                items.value[existingIdx].barcodes = prev ? prev + ', ' + barcode : barcode
-            } else if (emptyIdx >= 0) {
-                // Bo'sh qatorni to'ldirish
-                items.value[emptyIdx].item_id = result.item_id
-                items.value[emptyIdx].item_name = result.item_name
-                items.value[emptyIdx].amount = 1
-                items.value[emptyIdx].cost = parseFloat(result.cost) || 0
-                items.value[emptyIdx].currency = result.currency || ''
-                items.value[emptyIdx].barcodes = barcode
+            toast.add({severity: 'success', summary: 'Коробка активирована', detail: `${result.item_name} — ${result.amount} шт. Сканируйте устройства.`, life: 4000})
+        } else if (result.isPackage && !result.found) {
+            // Korobka bazada topilmadi — yangi korobka sifatida saqlash
+            packageBarcode.value = barcode
+            // Agar mavjud itemlar bo'lsa, birinchisining ma'lumotlarini olish
+            if (items.value.length > 0) {
+                const firstItem = items.value[0]
+                activeBoxItemId.value = firstItem.item_id
+                activeBoxItemName.value = firstItem.item_name
+                toast.add({severity: 'success', summary: 'Новая коробка', detail: `${barcode} — привязана к ${firstItem.item_name}`, life: 4000})
             } else {
-                items.value.push({
-                    item_id: result.item_id,
-                    item_name: result.item_name,
-                    amount: 1,
-                    cost: parseFloat(result.cost) || 0,
-                    currency: result.currency || '',
-                    barcodes: barcode,
-                })
+                activeBoxItemId.value = null
+                activeBoxItemName.value = ''
+                toast.add({severity: 'info', summary: 'Новая коробка', detail: `${barcode} — сканируйте устройства для привязки`, life: 4000})
             }
+        } else if (result.found) {
+            // Topilgan device — o'z tovariga qo'shish
+            addBarcodeToItem(result.item_id, result.item_name, parseFloat(result.cost) || 0, result.currency || '', barcode)
         } else {
             const detectedId = result.item_id || null
             const detectedName = result.item_name || ''
@@ -169,47 +159,43 @@ async function processScan(barcode) {
 
             if (detectedId) {
                 // detectModelId orqali tovar aniqlandi
-                const existingIdx = items.value.findIndex(i => i.item_id === detectedId)
-                if (existingIdx >= 0) {
-                    items.value[existingIdx].amount = (parseFloat(items.value[existingIdx].amount) || 1) + 1
-                    const prev = items.value[existingIdx].barcodes || ''
-                    items.value[existingIdx].barcodes = prev ? prev + ', ' + barcode : barcode
-                } else if (emptyIdx >= 0) {
-                    items.value[emptyIdx].item_id = detectedId
-                    items.value[emptyIdx].item_name = detectedName
-                    items.value[emptyIdx].amount = 1
-                    items.value[emptyIdx].cost = detectedCost
-                    items.value[emptyIdx].currency = detectedCurrency
-                    items.value[emptyIdx].barcodes = barcode
-                } else {
-                    items.value.push({
-                        item_id: detectedId,
-                        item_name: detectedName,
-                        amount: 1,
-                        cost: detectedCost,
-                        currency: detectedCurrency,
-                        barcodes: barcode,
-                    })
-                }
-                toast.add({severity: 'success', summary: 'Товар определён', detail: `${detectedName}`, life: 3000})
+                addBarcodeToItem(detectedId, detectedName, detectedCost, detectedCurrency, barcode)
+                toast.add({severity: 'success', summary: 'Товар определён', detail: detectedName, life: 3000})
+            } else if (activeBoxItemId.value) {
+                // Noma'lum device — aktiv korobkaga biriktirish
+                const good = findGood(activeBoxItemId.value)
+                addBarcodeToItem(
+                    activeBoxItemId.value,
+                    activeBoxItemName.value,
+                    good ? parseFloat(good.cost) || 0 : 0,
+                    good ? good.currency || '' : '',
+                    barcode
+                )
+                toast.add({severity: 'success', summary: 'Привязано к коробке', detail: `${barcode} → ${activeBoxItemName.value}`, life: 3000})
             } else {
-                if (emptyIdx >= 0) {
-                    items.value[emptyIdx].barcodes = barcode
-                } else {
-                    items.value.push({
-                        item_id: null,
-                        item_name: '',
-                        amount: 1,
-                        cost: 0,
-                        currency: '',
-                        barcodes: barcode,
-                    })
-                }
-                toast.add({severity: 'info', summary: 'Новое устройство', detail: `${barcode} не найден. Выберите товар.`, life: 4000})
+                toast.add({severity: 'warn', summary: 'Сначала сканируйте коробку', detail: `${barcode} — не удалось определить товар. Сначала отсканируйте коробку.`, life: 5000})
             }
         }
     } catch (e) {
         toast.add({severity: 'error', summary: 'Ошибка', detail: e.message, life: 3000})
+    }
+}
+
+function addBarcodeToItem(itemId, itemName, cost, currency, barcode) {
+    const existingIdx = items.value.findIndex(i => i.item_id === itemId)
+    if (existingIdx >= 0) {
+        items.value[existingIdx].amount = (parseFloat(items.value[existingIdx].amount) || 1) + 1
+        const prev = items.value[existingIdx].barcodes || ''
+        items.value[existingIdx].barcodes = prev ? prev + ', ' + barcode : barcode
+    } else {
+        items.value.push({
+            item_id: itemId,
+            item_name: itemName,
+            amount: 1,
+            cost: cost,
+            currency: currency,
+            barcodes: barcode,
+        })
     }
 }
 
@@ -240,15 +226,11 @@ function onBarcodesUpdate(val) {
     }
 }
 
-function addItem() {
-    items.value.push({
-        item_id: null,
-        item_name: '',
-        amount: 1,
-        cost: 0,
-        currency: '',
-        barcodes: '',
-    })
+function clearActiveBox() {
+    activeBoxItemId.value = null
+    activeBoxItemName.value = ''
+    packageBarcode.value = null
+    toast.add({severity: 'info', summary: 'Коробка сброшена', detail: 'Сканируйте новую коробку', life: 3000})
 }
 
 function formatDate(d) {
@@ -278,12 +260,15 @@ async function save() {
             barcodes: i.barcodes || '',
         }))
 
-        const result = await wire.save(formatDate(date.value), warehouseId.value, data, props.mingleData.receiptId || null)
+        const result = await wire.save(formatDate(date.value), warehouseId.value, data, props.mingleData.receiptId || null, packageBarcode.value || null)
 
         if (result.success) {
             toast.add({severity: 'success', summary: result.message, life: 3000})
             if (!isEdit) {
                 items.value = []
+                activeBoxItemId.value = null
+                activeBoxItemName.value = ''
+                packageBarcode.value = null
             }
         } else {
             toast.add({severity: 'error', summary: result.message, life: 5000})
@@ -316,9 +301,24 @@ async function save() {
             </div>
         </div>
 
+        <!-- Aktiv korobka indikatori -->
+        <div v-if="packageBarcode" class="mb-4 flex items-center gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3 dark:border-green-800 dark:bg-green-900/30">
+            <i class="pi pi-box text-xl text-green-600 dark:text-green-400"></i>
+            <div class="flex-1">
+                <span class="text-sm text-green-800 dark:text-green-300">Активная коробка:</span>
+                <strong class="ml-2 text-green-900 dark:text-green-100">{{ packageBarcode }}</strong>
+                <span v-if="activeBoxItemName" class="ml-2 text-sm text-green-700 dark:text-green-400">({{ activeBoxItemName }})</span>
+            </div>
+            <Button icon="pi pi-times" severity="secondary" text rounded size="small" @click="clearActiveBox" />
+        </div>
+        <div v-else class="mb-4 flex items-center gap-3 rounded-lg border border-yellow-200 bg-yellow-50 px-4 py-3 dark:border-yellow-800 dark:bg-yellow-900/30">
+            <i class="pi pi-info-circle text-xl text-yellow-600 dark:text-yellow-400"></i>
+            <span class="text-sm text-yellow-800 dark:text-yellow-300">Сканируйте коробку, чтобы привязать устройства</span>
+        </div>
+
         <!-- Jadval -->
         <DataTable :value="items" stripedRows showGridlines class="mb-4"
-                   emptyMessage="Отсканируйте штрих-код или добавьте товар вручную">
+                   emptyMessage="Отсканируйте коробку, затем устройства">
             <Column header="#" style="width: 50px">
                 <template #body="{index}">{{ index + 1 }}</template>
             </Column>
@@ -365,9 +365,7 @@ async function save() {
             </Column>
         </DataTable>
 
-        <div class="mb-4 text-center">
-            <Button label="Добавить товар" icon="pi pi-plus" severity="secondary" outlined @click="addItem" />
-        </div>
+
 
         <!-- Footer -->
         <div class="mt-4 flex items-center justify-between">
