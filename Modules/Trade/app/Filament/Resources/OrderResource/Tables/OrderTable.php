@@ -268,7 +268,7 @@ class OrderTable
                     ->icon('heroicon-o-printer')
                     ->color('info')
                     ->button()
-                    ->tooltip('Квитанция')
+                    ->tooltip('Квитанция (QZ Tray)')
                     ->modalContent(fn (Order $record) => view(
                         'filament.pages.actions.print-order-receipt',
                         ['order' => $record],
@@ -277,6 +277,14 @@ class OrderTable
                     ->modalCancelAction(false)
                     ->closeModalByClickingAway()
                     ->closeModalByEscaping(),
+                Action::make('receipt-html')
+                    ->label('')
+                    ->icon('heroicon-o-document-text')
+                    ->color('gray')
+                    ->button()
+                    ->tooltip('Квитанция (HTML)')
+                    ->url(fn (Order $record) => route('orders.receipt', $record))
+                    ->openUrlInNewTab(),
                 DeleteAction::make()
                     ->button()
                     ->label(''),

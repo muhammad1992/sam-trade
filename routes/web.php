@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\OrderReceiptController;
 use App\Http\Controllers\QzTrayController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,5 +28,9 @@ Route::view('profile', 'profile')
     ->name('profile');
 
 Route::get('/api/qz-tray/sign', [QzTrayController::class, 'signMessage']);
+
+Route::get('/orders/{order}/receipt', [OrderReceiptController::class, 'show'])
+    ->middleware(['auth'])
+    ->name('orders.receipt');
 
 require __DIR__.'/auth.php';
