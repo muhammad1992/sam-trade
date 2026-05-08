@@ -244,29 +244,29 @@
         <div class="divider"></div>
 
         <div class="row">
-            <span class="label">Sana:</span>
+            <span class="label">Дата:</span>
             <span class="value">{{ \Illuminate\Support\Carbon::parse($order->date)->format('Y-m-d') }}</span>
         </div>
         <div class="row">
-            <span class="label">Mijoz:</span>
+            <span class="label">Клиент:</span>
             <span class="value">{{ $order->customer?->name ?? '—' }}</span>
         </div>
 
         <div class="divider"></div>
 
-        <div class="section-title">Mahsulotlar</div>
+        <div class="section-title">Товары</div>
 
         @foreach ($order->items as $item)
             <div class="item">
                 <div class="item-name">{{ $item->item->name }}</div>
-                <div class="item-amount">{{ (int) $item->amount }} dona</div>
+                <div class="item-amount">{{ (int) $item->amount }} шт</div>
             </div>
         @endforeach
 
         @if (filled($order->delivery_information))
             <div class="divider"></div>
 
-            <div class="section-title">Yetkazib berish malumotlari</div>
+            <div class="section-title">Информация о доставке</div>
 
             <div class="item delivery-info">{{ $order->delivery_information }}</div>
         @endif
@@ -274,7 +274,7 @@
         <div class="divider"></div>
 
         <div class="footer">
-            XARIDINGIZ UCHUN RAXMAT!
+            СПАСИБО ЗА ПОКУПКУ!
         </div>
     </div>
 
