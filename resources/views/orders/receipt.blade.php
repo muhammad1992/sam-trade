@@ -1,3 +1,62 @@
+@php
+    /**
+     * Logoni 1-bit qora-oq rasmga aylantirib base64 qaytaradi.
+     * Thermal printerlar grayscale piksellari xira chiqaradi —
+     * shuning uchun threshold orqali har piksel yo qora yo oq qilinadi.
+     */
+    if (!function_exists('getReceiptLogoBase64')) {
+        function getReceiptLogoBase64(): ?string {
+            $path = public_path('images/logo3.png');
+            if (!file_exists($path)) {
+                return null;
+            }
+
+            $cachePath = storage_path('app/receipt-logo.png');
+            if (!file_exists($cachePath) || filemtime($cachePath) < filemtime($path)) {
+                if (extension_loaded('imagick')) {
+                    $img = new \Imagick($path);
+                    if ($img->getImageAlphaChannel()) {
+                        $bg = new \Imagick();
+                        $bg->newImage($img->getImageWidth(), $img->getImageHeight(), new \ImagickPixel('white'));
+                        $bg->compositeImage($img, \Imagick::COMPOSITE_OVER, 0, 0);
+                        $img = $bg;
+                    }
+                    $img->setImageColorspace(\Imagick::COLORSPACE_GRAY);
+                    $img->thresholdImage(0.65 * \Imagick::getQuantum());
+                    $img->setImageFormat('png');
+                    $img->setImageType(\Imagick::IMGTYPE_BILEVEL);
+                    file_put_contents($cachePath, $img->getImageBlob());
+                } else {
+                    $src = imagecreatefrompng($path);
+                    $w = imagesx($src);
+                    $h = imagesy($src);
+                    imagepalettetotruecolor($src);
+                    $dst = imagecreatetruecolor($w, $h);
+                    imagefilledrectangle($dst, 0, 0, $w, $h, imagecolorallocate($dst, 255, 255, 255));
+                    imagecopy($dst, $src, 0, 0, 0, 0, $w, $h);
+                    for ($y = 0; $y < $h; $y++) {
+                        for ($x = 0; $x < $w; $x++) {
+                            $rgb = imagecolorat($dst, $x, $y);
+                            $r = ($rgb >> 16) & 0xFF;
+                            $g = ($rgb >> 8) & 0xFF;
+                            $b = $rgb & 0xFF;
+                            $luma = ($r * 0.299 + $g * 0.587 + $b * 0.114);
+                            $color = $luma < 165 ? imagecolorallocate($dst, 0, 0, 0) : imagecolorallocate($dst, 255, 255, 255);
+                            imagesetpixel($dst, $x, $y, $color);
+                        }
+                    }
+                    imagepng($dst, $cachePath);
+                    imagedestroy($src);
+                    imagedestroy($dst);
+                }
+            }
+
+            return 'data:image/png;base64,' . base64_encode(file_get_contents($cachePath));
+        }
+    }
+
+    $logoBase64 = getReceiptLogoBase64();
+@endphp
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -43,8 +102,7 @@
             width: 60mm;
             max-height: 30mm;
             object-fit: contain;
-            image-rendering: -webkit-optimize-contrast;
-            image-rendering: crisp-edges;
+            image-rendering: pixelated;
         }
 
         .company {
@@ -169,8 +227,8 @@
 
     <div class="receipt">
         <div class="center">
-            @if (file_exists(public_path('images/logo3.png')))
-                <img src="{{ asset('images/logo3.png') }}" alt="Logo" class="logo">
+            @if ($logoBase64)
+                <img src="{{ $logoBase64 }}" alt="Logo" class="logo">
             @endif
             <div class="company">SAM ELEKTROHISOBLAGICH MCHJ</div>
             <div class="address">
