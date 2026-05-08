@@ -19,12 +19,14 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
+use Illuminate\Support\HtmlString;
 use Modules\Cash\Models\Currency;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
 use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 use Modules\Trade\Models\Order;
+use Modules\Trade\Models\OrderItem;
 use Modules\Trade\Observers\OrderObserver;
 
 class OrderTable
@@ -135,11 +137,41 @@ class OrderTable
                         }
 
                         return $record->items
-                            ->map(fn ($item) => "{$item->item->name} - " . (int) $item->amount . ' шт')
+                            ->map(fn ($item) => "{$item->item->name} - ".(int) $item->amount.' шт')
                             ->join('<br>');
                     })
                     ->html()
-                    ->limit(200, end: ' (more)'),
+                    ->limit(200, end: ' (more)')
+                    ->summarize([
+                        Summarizer::make('products_breakdown')
+                            ->hiddenLabel()
+                            ->using(function ($query): HtmlString {
+                                $orderIds = (clone $query)->pluck('id');
+
+                                if ($orderIds->isEmpty()) {
+                                    return new HtmlString('—');
+                                }
+
+                                $items = OrderItem::query()
+                                    ->whereIn('order_id', $orderIds)
+                                    ->selectRaw('item_id, SUM(amount) AS total_amount')
+                                    ->groupBy('item_id')
+                                    ->with('item:id,name')
+                                    ->get();
+
+                                if ($items->isEmpty()) {
+                                    return new HtmlString('—');
+                                }
+
+                                $total = (int) $items->sum('total_amount');
+
+                                $lines = $items
+                                    ->map(fn ($row) => e(optional($row->item)->name ?? '—').' - '.(int) $row->total_amount.' шт')
+                                    ->implode('<br>');
+
+                                return new HtmlString($lines.'<br><strong>Всего: '.$total.' шт</strong>');
+                            }),
+                    ]),
 
                 SelectColumn::make('status')
                     ->label('Статус')
