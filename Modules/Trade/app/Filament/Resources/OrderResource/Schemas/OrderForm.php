@@ -114,6 +114,7 @@ class OrderForm
                                     $component->state("Имя: \nТелефон: \nАдрес: \nВремя доставки: ");
                                 }
                             })
+                            ->extraInputAttributes(['style' => 'font-size: 0.9rem; line-height: 1.3;'])
                             ->visible(fn (Get $get) => (bool) $get('has_delivery_information')),
                     ]),
 
