@@ -14,23 +14,32 @@
         }
     }
 
-    $itemsStr = '';
-    foreach ($order->items as $item) {
-        $itemsStr .= $item->item->name . "\n" . '          ' . (int) $item->amount . " dona\n";
-    }
-
-    $headerStr = "SAM ELEKTROHISOBLAGICH MCHJ\n"
-        . "SAMARQAND VILOYATI, SAMARQAND\n"
-        . "SHAHAR, AMIR TEMUR 152-UY\n\n"
-        . 'Sana:           ' . \Illuminate\Support\Carbon::parse($order->date)->format('Y-m-d') . "\n"
-        . 'Mijoz:          ' . ($order->customer?->name ?? '—') . "\n\n"
+    // Canvas (image) — supports any Unicode (Cyrillic etc.)
+    $canvasStr = 'Sana:  ' . \Illuminate\Support\Carbon::parse($order->date)->format('Y-m-d') . "\n"
+        . 'Mijoz: ' . ($order->customer?->name ?? '—') . "\n\n"
         . "-----------------------\n"
         . "Заказ\n\n";
 
+    foreach ($order->items as $item) {
+        $canvasStr .= $item->item->name . "\n" . '          ' . (int) $item->amount . " dona\n";
+    }
+
+    // Raw plain (ASCII only — printer codepage) — header company info
+    $headerStr = "SAM ELEKTROHISOBLAGICH MCHJ\n"
+        . "SAMARQAND VILOYATI, SAMARQAND\n"
+        . "SHAHAR, AMIR TEMUR 152-UY\n\n";
+
     $footerStr = "\n-----------------------\n\nXARIDINGIZ UCHUN RAXMAT!\n\n\n\n\n";
+
+    $logoBase64 = getLogoBase64();
 @endphp
 
-<div x-data="PrintOrderReceipt">
+<div x-data="PrintOrderReceipt({
+    headerStr: {{ Js::from($headerStr) }},
+    canvasStr: {{ Js::from($canvasStr) }},
+    footerStr: {{ Js::from($footerStr) }},
+    logoBase64: {{ Js::from($logoBase64) }},
+})">
     <label for="printer-select" class="font-bold">Выберите принтер:</label>
     <x-filament::input.wrapper>
         <x-filament::input.select id="printer-select" x-model="selectedPrinter">
@@ -50,7 +59,7 @@
         </x-filament::button>
     </div>
 
-    <canvas id="myCanvas" width="576" height="800" style="display: none;"></canvas>
+    <canvas x-ref="canvas" width="576" height="800" style="display: none;"></canvas>
 </div>
 
 @script
@@ -93,103 +102,50 @@
     const getPrinters = async () => {
         await connectQZTray();
         return qz.printers.find();
-    }
+    };
 
-    const printLabel = async (printerName) => {
-        const config = qz.configs.create(printerName, {encoding: 'UTF-8'});
+    function wrapText(context, text, x, y, maxCharsPerLine, lineHeight) {
+        const lines = text.split('\n');
+        let newY = y;
 
-        const data = [
-            {type: 'raw', format: 'hex', data: '1B40'}, // ESC @ printer reset
-        ];
-        await qz.print(config, data).then(async () => {
+        lines.forEach(line => {
+            let currentLine = '';
+            let isFirstLineOfItem = true;
+            const words = line.split(' ');
 
-            const imagePrintData = [
-                {type: 'pixel', format: 'image', flavor: 'base64', data: '{{getLogoBase64()}}', options: {}}
-            ];
+            for (let i = 0; i < words.length; i++) {
+                const word = words[i];
+                const testLine = currentLine.length > 0 ? currentLine + ' ' + word : word;
 
-            await qz.print(config, imagePrintData).then(async () => {
-                const headerData = [
-                    {
-                        type: 'raw',
-                        format: 'plain',
-                        data: {{ Js::from($headerStr) }},
-                    },
-                ];
+                if (testLine.length <= maxCharsPerLine) {
+                    currentLine = testLine;
+                } else {
+                    const xPos = isFirstLineOfItem ? x : x + 15;
+                    context.fillText(currentLine, xPos, newY);
+                    newY += lineHeight;
 
-                await qz.print(config, headerData)
-            }).then(async () => {
-                const canvas = document.getElementById('myCanvas');
-                const ctx = canvas.getContext('2d');
-
-                const scale = 2;
-                canvas.width = 384 * scale;
-                canvas.height = 600 * scale;
-                ctx.scale(scale, scale);
-
-                ctx.fillStyle = "black";
-                ctx.font = "28px Arial";
-
-                function wrapText(context, text, x, y, maxCharsPerLine, lineHeight) {
-                    const lines = text.split('\n');
-                    let newY = y;
-
-                    lines.forEach(line => {
-                        let currentLine = '';
-                        let isFirstLineOfItem = true;
-                        const words = line.split(' ');
-
-                        for (let i = 0; i < words.length; i++) {
-                            const word = words[i];
-                            const testLine = currentLine.length > 0 ? currentLine + ' ' + word : word;
-
-                            if (testLine.length <= maxCharsPerLine) {
-                                currentLine = testLine;
-                            } else {
-                                const xPos = isFirstLineOfItem ? x : x + 15;
-                                context.fillText(currentLine, xPos, newY);
-                                newY += lineHeight;
-
-                                currentLine = word;
-                                isFirstLineOfItem = false;
-                            }
-                        }
-
-                        const xPos = isFirstLineOfItem ? x : x + 15;
-                        context.fillText(currentLine, xPos, newY);
-                        newY += lineHeight;
-                    });
-
-                    return newY;
+                    currentLine = word;
+                    isFirstLineOfItem = false;
                 }
+            }
 
-                wrapText(ctx, {{ Js::from($itemsStr) }}, 10, 50, 32, 30);
-
-                const base64data = canvas.toDataURL('image/png').split(',')[1];
-
-                const imagePrintData = [
-                    {type: 'pixel', format: 'image', flavor: 'base64', data: base64data, options: {}}
-                ];
-
-                await qz.print(config, imagePrintData)
-            }).then(async () => {
-                const data = [
-                    {
-                        type: 'raw',
-                        format: 'plain',
-                        data: {{ Js::from($footerStr) }},
-                    }
-                ];
-
-                await qz.print(config, data)
-            });
+            const xPos = isFirstLineOfItem ? x : x + 15;
+            context.fillText(currentLine, xPos, newY);
+            newY += lineHeight;
         });
+
+        return newY;
     }
 
-    Alpine.data('PrintOrderReceipt', () => ({
+    Alpine.data('PrintOrderReceipt', (data) => ({
         printers: [],
         selectedPrinter: '',
+        headerStr: data.headerStr,
+        canvasStr: data.canvasStr,
+        footerStr: data.footerStr,
+        logoBase64: data.logoBase64,
         async init() {
-            this.$wire.$refresh()
+            this.$wire.$refresh();
             this.printers = await getPrinters();
 
             const selected = window.localStorage.getItem('selectedPrinter');
@@ -199,20 +155,67 @@
 
             this.$watch('selectedPrinter', value => value && localStorage.setItem('selectedPrinter', value));
         },
+        async printLabel(printerName) {
+            const config = qz.configs.create(printerName, {encoding: 'UTF-8'});
+
+            // ESC @ printer reset
+            await qz.print(config, [
+                {type: 'raw', format: 'hex', data: '1B40'},
+            ]);
+
+            // Logo
+            await qz.print(config, [
+                {type: 'pixel', format: 'image', flavor: 'base64', data: this.logoBase64, options: {}},
+            ]);
+
+            // Header (raw plain)
+            await qz.print(config, [
+                {type: 'raw', format: 'plain', data: this.headerStr},
+            ]);
+
+            // Cyrillic + items via canvas (printer raw doesn't support Unicode)
+            const canvas = this.$refs.canvas;
+            const ctx = canvas.getContext('2d');
+
+            // Estimate height based on number of lines (lineHeight 30, +50 top padding)
+            const lineCount = (this.canvasStr.match(/\n/g) || []).length + 1;
+            const estimatedHeight = Math.max(600, 50 + lineCount * 30 + 50);
+
+            const scale = 2;
+            canvas.width = 384 * scale;
+            canvas.height = estimatedHeight * scale;
+            ctx.scale(scale, scale);
+
+            ctx.fillStyle = 'black';
+            ctx.font = '28px Arial';
+
+            wrapText(ctx, this.canvasStr, 10, 50, 32, 30);
+
+            const base64data = canvas.toDataURL('image/png').split(',')[1];
+
+            await qz.print(config, [
+                {type: 'pixel', format: 'image', flavor: 'base64', data: base64data, options: {}},
+            ]);
+
+            // Footer (raw plain)
+            await qz.print(config, [
+                {type: 'raw', format: 'plain', data: this.footerStr},
+            ]);
+        },
         print() {
             if (!this.selectedPrinter) {
                 alert('Пожалуйста, выберите принтер для печати.');
                 return;
             }
 
-            printLabel(this.selectedPrinter)
+            this.printLabel(this.selectedPrinter)
                 .then(() => {
                     console.log('Print job sent successfully');
                 })
                 .catch(error => {
                     console.error(error);
                 });
-        }
-    }))
+        },
+    }));
 </script>
 @endscript
