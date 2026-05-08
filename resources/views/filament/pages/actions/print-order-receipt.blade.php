@@ -15,10 +15,10 @@
     }
 
     // Canvas (image) — supports any Unicode (Cyrillic etc.)
-    $canvasStr = 'Sana:  ' . \Illuminate\Support\Carbon::parse($order->date)->format('Y-m-d') . "\n"
+    $canvasStr = 'Sana: ' . \Illuminate\Support\Carbon::parse($order->date)->format('Y-m-d') . "\n"
         . 'Mijoz: ' . ($order->customer?->name ?? '—') . "\n\n"
         . "-----------------------\n"
-        . "Заказ\n\n";
+        . "Mahsulotlar\n\n";
 
     foreach ($order->items as $item) {
         $canvasStr .= $item->item->name . "\n" . '          ' . (int) $item->amount . " dona\n";
