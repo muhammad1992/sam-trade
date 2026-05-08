@@ -245,7 +245,7 @@
 
         <div class="row">
             <span class="label">Дата:</span>
-            <span class="value">{{ \Illuminate\Support\Carbon::parse($order->date)->format('Y-m-d') }}</span>
+            <span class="value">{{ \Illuminate\Support\Carbon::parse($order->date)->format('d.m.Y') }}</span>
         </div>
         <div class="row">
             <span class="label">Клиент:</span>
