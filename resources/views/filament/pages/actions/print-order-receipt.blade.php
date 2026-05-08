@@ -16,8 +16,17 @@
 
     $itemsStr = '';
     foreach ($order->items as $item) {
-        $itemsStr .= $item->item->name . "\n" . '          ' . (int) $item->amount . " sht\n";
+        $itemsStr .= $item->item->name . "\n" . '          ' . (int) $item->amount . " dona\n";
     }
+
+    $headerStr = "SAM ELEKTROHISOBLAGICH MCHJ\n"
+        . "SAMARQAND VILOYATI, SAMARQAND\n"
+        . "SHAHAR, AMIR TEMUR 152-UY\n\n"
+        . 'Sana:           ' . \Illuminate\Support\Carbon::parse($order->date)->format('Y-m-d') . "\n"
+        . 'Mijoz:          ' . ($order->customer?->name ?? '—') . "\n\n"
+        . "-----------------------\n\n";
+
+    $footerStr = "\n-----------------------\n\nXARIDINGIZ UCHUN RAXMAT!\n\n\n\n\n";
 @endphp
 
 <div x-data="PrintOrderReceipt">
@@ -102,16 +111,7 @@
                     {
                         type: 'raw',
                         format: 'plain',
-                        data: `SAM ELEKTROHISOBLAGICH MCHJ
-SAMARQAND VILOYATI, SAMARQAND
-SHAHAR, AMIR TEMUR 152-UY
-
-Sana:           {{ \Illuminate\Support\Carbon::parse($order->date)->format('Y-m-d') }}
-Mijoz:          {{ $order->customer?->name ?? '—' }}
-
------------------------
-\n
-`
+                        data: {{ Js::from($headerStr) }},
                     },
                 ];
 
@@ -175,12 +175,7 @@ Mijoz:          {{ $order->customer?->name ?? '—' }}
                     {
                         type: 'raw',
                         format: 'plain',
-                        data: `
------------------------
-
-XARIDINGIZ UCHUN RAXMAT!
-\n\n\n\n
-`
+                        data: {{ Js::from($footerStr) }},
                     }
                 ];
 
