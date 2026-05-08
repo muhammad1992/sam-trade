@@ -2,11 +2,13 @@
 
 namespace Modules\Inventory\Filament\Resources\OutFlowResource\Pages;
 
-use Modules\Inventory\Filament\Resources\OutFlowResource;
-use Filament\Actions;
+use App\Filament\Concerns\RedirectsToIndex;
 use Filament\Resources\Pages\CreateRecord;
+use Modules\Inventory\Filament\Resources\OutFlowResource;
 
 class CreateOutFlow extends CreateRecord
 {
+    use RedirectsToIndex;
+
     protected static string $resource = OutFlowResource::class;
 }

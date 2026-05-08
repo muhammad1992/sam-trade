@@ -2,11 +2,13 @@
 
 namespace Modules\Inventory\Filament\Resources\RepairUsedPartResource\Pages;
 
-use Modules\Inventory\Filament\Resources\RepairUsedPartResource;
-use Filament\Actions;
+use App\Filament\Concerns\RedirectsToIndex;
 use Filament\Resources\Pages\CreateRecord;
+use Modules\Inventory\Filament\Resources\RepairUsedPartResource;
 
 class CreateRepairUsedPart extends CreateRecord
 {
+    use RedirectsToIndex;
+
     protected static string $resource = RepairUsedPartResource::class;
 }

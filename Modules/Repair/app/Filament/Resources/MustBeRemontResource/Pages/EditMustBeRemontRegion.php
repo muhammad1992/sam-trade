@@ -2,9 +2,9 @@
 
 namespace Modules\Repair\Filament\Resources\MustBeRemontResource\Pages;
 
+use App\Filament\Concerns\RedirectsToIndex;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
-use Modules\Cash\Models\CurrencyRate;
 use Modules\Repair\Filament\Resources\MustBeRemontResource;
 use Modules\Repair\Models\Contragent;
 use Modules\Repair\Models\Device;
@@ -12,6 +12,8 @@ use Modules\Repair\Models\RepairPayment;
 
 class EditMustBeRemontRegion extends EditRecord
 {
+    use RedirectsToIndex;
+
     protected static string $resource = MustBeRemontResource::class;
 
     protected function getHeaderActions(): array
@@ -27,7 +29,7 @@ class EditMustBeRemontRegion extends EditRecord
             'province_id' => $repair->province_id,
             'region_id' => $repair->region_id,
             'comment' => $repair->comment,
-            'defect' => $repair->defect
+            'defect' => $repair->defect,
         ];
 
         $data['contract']['contragent'] = [
@@ -62,7 +64,7 @@ class EditMustBeRemontRegion extends EditRecord
 
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        //contragent
+        // contragent
         $contragentData = [
             'address' => $data['contract']['contragent']['address'],
             'name' => $data['contract']['contragent']['name'],
@@ -73,7 +75,7 @@ class EditMustBeRemontRegion extends EditRecord
             Contragent::find($record->contract->contragent->id)->update($contragentData);
         }
 
-        //device
+        // device
         $deviceData = [
             'factory_number' => $data['device']['factory_number'],
             'model_id' => $data['device']['model_id'],
@@ -81,7 +83,7 @@ class EditMustBeRemontRegion extends EditRecord
 
         Device::find($record->device->id)->update($deviceData);
 
-        //repair
+        // repair
         $repairData = [
             'region_id' => $data['region_id'],
             'province_id' => $data['province_id'],
@@ -91,8 +93,8 @@ class EditMustBeRemontRegion extends EditRecord
 
         $record->update($repairData);
 
-        //payment
-        if (!empty($data['payments'])) {
+        // payment
+        if (! empty($data['payments'])) {
             $existingIds = [];
 
             foreach ($data['payments'] as $paymentItem) {
@@ -104,7 +106,7 @@ class EditMustBeRemontRegion extends EditRecord
                             'id' => $paymentItem['id'],
                         ])->first();
                 } else {
-                    $payment = new RepairPayment();
+                    $payment = new RepairPayment;
                 }
 
                 $payment->fill([

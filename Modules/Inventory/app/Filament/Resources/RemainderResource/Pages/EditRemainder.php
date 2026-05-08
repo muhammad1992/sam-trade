@@ -2,13 +2,15 @@
 
 namespace Modules\Inventory\Filament\Resources\RemainderResource\Pages;
 
+use App\Filament\Concerns\RedirectsToIndex;
 use Filament\Actions\DeleteAction;
-use Modules\Inventory\Filament\Resources\RemainderResource;
-use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
+use Modules\Inventory\Filament\Resources\RemainderResource;
 
 class EditRemainder extends EditRecord
 {
+    use RedirectsToIndex;
+
     protected static string $resource = RemainderResource::class;
 
     protected function getHeaderActions(): array

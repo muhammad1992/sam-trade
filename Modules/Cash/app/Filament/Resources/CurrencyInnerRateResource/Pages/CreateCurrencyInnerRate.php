@@ -2,11 +2,13 @@
 
 namespace Modules\Cash\Filament\Resources\CurrencyInnerRateResource\Pages;
 
-use Modules\Cash\Filament\Resources\CurrencyInnerRateResource;
-use Filament\Actions;
+use App\Filament\Concerns\RedirectsToIndex;
 use Filament\Resources\Pages\CreateRecord;
+use Modules\Cash\Filament\Resources\CurrencyInnerRateResource;
 
 class CreateCurrencyInnerRate extends CreateRecord
 {
+    use RedirectsToIndex;
+
     protected static string $resource = CurrencyInnerRateResource::class;
 }

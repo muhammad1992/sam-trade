@@ -2,11 +2,13 @@
 
 namespace Modules\Repair\Filament\Resources\BeholdenResource\Pages;
 
-use Modules\Repair\Filament\Resources\BeholdenResource;
-use Filament\Actions;
+use App\Filament\Concerns\RedirectsToIndex;
 use Filament\Resources\Pages\CreateRecord;
+use Modules\Repair\Filament\Resources\BeholdenResource;
 
 class CreateBeholden extends CreateRecord
 {
+    use RedirectsToIndex;
+
     protected static string $resource = BeholdenResource::class;
 }

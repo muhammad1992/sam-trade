@@ -2,13 +2,15 @@
 
 namespace Modules\Repair\Filament\Resources\BeholdenResource\Pages;
 
+use App\Filament\Concerns\RedirectsToIndex;
 use Filament\Actions\DeleteAction;
-use Modules\Repair\Filament\Resources\BeholdenResource;
-use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
+use Modules\Repair\Filament\Resources\BeholdenResource;
 
 class EditBeholden extends EditRecord
 {
+    use RedirectsToIndex;
+
     protected static string $resource = BeholdenResource::class;
 
     protected function getHeaderActions(): array

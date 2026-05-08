@@ -2,13 +2,15 @@
 
 namespace Modules\Repair\Filament\Resources\RepairPaymentResource\Pages;
 
+use App\Filament\Concerns\RedirectsToIndex;
 use Filament\Actions\DeleteAction;
-use Modules\Repair\Filament\Resources\RepairPaymentResource;
-use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
+use Modules\Repair\Filament\Resources\RepairPaymentResource;
 
 class EditRepairPayment extends EditRecord
 {
+    use RedirectsToIndex;
+
     protected static string $resource = RepairPaymentResource::class;
 
     protected function getHeaderActions(): array
