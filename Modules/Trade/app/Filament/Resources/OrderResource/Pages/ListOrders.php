@@ -29,16 +29,26 @@ class ListOrders extends ListRecords
     public function getTabs(): array
     {
         return [
-
-            OrderStatusesEnum::NEW->label() => Tab::make()
+            'new' => Tab::make(OrderStatusesEnum::NEW->label())
                 ->query(fn ($query) => $query->whereStatus(OrderStatusesEnum::NEW->value)),
 
-            OrderStatusesEnum::PROCESSING->label() => Tab::make()
+            'processing' => Tab::make(OrderStatusesEnum::PROCESSING->label())
                 ->badge(fn () => Order::whereStatus(OrderStatusesEnum::PROCESSING->value)->count())
                 ->badgeColor('warning')
                 ->query(fn ($query) => $query->whereStatus(OrderStatusesEnum::PROCESSING->value)),
 
-            OrderStatusesEnum::COMPLETED->label() => Tab::make()->query(fn ($query) => $query->whereStatus(OrderStatusesEnum::COMPLETED->value)),
+            'completed' => Tab::make(OrderStatusesEnum::COMPLETED->label())
+                ->query(fn ($query) => $query->whereStatus(OrderStatusesEnum::COMPLETED->value)),
         ];
+    }
+
+    public static function getTabKeyForStatus(?OrderStatusesEnum $status): ?string
+    {
+        return match ($status) {
+            OrderStatusesEnum::NEW => 'new',
+            OrderStatusesEnum::PROCESSING => 'processing',
+            OrderStatusesEnum::COMPLETED => 'completed',
+            default => null,
+        };
     }
 }
