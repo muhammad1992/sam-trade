@@ -4,6 +4,8 @@
 
 @source '../../../app/Filament';
 @source '../../../resources/views/filament';
+@source '../../../Modules/*/app/Filament/**/*.php';
+@source '../../../Modules/*/resources/views/**/*.blade.php';
 @source '../../../Modules/Cash/resources/js/**/*.js';
 @source '../../../Modules/Cash/resources/js/**/*.vue';
 @source '../../../Modules/Trade/resources/js/**/*.js';
