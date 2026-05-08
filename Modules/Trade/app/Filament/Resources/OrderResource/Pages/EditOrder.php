@@ -23,4 +23,16 @@ class EditOrder extends EditRecord
     {
         return [];
     }
+
+    protected function getRedirectUrl(): string
+    {
+        $url = static::$resource::getUrl('index');
+
+        $tabKey = ListOrders::getTabKeyForStatus($this->record->status);
+        if ($tabKey) {
+            $url .= '?tab='.$tabKey;
+        }
+
+        return $url;
+    }
 }

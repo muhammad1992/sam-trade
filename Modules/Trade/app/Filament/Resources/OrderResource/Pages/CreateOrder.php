@@ -11,6 +11,13 @@ class CreateOrder extends CreateRecord
 
     protected function getRedirectUrl(): string
     {
-        return $this->previousUrl ?? static::$resource::getUrl('index');
+        $url = static::$resource::getUrl('index');
+
+        $tabKey = ListOrders::getTabKeyForStatus($this->record->status);
+        if ($tabKey) {
+            $url .= '?tab='.$tabKey;
+        }
+
+        return $url;
     }
 }
