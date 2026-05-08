@@ -5,7 +5,6 @@ namespace Modules\Cash\Filament\Resources\ExpenseResource\Pages;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -56,14 +55,14 @@ class ListExpenses extends ListRecords
                         Grid::make(2)->schema([
                             Select::make('cashbox_id')
                                 ->label('Касса')
-                                ->options(fn () => Cashbox::query()->orderBy('id')->pluck('name', 'id')->all())
+                                ->options(fn() => Cashbox::query()->orderBy('id')->pluck('name', 'id')->all())
                                 ->default(Cashbox::min('id'))
                                 ->required()
                                 ->live(),
 
                             Select::make('currency_id')
                                 ->label('Валюта')
-                                ->options(fn () => Currency::query()->orderBy('id')->pluck('name', 'id')->all())
+                                ->options(fn() => Currency::query()->orderBy('id')->pluck('name', 'id')->all())
                                 ->default(Currency::UZS_ID)
                                 ->required()
                                 ->live(),
@@ -75,16 +74,16 @@ class ListExpenses extends ListRecords
                                 $cashboxId = $get('cashbox_id');
                                 $currencyId = $get('currency_id');
 
-                                if (! $cashboxId || ! $currencyId) {
+                                if (!$cashboxId || !$currencyId) {
                                     return new HtmlString('<span class="text-gray-400">—</span>');
                                 }
 
-                                $balance = self::getCurrentBalance((int) $cashboxId, (int) $currencyId);
+                                $balance = self::getCurrentBalance((int)$cashboxId, (int)$currencyId);
 
                                 return new HtmlString(sprintf(
                                     '<span class="text-2xl font-bold text-gray-900 dark:text-white">%s</span>&nbsp;<span class="text-base text-gray-500">%s</span>',
-                                    e(self::formatAmount($balance, (int) $currencyId)),
-                                    e(self::getCurrencyName((int) $currencyId)),
+                                    e(self::formatAmount($balance, (int)$currencyId)),
+                                    e(self::getCurrencyName((int)$currencyId)),
                                 ));
                             }),
                     ]),
@@ -103,7 +102,7 @@ class ListExpenses extends ListRecords
 
                                 return '';
                             })
-                            ->suffix(fn (Get $get) => self::getCurrencyName((int) $get('currency_id'))),
+                            ->suffix(fn(Get $get) => self::getCurrencyName((int)$get('currency_id'))),
 
                         TextEntry::make('difference_display')
                             ->label('Разница (сумма расхода)')
@@ -112,12 +111,12 @@ class ListExpenses extends ListRecords
                                 $currencyId = $get('currency_id');
                                 $fact = $get('fact_amount');
 
-                                if (! $cashboxId || ! $currencyId || $fact === null || $fact === '') {
+                                if (!$cashboxId || !$currencyId || $fact === null || $fact === '') {
                                     return new HtmlString('<span class="text-gray-400">Введите фактическое количество</span>');
                                 }
 
-                                $balance = self::getCurrentBalance((int) $cashboxId, (int) $currencyId);
-                                $diff = $balance - (float) $fact;
+                                $balance = self::getCurrentBalance((int)$cashboxId, (int)$currencyId);
+                                $diff = $balance - (float)$fact;
 
                                 if ($diff > 0) {
                                     $colorClass = 'text-warning-600 dark:text-warning-400';
@@ -133,8 +132,8 @@ class ListExpenses extends ListRecords
                                 return new HtmlString(sprintf(
                                     '<span class="text-2xl font-bold %s">%s</span>&nbsp;<span class="text-base text-gray-500">%s</span>%s',
                                     $colorClass,
-                                    e(self::formatAmount($diff, (int) $currencyId)),
-                                    e(self::getCurrencyName((int) $currencyId)),
+                                    e(self::formatAmount($diff, (int)$currencyId)),
+                                    e(self::getCurrencyName((int)$currencyId)),
                                     $hint,
                                 ));
                             }),
@@ -150,7 +149,7 @@ class ListExpenses extends ListRecords
 
                             Select::make('category_id')
                                 ->label('Категория')
-                                ->options(fn () => ExpenseCategory::query()->orderBy('name')->pluck('name', 'id')->all())
+                                ->options(fn() => ExpenseCategory::query()->orderBy('name')->pluck('name', 'id')->all())
                                 ->searchable()
                                 ->required(),
                         ]),
@@ -162,8 +161,8 @@ class ListExpenses extends ListRecords
                     ]),
             ])
             ->action(function (array $data): void {
-                $balance = self::getCurrentBalance((int) $data['cashbox_id'], (int) $data['currency_id']);
-                $diff = $balance - (float) $data['fact_amount'];
+                $balance = self::getCurrentBalance((int)$data['cashbox_id'], (int)$data['currency_id']);
+                $diff = $balance - (float)$data['fact_amount'];
 
                 if ($diff <= 0) {
                     Notification::make()
@@ -199,16 +198,16 @@ class ListExpenses extends ListRecords
             ->orderByDesc('date')
             ->first();
 
-        return $row ? (float) $row->amount : 0.0;
+        return $row ? (float)$row->amount : 0.0;
     }
 
     private static function getCurrencyName(?int $currencyId): string
     {
-        if (! $currencyId) {
+        if (!$currencyId) {
             return '';
         }
 
-        return (string) Currency::query()->whereKey($currencyId)->value('name');
+        return (string)Currency::query()->whereKey($currencyId)->value('name');
     }
 
     private static function formatAmount(float $amount, int $currencyId): string
