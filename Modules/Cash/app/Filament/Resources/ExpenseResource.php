@@ -2,31 +2,31 @@
 
 namespace Modules\Cash\Filament\Resources;
 
-use Filament\Schemas\Schema;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\RestoreAction;
-use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\RestoreBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\ForceDeleteBulkAction;
-use Modules\Cash\Filament\Resources\ExpenseResource\Pages\ListExpenses;
-use Modules\Cash\Filament\Resources\ExpenseResource\Pages\CreateExpense;
-use Modules\Cash\Filament\Resources\ExpenseResource\Pages\EditExpense;
-use App\Filament\Resources\ExpenseResource\Pages;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Modules\Cash\Filament\Resources\ExpenseResource\Pages\CreateExpense;
+use Modules\Cash\Filament\Resources\ExpenseResource\Pages\EditExpense;
+use Modules\Cash\Filament\Resources\ExpenseResource\Pages\ListExpenses;
 use Modules\Cash\Models\Cashbox;
+use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\Expense;
 
 class ExpenseResource extends Resource
@@ -36,12 +36,15 @@ class ExpenseResource extends Resource
     protected static ?string $slug = 'expenses';
 
     protected static ?string $label = 'Расход';
+
     protected static ?string $pluralLabel = 'Расход';
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Касса';
+    protected static string|\UnitEnum|null $navigationGroup = 'Касса';
+
     protected static ?int $navigationSort = 6;
+
     protected static ?string $navigationLabel = 'Расход';
 
     public static function form(Schema $schema): Schema
@@ -77,13 +80,13 @@ class ExpenseResource extends Resource
                     ->relationship('cashbox', 'name')
                     ->required(),
 
-//                Placeholder::make('created_at')
-//                    ->label('Дата создания')
-//                    ->content(fn(?Expense $record): string => $record?->created_at?->diffForHumans() ?? '-'),
-//
-//                Placeholder::make('updated_at')
-//                    ->label('Дата последнего изменения')
-//                    ->content(fn(?Expense $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
+                //                Placeholder::make('created_at')
+                //                    ->label('Дата создания')
+                //                    ->content(fn(?Expense $record): string => $record?->created_at?->diffForHumans() ?? '-'),
+                //
+                //                Placeholder::make('updated_at')
+                //                    ->label('Дата последнего изменения')
+                //                    ->content(fn(?Expense $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ])->columns(3);
     }
 
@@ -96,7 +99,13 @@ class ExpenseResource extends Resource
                     ->date(),
 
                 TextColumn::make('amount')
-                    ->label('Сумма'),
+                    ->label('Сумма')
+                    ->alignRight()
+                    ->formatStateUsing(function ($state, Expense $record) {
+                        $decimals = $record->currency_id === Currency::USD_ID ? 2 : 0;
+
+                        return number_format((float) $state, $decimals, '.', ' ');
+                    }),
 
                 TextColumn::make('currency.name')
                     ->label('Валюта')
@@ -132,7 +141,7 @@ class ExpenseResource extends Resource
                     ForceDeleteBulkAction::make(),
                 ]),
             ])
-            ->defaultSort(fn($query) => $query->orderBy('date', 'desc')->orderBy('created_at', 'desc'))
+            ->defaultSort(fn ($query) => $query->orderBy('date', 'desc')->orderBy('created_at', 'desc'))
             ->defaultKeySort(false);
     }
 

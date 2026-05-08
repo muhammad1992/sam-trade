@@ -80,6 +80,9 @@ class DebtorResource extends Resource
 
                         return filled($record->note) ? $record->note : '—';
                     })
+                    ->extraCellAttributes(fn (DebtLedger $record): array => $record->customer_id
+                        ? []
+                        : ['class' => 'bg-warning-100 dark:bg-warning-500/20'])
                     ->searchable(query: function (Builder $query, string $search) {
                         $query->where(function ($q) use ($search) {
                             $q->whereExists(function ($sub) use ($search) {
