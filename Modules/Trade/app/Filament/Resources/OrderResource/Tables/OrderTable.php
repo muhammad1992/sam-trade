@@ -263,6 +263,14 @@ class OrderTable
                     ->color('info')
                     ->button()
                     ->url(fn ($record) => OrderResource::getUrl('barcode-edit', ['record' => $record])),
+                Action::make('receipt-html')
+                    ->label('')
+                    ->icon('heroicon-s-printer')
+                    ->color('success')
+                    ->button()
+                    ->tooltip('Квитанция')
+                    ->url(fn (Order $record) => route('orders.receipt', $record))
+                    ->openUrlInNewTab(),
                 Action::make('receipt')
                     ->label('')
                     ->icon('heroicon-o-printer')
@@ -277,14 +285,6 @@ class OrderTable
                     ->modalCancelAction(false)
                     ->closeModalByClickingAway()
                     ->closeModalByEscaping(),
-                Action::make('receipt-html')
-                    ->label('')
-                    ->icon('heroicon-o-document-text')
-                    ->color('gray')
-                    ->button()
-                    ->tooltip('Квитанция (HTML)')
-                    ->url(fn (Order $record) => route('orders.receipt', $record))
-                    ->openUrlInNewTab(),
                 DeleteAction::make()
                     ->button()
                     ->label(''),

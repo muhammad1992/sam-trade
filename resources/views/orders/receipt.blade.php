@@ -16,16 +16,21 @@
         html, body {
             margin: 0;
             padding: 0;
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 12px;
+            font-family: 'Arial Black', 'Arial', sans-serif;
+            font-size: 13px;
+            font-weight: bold;
             color: #000;
             background: #fff;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
         }
 
         .receipt {
             width: 76mm;
             padding: 4mm 2mm;
             margin: 0 auto;
+            font-weight: bold;
+            color: #000;
         }
 
         .center {
@@ -34,72 +39,91 @@
 
         .logo {
             display: block;
-            margin: 0 auto 6px;
-            max-width: 40mm;
-            max-height: 20mm;
+            margin: 0 auto 8px;
+            width: 60mm;
+            max-height: 30mm;
+            object-fit: contain;
+            image-rendering: -webkit-optimize-contrast;
+            image-rendering: crisp-edges;
         }
 
         .company {
-            font-weight: bold;
-            font-size: 13px;
-            margin-bottom: 2px;
+            font-weight: 900;
+            font-size: 14px;
+            margin-bottom: 3px;
+            color: #000;
         }
 
         .address {
-            font-size: 11px;
+            font-size: 12px;
+            font-weight: bold;
             margin-bottom: 8px;
+            color: #000;
         }
 
         .row {
             display: flex;
             justify-content: space-between;
-            font-size: 12px;
-            margin: 1px 0;
+            font-size: 13px;
+            font-weight: bold;
+            margin: 2px 0;
+            color: #000;
         }
 
         .label {
-            font-weight: normal;
+            font-weight: bold;
+            color: #000;
         }
 
         .value {
-            font-weight: bold;
+            font-weight: 900;
+            color: #000;
         }
 
         .divider {
-            border-top: 1px dashed #000;
+            border-top: 2px solid #000;
             margin: 6px 0;
         }
 
         .section-title {
-            font-weight: bold;
+            font-weight: 900;
             text-align: center;
-            margin: 4px 0;
-            font-size: 13px;
+            margin: 6px 0;
+            font-size: 14px;
+            color: #000;
         }
 
         .item {
-            margin: 4px 0;
-            font-size: 12px;
+            margin: 5px 0;
+            font-size: 13px;
+            font-weight: bold;
+            color: #000;
         }
 
         .item-name {
-            font-weight: bold;
+            font-weight: 900;
+            color: #000;
         }
 
         .item-amount {
             padding-left: 14px;
+            font-weight: bold;
+            color: #000;
         }
 
         .footer {
             text-align: center;
             margin-top: 10px;
-            font-weight: bold;
-            font-size: 12px;
+            font-weight: 900;
+            font-size: 14px;
+            color: #000;
         }
 
         .actions {
             text-align: center;
             margin: 20px 0;
+            font-family: Arial, sans-serif;
+            font-weight: normal;
         }
 
         .actions button {
@@ -109,6 +133,7 @@
             border: 1px solid #333;
             background: #fff;
             border-radius: 4px;
+            font-weight: normal;
         }
 
         @media print {
@@ -119,6 +144,19 @@
             .receipt {
                 width: 100%;
                 padding: 0 2mm;
+            }
+
+            * {
+                color: #000 !important;
+                font-weight: bold !important;
+            }
+
+            .company,
+            .section-title,
+            .footer,
+            .item-name,
+            .value {
+                font-weight: 900 !important;
             }
         }
     </style>
