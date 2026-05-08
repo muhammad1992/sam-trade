@@ -107,7 +107,13 @@ class OrderForm
 
                         Textarea::make('delivery_information')
                             ->hiddenLabel()
-                            ->rows(3)
+                            ->rows(5)
+                            ->default("Имя: \nТелефон: \nАдрес: \nВремя доставки: ")
+                            ->afterStateHydrated(function (Textarea $component, $state) {
+                                if (blank($state)) {
+                                    $component->state("Имя: \nТелефон: \nАдрес: \nВремя доставки: ");
+                                }
+                            })
                             ->visible(fn (Get $get) => (bool) $get('has_delivery_information')),
                     ]),
 

@@ -169,6 +169,10 @@
             color: #000;
         }
 
+        .delivery-info {
+            white-space: pre-line;
+        }
+
         .footer {
             text-align: center;
             margin-top: 10px;
@@ -264,7 +268,7 @@
 
             <div class="section-title">Yetkazib berish malumotlari</div>
 
-            <div class="item">{{ $order->delivery_information }}</div>
+            <div class="item delivery-info">{{ $order->delivery_information }}</div>
         @endif
 
         <div class="divider"></div>
