@@ -24,7 +24,8 @@
         . "SHAHAR, AMIR TEMUR 152-UY\n\n"
         . 'Sana:           ' . \Illuminate\Support\Carbon::parse($order->date)->format('Y-m-d') . "\n"
         . 'Mijoz:          ' . ($order->customer?->name ?? '—') . "\n\n"
-        . "-----------------------\n\n";
+        . "-----------------------\n"
+        . "Заказ\n\n";
 
     $footerStr = "\n-----------------------\n\nXARIDINGIZ UCHUN RAXMAT!\n\n\n\n\n";
 @endphp
