@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\QzTrayController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -9,14 +11,14 @@ Route::get('/', function () {
     } else {
         return redirect('/dashboard');
     }
-//    else if ($user && $user->role_id == User2::DEPARTMENT_ROLE) {
-//        return redirect('department');
-//    } else {
-//        return redirect('/comparator');
-//    }
+    //    else if ($user && $user->role_id == User2::DEPARTMENT_ROLE) {
+    //        return redirect('department');
+    //    } else {
+    //        return redirect('/comparator');
+    //    }
 });
 
-Route::get('dashboard', \App\Http\Controllers\DashboardController::class)
+Route::get('dashboard', DashboardController::class)
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
 
@@ -24,4 +26,6 @@ Route::view('profile', 'profile')
     ->middleware(['auth'])
     ->name('profile');
 
-require __DIR__ . '/auth.php';
+Route::get('/api/qz-tray/sign', [QzTrayController::class, 'signMessage']);
+
+require __DIR__.'/auth.php';

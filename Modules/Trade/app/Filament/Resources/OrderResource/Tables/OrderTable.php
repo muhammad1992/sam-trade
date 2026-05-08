@@ -263,6 +263,20 @@ class OrderTable
                     ->color('info')
                     ->button()
                     ->url(fn ($record) => OrderResource::getUrl('barcode-edit', ['record' => $record])),
+                Action::make('receipt')
+                    ->label('')
+                    ->icon('heroicon-o-printer')
+                    ->color('info')
+                    ->button()
+                    ->tooltip('Квитанция')
+                    ->modalContent(fn (Order $record) => view(
+                        'filament.pages.actions.print-order-receipt',
+                        ['order' => $record],
+                    ))
+                    ->modalSubmitAction(false)
+                    ->modalCancelAction(false)
+                    ->closeModalByClickingAway()
+                    ->closeModalByEscaping(),
                 DeleteAction::make()
                     ->button()
                     ->label(''),
