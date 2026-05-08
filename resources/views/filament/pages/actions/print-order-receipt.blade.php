@@ -24,6 +24,12 @@
         $canvasStr .= $item->item->name . "\n" . '          ' . (int) $item->amount . " dona\n";
     }
 
+    if (filled($order->delivery_information)) {
+        $canvasStr .= "\n-----------------------\n"
+            . "Yetkazib berish malumotlari\n\n"
+            . $order->delivery_information . "\n";
+    }
+
     // Raw plain (ASCII only — printer codepage) — header company info
     $headerStr = "SAM ELEKTROHISOBLAGICH MCHJ\n"
         . "SAMARQAND VILOYATI, SAMARQAND\n"

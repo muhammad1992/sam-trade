@@ -3,6 +3,7 @@
 namespace Modules\Trade\Filament\Resources\OrderResource\Schemas;
 
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
@@ -92,8 +93,23 @@ class OrderForm
 
                 Textarea::make('note')
                     ->label('Примечание')
-                    ->columnSpan(2)
+                    ->columnSpan(1)
                     ->rows(4),
+
+                Grid::make(1)
+                    ->columnSpan(1)
+                    ->schema([
+                        Checkbox::make('has_delivery_information')
+                            ->label('Информация о доставке')
+                            ->live()
+                            ->dehydrated(false)
+                            ->formatStateUsing(fn ($record) => filled($record?->delivery_information)),
+
+                        Textarea::make('delivery_information')
+                            ->hiddenLabel()
+                            ->rows(3)
+                            ->visible(fn (Get $get) => (bool) $get('has_delivery_information')),
+                    ]),
 
                 Hidden::make('contract_sum_refresh')
                     ->default(0)

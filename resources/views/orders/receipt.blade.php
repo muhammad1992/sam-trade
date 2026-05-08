@@ -259,6 +259,14 @@
             </div>
         @endforeach
 
+        @if (filled($order->delivery_information))
+            <div class="divider"></div>
+
+            <div class="section-title">Yetkazib berish malumotlari</div>
+
+            <div class="item">{{ $order->delivery_information }}</div>
+        @endif
+
         <div class="divider"></div>
 
         <div class="footer">

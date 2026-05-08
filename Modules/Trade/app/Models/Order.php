@@ -28,10 +28,11 @@ class Order extends Model
         'currency_id',
         'discount',
         'note',
+        'delivery_information',
         'payment_status',
         'total_amount',
         'paid_amount',
-        'remaining_amount'
+        'remaining_amount',
     ];
 
     protected $casts = [
