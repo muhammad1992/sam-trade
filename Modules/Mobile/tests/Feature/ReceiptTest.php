@@ -55,6 +55,43 @@ it('saves a loose receipt without a package', function () {
     expect(Device::where('barcode', '023250120001')->first()->device_package_id)->toBeNull();
 });
 
+it('rejects re-receiving a device already in stock', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = mobileGood();
+    mobileStockDevice($good->id, '023250110125'); // allaqachon skladda
+
+    $this->postJson('/api/mobile/v1/receipt', [
+        'warehouse_id' => $warehouse->id,
+        'rows' => [
+            ['item_id' => $good->id, 'barcodes' => ['023250110125']],
+        ],
+    ])
+        ->assertStatus(422)
+        ->assertJsonPath('code', 'STOCK_CONFLICT')
+        ->assertJsonPath('conflicts.0.barcode', '023250110125')
+        ->assertJsonPath('conflicts.0.reason', 'already_in_stock');
+
+    expect(Device::where('barcode', '023250110125')->count())->toBe(1);
+});
+
+it('allows re-receiving a previously sold device (re-stock)', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = mobileGood();
+    mobileStockDevice($good->id, '023250110125', DeviceStatusEnum::Sold);
+
+    $this->postJson('/api/mobile/v1/receipt', [
+        'warehouse_id' => $warehouse->id,
+        'rows' => [
+            ['item_id' => $good->id, 'barcodes' => ['023250110125']],
+        ],
+    ])->assertCreated();
+
+    $this->assertDatabaseHas('devices', [
+        'barcode' => '023250110125',
+        'status' => DeviceStatusEnum::InStock->value,
+    ]);
+});
+
 it('requires a warehouse and at least one row', function () {
     $this->postJson('/api/mobile/v1/receipt', ['rows' => []])
         ->assertStatus(422);

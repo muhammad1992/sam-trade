@@ -2,16 +2,25 @@
 
 namespace Modules\Mobile\Services;
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Inventory\Models\Receipt;
+use Modules\Mobile\Exceptions\StockConflictException;
+use Modules\Mobile\Services\Concerns\ResolvesScannedDevices;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
 
 class ReceiptService
 {
+    use ResolvesScannedDevices;
+
     /**
      * Mobil ПРИХОД: qutilar/donalarni skladga qabul qilish.
+     *
+     * Himoya: allaqachon skladda mavjud (`InStock`) qurilmani qayta qabul
+     * qilib bo'lmaydi — butun so'rov rad etiladi (422, StockConflictException).
+     * Yangi yoki qaytgan (`Sold`/`Returned`) barcode qabul qilinadi.
      *
      * Har bir qurilma `InStock` holatida yoziladi va sklad qoldig'i
      * `ReceiptObserver` orqali oshadi. `cost` (tan narxi) mobil tomonidan
@@ -19,9 +28,13 @@ class ReceiptService
      *
      * @param  array{date?: ?string, warehouse_id: int, package_barcode?: ?string, rows: list<array{item_id: int, amount?: int|float|null, barcodes?: list<string>}>}  $data
      * @return array{receipt_ids: list<int>, device_count: int, package: bool}
+     *
+     * @throws StockConflictException
      */
     public function save(array $data): array
     {
+        $this->assertReceivable($data['rows'], $this->loadDevicesByBarcode($data['rows']));
+
         return DB::transaction(function () use ($data): array {
             $date = $data['date'] ?? now()->format('Y-m-d');
             $warehouseId = $data['warehouse_id'];
@@ -70,6 +83,36 @@ class ReceiptService
                 'package' => $packageBarcode !== null && $deviceIdsByItem !== [],
             ];
         });
+    }
+
+    /**
+     * Skanlangan barcode'larning qabulga yaroqliligini tekshirish.
+     * Allaqachon skladda (`InStock`) bo'lgan qurilmani qayta qabul qilib bo'lmaydi.
+     *
+     * @param  list<array{barcodes?: list<string>}>  $rows
+     * @param  Collection<string, Device>  $existing
+     *
+     * @throws StockConflictException
+     */
+    private function assertReceivable(array $rows, Collection $existing): void
+    {
+        $conflicts = [];
+
+        foreach ($this->collectBarcodes($rows) as $barcode) {
+            $device = $existing->get($barcode);
+
+            if ($device !== null && $device->status === DeviceStatusEnum::InStock) {
+                $conflicts[] = ['barcode' => $barcode, 'reason' => 'already_in_stock'];
+            }
+        }
+
+        if ($conflicts !== []) {
+            throw new StockConflictException(
+                'Некоторые устройства уже на складе',
+                'STOCK_CONFLICT',
+                $conflicts,
+            );
+        }
     }
 
     /**

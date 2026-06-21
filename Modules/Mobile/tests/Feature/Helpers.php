@@ -2,6 +2,8 @@
 
 use App\Models\User;
 use Modules\Cash\Models\Currency;
+use Modules\Trade\Enums\DeviceStatusEnum;
+use Modules\Trade\Models\Device;
 use Modules\Trade\Models\Good;
 use Spatie\Permission\Models\Role;
 
@@ -53,6 +55,21 @@ if (! function_exists('mobileGood')) {
             'price' => 2000,
             'status' => true,
         ], $attributes));
+    }
+}
+
+if (! function_exists('mobileStockDevice')) {
+    /**
+     * Skladdagi (default `InStock`) qurilma yaratish — sotuv testlari uchun.
+     */
+    function mobileStockDevice(int $modelId, string $barcode, ?DeviceStatusEnum $status = null): Device
+    {
+        return Device::create([
+            'barcode' => $barcode,
+            'factory_number' => $barcode,
+            'model_id' => $modelId,
+            'status' => $status ?? DeviceStatusEnum::InStock,
+        ]);
     }
 }
 

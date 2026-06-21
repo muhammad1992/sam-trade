@@ -20,6 +20,8 @@ it('creates an order draft in processing status', function () {
     $warehouse = Warehouse::factory()->create();
     $good = mobileGood();
     $customer = Customer::create(['name' => 'ООО СветТехно']);
+    mobileStockDevice($good->id, '023250110125');
+    mobileStockDevice($good->id, '023250110126');
 
     $this->postJson('/api/mobile/v1/order', [
         'customer_id' => $customer->id,
@@ -42,6 +44,7 @@ it('creates an order draft in processing status', function () {
 it('keeps sold devices in stock (does not mark them sold)', function () {
     $warehouse = Warehouse::factory()->create();
     $good = mobileGood();
+    mobileStockDevice($good->id, '023250110125');
 
     $this->postJson('/api/mobile/v1/order', [
         'warehouse_id' => $warehouse->id,
@@ -64,6 +67,7 @@ it('keeps sold devices in stock (does not mark them sold)', function () {
 it('allows an order draft without a customer', function () {
     $warehouse = Warehouse::factory()->create();
     $good = mobileGood();
+    mobileStockDevice($good->id, '023250120001');
 
     $this->postJson('/api/mobile/v1/order', [
         'warehouse_id' => $warehouse->id,
@@ -75,6 +79,42 @@ it('allows an order draft without a customer', function () {
     expect(Order::first()->customer_id)->toBeNull();
 });
 
+it('rejects selling a device that is already sold', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = mobileGood();
+    mobileStockDevice($good->id, '023250110125', DeviceStatusEnum::Sold);
+
+    $this->postJson('/api/mobile/v1/order', [
+        'warehouse_id' => $warehouse->id,
+        'items' => [
+            ['item_id' => $good->id, 'barcodes' => ['023250110125']],
+        ],
+    ])
+        ->assertStatus(422)
+        ->assertJsonPath('code', 'STOCK_CONFLICT')
+        ->assertJsonPath('conflicts.0.barcode', '023250110125')
+        ->assertJsonPath('conflicts.0.reason', 'sold');
+
+    expect(Order::count())->toBe(0);
+});
+
+it('rejects selling a device that is not in stock', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = mobileGood();
+
+    $this->postJson('/api/mobile/v1/order', [
+        'warehouse_id' => $warehouse->id,
+        'items' => [
+            ['item_id' => $good->id, 'barcodes' => ['023259999999']],
+        ],
+    ])
+        ->assertStatus(422)
+        ->assertJsonPath('code', 'STOCK_CONFLICT')
+        ->assertJsonPath('conflicts.0.reason', 'not_in_stock');
+
+    expect(Order::count())->toBe(0);
+});
+
 it('requires a warehouse and at least one item', function () {
     $this->postJson('/api/mobile/v1/order', ['items' => []])
         ->assertStatus(422);
@@ -83,6 +123,8 @@ it('requires a warehouse and at least one item', function () {
 it('auto-fills item price from the catalog (UZS good)', function () {
     $warehouse = Warehouse::factory()->create();
     $good = mobileGood(['price' => 5000, 'currency_id' => Currency::UZS_ID]);
+    mobileStockDevice($good->id, '023250110125');
+    mobileStockDevice($good->id, '023250110126');
 
     $this->postJson('/api/mobile/v1/order', [
         'warehouse_id' => $warehouse->id,
@@ -105,6 +147,7 @@ it('converts a USD catalog price to the order currency (UZS)', function () {
         'rate' => 12000,
     ]);
     $good = mobileGood(['price' => 10, 'currency_id' => Currency::USD_ID]);
+    mobileStockDevice($good->id, '023250110127');
 
     $this->postJson('/api/mobile/v1/order', [
         'warehouse_id' => $warehouse->id,

@@ -223,12 +223,16 @@ Qutilar/donalarni skladga qabul qilish. Qurilmalar `InStock` holatiga o'tadi, sk
 { "success": true, "data": { "receipt_ids": [101, 102], "device_count": 7, "package": true } }
 ```
 
+> 🛡️ **Himoya:** allaqachon skladda (`InStock`) bo'lgan barcode'ni **qayta qabul qilib bo'lmaydi** → `422 STOCK_CONFLICT` (7-bo'lim). Yangi yoki qaytgan (`Sold`) barcode qabul qilinadi. **All-or-nothing**: bitta barcode muammoli bo'lsa, butun приход rad etiladi.
+
 ---
 
 ### 4.5 Order — ПРОДАЖА (sotuv qoralamasi) — Bearer
 
 #### `POST /order`
 Sotuv **qoralamasi (draft)** yaratiladi: `status = PROCESSING (В обработке)`. Qurilmalar `InStock` qoladi (sotilgan deb belgilanmaydi; ular `Sold` ga FAQAT webda buyurtma yakunlanganda o'tadi).
+
+> 🛡️ **Himoya:** faqat skladda mavjud (`InStock`) qurilmani sotish mumkin. **Sotilgan** (`Sold`) yoki **skladda yo'q** barcode bo'lsa → `422 STOCK_CONFLICT` (7-bo'lim). **All-or-nothing**: bitta barcode muammoli bo'lsa, butun sotuv rad etiladi.
 
 > **Narx (muhim):** Mobil ilova narx **YUBORMAYDI**. Backend har bir tovar narxini **katalogdan avtomat to'ldiradi** (`goods.price`) va buyurtma valyutasiga (**UZS**) konvertatsiya qiladi — webdagi kabi. UZS tovar narxi to'g'ridan, USD tovar joriy kursda UZS'ga o'giriladi. Mobil UI narxni ko'rsatmaydi; u faqat buyurtmaga yoziladi (web operatori to'lov/сдача/chegirmani keyin kiritadi).
 
@@ -280,7 +284,7 @@ Sotuv **qoralamasi (draft)** yaratiladi: `status = PROCESSING (В обработ
 |---|---|---|---|
 | 1 | **Quti topildi** | `{found:true, isPackage:true, barcode, item_id, item_name, units_per_package, barcodes:[...], amount}` | Quti kartasi + barcha donalarni qo'sh |
 | 2 | **Quti topilmadi** | `{found:false, isPackage:true, barcode}` | "Noma'lum quti" — ogohlantirish |
-| 3 | **Dona topildi** | `{found:true, isPackage:false, device_id, barcode, factory_number, item_id, item_name, units_per_package}` | Donani "Без коробки"ga qo'sh |
+| 3 | **Dona topildi** | `{found:true, isPackage:false, device_id, barcode, factory_number, item_id, item_name, units_per_package, status}` | Donani "Без коробки"ga qo'sh. `status`: 1=InStock (sotsa bo'ladi), 2=Sold (sotilgan — продажада ogohlantirish) |
 | 4 | **Dona topilmadi, model aniqlandi** | `{found:false, isPackage:false, barcode, item_id, item_name, units_per_package}` | "Без коробки"ga (model bo'yicha) qo'sh |
 | 5 | **Umuman tanilmadi** | `{found:false, isPackage:false, barcode}` | "Выберите товар" — qo'lda tovar tanlash (`/goods`) |
 
@@ -311,8 +315,30 @@ Dona barcode `02XYYZ...`: `[2]` = faza (`1`/`3`/`4`/`9`), `[5]` = modul (`0`=PLC
 |---|---|---|
 | `INVALID_CREDENTIALS` | 401 | login yoki parol xato |
 | `ROLE_FORBIDDEN` | 403 | rol ruxsatsiz (storekeeper/director emas) |
+| `STOCK_CONFLICT` | 422 | sklad qoidasi buzildi — `conflicts[]` ro'yxatiga qarang (quyida) |
 | *(yo'q, `errors` bor)* | 422 | validatsiya — `errors` obyektidan maydon xatolarini ol |
 | *(`message:"Unauthenticated."`)* | 401 | token yo'q/eskirgan → re-login |
+
+### `STOCK_CONFLICT` javob formati
+`POST /order` va `POST /receipt` sklad himoyasini buzganda qaytaradi (422):
+```json
+{
+  "success": false,
+  "code": "STOCK_CONFLICT",
+  "message": "Некоторые устройства нельзя продать (продано или нет на складе)",
+  "conflicts": [
+    { "barcode": "023250110125", "reason": "sold" },
+    { "barcode": "023259999999", "reason": "not_in_stock" }
+  ]
+}
+```
+| `reason` | Qachon | Endpoint |
+|---|---|---|
+| `sold` | qurilma allaqachon sotilgan | `/order` |
+| `not_in_stock` | qurilma skladda yo'q (mavjud emas yoki `InStock` emas) | `/order` |
+| `already_in_stock` | qurilma allaqachon skladda — qayta qabul mumkin emas | `/receipt` |
+
+> Client `conflicts[]` dagi barcode'larni ajratib ko'rsatadi. **All-or-nothing** — hech narsa saqlanmaydi.
 
 ---
 
