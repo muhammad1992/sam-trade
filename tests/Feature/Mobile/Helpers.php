@@ -58,16 +58,23 @@ if (! function_exists('mobileGood')) {
 
 if (! function_exists('mobileCurrency')) {
     /**
-     * Order standart valyutasi (UZS, id=1) — FK uchun zarur.
+     * Valyutalarni (UZS=1, USD=2) yaratish — FK va narx konvertatsiyasi uchun.
      */
     function mobileCurrency(): void
     {
-        if (Currency::find(Currency::UZS_ID)) {
-            return;
-        }
+        $currencies = [
+            Currency::UZS_ID => 'UZS',
+            Currency::USD_ID => 'USD',
+        ];
 
-        $currency = new Currency(['name' => 'UZS', 'code' => 'UZS']);
-        $currency->id = Currency::UZS_ID;
-        $currency->save();
+        foreach ($currencies as $id => $code) {
+            if (Currency::find($id)) {
+                continue;
+            }
+
+            $currency = new Currency(['name' => $code, 'code' => $code]);
+            $currency->id = $id;
+            $currency->save();
+        }
     }
 }

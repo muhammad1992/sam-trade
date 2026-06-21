@@ -11,6 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Repair moduli o'chirilgan bo'lsa repairs jadvali bo'lmaydi — o'tkazib yuboramiz.
+        if (! Schema::hasTable('repairs') || Schema::hasColumn('repairs', 'certificate_url')) {
+            return;
+        }
+
         Schema::table('repairs', function (Blueprint $table) {
             $table->string('certificate_url', 200)->nullable();
         });
@@ -21,6 +26,10 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (! Schema::hasTable('repairs')) {
+            return;
+        }
+
         Schema::table('repairs', function (Blueprint $table) {
             $table->dropColumn('certificate_url');
         });

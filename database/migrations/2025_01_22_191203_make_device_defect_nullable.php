@@ -11,6 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Repair moduli o'chirilgan bo'lsa repairs jadvali bo'lmaydi — o'tkazib yuboramiz.
+        if (! Schema::hasTable('repairs')) {
+            return;
+        }
+
         Schema::table('repairs', function (Blueprint $table) {
             $table->text('defect')->nullable()->change();
         });
@@ -21,6 +26,10 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (! Schema::hasTable('repairs')) {
+            return;
+        }
+
         Schema::table('repairs', function (Blueprint $table) {
             $table->text('defect')->nullable(false)->change();
         });

@@ -11,6 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Repair moduli o'chirilgan bo'lsa repair_used_parts jadvali bo'lmaydi — o'tkazib yuboramiz.
+        if (! Schema::hasTable('repair_used_parts') || Schema::hasColumn('repair_used_parts', 'warehouse_id')) {
+            return;
+        }
+
         Schema::table('repair_used_parts', function (Blueprint $table) {
             $table->unsignedBigInteger('warehouse_id');
 
@@ -23,6 +28,10 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (! Schema::hasTable('repair_used_parts')) {
+            return;
+        }
+
         Schema::table('repair_used_parts', function (Blueprint $table) {
             $table->dropForeign(['warehouse_id']);
             $table->dropColumn('warehouse_id');

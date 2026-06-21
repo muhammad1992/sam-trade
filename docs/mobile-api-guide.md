@@ -10,7 +10,7 @@
 
 | Parametr | Qiymat |
 |---|---|
-| Base URL | `{BASE_URL}/api/mobile/v1` (dev: `http://localhost:8000/api/mobile/v1`) |
+| Base URL | `{BASE_URL}/api/mobile/v1` (LAN dev: `http://192.168.0.44:8000/api/mobile/v1`) |
 | Format | JSON |
 | Auth | Bearer token (Laravel Sanctum) |
 | Majburiy header'lar | `Accept: application/json`, (himoyalangan endpointlarda) `Authorization: Bearer <token>` |
@@ -225,7 +225,9 @@ Qutilar/donalarni skladga qabul qilish. Qurilmalar `InStock` holatiga o'tadi, sk
 ### 4.5 Order — ПРОДАЖА (sotuv qoralamasi) — Bearer
 
 #### `POST /order`
-Sotuv **qoralamasi (draft)** yaratiladi: `status = PROCESSING (В обработке)`. **Narx, valyuta, to'lov, сдача, chegirma YUBORILMAYDI** — ular webda to'ldiriladi. Qurilmalar `InStock` qoladi (sotilgan deb belgilanmaydi; ular `Sold` ga FAQAT webda buyurtma yakunlanganda o'tadi).
+Sotuv **qoralamasi (draft)** yaratiladi: `status = PROCESSING (В обработке)`. Qurilmalar `InStock` qoladi (sotilgan deb belgilanmaydi; ular `Sold` ga FAQAT webda buyurtma yakunlanganda o'tadi).
+
+> **Narx (muhim):** Mobil ilova narx **YUBORMAYDI**. Backend har bir tovar narxini **katalogdan avtomat to'ldiradi** (`goods.price`) va buyurtma valyutasiga (**UZS**) konvertatsiya qiladi — webdagi kabi. UZS tovar narxi to'g'ridan, USD tovar joriy kursda UZS'ga o'giriladi. Mobil UI narxni ko'rsatmaydi; u faqat buyurtmaga yoziladi (web operatori to'lov/сдача/chegirmani keyin kiritadi).
 
 **Request:**
 ```json
@@ -253,9 +255,9 @@ Sotuv **qoralamasi (draft)** yaratiladi: `status = PROCESSING (В обработ
 
 > **Qisman quti:** to'liq quti skanlangach foydalanuvchi ortiqcha donalarni o'chirsa, client shunchaki `barcodes` massivini qisqartirib yuboradi (masalan 6 o'rniga 4). Quti SN alohida yuborilmaydi — backend dona-darajasida ishlaydi.
 
-**201 Created:**
+**201 Created:** (`total_amount` — backend hisoblagan jami summa, UZS)
 ```json
-{ "success": true, "data": { "order_id": 42, "item_count": 3, "device_count": 12 } }
+{ "success": true, "data": { "order_id": 42, "item_count": 3, "device_count": 12, "total_amount": 1514950 } }
 ```
 
 ---
