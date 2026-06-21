@@ -19,6 +19,7 @@ class GoodResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'units_per_package' => $this->units_per_package,
         ];
     }
 }

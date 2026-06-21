@@ -20,13 +20,14 @@ it('lists warehouses', function () {
 });
 
 it('lists goods', function () {
-    mobileGood();
+    mobileGood(['units_per_package' => 6]);
     mobileGood();
     mobileGood();
 
     $this->getJson('/api/mobile/v1/goods')
         ->assertOk()
-        ->assertJsonCount(3, 'data');
+        ->assertJsonCount(3, 'data')
+        ->assertJsonStructure(['data' => [['id', 'name', 'units_per_package']]]);
 });
 
 it('searches customers by name', function () {

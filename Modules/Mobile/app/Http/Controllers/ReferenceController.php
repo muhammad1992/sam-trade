@@ -27,7 +27,7 @@ class ReferenceController extends Controller
 
     public function goods(): JsonResponse
     {
-        $goods = Good::query()->orderBy('sort_order')->get(['id', 'name', 'sort_order']);
+        $goods = Good::query()->orderBy('sort_order')->get(['id', 'name', 'sort_order', 'units_per_package']);
 
         return $this->success(GoodResource::collection($goods));
     }

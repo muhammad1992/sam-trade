@@ -19,16 +19,18 @@ class Good extends Model
     protected $fillable = [
         'name',
         'sort_order',
+        'units_per_package',
         'status',
         'cost',
         'price',
-        'currency_id'
+        'currency_id',
     ];
 
     protected $casts = [
         'cost' => 'decimal:2',
         'price' => 'decimal:2',
-        'sort_order' => 'integer'
+        'sort_order' => 'integer',
+        'units_per_package' => 'integer',
     ];
 
     public function currency(): BelongsTo

@@ -12,7 +12,7 @@ beforeEach(function () {
 });
 
 it('scans a known package and returns its devices', function () {
-    $good = mobileGood(['name' => '3 фазный МА309Р 80А']);
+    $good = mobileGood(['name' => '3 фазный МА309Р 80А', 'units_per_package' => 6]);
     $package = DevicePackage::create(['model_id' => $good->id, 'barcode' => 'C13A01610006827']);
 
     foreach (['023250110125', '023250110126'] as $barcode) {
@@ -31,6 +31,7 @@ it('scans a known package and returns its devices', function () {
         ->assertJsonPath('data.isPackage', true)
         ->assertJsonPath('data.item_id', $good->id)
         ->assertJsonPath('data.amount', 2)
+        ->assertJsonPath('data.units_per_package', 6) // 2/6 — qisman korobka aniqlanishi mumkin
         ->assertJsonCount(2, 'data.barcodes');
 });
 

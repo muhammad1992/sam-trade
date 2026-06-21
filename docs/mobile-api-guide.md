@@ -126,9 +126,12 @@ Joriy token o'chiriladi.
 > Standart sklad: `id = 1` ("Склад").
 
 #### `GET /goods`
-Tovar turlari (qo'lda tanlash / noma'lum barcode uchun).
+Tovar turlari (qo'lda tanlash / noma'lum barcode uchun). `units_per_package` — tur uchun standart korobka sig'imi (korobkasiz turlarda `null`).
 ```json
-{ "success": true, "data": [ { "id": 11, "name": "3 Фазный MA309P 80A" }, { "id": 1, "name": "1 Фазный MA110P" } ] }
+{ "success": true, "data": [
+  { "id": 11, "name": "3 Фазный MA309P 80A", "units_per_package": 6 },
+  { "id": 1, "name": "1 Фазный MA110P", "units_per_package": null }
+] }
 ```
 
 #### `GET /customers?q=<qidiruv>`
@@ -167,7 +170,7 @@ Mijozlar ro'yxati. `q` — ism yoki telefon bo'yicha (ixtiyoriy, bo'lmasa hammas
 **200 OK** — `data` quyidagi **5 holatdan biri** (5-bo'limga qarang):
 ```json
 { "success": true, "data": { "found": true, "isPackage": true, "barcode": "C13A01610006827",
-  "item_id": 11, "item_name": "3 Фазный MA309P 80A",
+  "item_id": 11, "item_name": "3 Фазный MA309P 80A", "units_per_package": 6,
   "barcodes": ["023250110125","023250110126"], "amount": 2 } }
 ```
 

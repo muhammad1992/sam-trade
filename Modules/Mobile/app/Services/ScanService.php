@@ -57,6 +57,7 @@ class ScanService
             'barcode' => $barcode,
             'item_id' => $package->model_id,
             'item_name' => $good?->name ?? '',
+            'units_per_package' => $good?->units_per_package,
             'barcodes' => $package->devices->pluck('barcode')->values()->all(),
             'amount' => $package->devices->count() ?: 1,
         ];

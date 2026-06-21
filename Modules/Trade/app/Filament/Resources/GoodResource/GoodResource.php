@@ -27,16 +27,18 @@ class GoodResource extends Resource
     protected static ?string $model = Good::class;
 
     protected static ?string $label = 'Товар';
+
     protected static ?string $pluralLabel = 'Товары';
 
     protected static ?string $slug = 'goods';
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Данные';
+    protected static string|\UnitEnum|null $navigationGroup = 'Данные';
 
     protected static ?int $navigationSort = 1;
+
     protected static ?string $navigationLabel = 'Товары';
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-cube';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-cube';
 
     public static function form(Schema $schema): Schema
     {
@@ -56,17 +58,23 @@ class GoodResource extends Resource
                 TextInput::make('cost')
                     ->label('Себестоимость')
                     ->numeric()
-                    ->suffix(fn (Get $get)  => $get('currency_id') ? Currency::find($get('currency_id'))->name : ''),
+                    ->suffix(fn (Get $get) => $get('currency_id') ? Currency::find($get('currency_id'))->name : ''),
 
                 TextInput::make('price')
                     ->label('Цена')
                     ->numeric()
-                    ->suffix(fn (Get $get)  => $get('currency_id') ? Currency::find($get('currency_id'))->name : ''),
+                    ->suffix(fn (Get $get) => $get('currency_id') ? Currency::find($get('currency_id'))->name : ''),
 
                 TextInput::make('sort_order')
                     ->default(1000)
                     ->label('Порядок сортировки')
                     ->numeric(),
+
+                TextInput::make('units_per_package')
+                    ->label('Кол-во в коробке')
+                    ->helperText('Стандартное число устройств в одной коробке (напр. 6). Пусто — товар без коробки.')
+                    ->numeric()
+                    ->minValue(1),
 
                 Toggle::make('status')
                     ->label('Актив')
@@ -107,17 +115,23 @@ class GoodResource extends Resource
                     ->label('Актив')
                     ->sortable(),
 
-                 TextInputColumn::make('sort_order')
-                     ->label('Порядок')
-                     ->toggleable()
-                     ->toggledHiddenByDefault()
-                     ->sortable(),
+                TextInputColumn::make('sort_order')
+                    ->label('Порядок')
+                    ->toggleable()
+                    ->toggledHiddenByDefault()
+                    ->sortable(),
+
+                TextColumn::make('units_per_package')
+                    ->label('В коробке')
+                    ->placeholder('—')
+                    ->toggleable()
+                    ->sortable(),
             ])
             ->filters([
                 SelectFilter::make('currency_id')
                     ->label('Валюта')
                     ->relationship('currency', 'name')
-                    ->preload()
+                    ->preload(),
             ], FiltersLayout::AboveContentCollapsible)
             ->deferFilters(false)
             ->recordActions([
