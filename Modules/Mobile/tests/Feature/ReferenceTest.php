@@ -33,7 +33,7 @@ it('searches customers by name', function () {
     Customer::create(['name' => 'ООО СветТехно', 'phone' => '+998 99 555 44 33']);
     Customer::create(['name' => 'ИП Алиев Р.Т.']);
 
-    $this->getJson('/api/mobile/v1/customers?q=Свет')
+    $this->getJson('/api/mobile/v1/customers?'.http_build_query(['q' => 'Свет']))
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.name', 'ООО СветТехно');
