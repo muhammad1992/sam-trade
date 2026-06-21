@@ -1,0 +1,429 @@
+# SAM-TRADE Mobil API — Integratsiya qo'llanmasi
+
+> Bu hujjat **Android (Kotlin) ilovasini quradigan** dasturchi (yoki Claude) uchun. Backend (Laravel `Mobile` moduli) tomonidan taqdim etilgan `/api/mobile/v1/...` REST API'ni hujjatlaydi. Barcha endpoint, request/response shakli va xato formatlari **real implementatsiyaga** mos.
+>
+> UI tili rus, lekin API maydon nomlari ingliz tilida. Ilova faqat **Android** (UROVO sanoat skaneri yoki oddiy telefon), portret 360×720dp, scan-first.
+
+---
+
+## 1. Umumiy ma'lumot
+
+| Parametr | Qiymat |
+|---|---|
+| Base URL | `{BASE_URL}/api/mobile/v1` (dev: `http://localhost:8000/api/mobile/v1`) |
+| Format | JSON |
+| Auth | Bearer token (Laravel Sanctum) |
+| Majburiy header'lar | `Accept: application/json`, (himoyalangan endpointlarda) `Authorization: Bearer <token>` |
+| Til | javob label'lari rus tilida |
+
+> ⚠️ **`Accept: application/json` har doim yuborilsin.** Aks holda auth xatolarida Laravel JSON o'rniga HTML/redirect qaytarishi mumkin.
+
+### Kim kira oladi
+Ilovaga **faqat 2 rol** kiradi: `storekeeper` (Складщик) va `director` (Директор). Boshqa rollar `403 ROLE_FORBIDDEN` oladi. Ikkala rol ham bir xil funksiyaga ega.
+
+---
+
+## 2. Javob formati (envelope)
+
+### Muvaffaqiyat
+```json
+{ "success": true, "data": { /* ... */ } }
+```
+`data` obyekt yoki massiv bo'lishi mumkin.
+
+### Biznes/auth xatosi (controller darajasida)
+```json
+{ "success": false, "message": "Текст для пользователя", "code": "MACHINE_CODE" }
+```
+
+### Validatsiya xatosi (422) — Laravel standarti
+```json
+{
+  "message": "Выберите склад (and 1 more error)",
+  "errors": {
+    "warehouse_id": ["Выберите склад"],
+    "rows": ["Добавьте хотя бы одно устройство"]
+  }
+}
+```
+
+### Autentifikatsiyasiz (token yo'q/yaroqsiz) — 401, Laravel standarti
+```json
+{ "message": "Unauthenticated." }
+```
+
+> **Client uchun muhim:** 3 xil xato shakli bor — (a) `{success:false, message, code}` (biznes/403/401-credentials), (b) `{message, errors}` (422 validatsiya), (c) `{message:"Unauthenticated."}` (401 token). Client uchalasini ham handle qilsin (8-bo'limga qarang).
+
+### HTTP status kodlari
+| Kod | Ma'no |
+|---|---|
+| 200 | OK |
+| 201 | Yaratildi (receipt/order/customer) |
+| 401 | Token yo'q/yaroqsiz yoki login/parol xato |
+| 403 | Rol ruxsatsiz (`ROLE_FORBIDDEN`) |
+| 422 | Validatsiya xatosi |
+| 500 | Server xatosi |
+
+---
+
+## 3. Autentifikatsiya oqimi
+
+1. `POST /auth/login` → `token` olinadi.
+2. Token **xavfsiz saqlanadi** (Android EncryptedSharedPreferences / Keystore).
+3. Har himoyalangan so'rovga `Authorization: Bearer <token>` qo'shiladi.
+4. 401 kelsa → token eskirgan → login ekraniga qaytariladi (saqlanmagan ma'lumot navbatda qoladi).
+
+---
+
+## 4. Endpoint'lar
+
+### 4.1 Auth
+
+#### `POST /auth/login` — kirish (token yo'q)
+**Request:**
+```json
+{ "username": "skladchik1", "password": "secret" }
+```
+**200 OK:**
+```json
+{
+  "success": true,
+  "data": {
+    "token": "12|aBcDef0123...plainTextToken",
+    "user": { "id": 7, "name": "Иван", "username": "skladchik1", "roles": ["storekeeper"] }
+  }
+}
+```
+**401** (login yoki parol xato):
+```json
+{ "success": false, "message": "Неверный логин или пароль", "code": "INVALID_CREDENTIALS" }
+```
+**403** (ruxsatsiz rol, masalan `seller`):
+```json
+{ "success": false, "message": "Доступ запрещён для вашей роли", "code": "ROLE_FORBIDDEN" }
+```
+
+#### `GET /auth/me` — joriy foydalanuvchi (Bearer)
+**200 OK:**
+```json
+{ "success": true, "data": { "id": 7, "name": "Иван", "username": "skladchik1", "roles": ["storekeeper"] } }
+```
+
+#### `POST /auth/logout` — chiqish (Bearer)
+Joriy token o'chiriladi.
+```json
+{ "success": true, "data": { "message": "Вы вышли из системы" } }
+```
+
+---
+
+### 4.2 Reference (ma'lumotnoma) — barchasi Bearer
+
+#### `GET /warehouses`
+```json
+{ "success": true, "data": [ { "id": 1, "name": "Склад" }, { "id": 2, "name": "Офис" } ] }
+```
+> Standart sklad: `id = 1` ("Склад").
+
+#### `GET /goods`
+Tovar turlari (qo'lda tanlash / noma'lum barcode uchun).
+```json
+{ "success": true, "data": [ { "id": 11, "name": "3 Фазный MA309P 80A" }, { "id": 1, "name": "1 Фазный MA110P" } ] }
+```
+
+#### `GET /customers?q=<qidiruv>`
+Mijozlar ro'yxati. `q` — ism yoki telefon bo'yicha (ixtiyoriy, bo'lmasa hammasi, maksimal 50 ta).
+```json
+{ "success": true, "data": [
+  { "id": 5, "name": "ООО \"СветТехно\"", "phone": "+998 93 345 67 89" },
+  { "id": 8, "name": "ИП Алиев Р.Т.", "phone": null }
+] }
+```
+
+#### `POST /customers` — yangi mijoz
+**Request:** `name` majburiy, `phone` ixtiyoriy.
+```json
+{ "name": "ООО Новый", "phone": "+998 90 000 00 00" }
+```
+**201 Created:**
+```json
+{ "success": true, "data": { "id": 42, "name": "ООО Новый", "phone": "+998 90 000 00 00" } }
+```
+
+---
+
+### 4.3 Scan (skanlash) — Bearer
+
+#### `POST /scan` — bitta barcode
+**Request:**
+```json
+{ "barcode": "023250110125", "mode": "prodaja" }
+```
+| Maydon | Majburiy | Izoh |
+|---|---|---|
+| `barcode` | ha | skanlangan kod |
+| `mode` | yo'q | `prihod` yoki `prodaja` (hozircha javobga ta'sir qilmaydi) |
+
+**200 OK** — `data` quyidagi **5 holatdan biri** (5-bo'limga qarang):
+```json
+{ "success": true, "data": { "found": true, "isPackage": true, "barcode": "C13A01610006827",
+  "item_id": 11, "item_name": "3 Фазный MA309P 80A",
+  "barcodes": ["023250110125","023250110126"], "amount": 2 } }
+```
+
+#### `POST /scan/batch` — ko'p barcode (ML Kit foto natijasi)
+Foto-skan **qurilmada (ML Kit)** barcode'larga ajratiladi, so'ng bu endpoint orqali serverda tekshiriladi.
+**Request:**
+```json
+{ "barcodes": ["023250110125", "C13A01610006827", "999"], "mode": "prihod" }
+```
+**200 OK:**
+```json
+{ "success": true, "data": { "results": [
+  { "found": false, "isPackage": false, "barcode": "023250110125", "item_id": 11, "item_name": "3 Фазный MA309P 80A" },
+  { "found": true, "isPackage": true, "barcode": "C13A01610006827", "item_id": 11, "item_name": "...", "barcodes": ["..."], "amount": 6 },
+  { "found": false, "isPackage": false, "barcode": "999" }
+] } }
+```
+`results` tartibi kirish `barcodes` tartibiga mos.
+
+---
+
+### 4.4 Receipt — ПРИХОД (qabul) — Bearer
+
+#### `POST /receipt`
+Qutilar/donalarni skladga qabul qilish. Qurilmalar `InStock` holatiga o'tadi, sklad qoldig'i oshadi. **Narx (cost) yuborilmaydi** — keyin webda to'ldiriladi.
+
+**Request:**
+```json
+{
+  "date": "2026-06-21",
+  "warehouse_id": 1,
+  "package_barcode": "C13A01610006827",
+  "rows": [
+    { "item_id": 11, "amount": 6, "barcodes": ["023250110125","023250110126","023250110127","023250110128","023250110129","023250110134"] },
+    { "item_id": 1,  "barcodes": ["023250120001"] }
+  ]
+}
+```
+| Maydon | Majburiy | Izoh |
+|---|---|---|
+| `date` | yo'q | bo'lmasa server `now()` |
+| `warehouse_id` | **ha** | mavjud sklad id |
+| `package_barcode` | yo'q | quti SN (`C..`) — berilsa, barcha qurilmalar shu qutiga bog'lanadi |
+| `rows[].item_id` | **ha** | tovar id (`goods`) |
+| `rows[].amount` | yo'q | dona soni; barcode bo'lsa avto = barcode soni (kattasi olinadi) |
+| `rows[].barcodes` | yo'q | qurilma barcode'lari massivi |
+
+**201 Created:**
+```json
+{ "success": true, "data": { "receipt_ids": [101, 102], "device_count": 7, "package": true } }
+```
+
+---
+
+### 4.5 Order — ПРОДАЖА (sotuv qoralamasi) — Bearer
+
+#### `POST /order`
+Sotuv **qoralamasi (draft)** yaratiladi: `status = PROCESSING (В обработке)`. **Narx, valyuta, to'lov, сдача, chegirma YUBORILMAYDI** — ular webda to'ldiriladi. Qurilmalar `InStock` qoladi (sotilgan deb belgilanmaydi; ular `Sold` ga FAQAT webda buyurtma yakunlanganda o'tadi).
+
+**Request:**
+```json
+{
+  "customer_id": 5,
+  "warehouse_id": 1,
+  "date": "2026-06-21",
+  "note": null,
+  "items": [
+    { "item_id": 11, "amount": 6, "barcodes": ["023250110125","023250110126","023250110127","023250110128","023250110129","023250110134"] },
+    { "item_id": 11, "amount": 4, "barcodes": ["023250110140","023250110141","023250110142","023250110143"] },
+    { "item_id": 1,  "amount": 2, "barcodes": ["023250120001","023250120002"] }
+  ]
+}
+```
+| Maydon | Majburiy | Izoh |
+|---|---|---|
+| `customer_id` | yo'q | mavjud mijoz id; **null bo'lishi mumkin** ("Без клиента") |
+| `warehouse_id` | **ha** | sklad id |
+| `date` | yo'q | bo'lmasa `now()` |
+| `note` | yo'q | izoh |
+| `items[].item_id` | **ha** | tovar id (`goods`) |
+| `items[].amount` | yo'q | dona; barcode bo'lsa avto = barcode soni |
+| `items[].barcodes` | yo'q | qurilma barcode'lari massivi |
+
+> **Qisman quti:** to'liq quti skanlangach foydalanuvchi ortiqcha donalarni o'chirsa, client shunchaki `barcodes` massivini qisqartirib yuboradi (masalan 6 o'rniga 4). Quti SN alohida yuborilmaydi — backend dona-darajasida ishlaydi.
+
+**201 Created:**
+```json
+{ "success": true, "data": { "order_id": 42, "item_count": 3, "device_count": 12 } }
+```
+
+---
+
+## 5. Barcode turlari va scan kontrakti
+
+### 5.1 Barcode turlari
+| Prefiks | Tur | Misol |
+|---|---|---|
+| `C...` | **Quti** (DevicePackage) | `C13A01610006827` |
+| `02...` | **Dona** (Device) | `023250110125` |
+
+### 5.2 Scan natijasining 5 holati
+`/scan` (va `/scan/batch` ichidagi har element) doim `found` va `isPackage` qaytaradi — client ularga qarab ajratadi:
+
+| # | Holat | JSON | Client harakati |
+|---|---|---|---|
+| 1 | **Quti topildi** | `{found:true, isPackage:true, barcode, item_id, item_name, barcodes:[...], amount}` | Quti kartasi + barcha donalarni qo'sh |
+| 2 | **Quti topilmadi** | `{found:false, isPackage:true, barcode}` | "Noma'lum quti" — ogohlantirish |
+| 3 | **Dona topildi** | `{found:true, isPackage:false, device_id, barcode, factory_number, item_id, item_name}` | Donani "Без коробки"ga qo'sh |
+| 4 | **Dona topilmadi, model aniqlandi** | `{found:false, isPackage:false, barcode, item_id, item_name}` | "Без коробки"ga (model bo'yicha) qo'sh |
+| 5 | **Umuman tanilmadi** | `{found:false, isPackage:false, barcode}` | "Выберите товар" — qo'lda tovar tanlash (`/goods`) |
+
+> **Maydon mavjudligi:** `item_id`/`item_name` faqat 1,3,4-holatlarda bor. `barcodes`/`amount` faqat 1-holatda. `device_id`/`factory_number` faqat 3-holatda. Client mavjud bo'lmagan maydonni `null` deb qabul qilsin.
+
+### 5.3 detectModelId (barcode → tovar)
+Dona barcode `02XYYZ...`: `[2]` = faza (`1`/`3`/`4`/`9`), `[5]` = modul (`0`=PLC, `8`=RF, `9`=GPRS). Server bu mantiq orqali noma'lum barcode'dan ham `item_id` aniqlaydi (4-holat). Client buni o'zi hisoblamaydi — serverga ishonadi.
+
+---
+
+## 6. Biznes oqimlar (eslatma)
+
+```
+ПРИХОД (POST /receipt)   → Device = InStock, sklad qoldig'i OSHADI
+ПРОДАЖА (POST /order)    → Order = PROCESSING(2), Device InStock QOLADI, qoldiq O'ZGARMAYDI
+                            → keyin WEBDA operator narx/to'lovni kiritib COMPLETED qiladi
+                            → o'shanda Device = Sold, qoldiq KAMAYADI
+```
+- Mobil ilova = **qoralama yaratuvchi**. Narx, valyuta, to'lov, сдача, долг — mobil UI'da **yo'q**.
+- Skan **optimistik**: natija darhol ekranga qo'shiladi; server javobi keyin keladi.
+- **Dublikat skan**: client o'zi tekshiradi (ro'yxatda bor barcode qayta qo'shilmaydi).
+
+---
+
+## 7. Xato kodlari (machine codes)
+
+| `code` | HTTP | Ma'no |
+|---|---|---|
+| `INVALID_CREDENTIALS` | 401 | login yoki parol xato |
+| `ROLE_FORBIDDEN` | 403 | rol ruxsatsiz (storekeeper/director emas) |
+| *(yo'q, `errors` bor)* | 422 | validatsiya — `errors` obyektidan maydon xatolarini ol |
+| *(`message:"Unauthenticated."`)* | 401 | token yo'q/eskirgan → re-login |
+
+---
+
+## 8. Ma'lumotlar lug'ati
+
+| Mobil tushuncha | API maydoni | Izoh |
+|---|---|---|
+| Quti | `package_barcode`, `isPackage`, `C..` barcode | DevicePackage |
+| Dona / qurilma | `barcode` (`02..`), `device_id`, `factory_number` | Device |
+| Tovar turi | `item_id` + `item_name` | goods (masalan "3 Фазный MA309P 80A") |
+| Sklad | `warehouse_id` | id=1 standart |
+| Mijoz | `customer_id` | null bo'lishi mumkin |
+| Sotuv statusi | (server qo'yadi) `PROCESSING=2` | mobil o'zgartirmaydi |
+
+---
+
+## 9. Kotlin / Retrofit integratsiya (boshlang'ich sketch)
+
+> Bu faqat namuna — ilova arxitekturasiga moslang.
+
+### 9.1 Auth interceptor + envelope
+```kotlin
+class AuthInterceptor(private val tokenStore: TokenStore) : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val req = chain.request().newBuilder()
+            .header("Accept", "application/json")
+            .apply { tokenStore.token()?.let { header("Authorization", "Bearer $it") } }
+            .build()
+        return chain.proceed(req)
+    }
+}
+
+// Umumiy envelope
+data class ApiResponse<T>(val success: Boolean, val data: T?, val message: String?, val code: String?)
+```
+
+### 9.2 Retrofit interface
+```kotlin
+interface SamTradeApi {
+    @POST("auth/login")   suspend fun login(@Body body: LoginRequest): Response<ApiResponse<LoginData>>
+    @POST("auth/logout")  suspend fun logout(): Response<ApiResponse<MessageData>>
+    @GET("auth/me")       suspend fun me(): Response<ApiResponse<UserDto>>
+
+    @GET("warehouses")    suspend fun warehouses(): Response<ApiResponse<List<WarehouseDto>>>
+    @GET("goods")         suspend fun goods(): Response<ApiResponse<List<GoodDto>>>
+    @GET("customers")     suspend fun customers(@Query("q") q: String? = null): Response<ApiResponse<List<CustomerDto>>>
+    @POST("customers")    suspend fun createCustomer(@Body body: CreateCustomerRequest): Response<ApiResponse<CustomerDto>>
+
+    @POST("scan")         suspend fun scan(@Body body: ScanRequest): Response<ApiResponse<ScanResult>>
+    @POST("scan/batch")   suspend fun scanBatch(@Body body: BatchScanRequest): Response<ApiResponse<BatchScanData>>
+
+    @POST("receipt")      suspend fun saveReceipt(@Body body: ReceiptRequest): Response<ApiResponse<ReceiptResult>>
+    @POST("order")        suspend fun saveOrder(@Body body: OrderRequest): Response<ApiResponse<OrderResult>>
+}
+```
+
+### 9.3 Scan natijasini handle qilish (5 holat)
+```kotlin
+// Bitta nullable DTO bilan barcha holatlarni qoplab, keyin sealed'ga map qilish qulay:
+data class ScanResult(
+    val found: Boolean,
+    val isPackage: Boolean,
+    val barcode: String,
+    val itemId: Int?,        // 1,3,4-holat
+    val itemName: String?,   // 1,3,4-holat
+    val barcodes: List<String>?, // faqat quti (1-holat)
+    val amount: Int?,            // faqat quti (1-holat)
+    val deviceId: Int?,         // faqat 3-holat
+    val factoryNumber: String?  // faqat 3-holat
+)
+
+sealed interface ScanOutcome {
+    data class PackageFound(val itemId: Int, val itemName: String, val barcodes: List<String>): ScanOutcome
+    data class PackageNotFound(val barcode: String): ScanOutcome
+    data class DeviceFound(val deviceId: Int, val itemId: Int, val itemName: String, val barcode: String): ScanOutcome
+    data class ModelDetected(val itemId: Int, val itemName: String, val barcode: String): ScanOutcome
+    data class Unknown(val barcode: String): ScanOutcome
+}
+
+fun ScanResult.toOutcome(): ScanOutcome = when {
+    isPackage && found  -> ScanOutcome.PackageFound(itemId!!, itemName!!, barcodes ?: emptyList())
+    isPackage           -> ScanOutcome.PackageNotFound(barcode)
+    found               -> ScanOutcome.DeviceFound(deviceId!!, itemId!!, itemName!!, barcode)
+    itemId != null      -> ScanOutcome.ModelDetected(itemId!!, itemName!!, barcode)
+    else                -> ScanOutcome.Unknown(barcode)
+}
+```
+
+### 9.4 Request DTO'lari
+```kotlin
+data class LoginRequest(val username: String, val password: String)
+data class ScanRequest(val barcode: String, val mode: String? = null)
+data class BatchScanRequest(val barcodes: List<String>, val mode: String? = null)
+
+data class ReceiptRow(val itemId: Int, val amount: Int? = null, val barcodes: List<String> = emptyList())
+data class ReceiptRequest(val warehouseId: Int, val packageBarcode: String? = null,
+                          val date: String? = null, val rows: List<ReceiptRow>)
+
+data class OrderItem(val itemId: Int, val amount: Int? = null, val barcodes: List<String> = emptyList())
+data class OrderRequest(val warehouseId: Int, val customerId: Int? = null,
+                        val date: String? = null, val note: String? = null, val items: List<OrderItem>)
+```
+> JSON kalitlari `snake_case` (`warehouse_id`, `package_barcode`, `item_id`, `customer_id`). Moshi/Gson'da `@Json(name=...)` yoki `@SerializedName(...)` ishlating yoki `LOWER_CASE_WITH_UNDERSCORES` strategiyasi.
+
+---
+
+## 10. End-to-end stsenariy
+
+1. **Login:** `POST /auth/login` → token saqlanadi.
+2. **Reference yuklash (kesh):** `GET /warehouses`, `GET /goods`, `GET /customers`.
+3. **Skanlash:** har apparat-skan → `POST /scan` (yoki foto → ML Kit → `POST /scan/batch`). Natijani 5-bo'limdagi mantiq bo'yicha kartalarga joylash.
+4. **Saqlash:**
+   - ПРИХОД → `POST /receipt`.
+   - ПРОДАЖА → `POST /order` (mijoz + items, status avtomatik PROCESSING).
+5. **Offline:** 201 olinmasa, operatsiya lokal navbatga; tarmoq tiklanганда qayta yuborish.
+
+---
+
+*Hujjat oxiri. API o'zgarsa, shu hujjat yangilansin. Backend manbasi: `Modules/Mobile/` (routes/api.php, Http/Controllers, Services).*

@@ -4,5 +4,6 @@
     "Blog": true,
     "MyModule": true,
     "Inventory": true,
-    "Cash": true
+    "Cash": true,
+    "Mobile": true
 }

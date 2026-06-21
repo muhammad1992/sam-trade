@@ -1,0 +1,36 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use Modules\Mobile\Http\Controllers\AuthController;
+use Modules\Mobile\Http\Controllers\OrderController;
+use Modules\Mobile\Http\Controllers\ReceiptController;
+use Modules\Mobile\Http\Controllers\ReferenceController;
+use Modules\Mobile\Http\Controllers\ScanController;
+use Modules\Mobile\Http\Middleware\EnsureMobileAccess;
+
+/*
+ *--------------------------------------------------------------------------
+ * Mobile API Routes — /api/mobile/v1/...
+ *--------------------------------------------------------------------------
+ * Faqat `storekeeper` va `director` rollari kira oladi (EnsureMobileAccess).
+ */
+
+Route::prefix('mobile/v1')->group(function () {
+    Route::post('auth/login', [AuthController::class, 'login']);
+
+    Route::middleware(['auth:sanctum', EnsureMobileAccess::class])->group(function () {
+        Route::post('auth/logout', [AuthController::class, 'logout']);
+        Route::get('auth/me', [AuthController::class, 'me']);
+
+        Route::get('warehouses', [ReferenceController::class, 'warehouses']);
+        Route::get('goods', [ReferenceController::class, 'goods']);
+        Route::get('customers', [ReferenceController::class, 'customers']);
+        Route::post('customers', [ReferenceController::class, 'storeCustomer']);
+
+        Route::post('scan', [ScanController::class, 'scan']);
+        Route::post('scan/batch', [ScanController::class, 'batch']);
+
+        Route::post('receipt', [ReceiptController::class, 'store']);
+        Route::post('order', [OrderController::class, 'store']);
+    });
+});

@@ -34,6 +34,7 @@
         "laravel/framework": "^12.0",
         "laravel/octane": "^2.8.1",
         "laravel/pulse": "^1.4",
+        "laravel/sanctum": "^4.3",
         "laravel/tinker": "^2.10.1",
         "livewire/livewire": "*",
         "livewire/volt": "^1.6",
@@ -86,7 +87,10 @@
             "Modules\\Inventory\\Database\\Seeders\\": "Modules/Inventory/database/seeders",
             "Modules\\Trade\\": "Modules/Trade/app",
             "Modules\\Trade\\Database\\Factories\\": "Modules/Trade/database/factories/",
-            "Modules\\Trade\\Database\\Seeders\\": "Modules/Trade/database/seeders/"
+            "Modules\\Trade\\Database\\Seeders\\": "Modules/Trade/database/seeders/",
+            "Modules\\Mobile\\": "Modules/Mobile/app",
+            "Modules\\Mobile\\Database\\Factories\\": "Modules/Mobile/database/factories/",
+            "Modules\\Mobile\\Database\\Seeders\\": "Modules/Mobile/database/seeders/"
         }
     },
     "autoload-dev": {
