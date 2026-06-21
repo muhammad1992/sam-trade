@@ -43,7 +43,7 @@ it('returns a not-found package with isPackage true', function () {
 });
 
 it('scans a known device', function () {
-    $good = mobileGood();
+    $good = mobileGood(['units_per_package' => 6]);
     Device::create([
         'barcode' => '023250120001',
         'factory_number' => '023250120001',
@@ -55,7 +55,8 @@ it('scans a known device', function () {
         ->assertOk()
         ->assertJsonPath('data.found', true)
         ->assertJsonPath('data.isPackage', false)
-        ->assertJsonPath('data.item_id', $good->id);
+        ->assertJsonPath('data.item_id', $good->id)
+        ->assertJsonPath('data.units_per_package', 6);
 });
 
 it('detects the model id from a barcode pattern when device is unknown', function () {

@@ -183,8 +183,8 @@ Foto-skan **qurilmada (ML Kit)** barcode'larga ajratiladi, so'ng bu endpoint orq
 **200 OK:**
 ```json
 { "success": true, "data": { "results": [
-  { "found": false, "isPackage": false, "barcode": "023250110125", "item_id": 11, "item_name": "3 Фазный MA309P 80A" },
-  { "found": true, "isPackage": true, "barcode": "C13A01610006827", "item_id": 11, "item_name": "...", "barcodes": ["..."], "amount": 6 },
+  { "found": false, "isPackage": false, "barcode": "023250110125", "item_id": 11, "item_name": "3 Фазный MA309P 80A", "units_per_package": 6 },
+  { "found": true, "isPackage": true, "barcode": "C13A01610006827", "item_id": 11, "item_name": "...", "units_per_package": 6, "barcodes": ["..."], "amount": 6 },
   { "found": false, "isPackage": false, "barcode": "999" }
 ] } }
 ```
@@ -278,13 +278,13 @@ Sotuv **qoralamasi (draft)** yaratiladi: `status = PROCESSING (В обработ
 
 | # | Holat | JSON | Client harakati |
 |---|---|---|---|
-| 1 | **Quti topildi** | `{found:true, isPackage:true, barcode, item_id, item_name, barcodes:[...], amount}` | Quti kartasi + barcha donalarni qo'sh |
+| 1 | **Quti topildi** | `{found:true, isPackage:true, barcode, item_id, item_name, units_per_package, barcodes:[...], amount}` | Quti kartasi + barcha donalarni qo'sh |
 | 2 | **Quti topilmadi** | `{found:false, isPackage:true, barcode}` | "Noma'lum quti" — ogohlantirish |
-| 3 | **Dona topildi** | `{found:true, isPackage:false, device_id, barcode, factory_number, item_id, item_name}` | Donani "Без коробки"ga qo'sh |
-| 4 | **Dona topilmadi, model aniqlandi** | `{found:false, isPackage:false, barcode, item_id, item_name}` | "Без коробки"ga (model bo'yicha) qo'sh |
+| 3 | **Dona topildi** | `{found:true, isPackage:false, device_id, barcode, factory_number, item_id, item_name, units_per_package}` | Donani "Без коробки"ga qo'sh |
+| 4 | **Dona topilmadi, model aniqlandi** | `{found:false, isPackage:false, barcode, item_id, item_name, units_per_package}` | "Без коробки"ga (model bo'yicha) qo'sh |
 | 5 | **Umuman tanilmadi** | `{found:false, isPackage:false, barcode}` | "Выберите товар" — qo'lda tovar tanlash (`/goods`) |
 
-> **Maydon mavjudligi:** `item_id`/`item_name` faqat 1,3,4-holatlarda bor. `barcodes`/`amount` faqat 1-holatda. `device_id`/`factory_number` faqat 3-holatda. Client mavjud bo'lmagan maydonni `null` deb qabul qilsin.
+> **Maydon mavjudligi:** `item_id` / `item_name` / `units_per_package` faqat 1,3,4-holatlarda bor (`units_per_package` korobkasiz turlarda `null`). `barcodes`/`amount` faqat 1-holatda. `device_id`/`factory_number` faqat 3-holatda. Client mavjud bo'lmagan maydonni `null` deb qabul qilsin.
 
 ### 5.3 detectModelId (barcode → tovar)
 Dona barcode `02XYYZ...`: `[2]` = faza (`1`/`3`/`4`/`9`), `[5]` = modul (`0`=PLC, `8`=RF, `9`=GPRS). Server bu mantiq orqali noma'lum barcode'dan ham `item_id` aniqlaydi (4-holat). Client buni o'zi hisoblamaydi — serverga ishonadi.
@@ -376,16 +376,17 @@ data class ScanResult(
     val found: Boolean,
     val isPackage: Boolean,
     val barcode: String,
-    val itemId: Int?,        // 1,3,4-holat
-    val itemName: String?,   // 1,3,4-holat
+    val itemId: Int?,            // 1,3,4-holat
+    val itemName: String?,       // 1,3,4-holat
+    val unitsPerPackage: Int?,   // 1,3,4-holat — tur uchun kutilgan korobka sig'imi (null = korobkasiz)
     val barcodes: List<String>?, // faqat quti (1-holat)
-    val amount: Int?,            // faqat quti (1-holat)
-    val deviceId: Int?,         // faqat 3-holat
-    val factoryNumber: String?  // faqat 3-holat
+    val amount: Int?,            // faqat quti (1-holat) — REAL son
+    val deviceId: Int?,          // faqat 3-holat
+    val factoryNumber: String?   // faqat 3-holat
 )
 
 sealed interface ScanOutcome {
-    data class PackageFound(val itemId: Int, val itemName: String, val barcodes: List<String>): ScanOutcome
+    data class PackageFound(val itemId: Int, val itemName: String, val unitsPerPackage: Int?, val barcodes: List<String>): ScanOutcome
     data class PackageNotFound(val barcode: String): ScanOutcome
     data class DeviceFound(val deviceId: Int, val itemId: Int, val itemName: String, val barcode: String): ScanOutcome
     data class ModelDetected(val itemId: Int, val itemName: String, val barcode: String): ScanOutcome
@@ -393,12 +394,14 @@ sealed interface ScanOutcome {
 }
 
 fun ScanResult.toOutcome(): ScanOutcome = when {
-    isPackage && found  -> ScanOutcome.PackageFound(itemId!!, itemName!!, barcodes ?: emptyList())
+    isPackage && found  -> ScanOutcome.PackageFound(itemId!!, itemName!!, unitsPerPackage, barcodes ?: emptyList())
     isPackage           -> ScanOutcome.PackageNotFound(barcode)
     found               -> ScanOutcome.DeviceFound(deviceId!!, itemId!!, itemName!!, barcode)
     itemId != null      -> ScanOutcome.ModelDetected(itemId!!, itemName!!, barcode)
     else                -> ScanOutcome.Unknown(barcode)
 }
+
+// Korobka to'liqmi? PackageFound.barcodes.size == unitsPerPackage bo'lsa to'liq; kam bo'lsa "qisman".
 ```
 
 ### 9.4 Request DTO'lari

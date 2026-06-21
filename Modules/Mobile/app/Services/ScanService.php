@@ -79,6 +79,7 @@ class ScanService
                 'factory_number' => $device->factory_number,
                 'item_id' => $device->model_id,
                 'item_name' => $device->model?->name ?? '',
+                'units_per_package' => $device->model?->units_per_package,
             ];
         }
 
@@ -93,6 +94,7 @@ class ScanService
                 'barcode' => $barcode,
                 'item_id' => $modelId,
                 'item_name' => $good?->name ?? '',
+                'units_per_package' => $good?->units_per_package,
             ];
         }
 
