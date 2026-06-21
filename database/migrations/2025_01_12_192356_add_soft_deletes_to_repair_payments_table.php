@@ -11,11 +11,6 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Repair moduli o'chirilgan bo'lsa repair_payments jadvali bo'lmaydi — o'tkazib yuboramiz.
-        if (! Schema::hasTable('repair_payments') || Schema::hasColumn('repair_payments', 'deleted_at')) {
-            return;
-        }
-
         Schema::table('repair_payments', function (Blueprint $table) {
             $table->softDeletes();
         });
@@ -26,10 +21,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        if (! Schema::hasTable('repair_payments')) {
-            return;
-        }
-
         Schema::table('repair_payments', function (Blueprint $table) {
             $table->dropSoftDeletes();
         });
