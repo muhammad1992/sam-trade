@@ -70,6 +70,20 @@ class ReceiptResource extends Resource
 
                 TextInput::make('amount')
                     ->label('Количество')
+                    ->live(onBlur: true)
+                    ->helperText(function (Get $get): ?string {
+                        $itemId = $get('item_id');
+                        $amount = (float) ($get('amount') ?? 0);
+                        if (! $itemId || $amount <= 0) {
+                            return null;
+                        }
+                        $units = Good::find($itemId)?->units_per_package;
+                        if (! $units || $units < 1) {
+                            return null;
+                        }
+
+                        return Good::formatPackageBreakdown($amount, $units);
+                    })
                     ->required(),
 
                 TextInput::make('cost')
@@ -136,6 +150,13 @@ class ReceiptResource extends Resource
                     ->alignCenter()
 //                    ->summarize(Sum::make()->label('Сумма')->numeric())
                     ->sortable(),
+
+                TextColumn::make('package_breakdown')
+                    ->label('В коробках')
+                    ->alignCenter()
+                    ->state(fn (Receipt $record): string => $record->item?->units_per_package
+                        ? Good::formatPackageBreakdown($record->amount, $record->item->units_per_package)
+                        : '—'),
 
                 TextColumn::make('cost')
                     ->label('Цена')

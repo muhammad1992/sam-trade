@@ -49,7 +49,7 @@ class ItemsRelationManager extends RelationManager
                     ->label('Цена')
                     ->numeric()
                     ->required()
-                    ->suffix(fn(OrderItem $record) => $record->order->currency_id ? " {$record->order->currency->name}" : '')
+                    ->suffix(fn (OrderItem $record) => $record->order->currency_id ? " {$record->order->currency->name}" : '')
                     ->minValue(0),
             ]);
     }
@@ -67,17 +67,24 @@ class ItemsRelationManager extends RelationManager
                     ->alignCenter()
                     ->numeric(),
 
+                Tables\Columns\TextColumn::make('package_breakdown')
+                    ->label('В коробках')
+                    ->alignCenter()
+                    ->state(fn (OrderItem $record): string => $record->item?->units_per_package
+                        ? Good::formatPackageBreakdown($record->amount, $record->item->units_per_package)
+                        : '—'),
+
                 Tables\Columns\TextColumn::make('price')
                     ->label('Цена')
                     ->alignRight()
-                    ->suffix(fn(OrderItem $record) => $record->order->currency_id ? " {$record->order->currency->name}" : '')
+                    ->suffix(fn (OrderItem $record) => $record->order->currency_id ? " {$record->order->currency->name}" : '')
                     ->numeric(),
 
                 Tables\Columns\TextColumn::make('total')
                     ->label('Итого')
                     ->alignRight()
-                    ->state(fn($record) => $record->amount * $record->price)
-                    ->suffix(fn(OrderItem $record) => $record->order->currency_id ? " {$record->order->currency->name}" : '')
+                    ->state(fn ($record) => $record->amount * $record->price)
+                    ->suffix(fn (OrderItem $record) => $record->order->currency_id ? " {$record->order->currency->name}" : '')
                     ->numeric(),
             ]);
     }

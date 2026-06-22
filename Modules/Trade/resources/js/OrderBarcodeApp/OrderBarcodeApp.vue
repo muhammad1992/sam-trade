@@ -15,6 +15,7 @@ import SelectButton from 'primevue/selectbutton'
 import Fieldset from 'primevue/fieldset'
 import Divider from 'primevue/divider'
 import BarcodeListModal from './BarcodeListModal.vue'
+import {formatPackageBreakdown} from '@/js/shared/packageBreakdown'
 
 const props = defineProps({
     wire: Object,
@@ -65,6 +66,19 @@ const statusOptions = computed(() => Object.entries(statuses).map(([value, label
 
 function findGood(itemId) {
     return goods.find(g => g.id === itemId)
+}
+
+// Tovar qatori uchun "коробка + штук" matni (units_per_package bo'lsa)
+function boxBreakdown(item) {
+    const good = findGood(item.item_id)
+    if (!good || !good.units_per_package || good.units_per_package < 1) {
+        return ''
+    }
+    const amount = parseFloat(item.amount) || 0
+    if (amount <= 0) {
+        return ''
+    }
+    return formatPackageBreakdown(amount, good.units_per_package)
 }
 
 // Valyuta o'zgarganda barcha item narxlarini qayta hisoblash
@@ -489,6 +503,7 @@ async function save() {
                         <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
                             <label class="text-sm font-medium">Количество <span class="text-red-500">*</span></label>
                             <InputNumber v-model="item.amount" :min="0.01" fluid locale="ru-RU" />
+                            <small v-if="boxBreakdown(item)" class="text-xs text-gray-500 dark:text-gray-400">{{ boxBreakdown(item) }}</small>
                         </div>
                         <div class="flex min-w-0 flex-col gap-1" style="flex: 2">
                             <label class="text-sm font-medium">Цена <span class="text-red-500">*</span></label>

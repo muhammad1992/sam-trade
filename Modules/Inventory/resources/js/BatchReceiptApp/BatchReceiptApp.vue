@@ -13,6 +13,7 @@ import InputGroup from 'primevue/inputgroup'
 import InputGroupAddon from 'primevue/inputgroupaddon'
 import Tag from 'primevue/tag'
 import BarcodeListModal from './BarcodeListModal.vue'
+import {formatPackageBreakdown} from '@/js/shared/packageBreakdown'
 
 const props = defineProps({
     wire: Object,
@@ -44,6 +45,19 @@ const goodOptions = computed(() => goods.map(g => ({label: g.name, value: g.id})
 
 function findGood(itemId) {
     return goods.find(g => g.id === itemId)
+}
+
+// Tovar qatori uchun "коробка + штук" matni (units_per_package bo'lsa)
+function boxBreakdown(item) {
+    const good = findGood(item.item_id)
+    if (!good || !good.units_per_package || good.units_per_package < 1) {
+        return ''
+    }
+    const amount = parseFloat(item.amount) || 0
+    if (amount <= 0) {
+        return ''
+    }
+    return formatPackageBreakdown(amount, good.units_per_package)
 }
 
 // Total barcodes count
@@ -332,6 +346,7 @@ async function save() {
             <Column header="Количество" style="width: 130px">
                 <template #body="{data}">
                     <InputNumber v-model="data.amount" :min="1" fluid locale="ru-RU" />
+                    <small v-if="boxBreakdown(data)" class="mt-1 block text-xs text-gray-500 dark:text-gray-400">{{ boxBreakdown(data) }}</small>
                 </template>
             </Column>
             <Column style="width: 200px">

@@ -239,6 +239,19 @@ class OrderForm
                                                 ->debounce()
                                                 ->numeric()
                                                 ->required()
+                                                ->helperText(function (Get $get): ?string {
+                                                    $itemId = $get('item_id');
+                                                    $amount = (float) ($get('amount') ?? 0);
+                                                    if (! $itemId || $amount <= 0) {
+                                                        return null;
+                                                    }
+                                                    $units = Item::find($itemId)?->units_per_package;
+                                                    if (! $units || $units < 1) {
+                                                        return null;
+                                                    }
+
+                                                    return Item::formatPackageBreakdown($amount, $units);
+                                                })
                                                 ->minValue(0.01),
 
                                             Hidden::make('item_price')

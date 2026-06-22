@@ -47,6 +47,7 @@ class OrderBarcodeApp extends Component implements HasMingles
                 'cost' => $g->cost,
                 'currency_id' => $g->currency_id,
                 'currency' => $g->currency?->name ?? '',
+                'units_per_package' => $g->units_per_package,
             ])->toArray(),
             'warehouses' => Warehouse::query()->get(['id', 'name'])->toArray(),
             'currencies' => Currency::query()->get(['id', 'name'])->toArray(),

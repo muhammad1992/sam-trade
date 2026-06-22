@@ -37,6 +37,7 @@ class BatchReceiptApp extends Component implements HasMingles
                 'name' => $g->name,
                 'cost' => $g->cost,
                 'currency' => $g->currency?->name ?? '',
+                'units_per_package' => $g->units_per_package,
             ])->toArray(),
             'warehouses' => Warehouse::query()->get(['id', 'name'])->toArray(),
             'defaultWarehouseId' => Warehouse::MainId,
