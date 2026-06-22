@@ -270,10 +270,13 @@ class OrderBarcodeApp extends Component implements HasMingles
                     if (empty($changeData['amount'])) {
                         continue;
                     }
+                    $changeDate = $changeData['date'] ?? $data['date'];
+                    $changeCurrencyId = (int) ($changeData['currency_id'] ?? $data['currency_id']);
                     $order->changes()->create([
-                        'date' => $changeData['date'] ?? $data['date'],
+                        'date' => $changeDate,
                         'amount' => (float) $changeData['amount'],
-                        'currency_id' => $changeData['currency_id'] ?? $data['currency_id'],
+                        'amount_uzs' => $this->convertPrice((float) $changeData['amount'], $changeCurrencyId, Currency::UZS_ID, (string) $changeDate),
+                        'currency_id' => $changeCurrencyId,
                         'cashbox_id' => $changeData['cashbox_id'] ?? Cashbox::DEFAULT_ID,
                     ]);
                 }
