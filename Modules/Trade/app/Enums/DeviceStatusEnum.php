@@ -17,7 +17,7 @@ enum DeviceStatusEnum: int
             self::InStock => 'На складе',
             self::Sold => 'Продано',
             self::Defective => 'Брак',
-            self::Returned => 'Возврат на завод',
+            self::Returned => 'Возвращён на завод',
         };
     }
 
