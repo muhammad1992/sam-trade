@@ -2,8 +2,8 @@
 
 namespace Modules\Trade\Filament\Resources\OrderResource\Pages;
 
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
 use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 
@@ -14,7 +14,11 @@ class ViewOrder extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            EditAction::make()->color('warning'),
+            Action::make('edit')
+                ->label('Изменить')
+                ->icon('heroicon-o-pencil-square')
+                ->color('warning')
+                ->url(fn (): string => OrderResource::getUrl('barcode-edit', ['record' => $this->getRecord()])),
             DeleteAction::make(),
         ];
     }

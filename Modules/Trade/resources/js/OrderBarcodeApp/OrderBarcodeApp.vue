@@ -318,12 +318,18 @@ async function processScan(barcode) {
     }
 }
 
-function onItemChange(item, event) {
+async function onItemChange(item, event) {
     const good = findGood(event.value)
     if (good) {
         item.item_id = good.id
         item.item_name = good.name
-        item.price = parseFloat(good.price) || 0
+        // Tovar narxini uning valyutasidan order valyutasiga o'tkazamiz
+        item.price = await wire.convertPrice(
+            parseFloat(good.price) || 0,
+            good.currency_id,
+            form.value.currency_id,
+            formatDate(form.value.date)
+        )
     }
 }
 

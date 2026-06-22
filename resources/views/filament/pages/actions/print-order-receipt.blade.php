@@ -15,27 +15,30 @@
     }
 
     // Canvas (image) — supports any Unicode (Cyrillic etc.)
-    $canvasStr = 'Sana: ' . \Illuminate\Support\Carbon::parse($order->date)->format('Y-m-d') . "\n"
-        . 'Mijoz: ' . ($order->customer?->name ?? '—') . "\n\n"
+    $canvasStr = 'Дата:   ' . \Illuminate\Support\Carbon::parse($order->date)->format('d.m.Y') . "\n"
+        . 'Клиент: ' . ($order->customer?->name ?? '—') . "\n\n"
         . "-----------------------\n"
-        . "Mahsulotlar\n\n";
+        . "Товары\n\n";
 
     foreach ($order->items as $item) {
-        $canvasStr .= $item->item->name . "\n" . '          ' . (int) $item->amount . " dona\n";
+        $canvasStr .= $item->item->name . "\n" . '          ' . (int) $item->amount . " шт\n";
     }
 
     if (filled($order->delivery_information)) {
         $canvasStr .= "\n-----------------------\n"
-            . "Yetkazib berish malumotlari\n\n"
+            . "Информация о доставке\n\n"
             . $order->delivery_information . "\n";
     }
+
+    $canvasStr .= "\n-----------------------\n\nСПАСИБО ЗА ПОКУПКУ!\n";
 
     // Raw plain (ASCII only — printer codepage) — header company info
     $headerStr = "SAM ELEKTROHISOBLAGICH MCHJ\n"
         . "SAMARQAND VILOYATI, SAMARQAND\n"
         . "SHAHAR, AMIR TEMUR 152-UY\n\n";
 
-    $footerStr = "\n-----------------------\n\nXARIDINGIZ UCHUN RAXMAT!\n\n\n\n\n";
+    // Footer — printer feed lines only (Cyrillic moved into canvas above)
+    $footerStr = "\n\n\n\n\n";
 
     $logoBase64 = getLogoBase64();
 @endphp
