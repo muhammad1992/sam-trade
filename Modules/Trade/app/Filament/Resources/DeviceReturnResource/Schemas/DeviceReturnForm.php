@@ -3,6 +3,7 @@
 namespace Modules\Trade\Filament\Resources\DeviceReturnResource\Schemas;
 
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
@@ -10,9 +11,12 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Support\HtmlString;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
+use Modules\Trade\Models\Device;
 
 class DeviceReturnForm
 {
@@ -51,7 +55,12 @@ class DeviceReturnForm
                             ->label('Штрих-коды устройств')
                             ->placeholder('Отсканируйте штрих-код и нажмите Enter')
                             ->reorderable(false)
+                            ->live()
                             ->required(),
+
+                        Placeholder::make('devices_preview')
+                            ->label('Товары')
+                            ->content(fn (Get $get): HtmlString => self::devicesPreview($get('barcodes'))),
                     ]),
 
                 Section::make('Возврат денег')
@@ -92,5 +101,35 @@ class DeviceReturnForm
                             ]),
                     ]),
             ]);
+    }
+
+    /**
+     * Skanlangan barcode'larni qurilma -> товар (goods.name) ga yechib ko'rsatish.
+     *
+     * @param  array<int, string>|null  $barcodes
+     */
+    private static function devicesPreview(?array $barcodes): HtmlString
+    {
+        $barcodes = collect($barcodes ?? [])
+            ->map(fn ($barcode): string => trim((string) $barcode))
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($barcodes->isEmpty()) {
+            return new HtmlString('<span class="text-gray-400">—</span>');
+        }
+
+        $devices = Device::query()->with('model')->whereIn('barcode', $barcodes)->get()->keyBy('barcode');
+
+        $rows = $barcodes->map(function (string $barcode) use ($devices): string {
+            $name = $devices->get($barcode)?->model?->name;
+
+            return $name !== null
+                ? '<div><span class="font-medium">'.e($barcode).'</span> — '.e($name).'</div>'
+                : '<div><span class="font-medium">'.e($barcode).'</span> — <span class="text-danger-600">не найдено</span></div>';
+        });
+
+        return new HtmlString('<div class="space-y-1 text-sm">'.$rows->implode('').'</div>');
     }
 }

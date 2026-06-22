@@ -59,10 +59,18 @@ class DeviceReturnInfolist
 
                 Section::make('Устройства')
                     ->schema([
-                        TextEntry::make('devices.barcode')
-                            ->label('Штрих-коды')
-                            ->badge()
-                            ->placeholder('—'),
+                        RepeatableEntry::make('devices')
+                            ->label('')
+                            ->columns(2)
+                            ->schema([
+                                TextEntry::make('barcode')
+                                    ->label('Штрих-код')
+                                    ->badge(),
+
+                                TextEntry::make('model.name')
+                                    ->label('Товар')
+                                    ->placeholder('—'),
+                            ]),
                     ]),
             ]);
     }
