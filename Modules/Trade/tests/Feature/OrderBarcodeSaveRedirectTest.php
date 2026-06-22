@@ -1,0 +1,79 @@
+<?php
+
+use Filament\Facades\Filament;
+use Livewire\Livewire;
+use Modules\Cash\Models\Cashbox;
+use Modules\Cash\Models\Currency;
+use Modules\Inventory\Models\Warehouse;
+use Modules\Trade\Enums\OrderStatusesEnum;
+use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
+use Modules\Trade\Livewire\OrderBarcodeApp;
+use Modules\Trade\Models\Good;
+use Modules\Trade\Models\Order;
+
+function barcodeCurrencies(): void
+{
+    foreach ([Currency::UZS_ID => 'UZS', Currency::USD_ID => 'USD'] as $id => $code) {
+        if (! Currency::find($id)) {
+            $currency = new Currency(['name' => $code, 'code' => $code]);
+            $currency->id = $id;
+            $currency->save();
+        }
+    }
+}
+
+function barcodeSaveData(int $status, int $warehouseId, int $goodId, int $cashboxId): array
+{
+    return [
+        'order_id' => null,
+        'date' => now()->format('Y-m-d'),
+        'customer_id' => null,
+        'warehouse_id' => $warehouseId,
+        'currency_id' => Currency::UZS_ID,
+        'status' => $status,
+        'discount' => 0,
+        'note' => '',
+        'items' => [
+            [
+                'item_id' => $goodId,
+                'amount' => 1,
+                'price' => 2000,
+                'warehouse_id' => $warehouseId,
+                'barcodes' => '',
+            ],
+        ],
+        'payments' => [],
+        'changes' => [],
+    ];
+}
+
+beforeEach(function () {
+    barcodeCurrencies();
+    Filament::setCurrentPanel('trade');
+});
+
+it('saves the order and redirects to the tab matching its status', function (int $status, string $expectedTab) {
+    $warehouse = Warehouse::factory()->create();
+    $cashbox = Cashbox::create(['name' => 'Главная касса']);
+    $good = Good::create([
+        'name' => 'Счётчик '.uniqid(),
+        'sort_order' => 0,
+        'cost' => 1000,
+        'price' => 2000,
+        'status' => true,
+    ]);
+
+    $component = Livewire::test(OrderBarcodeApp::class)
+        ->call('save', barcodeSaveData($status, $warehouse->id, $good->id, $cashbox->id));
+
+    $order = Order::query()->latest('id')->first();
+
+    expect($order)->not->toBeNull()
+        ->and($order->status->value)->toBe($status);
+
+    $component->assertRedirect(OrderResource::getUrl('index', ['tab' => $expectedTab]));
+})->with([
+    'new' => [OrderStatusesEnum::NEW->value, 'new'],
+    'processing' => [OrderStatusesEnum::PROCESSING->value, 'processing'],
+    'completed' => [OrderStatusesEnum::COMPLETED->value, 'completed'],
+]);

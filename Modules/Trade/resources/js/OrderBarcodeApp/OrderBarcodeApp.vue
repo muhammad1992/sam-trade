@@ -379,6 +379,10 @@ async function save() {
 
         const result = await wire.save(data)
         if (result.success) {
+            // Server order jadvaliga (mos status tabiga) redirect qiladi — bu yerda hech narsa qilmaymiz
+            if (result.redirect) {
+                return
+            }
             toast.add({severity: 'success', summary: result.message, life: 3000})
             if (!isEdit) {
                 items.value = []

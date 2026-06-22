@@ -2,6 +2,7 @@
 
 namespace Modules\Trade\Livewire;
 
+use Filament\Notifications\Notification;
 use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
 use Ijpatricio\Mingle\Contracts\HasMingles;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +13,8 @@ use Modules\Cash\Models\CurrencyRate;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Actions\RecalculateDeviceStatuses;
 use Modules\Trade\Enums\OrderStatusesEnum;
+use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
+use Modules\Trade\Filament\Resources\OrderResource\Pages\ListOrders;
 use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
@@ -250,7 +253,18 @@ class OrderBarcodeApp extends Component implements HasMingles
                 return $order;
             });
 
-            return ['success' => true, 'message' => 'Заказ сохранен!', 'order_id' => $result->id];
+            Notification::make()
+                ->title('Заказ сохранен!')
+                ->success()
+                ->send();
+
+            $tabKey = ListOrders::getTabKeyForStatus($result->status);
+
+            $this->redirect(
+                OrderResource::getUrl('index', filled($tabKey) ? ['tab' => $tabKey] : []),
+            );
+
+            return ['success' => true, 'message' => 'Заказ сохранен!', 'order_id' => $result->id, 'redirect' => true];
         } catch (\Exception $e) {
             return ['success' => false, 'message' => 'Ошибка: '.$e->getMessage()];
         }
