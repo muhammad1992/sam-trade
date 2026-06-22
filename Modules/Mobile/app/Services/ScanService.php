@@ -80,7 +80,7 @@ class ScanService
                 'item_id' => $device->model_id,
                 'item_name' => $device->model?->name ?? '',
                 'units_per_package' => $device->model?->units_per_package,
-                'status' => $device->status?->value, // 1=InStock (sotsa bo'ladi), 2=Sold
+                'status' => $device->status?->value, // 1=InStock (sotsa bo'ladi), 2=Reserved (band), 3=Sold
             ];
         }
 

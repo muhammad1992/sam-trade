@@ -32,6 +32,10 @@ trait ResolvesScannedDevices
     /**
      * Mavjud Device yozuvlarini barcode bo'yicha yuklash (kalit — barcode).
      *
+     * `lockForUpdate()` — qatorlarni transaksiya oxirigacha qulflaydi, shunda
+     * ikki parallel so'rov bitta qurilmani bir vaqtda band/sotib bo'lmaydi.
+     * FAQAT ochiq transaksiya ichida chaqirilishi kerak.
+     *
      * @param  list<array{barcodes?: list<string>}>  $lines
      * @return Collection<string, Device>
      */
@@ -43,6 +47,6 @@ trait ResolvesScannedDevices
             return collect();
         }
 
-        return Device::query()->whereIn('barcode', $barcodes)->get()->keyBy('barcode');
+        return Device::query()->whereIn('barcode', $barcodes)->lockForUpdate()->get()->keyBy('barcode');
     }
 }

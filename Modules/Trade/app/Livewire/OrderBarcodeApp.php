@@ -10,7 +10,7 @@ use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
 use Modules\Inventory\Models\Warehouse;
-use Modules\Trade\Enums\DeviceStatusEnum;
+use Modules\Trade\Actions\RecalculateDeviceStatuses;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\Device;
@@ -200,13 +200,25 @@ class OrderBarcodeApp extends Component implements HasMingles
                                 [
                                     'factory_number' => $barcode,
                                     'model_id' => $itemData['item_id'],
-                                    'status' => DeviceStatusEnum::Sold,
                                 ]
                             );
                             $deviceIds[] = $device->id;
                         }
                         $orderItem->devices()->sync($deviceIds);
                     }
+                }
+
+                // Qurilma statuslarini buyurtma statusiga qarab qayta hisoblash
+                // (COMPLETED -> Sold, NEW/PROCESSING -> Reserved). Tahrirda olib
+                // tashlangan qurilmalar ham bo'shaydi (raw join trashed item'larni ham oladi).
+                $deviceIds = DB::table('order_item_devices as oid')
+                    ->join('order_items as oi', 'oi.id', '=', 'oid.order_item_id')
+                    ->where('oi.order_id', $order->id)
+                    ->pluck('oid.device_id')
+                    ->all();
+
+                if ($deviceIds !== []) {
+                    RecalculateDeviceStatuses::run($deviceIds);
                 }
 
                 // Payments

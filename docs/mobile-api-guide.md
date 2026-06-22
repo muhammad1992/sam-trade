@@ -283,7 +283,7 @@ Sotuv **qoralamasi (draft)** yaratiladi: `status = PROCESSING (В обработ
 |---|---|---|---|
 | 1 | **Quti topildi** | `{found:true, isPackage:true, barcode, item_id, item_name, units_per_package, barcodes:[...], amount}` | Quti kartasi + barcha donalarni qo'sh |
 | 2 | **Quti topilmadi** | `{found:false, isPackage:true, barcode}` | "Noma'lum quti" — ogohlantirish |
-| 3 | **Dona topildi** | `{found:true, isPackage:false, device_id, barcode, factory_number, item_id, item_name, units_per_package, status}` | Donani "Без коробки"ga qo'sh. `status`: 1=InStock (sotsa bo'ladi), 2=Sold (sotilgan — продажада ogohlantirish) |
+| 3 | **Dona topildi** | `{found:true, isPackage:false, device_id, barcode, factory_number, item_id, item_name, units_per_package, status}` | Donani "Без коробки"ga qo'sh. `status`: 0=Ожидается, **1=InStock** (sotsa bo'ladi), **2=Reserved** (band), **3=Sold**, 4=Брак, 5=Возврат. Faqat InStock sotiladi |
 | 4 | **Dona topilmadi, model aniqlandi** | `{found:false, isPackage:false, barcode, item_id, item_name, units_per_package}` | "Без коробки"ga (model bo'yicha) qo'sh |
 | 5 | **Umuman tanilmadi** | `{found:false, isPackage:false, barcode}` | "Выберите товар" — qo'lda tovar tanlash (`/goods`) |
 
@@ -298,9 +298,10 @@ Dona barcode `02XYYZ...`: `[2]` = faza (`1`/`3`/`4`/`9`), `[5]` = modul (`0`=PLC
 
 ```
 ПРИХОД (POST /receipt)   → Device = InStock, sklad qoldig'i OSHADI
-ПРОДАЖА (POST /order)    → Order = PROCESSING(2), Device InStock QOLADI, qoldiq O'ZGARMAYDI
+ПРОДАЖА (POST /order)    → Order = PROCESSING(2), Device = Reserved (BAND), qoldiq O'ZGARMAYDI
                             → keyin WEBDA operator narx/to'lovni kiritib COMPLETED qiladi
                             → o'shanda Device = Sold, qoldiq KAMAYADI
+                            → buyurtma o'chirilsa Device bo'shaydi (Reserved → InStock)
 ```
 - Mobil ilova = **qoralama yaratuvchi**. Narx, valyuta, to'lov, сдача, долг — mobil UI'da **yo'q**.
 - Skan **optimistik**: natija darhol ekranga qo'shiladi; server javobi keyin keladi.
@@ -333,7 +334,8 @@ Dona barcode `02XYYZ...`: `[2]` = faza (`1`/`3`/`4`/`9`), `[5]` = modul (`0`=PLC
 ```
 | `reason` | Qachon | Endpoint |
 |---|---|---|
-| `sold` | qurilma allaqachon sotilgan | `/order` |
+| `sold` | qurilma allaqachon sotilgan (`Sold`) | `/order` |
+| `reserved` | qurilma boshqa buyurtmaga band qilingan (`Reserved`) | `/order` |
 | `not_in_stock` | qurilma skladda yo'q (mavjud emas yoki `InStock` emas) | `/order` |
 | `already_in_stock` | qurilma allaqachon skladda — qayta qabul mumkin emas | `/receipt` |
 

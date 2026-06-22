@@ -8,6 +8,7 @@ use Modules\Cash\Models\Currency;
 use Modules\Cash\Services\CurrencyRateService;
 use Modules\Mobile\Exceptions\StockConflictException;
 use Modules\Mobile\Services\Concerns\ResolvesScannedDevices;
+use Modules\Trade\Actions\RecalculateDeviceStatuses;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Models\Device;
@@ -38,10 +39,12 @@ class OrderDraftService
      */
     public function save(array $data): array
     {
-        $devices = $this->loadDevicesByBarcode($data['items']);
-        $this->assertSellable($data['items'], $devices);
+        return DB::transaction(function () use ($data): array {
+            // Qurilmalarni transaksiya ichida qulflab yuklaymiz (lockForUpdate),
+            // shunda ikki parallel sotuv bitta qurilmani band qila olmaydi.
+            $devices = $this->loadDevicesByBarcode($data['items']);
+            $this->assertSellable($data['items'], $devices);
 
-        return DB::transaction(function () use ($data, $devices): array {
             $warehouseId = (int) $data['warehouse_id'];
             $currencyId = Currency::UZS_ID;
             $date = $data['date'] ?? now()->format('Y-m-d');
@@ -84,6 +87,18 @@ class OrderDraftService
                 $deviceCount += count($deviceIds);
             }
 
+            // Bog'langan qurilmalar buyurtma statusiga qarab band qilinadi
+            // (PROCESSING -> Reserved). Shu sababli ular boshqa sotuvga sotilmaydi.
+            $linkedIds = DB::table('order_item_devices as oid')
+                ->join('order_items as oi', 'oi.id', '=', 'oid.order_item_id')
+                ->where('oi.order_id', $order->id)
+                ->pluck('oid.device_id')
+                ->all();
+
+            if ($linkedIds !== []) {
+                RecalculateDeviceStatuses::run($linkedIds);
+            }
+
             return [
                 'order_id' => $order->id,
                 'item_count' => $itemCount,
@@ -114,7 +129,11 @@ class OrderDraftService
             } elseif ($device->status !== DeviceStatusEnum::InStock) {
                 $conflicts[] = [
                     'barcode' => $barcode,
-                    'reason' => $device->status === DeviceStatusEnum::Sold ? 'sold' : 'not_in_stock',
+                    'reason' => match ($device->status) {
+                        DeviceStatusEnum::Sold => 'sold',
+                        DeviceStatusEnum::Reserved => 'reserved',
+                        default => 'not_in_stock',
+                    },
                 ];
             }
         }

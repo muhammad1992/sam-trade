@@ -6,15 +6,17 @@ enum DeviceStatusEnum: int
 {
     case Pending = 0;
     case InStock = 1;
-    case Sold = 2;
-    case Defective = 3;
-    case Returned = 4;
+    case Reserved = 2;
+    case Sold = 3;
+    case Defective = 4;
+    case Returned = 5;
 
     public function label(): string
     {
         return match ($this) {
             self::Pending => 'Ожидается',
             self::InStock => 'На складе',
+            self::Reserved => 'Зарезервирован',
             self::Sold => 'Продано',
             self::Defective => 'Брак',
             self::Returned => 'Возвращён на завод',
@@ -26,6 +28,7 @@ enum DeviceStatusEnum: int
         return match ($this) {
             self::Pending => 'info',
             self::InStock => 'success',
+            self::Reserved => 'warning',
             self::Sold => 'gray',
             self::Defective => 'danger',
             self::Returned => 'warning',

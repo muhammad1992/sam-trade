@@ -33,9 +33,11 @@ class ReceiptService
      */
     public function save(array $data): array
     {
-        $this->assertReceivable($data['rows'], $this->loadDevicesByBarcode($data['rows']));
-
         return DB::transaction(function () use ($data): array {
+            // Qulflab yuklaymiz (lockForUpdate), shunda ikki parallel приход
+            // bitta qurilmani bir vaqtda skladga qabul qila olmaydi.
+            $this->assertReceivable($data['rows'], $this->loadDevicesByBarcode($data['rows']));
+
             $date = $data['date'] ?? now()->format('Y-m-d');
             $warehouseId = $data['warehouse_id'];
 

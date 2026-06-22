@@ -2,7 +2,9 @@
 
 namespace Modules\Trade\Observers;
 
+use Illuminate\Support\Facades\DB;
 use Modules\Inventory\Actions\CalculateWarehouseBalanceFromDate;
+use Modules\Trade\Actions\RecalculateDeviceStatuses;
 use Modules\Trade\Models\Order;
 use Modules\Trade\Services\CustomerAccountingService;
 use Modules\Trade\Services\OrderService;
@@ -37,9 +39,27 @@ class OrderObserver
         // Customer accounting'ni qayta hisoblash
         $this->customerAccountingService->handleOrderUpdated($order);
 
-        // Agar status o'zgargan bo'lsa, warehouse balance'ni qayta hisoblash
+        // Agar status o'zgargan bo'lsa, warehouse balance va qurilma statuslarini qayta hisoblash
         if ($order->wasChanged('status')) {
             CalculateWarehouseBalanceFromDate::run($order->date);
+            $this->recalcOrderDevices($order);
+        }
+    }
+
+    /**
+     * Shu buyurtmaga bog'langan qurilmalarning statusini qayta hisoblash
+     * (buyurtma statusiga qarab Reserved/Sold; bo'shasa InStock/Pending).
+     */
+    protected function recalcOrderDevices(Order $order): void
+    {
+        $deviceIds = DB::table('order_item_devices as oid')
+            ->join('order_items as oi', 'oi.id', '=', 'oid.order_item_id')
+            ->where('oi.order_id', $order->id)
+            ->pluck('oid.device_id')
+            ->all();
+
+        if ($deviceIds !== []) {
+            RecalculateDeviceStatuses::run($deviceIds);
         }
     }
 
@@ -74,6 +94,9 @@ class OrderObserver
 
         // Warehouse balance'ni qayta hisoblash
         CalculateWarehouseBalanceFromDate::run($order->date);
+
+        // Bog'langan qurilmalar bo'shaydi (band/sotilgan -> InStock/Pending)
+        $this->recalcOrderDevices($order);
     }
 
     /**

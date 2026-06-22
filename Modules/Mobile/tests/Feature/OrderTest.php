@@ -41,7 +41,7 @@ it('creates an order draft in processing status', function () {
     $this->assertDatabaseHas('order_items', ['order_id' => $order->id, 'item_id' => $good->id]);
 });
 
-it('keeps sold devices in stock (does not mark them sold)', function () {
+it('reserves devices in a draft order (not sold)', function () {
     $warehouse = Warehouse::factory()->create();
     $good = mobileGood();
     mobileStockDevice($good->id, '023250110125');
@@ -53,10 +53,11 @@ it('keeps sold devices in stock (does not mark them sold)', function () {
         ],
     ])->assertCreated();
 
-    // MUHIM: qoralama qurilmani sotmaydi — InStock qoladi
+    // Draft (PROCESSING) qurilmani BAND qiladi (Reserved), lekin Sold qilmaydi.
+    // Sold ga faqat webda buyurtma COMPLETED bo'lganda o'tadi.
     $this->assertDatabaseHas('devices', [
         'barcode' => '023250110125',
-        'status' => DeviceStatusEnum::InStock->value,
+        'status' => DeviceStatusEnum::Reserved->value,
     ]);
     $this->assertDatabaseMissing('devices', [
         'barcode' => '023250110125',
@@ -94,6 +95,24 @@ it('rejects selling a device that is already sold', function () {
         ->assertJsonPath('code', 'STOCK_CONFLICT')
         ->assertJsonPath('conflicts.0.barcode', '023250110125')
         ->assertJsonPath('conflicts.0.reason', 'sold');
+
+    expect(Order::count())->toBe(0);
+});
+
+it('rejects selling a reserved device', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = mobileGood();
+    mobileStockDevice($good->id, '023250110125', DeviceStatusEnum::Reserved);
+
+    $this->postJson('/api/mobile/v1/order', [
+        'warehouse_id' => $warehouse->id,
+        'items' => [
+            ['item_id' => $good->id, 'barcodes' => ['023250110125']],
+        ],
+    ])
+        ->assertStatus(422)
+        ->assertJsonPath('code', 'STOCK_CONFLICT')
+        ->assertJsonPath('conflicts.0.reason', 'reserved');
 
     expect(Order::count())->toBe(0);
 });
