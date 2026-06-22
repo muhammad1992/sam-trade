@@ -559,6 +559,7 @@ async function save() {
                             </div>
                             <BarcodeListModal :ref="'barcodeModal_' + index"
                                               :barcodes="item.barcodes"
+                                              :wire="wire"
                                               @update:barcodes="val => { item.barcodes = val; item.amount = val ? val.split(',').filter(b => b.trim()).length : 0 }" />
                         </div>
                     </div>
