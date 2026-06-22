@@ -4,10 +4,12 @@ namespace Modules\Trade\Filament\Resources\DeviceReturnResource\Tables;
 
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Modules\Trade\Models\DeviceReturn;
 
 class DeviceReturnTable
 {
@@ -55,6 +57,13 @@ class DeviceReturnTable
             ])
             ->recordActions([
                 ViewAction::make(),
+                EditAction::make()
+                    // Barcode'larni formaga oldindan to'ldiramiz (товар preview uchun).
+                    ->mutateRecordDataUsing(function (array $data, DeviceReturn $record): array {
+                        $data['barcodes'] = $record->devices()->pluck('barcode')->all();
+
+                        return $data;
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
