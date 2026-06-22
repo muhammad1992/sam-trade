@@ -31,11 +31,11 @@ class DeviceReturnTable
                     ->badge()
                     ->color('gray'),
 
-                TextColumn::make('amount')
-                    ->label('Сумма возврата')
+                TextColumn::make('payments_sum_amount')
+                    ->label('Возвращено')
+                    ->sum('payments', 'amount')
                     ->numeric(decimalPlaces: 0, thousandsSeparator: ' ')
-                    ->suffix(fn ($record): string => $record->currency ? ' '.$record->currency->name : '')
-                    ->sortable(),
+                    ->placeholder('0'),
 
                 IconColumn::make('is_resellable')
                     ->label('Годен')

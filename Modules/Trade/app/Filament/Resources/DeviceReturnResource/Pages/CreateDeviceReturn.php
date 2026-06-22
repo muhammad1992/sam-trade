@@ -63,6 +63,6 @@ class CreateDeviceReturn extends CreateRecord
             $this->record->devices()->sync($this->deviceIds);
         }
 
-        app(DeviceReturnService::class)->applyEffects($this->record);
+        app(DeviceReturnService::class)->applyDeviceStatuses($this->record);
     }
 }

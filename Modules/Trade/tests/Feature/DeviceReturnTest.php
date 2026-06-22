@@ -1,8 +1,8 @@
 <?php
 
 use Modules\Cash\Models\Cashbox;
+use Modules\Cash\Models\CashboxBalance;
 use Modules\Cash\Models\Currency;
-use Modules\Cash\Models\Expense;
 use Modules\Inventory\Models\Receipt;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Actions\RecalculateDeviceStatuses;
@@ -10,6 +10,7 @@ use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DeviceReturn;
+use Modules\Trade\Models\DeviceReturnPayment;
 use Modules\Trade\Models\Good;
 use Modules\Trade\Models\Order;
 use Modules\Trade\Services\DeviceReturnService;
@@ -86,16 +87,32 @@ function sellDevice(Device $device, int $warehouseId): Order
     return $order;
 }
 
-function makeReturn(int $cashboxId, bool $resellable, float $amount): DeviceReturn
+function makeReturn(bool $resellable): DeviceReturn
 {
     return DeviceReturn::create([
         'date' => now()->format('Y-m-d'),
         'returner_name' => 'Аноним',
+        'is_resellable' => $resellable,
+    ]);
+}
+
+function addPayment(DeviceReturn $return, int $cashboxId, float $amount): DeviceReturnPayment
+{
+    return $return->payments()->create([
+        'date' => now()->format('Y-m-d'),
         'amount' => $amount,
         'currency_id' => Currency::UZS_ID,
         'cashbox_id' => $cashboxId,
-        'is_resellable' => $resellable,
     ]);
+}
+
+function cashboxBalance(int $cashboxId): float
+{
+    return (float) (CashboxBalance::query()
+        ->where('cashbox_id', $cashboxId)
+        ->where('currency_id', Currency::UZS_ID)
+        ->orderByDesc('date')
+        ->value('amount') ?? 0);
 }
 
 beforeEach(function () {
@@ -111,92 +128,92 @@ it('refunds from the cashbox and frees a resellable returned device', function (
 
     expect($device->fresh()->status)->toBe(DeviceStatusEnum::Sold);
 
-    $return = makeReturn($cashbox->id, resellable: true, amount: 50000);
+    $return = makeReturn(resellable: true);
     $return->devices()->attach($device->id);
-
-    app(DeviceReturnService::class)->applyEffects($return);
+    app(DeviceReturnService::class)->applyDeviceStatuses($return);
+    addPayment($return, $cashbox->id, 50000);
 
     // Qurilma bo'shadi -> "В наличии", eski sotuvning dona-bog'lanishi o'chdi
     expect($device->fresh()->status)->toBe(DeviceStatusEnum::InStock);
     $this->assertDatabaseMissing('order_item_devices', ['device_id' => $device->id]);
 
-    // Pul kassadan расход (Expense) bo'lib chiqdi
-    $this->assertDatabaseHas('expenses', [
+    // Pul device_return_payments orqali kassadan ayrildi
+    $this->assertDatabaseHas('device_return_payments', [
+        'device_return_id' => $return->id,
         'cashbox_id' => $cashbox->id,
-        'currency_id' => Currency::UZS_ID,
         'amount' => 50000,
     ]);
-    expect($return->fresh()->expense_id)->not->toBeNull();
+    expect(cashboxBalance($cashbox->id))->toBe(-50000.0);
 });
 
-it('marks a non-resellable returned device as defective', function () {
+it('marks a non-resellable returned device as defective and detaches it', function () {
     $warehouse = Warehouse::factory()->create();
     $cashbox = Cashbox::create(['name' => 'Главная касса']);
     $good = returnGood();
     $device = returnStockDevice($warehouse->id, $good->id, '023250110201');
     sellDevice($device, $warehouse->id);
 
-    $return = makeReturn($cashbox->id, resellable: false, amount: 30000);
+    $return = makeReturn(resellable: false);
     $return->devices()->attach($device->id);
-
-    app(DeviceReturnService::class)->applyEffects($return);
+    app(DeviceReturnService::class)->applyDeviceStatuses($return);
+    addPayment($return, $cashbox->id, 30000);
 
     expect($device->fresh()->status)->toBe(DeviceStatusEnum::Defective);
-    // Брак ham eski sotuvning dona-bog'lanishidan uziladi (годен kabi)
     $this->assertDatabaseMissing('order_item_devices', ['device_id' => $device->id]);
-    $this->assertDatabaseHas('expenses', ['cashbox_id' => $cashbox->id, 'amount' => 30000]);
+    expect(cashboxBalance($cashbox->id))->toBe(-30000.0);
 });
 
-it('creates no expense when the refund amount is zero', function () {
+it('sums multiple refund payments against the cashbox', function () {
     $warehouse = Warehouse::factory()->create();
     $cashbox = Cashbox::create(['name' => 'Главная касса']);
     $good = returnGood();
     $device = returnStockDevice($warehouse->id, $good->id, '023250110202');
 
-    $return = makeReturn($cashbox->id, resellable: true, amount: 0);
+    $return = makeReturn(resellable: true);
     $return->devices()->attach($device->id);
+    app(DeviceReturnService::class)->applyDeviceStatuses($return);
+    addPayment($return, $cashbox->id, 30000);
+    addPayment($return, $cashbox->id, 20000);
 
-    app(DeviceReturnService::class)->applyEffects($return);
-
-    expect(Expense::count())->toBe(0)
-        ->and($return->fresh()->expense_id)->toBeNull();
+    expect((float) $return->fresh()->total_amount)->toBe(50000.0)
+        ->and(cashboxBalance($cashbox->id))->toBe(-50000.0);
 });
 
-it('reverts the expense when the return is deleted', function () {
+it('returns the money to the cashbox when the return is deleted', function () {
     $warehouse = Warehouse::factory()->create();
     $cashbox = Cashbox::create(['name' => 'Главная касса']);
     $good = returnGood();
     $device = returnStockDevice($warehouse->id, $good->id, '023250110203');
 
-    $return = makeReturn($cashbox->id, resellable: true, amount: 40000);
+    $return = makeReturn(resellable: true);
     $return->devices()->attach($device->id);
-    app(DeviceReturnService::class)->applyEffects($return);
+    app(DeviceReturnService::class)->applyDeviceStatuses($return);
+    addPayment($return, $cashbox->id, 40000);
 
-    expect(Expense::whereNull('deleted_at')->count())->toBe(1);
+    expect(cashboxBalance($cashbox->id))->toBe(-40000.0);
 
     $return->delete();
 
-    expect(Expense::whereNull('deleted_at')->count())->toBe(0);
+    expect(cashboxBalance($cashbox->id))->toBe(0.0)
+        ->and(DeviceReturnPayment::whereNull('deleted_at')->count())->toBe(0);
 });
 
-it('restores the same expense without duplicating it on restore', function () {
+it('restores the same payments without duplicating them on restore', function () {
     $warehouse = Warehouse::factory()->create();
     $cashbox = Cashbox::create(['name' => 'Главная касса']);
     $good = returnGood();
     $device = returnStockDevice($warehouse->id, $good->id, '023250110204');
 
-    $return = makeReturn($cashbox->id, resellable: true, amount: 45000);
+    $return = makeReturn(resellable: true);
     $return->devices()->attach($device->id);
-    app(DeviceReturnService::class)->applyEffects($return);
-
-    expect(Expense::count())->toBe(1);
+    app(DeviceReturnService::class)->applyDeviceStatuses($return);
+    addPayment($return, $cashbox->id, 45000);
 
     $return->delete();
-    expect(Expense::whereNull('deleted_at')->count())->toBe(0)
-        ->and(Expense::withTrashed()->count())->toBe(1);
+    expect(cashboxBalance($cashbox->id))->toBe(0.0);
 
     $return->restore();
-    // Aynan o'sha расход tiklanadi — yangisi yaratilmaydi
-    expect(Expense::whereNull('deleted_at')->count())->toBe(1)
-        ->and(Expense::withTrashed()->count())->toBe(1);
+
+    expect(cashboxBalance($cashbox->id))->toBe(-45000.0)
+        ->and(DeviceReturnPayment::whereNull('deleted_at')->count())->toBe(1);
 });

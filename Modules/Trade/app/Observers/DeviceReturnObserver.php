@@ -10,19 +10,29 @@ class DeviceReturnObserver
     public function __construct(private readonly DeviceReturnService $service) {}
 
     /**
-     * Hujjat o'chirilishidan oldin расходni bekor qilib, qurilma statuslarini
-     * qayta hisoblaymiz (kassa qoldig'i ham tiklanadi).
+     * Hujjat o'chirilishidan oldin to'lovlarni soft-delete qilamiz
+     * (har biri DeviceReturnPaymentObserver orqali kassani qaytaradi) va
+     * qurilma statuslarini qayta hisoblaymiz.
      */
     public function deleting(DeviceReturn $return): void
     {
-        $this->service->revertEffects($return);
+        $return->payments()->each(function ($payment): void {
+            $payment->delete();
+        });
+
+        $this->service->revertDeviceStatuses($return);
     }
 
     /**
-     * Hujjat tiklansa o'chirilgan расход qayta tiklanadi (yangisi yaratilmaydi).
+     * Hujjat tiklansa to'lovlar ham tiklanadi va qurilma statuslari
+     * qayta qo'llanadi.
      */
     public function restored(DeviceReturn $return): void
     {
-        $this->service->restoreEffects($return);
+        $return->payments()->onlyTrashed()->each(function ($payment): void {
+            $payment->restore();
+        });
+
+        $this->service->applyDeviceStatuses($return);
     }
 }

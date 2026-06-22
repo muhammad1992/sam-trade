@@ -8,8 +8,9 @@ return new class extends Migration
 {
     /**
      * Возврат (qaytarib olish) hujjati — mijozga bog'lanmagan.
-     * Kim qaytarib keldi (returner_name), sana, qaytarilgan pul (kassadan расход)
-     * va qaytarilgan qurilmalar (device_return_devices pivot orqali).
+     * Kim qaytarib keldi (returner_name), sana va qaytarilgan qurilmalar
+     * (device_return_devices). Qaytarilgan pul alohida device_return_payments
+     * jadvalida (order_payments kabi) — bir hujjatda bir nechta to'lov bo'lishi mumkin.
      */
     public function up(): void
     {
@@ -17,11 +18,7 @@ return new class extends Migration
             $table->id();
             $table->date('date');
             $table->string('returner_name');
-            $table->decimal('amount', 20, 2)->default(0);
-            $table->foreignId('currency_id')->constrained('currencies');
-            $table->foreignId('cashbox_id')->constrained('cashboxes');
             $table->boolean('is_resellable')->default(true);
-            $table->foreignId('expense_id')->nullable()->constrained('expenses')->nullOnDelete();
             $table->text('note')->nullable();
             $table->timestamps();
             $table->softDeletes();

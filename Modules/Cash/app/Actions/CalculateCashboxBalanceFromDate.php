@@ -17,27 +17,27 @@ class CalculateCashboxBalanceFromDate
             ->where('date', '>=', $from_date)
             ->delete();
 
-        //do below with using postgres "WINDOW FUNCTION OVER (PARTITION BY cashbox_id, currency_id ORDER BY date)" and "WITH"
+        // do below with using postgres "WINDOW FUNCTION OVER (PARTITION BY cashbox_id, currency_id ORDER BY date)" and "WITH"
 
-        //get previous balance (<$from_balance) from cashbox_balance where currency_id=$currency_id
+        // get previous balance (<$from_balance) from cashbox_balance where currency_id=$currency_id
 
-        //add incomes where currency_id=$currency_id
+        // add incomes where currency_id=$currency_id
 
-        //minus expenses where currency_id=$currency_id
+        // minus expenses where currency_id=$currency_id
 
-        //add repair_payments where currency_id=$currency_id
+        // add repair_payments where currency_id=$currency_id
 
-        //add currency_exchanges where to_currency_id=$currency_id
+        // add currency_exchanges where to_currency_id=$currency_id
 
-        //minus currency_exchanges where from_currency_id=$currency_id
+        // minus currency_exchanges where from_currency_id=$currency_id
 
-        //add cashbox_transfers where to_cashbox_id=$cashbox_id and currency_id=$currency_id
+        // add cashbox_transfers where to_cashbox_id=$cashbox_id and currency_id=$currency_id
 
-        //minus cashbox_transfers where from_cashbox_id=$cashbox_id and currency_id=$currency_id
+        // minus cashbox_transfers where from_cashbox_id=$cashbox_id and currency_id=$currency_id
 
-        //save balances to cashbox_balance
+        // save balances to cashbox_balance
 
-        $query = "
+        $query = '
         WITH previous_balance AS (
             SELECT
                 cashbox_id,
@@ -88,6 +88,9 @@ class CalculateCashboxBalanceFromDate
                       UNION
                       SELECT date, cashbox_id, currency_id FROM order_changes
                       WHERE date >= :from_date AND deleted_at IS NULL
+                      UNION
+                      SELECT date, cashbox_id, currency_id FROM device_return_payments
+                      WHERE date >= :from_date AND deleted_at IS NULL
                   ) dates
              ),
              transactions AS (
@@ -102,7 +105,8 @@ class CalculateCashboxBalanceFromDate
                         COALESCE(ct_in.amount, 0) AS transfer_in,
                         COALESCE(ct_out.amount, 0) AS transfer_out,
                         COALESCE(op.amount, 0) AS order_payment,
-                        COALESCE(oc.amount, 0) AS order_change
+                        COALESCE(oc.amount, 0) AS order_change,
+                        COALESCE(drp.amount, 0) AS device_return_payment
                  FROM combinations d
                 LEFT JOIN (
                      SELECT date, cashbox_id, currency_id, SUM(amount) AS amount
@@ -158,6 +162,12 @@ class CalculateCashboxBalanceFromDate
                      WHERE deleted_at IS NULL
                      GROUP BY date, cashbox_id, currency_id
                  ) oc ON d.date = oc.date AND d.currency_id = oc.currency_id and oc.cashbox_id=d.cashbox_id
+                 LEFT JOIN (
+                     SELECT date, cashbox_id, currency_id, SUM(amount) AS amount
+                     FROM device_return_payments
+                     WHERE deleted_at IS NULL
+                     GROUP BY date, cashbox_id, currency_id
+                 ) drp ON d.date = drp.date AND d.currency_id = drp.currency_id and drp.cashbox_id=d.cashbox_id
                  ORDER BY d.date, d.cashbox_id, d.currency_id
              ),
              running_balance AS (
@@ -173,6 +183,7 @@ class CalculateCashboxBalanceFromDate
                          income - expense + repair_payment +
                          exchange_in - exchange_out +
                          transfer_in - transfer_out + order_payment - order_change
+                         - device_return_payment
                      ) OVER (PARTITION BY cashbox_id, currency_id ORDER BY date) as balance
                  FROM transactions
              )
@@ -187,7 +198,7 @@ class CalculateCashboxBalanceFromDate
         DO UPDATE SET
             amount = EXCLUDED.amount,
             updated_at = NOW()
-        ";
+        ';
 
         DB::statement($query, [
             'from_date' => $from_date,
@@ -207,5 +218,4 @@ class CalculateCashboxBalanceFromDate
 
         $command->info('Cashboxes balances has been calculated successfully.');
     }
-
 }

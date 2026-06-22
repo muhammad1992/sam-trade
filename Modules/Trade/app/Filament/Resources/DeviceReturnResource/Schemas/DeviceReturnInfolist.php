@@ -2,18 +2,19 @@
 
 namespace Modules\Trade\Filament\Resources\DeviceReturnResource\Schemas;
 
+use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Filament\Support\Enums\TextSize;
 
 class DeviceReturnInfolist
 {
     public static function configure(Schema $schema): Schema
     {
         return $schema
-            ->schema([
+            ->components([
                 Section::make('Возврат')
+                    ->columns(3)
                     ->schema([
                         TextEntry::make('date')
                             ->label('Дата')
@@ -28,24 +29,33 @@ class DeviceReturnInfolist
                             ->formatStateUsing(fn (bool $state): string => $state ? 'Годен к продаже' : 'Брак')
                             ->color(fn (bool $state): string => $state ? 'success' : 'danger'),
 
-                        TextEntry::make('amount')
-                            ->label('Сумма возврата')
-                            ->badge()
-                            ->color('danger')
-                            ->size(TextSize::Large)
-                            ->numeric(decimalPlaces: 0, thousandsSeparator: ' ')
-                            ->suffix(fn ($record): string => $record->currency ? ' '.$record->currency->name : ''),
-
-                        TextEntry::make('cashbox.name')
-                            ->label('Касса')
-                            ->placeholder('—'),
-
                         TextEntry::make('note')
                             ->label('Заметка')
                             ->placeholder('—')
                             ->columnSpanFull(),
-                    ])
-                    ->columns(3),
+                    ]),
+
+                Section::make('Возврат денег')
+                    ->schema([
+                        RepeatableEntry::make('payments')
+                            ->label('')
+                            ->columns(4)
+                            ->schema([
+                                TextEntry::make('amount')
+                                    ->label('Сумма')
+                                    ->numeric(decimalPlaces: 0, thousandsSeparator: ' '),
+
+                                TextEntry::make('currency.name')
+                                    ->label('Валюта'),
+
+                                TextEntry::make('cashbox.name')
+                                    ->label('Касса'),
+
+                                TextEntry::make('date')
+                                    ->label('Дата')
+                                    ->date('d.m.Y'),
+                            ]),
+                    ]),
 
                 Section::make('Устройства')
                     ->schema([
