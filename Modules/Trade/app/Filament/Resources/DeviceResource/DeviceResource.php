@@ -87,6 +87,11 @@ class DeviceResource extends Resource
                         TextEntry::make('package.barcode')
                             ->label('Коробка')
                             ->placeholder('—'),
+
+                        TextEntry::make('received_at')
+                            ->label('Дата прихода')
+                            ->state(fn (Device $record): ?string => $record->receipts()->latest('date')->first()?->date?->format('d.m.Y'))
+                            ->placeholder('—'),
                     ])
                     ->columns(2),
 
