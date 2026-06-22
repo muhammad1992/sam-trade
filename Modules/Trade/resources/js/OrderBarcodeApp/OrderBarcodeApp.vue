@@ -456,11 +456,19 @@ async function save() {
             </div>
         </div>
 
-        <!-- Row 2: Note + Summary -->
+        <!-- Row 2: Note + Информация о доставке + Summary -->
         <div class="mb-4 grid grid-cols-3 gap-4">
-            <div class="col-span-2 flex flex-col gap-1">
+            <div class="flex flex-col gap-1">
                 <label class="text-sm font-medium">Примечание</label>
                 <Textarea v-model="form.note" rows="4" fluid />
+            </div>
+            <div class="flex flex-col gap-2">
+                <div class="flex items-center gap-2">
+                    <Checkbox v-model="hasDelivery" :binary="true" inputId="hasDelivery" @update:modelValue="onDeliveryToggle" />
+                    <label for="hasDelivery" class="cursor-pointer text-sm font-medium">Информация о доставке</label>
+                </div>
+                <Textarea v-if="hasDelivery" v-model="form.delivery_information" rows="4" fluid
+                          style="font-size: 0.9rem; line-height: 1.3;" />
             </div>
             <div class="flex flex-col gap-1 rounded-lg bg-gray-50 p-3 text-sm dark:bg-gray-800">
                 <div class="flex justify-between"><span>Сумма:</span><strong>{{ formatNumber(totalAmount) }} {{ getCurrencyName(form.currency_id) }}</strong></div>
@@ -470,16 +478,6 @@ async function save() {
                 <Divider />
                 <div class="flex justify-between text-base"><span>Долг:</span><strong :class="debtAmount > 0 ? 'text-red-500' : 'text-green-500'">{{ formatNumber(debtAmount) }} {{ getCurrencyName(form.currency_id) }}</strong></div>
             </div>
-        </div>
-
-        <!-- Информация о доставке -->
-        <div class="mb-4">
-            <div class="flex items-center gap-2">
-                <Checkbox v-model="hasDelivery" :binary="true" inputId="hasDelivery" @update:modelValue="onDeliveryToggle" />
-                <label for="hasDelivery" class="cursor-pointer text-sm font-medium">Информация о доставке</label>
-            </div>
-            <Textarea v-if="hasDelivery" v-model="form.delivery_information" rows="5" fluid class="mt-2"
-                      style="font-size: 0.9rem; line-height: 1.3;" />
         </div>
 
         <!-- Row 3: Warehouse, Barcode, Currency, Discount -->
