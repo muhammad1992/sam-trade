@@ -494,7 +494,7 @@ async function save() {
                     </div>
 
                     <!-- Row 1: Товар + Количество + Цена -->
-                    <div style="margin-bottom: 16px !important" class="flex flex-nowrap items-end gap-3">
+                    <div style="margin-bottom: 16px !important" class="flex flex-nowrap items-start gap-3">
                         <div class="flex min-w-0 flex-1 flex-col gap-1" style="flex: 3">
                             <label class="text-sm font-medium">Товар <span class="text-red-500">*</span></label>
                             <Select v-model="item.item_id" :options="goodOptions" optionLabel="label" optionValue="value"
@@ -503,7 +503,10 @@ async function save() {
                         <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
                             <label class="text-sm font-medium">Количество <span class="text-red-500">*</span></label>
                             <InputNumber v-model="item.amount" :min="0.01" fluid locale="ru-RU" />
-                            <small v-if="boxBreakdown(item)" class="text-xs text-gray-500 dark:text-gray-400">{{ boxBreakdown(item) }}</small>
+                            <span v-if="boxBreakdown(item)"
+                                  class="inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300">
+                                <i class="pi pi-box" style="font-size: 10px"></i>{{ boxBreakdown(item) }}
+                            </span>
                         </div>
                         <div class="flex min-w-0 flex-col gap-1" style="flex: 2">
                             <label class="text-sm font-medium">Цена <span class="text-red-500">*</span></label>

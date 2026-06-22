@@ -343,10 +343,13 @@ async function save() {
                             @change="onItemChange(data, $event)" />
                 </template>
             </Column>
-            <Column header="Количество" style="width: 130px">
+            <Column header="Количество" style="width: 180px">
                 <template #body="{data}">
                     <InputNumber v-model="data.amount" :min="1" fluid locale="ru-RU" />
-                    <small v-if="boxBreakdown(data)" class="mt-1 block text-xs text-gray-500 dark:text-gray-400">{{ boxBreakdown(data) }}</small>
+                    <span v-if="boxBreakdown(data)"
+                          class="mt-1 inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300">
+                        <i class="pi pi-box" style="font-size: 10px"></i>{{ boxBreakdown(data) }}
+                    </span>
                 </template>
             </Column>
             <Column style="width: 200px">
