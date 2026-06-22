@@ -15,6 +15,8 @@ import SelectButton from 'primevue/selectbutton'
 import Fieldset from 'primevue/fieldset'
 import Divider from 'primevue/divider'
 import Checkbox from 'primevue/checkbox'
+import ToggleSwitch from 'primevue/toggleswitch'
+import Dialog from 'primevue/dialog'
 import BarcodeListModal from './BarcodeListModal.vue'
 import {formatPackageBreakdown} from '@/js/shared/packageBreakdown'
 
@@ -29,11 +31,11 @@ const props = defineProps({
 const toast = useToast()
 const wire = props.wire
 
-// Reference data
-const goods = props.mingleData.goods || []
+// Reference data (goods/customers — reaktiv, chunki inline yaratishda to'ldiriladi)
+const goods = ref(props.mingleData.goods || [])
 const warehouses = props.mingleData.warehouses || []
 const currencies = props.mingleData.currencies || []
-const customers = props.mingleData.customers || []
+const customers = ref(props.mingleData.customers || [])
 const cashboxes = props.mingleData.cashboxes || []
 const statuses = props.mingleData.statuses || {}
 const isEdit = !!props.mingleData.orderId
@@ -60,6 +62,85 @@ function onDeliveryToggle(val) {
     }
 }
 
+// ===== Inline yaratish: mijoz va tovar (Filament createOptionForm bilan parity) =====
+const showCustomerDialog = ref(false)
+const savingCustomer = ref(false)
+const customerForm = ref({name: '', phone: '', email: '', address: '', note: '', status: true})
+
+function openCustomerDialog() {
+    customerForm.value = {name: '', phone: '', email: '', address: '', note: '', status: true}
+    showCustomerDialog.value = true
+}
+
+async function submitCustomer() {
+    if (!customerForm.value.name.trim()) {
+        toast.add({severity: 'warn', summary: 'Введите имя клиента', life: 3000})
+        return
+    }
+    savingCustomer.value = true
+    try {
+        const result = await wire.createCustomer({...customerForm.value})
+        if (result.success) {
+            customers.value.push(result.customer)
+            form.value.customer_id = result.customer.id
+            showCustomerDialog.value = false
+            toast.add({severity: 'success', summary: 'Клиент создан', detail: result.customer.name, life: 3000})
+        } else {
+            toast.add({severity: 'error', summary: result.message, life: 4000})
+        }
+    } catch (e) {
+        toast.add({severity: 'error', summary: 'Ошибка', detail: e.message, life: 4000})
+    } finally {
+        savingCustomer.value = false
+    }
+}
+
+const showGoodDialog = ref(false)
+const savingGood = ref(false)
+const goodForm = ref({name: '', currency_id: props.mingleData.defaultCurrencyId, cost: 0, price: 0, sort_order: 1000, units_per_package: null, status: true})
+
+function openGoodDialog() {
+    goodForm.value = {name: '', currency_id: form.value.currency_id || props.mingleData.defaultCurrencyId, cost: 0, price: 0, sort_order: 1000, units_per_package: null, status: true}
+    showGoodDialog.value = true
+}
+
+async function submitGood() {
+    if (!goodForm.value.name.trim()) {
+        toast.add({severity: 'warn', summary: 'Введите название товара', life: 3000})
+        return
+    }
+    savingGood.value = true
+    try {
+        const result = await wire.createItem({...goodForm.value})
+        if (result.success) {
+            goods.value.push(result.good)
+            // Yangi tovar uchun qator qo'shamiz — narxni order valyutasiga o'tkazib
+            const convertedPrice = await wire.convertPrice(
+                parseFloat(result.good.price) || 0,
+                result.good.currency_id,
+                form.value.currency_id,
+                formatDate(form.value.date)
+            )
+            items.value.push({
+                item_id: result.good.id,
+                item_name: result.good.name,
+                amount: 1,
+                price: convertedPrice,
+                warehouse_id: form.value.warehouse_id,
+                barcodes: '',
+            })
+            showGoodDialog.value = false
+            toast.add({severity: 'success', summary: 'Товар создан', detail: result.good.name, life: 3000})
+        } else {
+            toast.add({severity: 'error', summary: result.message, life: 4000})
+        }
+    } catch (e) {
+        toast.add({severity: 'error', summary: 'Ошибка', detail: e.message, life: 4000})
+    } finally {
+        savingGood.value = false
+    }
+}
+
 const items = ref([])
 const payments = ref([])
 const changes = ref([])
@@ -69,16 +150,16 @@ const saving = ref(false)
 // Options
 const warehouseOptions = computed(() => warehouses.map(w => ({label: w.name, value: w.id})))
 const currencyOptions = computed(() => currencies.map(c => ({label: c.name, value: c.id})))
-const customerOptions = computed(() => [{label: '—', value: null}, ...customers.map(c => ({label: c.name, value: c.id}))])
+const customerOptions = computed(() => [{label: '—', value: null}, ...customers.value.map(c => ({label: c.name, value: c.id}))])
 const cashboxOptions = computed(() => cashboxes.map(c => ({label: c.name, value: c.id})))
-const goodOptions = computed(() => goods.map(g => ({label: g.name, value: g.id})))
+const goodOptions = computed(() => goods.value.map(g => ({label: g.name, value: g.id})))
 const statusColors = {1: 'contrast', 2: 'warn', 3: 'success'}
 const statusOptions = computed(() => Object.entries(statuses).map(([value, label]) => ({
     label, value: parseInt(value), color: statusColors[parseInt(value)] || 'secondary'
 })))
 
 function findGood(itemId) {
-    return goods.find(g => g.id === itemId)
+    return goods.value.find(g => g.id === itemId)
 }
 
 // Tovar qatori uchun "коробка + штук" matni (units_per_package bo'lsa)
@@ -108,6 +189,14 @@ watch(() => form.value.currency_id, async (newCurrencyId, oldCurrencyId) => {
             newCurrencyId,
             date
         )
+    }
+})
+
+// Yuqoridagi sklad o'zgarsa, barcha tovar qatorlariga tarqaladi (Filament form bilan parity)
+watch(() => form.value.warehouse_id, (newWarehouseId, oldWarehouseId) => {
+    if (!newWarehouseId || newWarehouseId === oldWarehouseId) return
+    for (const item of items.value) {
+        item.warehouse_id = newWarehouseId
     }
 })
 
@@ -442,8 +531,13 @@ async function save() {
         <div class="mb-4 grid grid-cols-3 gap-4">
             <div class="flex flex-col gap-1">
                 <label class="text-sm font-medium">Клиент</label>
-                <Select v-model="form.customer_id" :options="customerOptions" optionLabel="label" optionValue="value"
-                        placeholder="Выбрать вариант" filter fluid />
+                <div class="flex items-center gap-2">
+                    <div class="flex-1">
+                        <Select v-model="form.customer_id" :options="customerOptions" optionLabel="label" optionValue="value"
+                                placeholder="Выбрать вариант" filter fluid />
+                    </div>
+                    <Button icon="pi pi-plus" severity="secondary" outlined @click="openCustomerDialog" aria-label="Создать клиента" />
+                </div>
             </div>
             <div class="flex flex-col gap-1">
                 <label class="text-sm font-medium">Дата <span class="text-red-500">*</span></label>
@@ -575,9 +669,10 @@ async function save() {
                     Отсканируйте штрих-код или добавьте товар вручную
                 </div>
 
-                <div class="mt-2 text-center">
+                <div class="mt-2 flex justify-center gap-2">
                     <Button label="Добавить товар" icon="pi pi-plus" severity="secondary" outlined
                             @click="items.push({item_id: null, item_name: '', amount: 1, price: 0, warehouse_id: form.warehouse_id, barcodes: ''})" />
+                    <Button label="Создать товар" icon="pi pi-box" severity="secondary" outlined @click="openGoodDialog" />
                 </div>
             </Fieldset>
 
@@ -647,6 +742,93 @@ async function save() {
         <div class="mt-6">
             <Button :label="isEdit ? 'Сохранить' : 'Создать'" icon="pi pi-check" :loading="saving" @click="save" />
         </div>
+
+        <!-- Inline: Новый клиент -->
+        <Dialog v-model:visible="showCustomerDialog" modal header="Новый клиент" :style="{ width: '32rem' }">
+            <div class="flex flex-col gap-3">
+                <div class="flex flex-col gap-1">
+                    <label class="text-sm font-medium">Имя <span class="text-red-500">*</span></label>
+                    <InputText v-model="customerForm.name" fluid autofocus />
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="flex flex-col gap-1">
+                        <label class="text-sm font-medium">Телефон</label>
+                        <InputText v-model="customerForm.phone" fluid />
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="text-sm font-medium">Email</label>
+                        <InputText v-model="customerForm.email" fluid />
+                    </div>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label class="text-sm font-medium">Адрес</label>
+                    <Textarea v-model="customerForm.address" rows="2" fluid />
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label class="text-sm font-medium">Заметка</label>
+                    <Textarea v-model="customerForm.note" rows="2" fluid />
+                </div>
+                <div class="flex items-center gap-2">
+                    <Checkbox v-model="customerForm.status" :binary="true" inputId="customerStatus" />
+                    <label for="customerStatus" class="cursor-pointer text-sm font-medium">Актив</label>
+                </div>
+            </div>
+            <template #footer>
+                <Button label="Отмена" severity="secondary" text @click="showCustomerDialog = false" />
+                <Button label="Создать" icon="pi pi-check" :loading="savingCustomer" @click="submitCustomer" />
+            </template>
+        </Dialog>
+
+        <!-- Inline: Новый товар -->
+        <Dialog v-model:visible="showGoodDialog" modal header="Новый товар" :style="{ width: '42rem' }">
+            <div class="flex flex-col gap-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="flex flex-col gap-1">
+                        <label class="text-sm font-medium">Название <span class="text-red-500">*</span></label>
+                        <InputText v-model="goodForm.name" fluid autofocus />
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="text-sm font-medium">Валюта <span class="text-red-500">*</span></label>
+                        <Select v-model="goodForm.currency_id" :options="currencyOptions" optionLabel="label" optionValue="value" fluid />
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="flex flex-col gap-1">
+                        <label class="text-sm font-medium">Себестоимость</label>
+                        <InputGroup>
+                            <InputNumber v-model="goodForm.cost" :minFractionDigits="0" :maxFractionDigits="2" mode="decimal" fluid locale="ru-RU" />
+                            <InputGroupAddon>{{ getCurrencyName(goodForm.currency_id) }}</InputGroupAddon>
+                        </InputGroup>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="text-sm font-medium">Цена</label>
+                        <InputGroup>
+                            <InputNumber v-model="goodForm.price" :minFractionDigits="0" :maxFractionDigits="2" mode="decimal" fluid locale="ru-RU" />
+                            <InputGroupAddon>{{ getCurrencyName(goodForm.currency_id) }}</InputGroupAddon>
+                        </InputGroup>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="flex flex-col gap-1">
+                        <label class="text-sm font-medium">Порядок сортировки</label>
+                        <InputNumber v-model="goodForm.sort_order" fluid locale="ru-RU" :useGrouping="false" />
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="text-sm font-medium">Кол-во в коробке</label>
+                        <InputNumber v-model="goodForm.units_per_package" :min="1" fluid locale="ru-RU" />
+                        <small class="text-xs text-gray-500 dark:text-gray-400">Стандартное число устройств в одной коробке (напр. 6). Пусто — товар без коробки.</small>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label class="text-sm font-medium">Актив <span class="text-red-500">*</span></label>
+                    <ToggleSwitch v-model="goodForm.status" />
+                </div>
+            </div>
+            <template #footer>
+                <Button label="Отмена" severity="secondary" text @click="showGoodDialog = false" />
+                <Button label="Создать" icon="pi pi-check" :loading="savingGood" @click="submitGood" />
+            </template>
+        </Dialog>
 
         <Toast />
     </div>

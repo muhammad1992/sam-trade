@@ -6,6 +6,7 @@ use Filament\Notifications\Notification;
 use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
 use Ijpatricio\Mingle\Contracts\HasMingles;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Livewire\Component;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
@@ -180,6 +181,90 @@ class OrderBarcodeApp extends Component implements HasMingles
         }
 
         return $price;
+    }
+
+    /**
+     * Order formni tark etmasdan yangi mijoz yaratish (Filament createOptionForm bilan parity).
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{success: bool, message?: string, customer?: array{id: int, name: string}}
+     */
+    public function createCustomer(array $data): array
+    {
+        $validator = Validator::make($data, [
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:255'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'address' => ['nullable', 'string'],
+            'note' => ['nullable', 'string'],
+            'status' => ['boolean'],
+        ]);
+
+        if ($validator->fails()) {
+            return ['success' => false, 'message' => $validator->errors()->first()];
+        }
+
+        $customer = Customer::create([
+            'name' => $data['name'],
+            'phone' => $data['phone'] ?? null,
+            'email' => $data['email'] ?? null,
+            'address' => $data['address'] ?? null,
+            'note' => $data['note'] ?? null,
+            'status' => $data['status'] ?? true,
+        ]);
+
+        return [
+            'success' => true,
+            'customer' => ['id' => $customer->id, 'name' => $customer->name],
+        ];
+    }
+
+    /**
+     * Order formni tark etmasdan yangi tovar (Item) yaratish (Filament createOptionForm bilan parity).
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{success: bool, message?: string, good?: array<string, mixed>}
+     */
+    public function createItem(array $data): array
+    {
+        $validator = Validator::make($data, [
+            'name' => ['required', 'string', 'max:255'],
+            'currency_id' => ['required', 'integer', 'exists:currencies,id'],
+            'cost' => ['nullable', 'numeric', 'min:0'],
+            'price' => ['nullable', 'numeric', 'min:0'],
+            'sort_order' => ['nullable', 'integer'],
+            'units_per_package' => ['nullable', 'integer', 'min:1'],
+            'status' => ['boolean'],
+        ]);
+
+        if ($validator->fails()) {
+            return ['success' => false, 'message' => $validator->errors()->first()];
+        }
+
+        $item = Item::create([
+            'name' => $data['name'],
+            'currency_id' => (int) $data['currency_id'],
+            'cost' => (float) ($data['cost'] ?? 0),
+            'price' => (float) ($data['price'] ?? 0),
+            'sort_order' => (int) ($data['sort_order'] ?? 1000),
+            'units_per_package' => filled($data['units_per_package'] ?? null) ? (int) $data['units_per_package'] : null,
+            'status' => $data['status'] ?? true,
+        ]);
+
+        $item->load('currency');
+
+        return [
+            'success' => true,
+            'good' => [
+                'id' => $item->id,
+                'name' => $item->name,
+                'price' => $item->price,
+                'cost' => $item->cost,
+                'currency_id' => $item->currency_id,
+                'currency' => $item->currency?->name ?? '',
+                'units_per_package' => $item->units_per_package,
+            ],
+        ];
     }
 
     public function save(array $data): array

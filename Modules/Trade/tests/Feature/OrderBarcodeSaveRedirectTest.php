@@ -8,6 +8,7 @@ use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 use Modules\Trade\Livewire\OrderBarcodeApp;
+use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\Good;
 use Modules\Trade\Models\Order;
 
@@ -77,6 +78,45 @@ it('saves the order and redirects to the tab matching its status', function (int
     'processing' => [OrderStatusesEnum::PROCESSING->value, 'processing'],
     'completed' => [OrderStatusesEnum::COMPLETED->value, 'completed'],
 ]);
+
+it('creates a customer inline and returns its id and name', function () {
+    $component = Livewire::test(OrderBarcodeApp::class)
+        ->call('createCustomer', ['name' => 'Иван Петров', 'phone' => '998901112233']);
+
+    $component->assertReturned(fn (array $result): bool => $result['success'] === true
+        && $result['customer']['name'] === 'Иван Петров'
+        && is_int($result['customer']['id']));
+
+    expect(Customer::query()->where('name', 'Иван Петров')->exists())->toBeTrue();
+});
+
+it('rejects inline customer creation without a name', function () {
+    Livewire::test(OrderBarcodeApp::class)
+        ->call('createCustomer', ['name' => ''])
+        ->assertReturned(fn (array $result): bool => $result['success'] === false);
+});
+
+it('creates a good inline and returns it converted-ready', function () {
+    $component = Livewire::test(OrderBarcodeApp::class)
+        ->call('createItem', [
+            'name' => 'Новый счётчик',
+            'currency_id' => Currency::USD_ID,
+            'cost' => 5,
+            'price' => 10,
+            'sort_order' => 50,
+            'units_per_package' => 6,
+            'status' => true,
+        ]);
+
+    $component->assertReturned(fn (array $result): bool => $result['success'] === true
+        && $result['good']['name'] === 'Новый счётчик'
+        && (int) $result['good']['currency_id'] === Currency::USD_ID
+        && (int) $result['good']['units_per_package'] === 6);
+
+    $good = Good::query()->where('name', 'Новый счётчик')->first();
+    expect($good)->not->toBeNull()
+        ->and($good->units_per_package)->toBe(6);
+});
 
 it('saves the delivery information when provided', function () {
     $warehouse = Warehouse::factory()->create();
