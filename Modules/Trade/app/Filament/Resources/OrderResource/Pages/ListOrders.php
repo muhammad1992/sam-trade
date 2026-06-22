@@ -22,7 +22,7 @@ class ListOrders extends ListRecords
                 ->icon('heroicon-o-qr-code')
                 ->color('info')
                 ->url(OrderResource::getUrl('barcode-create')),
-            CreateAction::make(),
+//            CreateAction::make(),
         ];
     }
 

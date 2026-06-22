@@ -254,12 +254,12 @@ class OrderTable
                 ViewAction::make()
                     ->button()
                     ->label(''),
-                EditAction::make()
-                    ->button()
-                    ->label(''),
+//                EditAction::make()
+//                    ->button()
+//                    ->label(''),
                 Action::make('barcodes')
                     ->label('')
-                    ->icon('heroicon-o-qr-code')
+                    ->icon('heroicon-o-pencil-square')
                     ->color('info')
                     ->button()
                     ->url(fn ($record) => OrderResource::getUrl('barcode-edit', ['record' => $record])),
