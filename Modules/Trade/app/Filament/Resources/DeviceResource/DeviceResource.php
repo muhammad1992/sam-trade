@@ -9,6 +9,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
+use Modules\Inventory\Filament\Resources\ReceiptResource;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Filament\Resources\DeviceResource\Pages\ListDevices;
 use Modules\Trade\Filament\Resources\DeviceResource\Tables\DeviceTable;
@@ -87,11 +88,24 @@ class DeviceResource extends Resource
                         TextEntry::make('package.barcode')
                             ->label('Коробка')
                             ->placeholder('—'),
+                    ])
+                    ->columns(2),
 
+                Section::make('Приход')
+                    ->visible(fn (Device $record): bool => $record->latestReceipt() !== null)
+                    ->schema([
                         TextEntry::make('received_at')
                             ->label('Дата прихода')
-                            ->state(fn (Device $record): ?string => $record->receipts()->latest('date')->first()?->date?->format('d.m.Y'))
-                            ->placeholder('—'),
+                            ->state(fn (Device $record): ?string => $record->latestReceipt()?->date?->format('d.m.Y')),
+
+                        TextEntry::make('receipt_open')
+                            ->label('Приход')
+                            ->state('Открыть приход')
+                            ->url(fn (Device $record): ?string => ($receipt = $record->latestReceipt()) !== null
+                                ? ReceiptResource::getUrl('batch-edit', ['record' => $receipt])
+                                : null)
+                            ->openUrlInNewTab()
+                            ->color('primary'),
                     ])
                     ->columns(2),
 

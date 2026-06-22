@@ -53,6 +53,14 @@ class Device extends Model
     }
 
     /**
+     * Qurilma kelgan oxirgi приход (bo'lmasa null).
+     */
+    public function latestReceipt(): ?Receipt
+    {
+        return $this->receipts()->latest('date')->first();
+    }
+
+    /**
      * Qurilma bog'langan buyurtma qatorlari (faqat aktiv — soft-delete qilinmagan).
      * Buyurtma o'chirilganda OrderItem ham soft-delete qilingani uchun bu yerda
      * faqat joriy (Reserved/Sold) sotuvga tegishli qator qoladi.
