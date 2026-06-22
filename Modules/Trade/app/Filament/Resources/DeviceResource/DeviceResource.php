@@ -2,8 +2,12 @@
 
 namespace Modules\Trade\Filament\Resources\DeviceResource;
 
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
 use Filament\Tables\Table;
+use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Filament\Resources\DeviceResource\Pages\ListDevices;
 use Modules\Trade\Filament\Resources\DeviceResource\Tables\DeviceTable;
 use Modules\Trade\Models\Device;
@@ -25,6 +29,34 @@ class DeviceResource extends Resource
     protected static ?string $navigationLabel = 'Устройства';
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-cpu-chip';
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema
+            ->schema([
+                TextInput::make('barcode')
+                    ->label('Штрих-код')
+                    ->required()
+                    ->unique(ignoreRecord: true)
+                    ->maxLength(255),
+
+                Select::make('model_id')
+                    ->label('Товар')
+                    ->relationship('model', 'name')
+                    ->required()
+                    ->searchable()
+                    ->preload(),
+
+                TextInput::make('factory_number')
+                    ->label('Заводской номер')
+                    ->maxLength(255),
+
+                Select::make('status')
+                    ->label('Статус')
+                    ->options(DeviceStatusEnum::getAllAsOptions())
+                    ->required(),
+            ]);
+    }
 
     public static function table(Table $table): Table
     {

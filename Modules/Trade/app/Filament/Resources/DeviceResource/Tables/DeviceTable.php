@@ -4,7 +4,7 @@ namespace Modules\Trade\Filament\Resources\DeviceResource\Tables;
 
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
-use Filament\Tables\Columns\SelectColumn;
+use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
@@ -49,10 +49,11 @@ class DeviceTable
                     ->sortable()
                     ->placeholder('—'),
 
-                SelectColumn::make('status')
+                TextColumn::make('status')
                     ->label('Статус')
-                    ->options(DeviceStatusEnum::getAllAsOptions())
-                    ->selectablePlaceholder(false)
+                    ->badge()
+                    ->formatStateUsing(fn (DeviceStatusEnum $state) => $state->label())
+                    ->color(fn (DeviceStatusEnum $state) => $state->color())
                     ->sortable(),
 
                 TextColumn::make('created_at')
@@ -100,6 +101,9 @@ class DeviceTable
                     ),
             ], FiltersLayout::AboveContent)
             ->deferFilters(false)
+            ->recordActions([
+                EditAction::make(),
+            ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
