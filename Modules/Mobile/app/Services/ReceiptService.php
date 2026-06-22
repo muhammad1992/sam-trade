@@ -51,7 +51,7 @@ class ReceiptService
             foreach ($groups as $itemId => $group) {
                 $deviceIds = $this->syncDevices($group['barcodes'], $itemId);
 
-                $amount = $deviceIds !== [] ? max($group['amount'], (float) count($deviceIds)) : $group['amount'];
+                $amount = $deviceIds !== [] ? max($group['amount'], count($deviceIds)) : $group['amount'];
 
                 $receipt = Receipt::create([
                     'date' => $date,
@@ -117,11 +117,11 @@ class ReceiptService
      * uchun bitta receipt yaratiladi.
      *
      * @param  list<array{item_id: int, amount?: int|float|null, barcodes?: list<string>}>  $rows
-     * @return array<int, array{amount: float, barcodes: list<string>}>
+     * @return array<int, array{amount: int, barcodes: list<string>}>
      */
     private function groupRows(array $rows): array
     {
-        /** @var array<int, array{amount: float, barcodes: list<string>}> $groups */
+        /** @var array<int, array{amount: int, barcodes: list<string>}> $groups */
         $groups = [];
 
         foreach ($rows as $row) {
@@ -129,10 +129,10 @@ class ReceiptService
             $barcodes = $this->cleanBarcodes($row['barcodes'] ?? []);
 
             if (! isset($groups[$itemId])) {
-                $groups[$itemId] = ['amount' => 0.0, 'barcodes' => []];
+                $groups[$itemId] = ['amount' => 0, 'barcodes' => []];
             }
 
-            $groups[$itemId]['amount'] += (float) ($row['amount'] ?? count($barcodes));
+            $groups[$itemId]['amount'] += (int) ($row['amount'] ?? count($barcodes));
             $groups[$itemId]['barcodes'] = array_merge($groups[$itemId]['barcodes'], $barcodes);
         }
 
