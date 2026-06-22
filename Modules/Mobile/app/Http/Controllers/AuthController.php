@@ -2,6 +2,7 @@
 
 namespace Modules\Mobile\Http\Controllers;
 
+use App\Enums\RolesEnum;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -50,7 +51,7 @@ class AuthController extends Controller
     }
 
     /**
-     * @return array{id: int, name: string, username: string, roles: list<string>}
+     * @return array{id: int, name: string, username: string, roles: list<array{name: string, label: string}>}
      */
     private function userPayload(User $user): array
     {
@@ -58,7 +59,13 @@ class AuthController extends Controller
             'id' => $user->id,
             'name' => $user->name,
             'username' => $user->username,
-            'roles' => $user->getRoleNames()->values()->all(),
+            'roles' => $user->getRoleNames()
+                ->map(static fn (string $role): array => [
+                    'name' => $role,
+                    'label' => RolesEnum::tryFrom($role)?->label() ?? $role,
+                ])
+                ->values()
+                ->all(),
         ];
     }
 }

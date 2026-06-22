@@ -13,7 +13,9 @@ it('allows a storekeeper to login and returns a token', function () {
     ])
         ->assertOk()
         ->assertJsonPath('success', true)
-        ->assertJsonStructure(['data' => ['token', 'user' => ['id', 'name', 'username', 'roles']]]);
+        ->assertJsonStructure(['data' => ['token', 'user' => ['id', 'name', 'username', 'roles' => [['name', 'label']]]]])
+        ->assertJsonPath('data.user.roles.0.name', 'storekeeper')
+        ->assertJsonPath('data.user.roles.0.label', 'Складщик');
 });
 
 it('allows a director to login', function () {
