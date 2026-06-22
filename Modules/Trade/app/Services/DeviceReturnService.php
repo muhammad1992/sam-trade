@@ -38,6 +38,12 @@ class DeviceReturnService
             DB::table('order_item_devices')->whereIn('device_id', $deviceIds)->delete();
 
             if ($return->is_resellable) {
+                // Годен: oldin брак qilingan bo'lsa (masalan edit'da), yopishqoq
+                // Брак/Возврат statusini tozalaymiz, so'ng приходга qarab qayta hisoblanadi.
+                Device::whereIn('id', $deviceIds)
+                    ->whereIn('status', [DeviceStatusEnum::Defective->value, DeviceStatusEnum::Returned->value])
+                    ->update(['status' => DeviceStatusEnum::InStock]);
+
                 RecalculateDeviceStatuses::run($deviceIds);
 
                 return;

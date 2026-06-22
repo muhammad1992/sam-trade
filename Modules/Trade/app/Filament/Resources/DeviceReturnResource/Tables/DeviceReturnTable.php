@@ -9,6 +9,7 @@ use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Modules\Trade\Filament\Resources\DeviceReturnResource\DeviceReturnResource;
 use Modules\Trade\Models\DeviceReturn;
 
 class DeviceReturnTable
@@ -58,12 +59,8 @@ class DeviceReturnTable
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make()
-                    // Barcode'larni formaga oldindan to'ldiramiz (товар preview uchun).
-                    ->mutateRecordDataUsing(function (array $data, DeviceReturn $record): array {
-                        $data['barcodes'] = $record->devices()->pluck('barcode')->all();
-
-                        return $data;
-                    }),
+                    // Modal emas — alohida edit sahifasiga o'tadi.
+                    ->url(fn (DeviceReturn $record): string => DeviceReturnResource::getUrl('edit', ['record' => $record])),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

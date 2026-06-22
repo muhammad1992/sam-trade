@@ -6,6 +6,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 use Modules\Trade\Filament\Resources\DeviceReturnResource\Pages\CreateDeviceReturn;
+use Modules\Trade\Filament\Resources\DeviceReturnResource\Pages\EditDeviceReturn;
 use Modules\Trade\Filament\Resources\DeviceReturnResource\Pages\ListDeviceReturns;
 use Modules\Trade\Filament\Resources\DeviceReturnResource\Pages\ViewDeviceReturn;
 use Modules\Trade\Filament\Resources\DeviceReturnResource\Schemas\DeviceReturnForm;
@@ -52,6 +53,7 @@ class DeviceReturnResource extends Resource
             'index' => ListDeviceReturns::route('/'),
             'create' => CreateDeviceReturn::route('/create'),
             'view' => ViewDeviceReturn::route('/{record}'),
+            'edit' => EditDeviceReturn::route('/{record}/edit'),
         ];
     }
 }

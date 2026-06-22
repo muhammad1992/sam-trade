@@ -39,12 +39,9 @@ class DeviceReturnForm
 
                         Toggle::make('is_resellable')
                             ->label('Годен к продаже')
-                            ->helperText('Выключите, если устройство брак (в продажу не вернётся)')
+                            ->helperText('Выключите, если устройство брак. При изменении статус устройств пересчитывается.')
                             ->default(true)
-                            ->inline(false)
-                            // Holatni keyin o'zgartirish qurilma statusiga ta'sir qiladi —
-                            // edit'da qulflanadi (kerak bo'lsa o'chirib qayta yaratiladi).
-                            ->disabled(fn (string $operation): bool => $operation === 'edit'),
+                            ->inline(false),
 
                         Textarea::make('note')
                             ->label('Заметка')

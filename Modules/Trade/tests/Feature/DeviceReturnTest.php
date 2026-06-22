@@ -163,6 +163,25 @@ it('marks a non-resellable returned device as defective and detaches it', functi
     expect(cashboxBalance($cashbox->id))->toBe(-30000.0);
 });
 
+it('re-applies status to in-stock when a return is switched from defective to resellable', function () {
+    $warehouse = Warehouse::factory()->create();
+    $cashbox = Cashbox::create(['name' => 'Главная касса']);
+    $good = returnGood();
+    $device = returnStockDevice($warehouse->id, $good->id, '023250110205');
+    sellDevice($device, $warehouse->id);
+
+    $return = makeReturn(resellable: false);
+    $return->devices()->attach($device->id);
+    app(DeviceReturnService::class)->applyDeviceStatuses($return);
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::Defective);
+
+    // Edit: брак -> годен — Брак tozalanib, "В наличии" bo'ladi.
+    $return->update(['is_resellable' => true]);
+    app(DeviceReturnService::class)->applyDeviceStatuses($return);
+
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::InStock);
+});
+
 it('sums multiple refund payments against the cashbox', function () {
     $warehouse = Warehouse::factory()->create();
     $cashbox = Cashbox::create(['name' => 'Главная касса']);
