@@ -1,6 +1,7 @@
 <?php
 
 use Laravel\Sanctum\Sanctum;
+use Modules\Inventory\Models\Receipt;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Models\Device;
@@ -129,6 +130,28 @@ it('allows re-receiving a previously sold device (re-stock)', function () {
         'barcode' => '023250110125',
         'status' => DeviceStatusEnum::InStock->value,
     ]);
+});
+
+it('merges rows with the same item into one receipt', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = mobileGood();
+
+    $this->postJson('/api/mobile/v1/receipt', [
+        'warehouse_id' => $warehouse->id,
+        'rows' => [
+            ['item_id' => $good->id, 'barcodes' => ['023250110125', '023250110126']],
+            ['item_id' => $good->id, 'barcodes' => ['023250110127']],
+        ],
+    ])
+        ->assertCreated()
+        ->assertJsonPath('data.device_count', 3);
+
+    // Bir xil item_id -> bitta receipt, barcha qurilmalar o'shanga bog'lanadi.
+    expect(Receipt::where('item_id', $good->id)->count())->toBe(1);
+
+    $receipt = Receipt::where('item_id', $good->id)->first();
+    expect((int) $receipt->amount)->toBe(3)
+        ->and($receipt->devices()->count())->toBe(3);
 });
 
 it('requires a warehouse and at least one row', function () {

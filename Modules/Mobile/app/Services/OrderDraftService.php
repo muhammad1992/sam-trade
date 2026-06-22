@@ -60,17 +60,16 @@ class OrderDraftService
 
             $goods = $this->loadGoods($data['items']);
 
+            // Bir xil item_id'li qatorlarni bitta order_item ga birlashtiramiz;
+            // qurilmalar (order_item_devices) o'sha bitta order_item_id ga bog'lanadi.
+            $groups = $this->groupItems($data['items'], $devices);
+
             $itemCount = 0;
             $deviceCount = 0;
 
-            foreach ($data['items'] as $item) {
-                $itemId = (int) $item['item_id'];
-                $deviceIds = $this->resolveDeviceIds($item['barcodes'] ?? [], $devices);
-
-                $amount = (float) ($item['amount'] ?? count($deviceIds));
-                if ($deviceIds !== []) {
-                    $amount = max($amount, count($deviceIds));
-                }
+            foreach ($groups as $itemId => $group) {
+                $deviceIds = $group['device_ids'];
+                $amount = $deviceIds !== [] ? max($group['amount'], (float) count($deviceIds)) : $group['amount'];
 
                 $orderItem = $order->items()->create([
                     'item_id' => $itemId,
@@ -145,6 +144,39 @@ class OrderDraftService
                 $conflicts,
             );
         }
+    }
+
+    /**
+     * Buyurtma qatorlarini item_id bo'yicha guruhlash: amount yig'iladi,
+     * device id'lar birlashtirilib takrorlanmaydi. Shu bilan bir xil tovar
+     * uchun bitta order_item yaratiladi.
+     *
+     * @param  list<array{item_id: int, amount?: int|float|null, barcodes?: list<string>}>  $items
+     * @param  Collection<string, Device>  $devices
+     * @return array<int, array{amount: float, device_ids: list<int>}>
+     */
+    private function groupItems(array $items, Collection $devices): array
+    {
+        /** @var array<int, array{amount: float, device_ids: list<int>}> $groups */
+        $groups = [];
+
+        foreach ($items as $item) {
+            $itemId = (int) $item['item_id'];
+            $deviceIds = $this->resolveDeviceIds($item['barcodes'] ?? [], $devices);
+
+            if (! isset($groups[$itemId])) {
+                $groups[$itemId] = ['amount' => 0.0, 'device_ids' => []];
+            }
+
+            $groups[$itemId]['amount'] += (float) ($item['amount'] ?? count($deviceIds));
+            $groups[$itemId]['device_ids'] = array_merge($groups[$itemId]['device_ids'], $deviceIds);
+        }
+
+        foreach ($groups as $itemId => $group) {
+            $groups[$itemId]['device_ids'] = array_values(array_unique($group['device_ids']));
+        }
+
+        return $groups;
     }
 
     /**

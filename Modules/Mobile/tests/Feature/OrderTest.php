@@ -65,6 +65,32 @@ it('reserves devices in a draft order (not sold)', function () {
     ]);
 });
 
+it('merges items with the same product into one order item', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = mobileGood();
+    mobileStockDevice($good->id, '023250110125');
+    mobileStockDevice($good->id, '023250110126');
+    mobileStockDevice($good->id, '023250110127');
+
+    $this->postJson('/api/mobile/v1/order', [
+        'warehouse_id' => $warehouse->id,
+        'items' => [
+            ['item_id' => $good->id, 'barcodes' => ['023250110125', '023250110126']],
+            ['item_id' => $good->id, 'barcodes' => ['023250110127']],
+        ],
+    ])
+        ->assertCreated()
+        ->assertJsonPath('data.device_count', 3)
+        ->assertJsonPath('data.item_count', 1);
+
+    $order = Order::first();
+    expect($order->items()->count())->toBe(1);
+
+    $item = $order->items()->first();
+    expect((int) $item->amount)->toBe(3)
+        ->and($item->devices()->count())->toBe(3);
+});
+
 it('allows an order draft without a customer', function () {
     $warehouse = Warehouse::factory()->create();
     $good = mobileGood();

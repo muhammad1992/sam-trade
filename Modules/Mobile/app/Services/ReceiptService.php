@@ -41,19 +41,17 @@ class ReceiptService
             $date = $data['date'] ?? now()->format('Y-m-d');
             $warehouseId = $data['warehouse_id'];
 
+            // Bir xil item_id'li qatorlarni bitta receipt ga birlashtiramiz;
+            // qurilmalar (receipt_devices) o'sha bitta receipt_id ga bog'lanadi.
+            $groups = $this->groupRows($data['rows']);
+
             $receiptIds = [];
             $deviceCount = 0;
-            /** @var array<string, true> $packages */
-            $packages = [];
 
-            foreach ($data['rows'] as $row) {
-                $itemId = (int) $row['item_id'];
-                $deviceIds = $this->syncDevices($row['barcodes'] ?? [], $itemId);
+            foreach ($groups as $itemId => $group) {
+                $deviceIds = $this->syncDevices($group['barcodes'], $itemId);
 
-                $amount = (float) ($row['amount'] ?? count($deviceIds));
-                if ($deviceIds !== []) {
-                    $amount = max($amount, count($deviceIds));
-                }
+                $amount = $deviceIds !== [] ? max($group['amount'], (float) count($deviceIds)) : $group['amount'];
 
                 $receipt = Receipt::create([
                     'date' => $date,
@@ -67,17 +65,13 @@ class ReceiptService
                     $receipt->devices()->attach($deviceIds);
                 }
 
-                // Korobka — HAR ROW uchun alohida, faqat shu row modeli bilan
-                // (DevicePackage.model_id yagona; bitta korobka = bitta model).
-                $packageBarcode = isset($row['package_barcode']) ? trim((string) $row['package_barcode']) : '';
-                if ($packageBarcode !== '' && $deviceIds !== []) {
-                    $this->linkDevicesToPackage($packageBarcode, $itemId, $deviceIds);
-                    $packages[$packageBarcode] = true;
-                }
-
                 $receiptIds[] = $receipt->id;
                 $deviceCount += count($deviceIds);
             }
+
+            // Korobkalar — HAR ROW uchun alohida (DevicePackage.model_id yagona;
+            // bitta korobka = bitta model), shuning uchun original qatorlar bo'yicha bog'laymiz.
+            $packages = $this->linkPackages($data['rows']);
 
             return [
                 'receipt_ids' => $receiptIds,
@@ -115,6 +109,89 @@ class ReceiptService
                 $conflicts,
             );
         }
+    }
+
+    /**
+     * Приход qatorlarini item_id bo'yicha guruhlash: amount yig'iladi,
+     * barcode'lar birlashtirilib takrorlanmaydi. Shu bilan bir xil tovar
+     * uchun bitta receipt yaratiladi.
+     *
+     * @param  list<array{item_id: int, amount?: int|float|null, barcodes?: list<string>}>  $rows
+     * @return array<int, array{amount: float, barcodes: list<string>}>
+     */
+    private function groupRows(array $rows): array
+    {
+        /** @var array<int, array{amount: float, barcodes: list<string>}> $groups */
+        $groups = [];
+
+        foreach ($rows as $row) {
+            $itemId = (int) $row['item_id'];
+            $barcodes = $this->cleanBarcodes($row['barcodes'] ?? []);
+
+            if (! isset($groups[$itemId])) {
+                $groups[$itemId] = ['amount' => 0.0, 'barcodes' => []];
+            }
+
+            $groups[$itemId]['amount'] += (float) ($row['amount'] ?? count($barcodes));
+            $groups[$itemId]['barcodes'] = array_merge($groups[$itemId]['barcodes'], $barcodes);
+        }
+
+        foreach ($groups as $itemId => $group) {
+            $groups[$itemId]['barcodes'] = array_values(array_unique($group['barcodes']));
+        }
+
+        return $groups;
+    }
+
+    /**
+     * Korobkalarni HAR ROW bo'yicha bog'lash (row barcode'larini o'sha row modeliga).
+     * Bir xil item_id guruhlangan bo'lsa ham, korobka bog'lanishi qatorlar bo'yicha qoladi.
+     *
+     * @param  list<array{item_id: int, package_barcode?: ?string, barcodes?: list<string>}>  $rows
+     * @return array<string, true>
+     */
+    private function linkPackages(array $rows): array
+    {
+        /** @var array<string, true> $packages */
+        $packages = [];
+
+        foreach ($rows as $row) {
+            $packageBarcode = isset($row['package_barcode']) ? trim((string) $row['package_barcode']) : '';
+            $barcodes = $this->cleanBarcodes($row['barcodes'] ?? []);
+
+            if ($packageBarcode === '' || $barcodes === []) {
+                continue;
+            }
+
+            $deviceIds = Device::query()->whereIn('barcode', $barcodes)->pluck('id')->all();
+
+            if ($deviceIds !== []) {
+                $this->linkDevicesToPackage($packageBarcode, (int) $row['item_id'], $deviceIds);
+                $packages[$packageBarcode] = true;
+            }
+        }
+
+        return $packages;
+    }
+
+    /**
+     * Bo'sh/takror barcode'larni tozalash.
+     *
+     * @param  list<string>  $barcodes
+     * @return list<string>
+     */
+    private function cleanBarcodes(array $barcodes): array
+    {
+        $clean = [];
+
+        foreach ($barcodes as $barcode) {
+            $barcode = trim((string) $barcode);
+            if ($barcode !== '') {
+                $clean[] = $barcode;
+            }
+        }
+
+        return array_values(array_unique($clean));
     }
 
     /**
