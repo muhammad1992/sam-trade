@@ -53,6 +53,26 @@ class Device extends Model
     }
 
     /**
+     * Qurilma bog'langan buyurtma qatorlari (faqat aktiv — soft-delete qilinmagan).
+     * Buyurtma o'chirilganda OrderItem ham soft-delete qilingani uchun bu yerda
+     * faqat joriy (Reserved/Sold) sotuvga tegishli qator qoladi.
+     */
+    public function orderItems(): BelongsToMany
+    {
+        return $this->belongsToMany(OrderItem::class, 'order_item_devices')->withTimestamps();
+    }
+
+    /**
+     * Qurilma sotilgan/band qilingan joriy buyurtma (bo'lmasa null).
+     */
+    public function saleOrder(): ?Order
+    {
+        $order = $this->orderItems->first()?->order;
+
+        return $order && ! $order->trashed() ? $order : null;
+    }
+
+    /**
      * Barcode asosida model_id (goods jadvalidan) ni aniqlash.
      *
      * Barcode tuzilishi (02XYYZ......):

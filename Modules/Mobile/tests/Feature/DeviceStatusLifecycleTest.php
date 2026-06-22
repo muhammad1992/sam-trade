@@ -5,6 +5,7 @@ use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Actions\RecalculateDeviceStatuses;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Enums\OrderStatusesEnum;
+use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\Order;
 
@@ -50,6 +51,32 @@ it('moves a device through receipt -> reserved -> sold -> released', function ()
     $order->delete();
 
     $this->assertDatabaseHas('devices', ['barcode' => $barcode, 'status' => DeviceStatusEnum::InStock->value]);
+});
+
+it('exposes the active sale order (customer + date) for a linked device', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = mobileGood();
+    $customer = Customer::create(['name' => 'ООО СветТехно']);
+    $barcode = '023250110130';
+    mobileStockDevice($good->id, $barcode);
+
+    $this->postJson('/api/mobile/v1/order', [
+        'customer_id' => $customer->id,
+        'warehouse_id' => $warehouse->id,
+        'items' => [['item_id' => $good->id, 'barcodes' => [$barcode]]],
+    ])->assertCreated();
+
+    $device = Device::where('barcode', $barcode)->first();
+    $order = Order::first();
+
+    $saleOrder = $device->saleOrder();
+    expect($saleOrder)->not->toBeNull()
+        ->and($saleOrder->id)->toBe($order->id)
+        ->and($saleOrder->customer?->name)->toBe('ООО СветТехно');
+
+    // Buyurtma o'chirilsa, qurilma bo'shaydi -> aktiv sotuv yo'q.
+    $order->delete();
+    expect($device->fresh()->saleOrder())->toBeNull();
 });
 
 it('does not override a manually Defective device on recalc', function () {

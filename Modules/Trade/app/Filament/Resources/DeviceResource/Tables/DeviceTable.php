@@ -10,7 +10,10 @@ use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Trade\Enums\DeviceStatusEnum;
+use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
+use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
 
 class DeviceTable
@@ -18,6 +21,7 @@ class DeviceTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('orderItems.order.customer'))
             ->columns([
                 TextColumn::make('barcode')
                     ->label('Штрих-код')
@@ -55,6 +59,32 @@ class DeviceTable
                     ->formatStateUsing(fn (DeviceStatusEnum $state) => $state->label())
                     ->color(fn (DeviceStatusEnum $state) => $state->color())
                     ->sortable(),
+
+                TextColumn::make('sale')
+                    ->label('Продажа')
+                    ->state(function (Device $record): ?string {
+                        $order = $record->saleOrder();
+
+                        if ($order === null) {
+                            return null;
+                        }
+
+                        $customer = $order->customer?->name ?? 'Без клиента';
+
+                        return $customer.' · '.$order->date->format('d.m.Y');
+                    })
+                    ->url(function (Device $record): ?string {
+                        $order = $record->saleOrder();
+
+                        return $order !== null
+                            ? OrderResource::getUrl('view', ['record' => $order])
+                            : null;
+                    })
+                    ->openUrlInNewTab()
+                    ->color('primary')
+                    ->icon('heroicon-m-arrow-top-right-on-square')
+                    ->iconPosition('after')
+                    ->placeholder('—'),
 
                 TextColumn::make('created_at')
                     ->label('Дата создания')
