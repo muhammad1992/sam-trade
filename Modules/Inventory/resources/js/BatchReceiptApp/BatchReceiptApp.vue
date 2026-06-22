@@ -397,6 +397,7 @@ async function save() {
 
         <BarcodeListModal ref="barcodeModalRef"
                           :barcodes="editingBarcodeIndex !== null ? items[editingBarcodeIndex]?.barcodes || '' : ''"
+                          :wire="wire"
                           @update:barcodes="onBarcodesUpdate" />
 
         <Toast />

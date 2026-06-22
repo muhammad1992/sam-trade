@@ -47,6 +47,32 @@ class BatchReceiptApp extends Component implements HasMingles
         ];
     }
 
+    /**
+     * Berilgan barcode'lar uchun "barcode => коробка barcode" xaritasini qaytaradi
+     * (qutiga tegishli bo'lmasa null). Modal donalarni коробка bo'yicha guruhlaydi.
+     *
+     * @param  list<string>  $barcodes
+     * @return array<string, ?string>
+     */
+    public function barcodePackages(array $barcodes): array
+    {
+        $barcodes = array_values(array_filter(array_map(
+            static fn ($barcode): string => trim((string) $barcode),
+            $barcodes,
+        )));
+
+        if ($barcodes === []) {
+            return [];
+        }
+
+        return Device::query()
+            ->with('package:id,barcode')
+            ->whereIn('barcode', $barcodes)
+            ->get()
+            ->mapWithKeys(static fn (Device $device): array => [$device->barcode => $device->package?->barcode])
+            ->all();
+    }
+
     public function scanBarcode(string $barcode): array
     {
         // Katta "C" bilan boshlansa — DevicePackage (korobka)
