@@ -26,8 +26,8 @@ class ReceiptService
      * `ReceiptObserver` orqali oshadi. `cost` (tan narxi) mobil tomonidan
      * yuborilmaydi — keyin webda to'ldiriladi.
      *
-     * @param  array{date?: ?string, warehouse_id: int, package_barcode?: ?string, rows: list<array{item_id: int, amount?: int|float|null, barcodes?: list<string>}>}  $data
-     * @return array{receipt_ids: list<int>, device_count: int, package: bool}
+     * @param  array{date?: ?string, warehouse_id: int, rows: list<array{item_id: int, amount?: int|float|null, package_barcode?: ?string, barcodes?: list<string>}>}  $data
+     * @return array{receipt_ids: list<int>, device_count: int, package_count: int}
      *
      * @throws StockConflictException
      */
@@ -38,12 +38,11 @@ class ReceiptService
         return DB::transaction(function () use ($data): array {
             $date = $data['date'] ?? now()->format('Y-m-d');
             $warehouseId = $data['warehouse_id'];
-            $packageBarcode = $data['package_barcode'] ?? null;
 
             $receiptIds = [];
             $deviceCount = 0;
-            /** @var array<int, list<int>> $deviceIdsByItem */
-            $deviceIdsByItem = [];
+            /** @var array<string, true> $packages */
+            $packages = [];
 
             foreach ($data['rows'] as $row) {
                 $itemId = (int) $row['item_id'];
@@ -64,23 +63,24 @@ class ReceiptService
 
                 if ($deviceIds !== []) {
                     $receipt->devices()->attach($deviceIds);
-                    $deviceIdsByItem[$itemId] = array_merge($deviceIdsByItem[$itemId] ?? [], $deviceIds);
+                }
+
+                // Korobka — HAR ROW uchun alohida, faqat shu row modeli bilan
+                // (DevicePackage.model_id yagona; bitta korobka = bitta model).
+                $packageBarcode = isset($row['package_barcode']) ? trim((string) $row['package_barcode']) : '';
+                if ($packageBarcode !== '' && $deviceIds !== []) {
+                    $this->linkDevicesToPackage($packageBarcode, $itemId, $deviceIds);
+                    $packages[$packageBarcode] = true;
                 }
 
                 $receiptIds[] = $receipt->id;
                 $deviceCount += count($deviceIds);
             }
 
-            if ($packageBarcode !== null && $deviceIdsByItem !== []) {
-                foreach ($deviceIdsByItem as $itemId => $deviceIds) {
-                    $this->linkDevicesToPackage($packageBarcode, $itemId, $deviceIds);
-                }
-            }
-
             return [
                 'receipt_ids' => $receiptIds,
                 'device_count' => $deviceCount,
-                'package' => $packageBarcode !== null && $deviceIdsByItem !== [],
+                'package_count' => count($packages),
             ];
         });
     }

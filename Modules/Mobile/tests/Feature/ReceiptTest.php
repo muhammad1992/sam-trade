@@ -18,14 +18,13 @@ it('saves a receipt with a package and marks devices in-stock', function () {
 
     $this->postJson('/api/mobile/v1/receipt', [
         'warehouse_id' => $warehouse->id,
-        'package_barcode' => 'C13A01610006827',
         'rows' => [
-            ['item_id' => $good->id, 'barcodes' => ['023250110125', '023250110126']],
+            ['item_id' => $good->id, 'package_barcode' => 'C13A01610006827', 'barcodes' => ['023250110125', '023250110126']],
         ],
     ])
         ->assertCreated()
         ->assertJsonPath('data.device_count', 2)
-        ->assertJsonPath('data.package', true);
+        ->assertJsonPath('data.package_count', 1);
 
     $this->assertDatabaseHas('devices', [
         'barcode' => '023250110125',
@@ -50,9 +49,49 @@ it('saves a loose receipt without a package', function () {
     ])
         ->assertCreated()
         ->assertJsonPath('data.device_count', 1)
-        ->assertJsonPath('data.package', false);
+        ->assertJsonPath('data.package_count', 0);
 
     expect(Device::where('barcode', '023250120001')->first()->device_package_id)->toBeNull();
+});
+
+it('links a box to one model and leaves loose devices unboxed in the same receipt', function () {
+    $warehouse = Warehouse::factory()->create();
+    $boxed = mobileGood(['name' => '3 фазный МА309Р']);
+    $loose = mobileGood(['name' => '1 фазный МА110Р']);
+
+    $this->postJson('/api/mobile/v1/receipt', [
+        'warehouse_id' => $warehouse->id,
+        'rows' => [
+            ['item_id' => $boxed->id, 'package_barcode' => 'C13A01610006827', 'barcodes' => ['023250110125', '023250110126']],
+            ['item_id' => $loose->id, 'barcodes' => ['023250120001']],
+        ],
+    ])
+        ->assertCreated()
+        ->assertJsonPath('data.device_count', 3)
+        ->assertJsonPath('data.package_count', 1);
+
+    $package = DevicePackage::where('barcode', 'C13A01610006827')->first();
+    expect((int) $package->model_id)->toBe($boxed->id);
+
+    // Boxed devices belong to the box; loose one stays unboxed (not in the box).
+    expect(Device::where('barcode', '023250110125')->first()->device_package_id)->toBe($package->id);
+    expect(Device::where('barcode', '023250120001')->first()->device_package_id)->toBeNull();
+});
+
+it('rejects a package barcode used for more than one model', function () {
+    $warehouse = Warehouse::factory()->create();
+    $goodA = mobileGood();
+    $goodB = mobileGood();
+
+    $this->postJson('/api/mobile/v1/receipt', [
+        'warehouse_id' => $warehouse->id,
+        'rows' => [
+            ['item_id' => $goodA->id, 'package_barcode' => 'C13A01610006827', 'barcodes' => ['023250110125']],
+            ['item_id' => $goodB->id, 'package_barcode' => 'C13A01610006827', 'barcodes' => ['023250120001']],
+        ],
+    ])->assertStatus(422);
+
+    expect(DevicePackage::count())->toBe(0);
 });
 
 it('rejects re-receiving a device already in stock', function () {

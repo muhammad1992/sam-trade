@@ -197,14 +197,13 @@ Foto-skan **qurilmada (ML Kit)** barcode'larga ajratiladi, so'ng bu endpoint orq
 #### `POST /receipt`
 Qutilar/donalarni skladga qabul qilish. Qurilmalar `InStock` holatiga o'tadi, sklad qoldig'i oshadi. **Narx (cost) yuborilmaydi** — keyin webda to'ldiriladi.
 
-**Request:**
+**Request:** `package_barcode` — **HAR ROW ichida** (top-level EMAS), chunki bitta korobka faqat **bitta modelga** tegishli. Korobka qatori: `package_barcode` + shu model devices. Qutisiz qator: `package_barcode`siz. Shu tarzda bitta приходда **korobka + "Без коробки"** birga bo'la oladi.
 ```json
 {
   "date": "2026-06-21",
   "warehouse_id": 1,
-  "package_barcode": "C13A01610006827",
   "rows": [
-    { "item_id": 11, "amount": 6, "barcodes": ["023250110125","023250110126","023250110127","023250110128","023250110129","023250110134"] },
+    { "item_id": 11, "package_barcode": "C13A01610006827", "barcodes": ["023250110125","023250110126","023250110127","023250110128","023250110129","023250110134"] },
     { "item_id": 1,  "barcodes": ["023250120001"] }
   ]
 }
@@ -213,14 +212,14 @@ Qutilar/donalarni skladga qabul qilish. Qurilmalar `InStock` holatiga o'tadi, sk
 |---|---|---|
 | `date` | yo'q | bo'lmasa server `now()` |
 | `warehouse_id` | **ha** | mavjud sklad id |
-| `package_barcode` | yo'q | quti SN (`C..`) — berilsa, barcha qurilmalar shu qutiga bog'lanadi |
 | `rows[].item_id` | **ha** | tovar id (`goods`) |
+| `rows[].package_barcode` | yo'q | quti SN (`C..`) — shu qatorning device'lari shu qutiga bog'lanadi. **Bitta `package_barcode` faqat bitta `item_id` bilan ishlatilishi mumkin**, aks holda `422` |
 | `rows[].amount` | yo'q | dona soni; barcode bo'lsa avto = barcode soni (kattasi olinadi) |
 | `rows[].barcodes` | yo'q | qurilma barcode'lari massivi |
 
-**201 Created:**
+**201 Created:** (`package_count` — bog'langan korobkalar soni)
 ```json
-{ "success": true, "data": { "receipt_ids": [101, 102], "device_count": 7, "package": true } }
+{ "success": true, "data": { "receipt_ids": [101, 102], "device_count": 7, "package_count": 1 } }
 ```
 
 > 🛡️ **Himoya:** allaqachon skladda (`InStock`) bo'lgan barcode'ni **qayta qabul qilib bo'lmaydi** → `422 STOCK_CONFLICT` (7-bo'lim). Yangi yoki qaytgan (`Sold`) barcode qabul qilinadi. **All-or-nothing**: bitta barcode muammoli bo'lsa, butun приход rad etiladi.
