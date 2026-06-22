@@ -119,6 +119,21 @@ beforeEach(function () {
     returnCurrencies();
 });
 
+it('deletes a receipt that has linked devices without a foreign-key error', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = returnGood();
+    $device = returnStockDevice($warehouse->id, $good->id, '023250110210');
+    $receipt = $device->receipts()->firstOrFail();
+
+    // receipt_devices.receipt_id FK RESTRICT — observer pivotni uzmasa, FK xato berardi.
+    $receipt->delete();
+
+    $this->assertModelMissing($receipt);
+    $this->assertDatabaseMissing('receipt_devices', ['receipt_id' => $receipt->id]);
+    // Qurilma yozuvi qoladi, lekin приходдан chiqib -> Ожидается (Pending).
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::Pending);
+});
+
 it('refunds from the cashbox and frees a resellable returned device', function () {
     $warehouse = Warehouse::factory()->create();
     $cashbox = Cashbox::create(['name' => 'Главная касса']);
