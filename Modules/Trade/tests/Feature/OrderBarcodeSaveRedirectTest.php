@@ -77,3 +77,42 @@ it('saves the order and redirects to the tab matching its status', function (int
     'processing' => [OrderStatusesEnum::PROCESSING->value, 'processing'],
     'completed' => [OrderStatusesEnum::COMPLETED->value, 'completed'],
 ]);
+
+it('saves the delivery information when provided', function () {
+    $warehouse = Warehouse::factory()->create();
+    $cashbox = Cashbox::create(['name' => 'Главная касса']);
+    $good = Good::create([
+        'name' => 'Счётчик '.uniqid(),
+        'sort_order' => 0,
+        'cost' => 1000,
+        'price' => 2000,
+        'status' => true,
+    ]);
+
+    $data = barcodeSaveData(OrderStatusesEnum::NEW->value, $warehouse->id, $good->id, $cashbox->id);
+    $data['delivery_information'] = "Имя: Иван\nТелефон: 998901112233";
+
+    Livewire::test(OrderBarcodeApp::class)->call('save', $data);
+
+    expect(Order::query()->latest('id')->first()->delivery_information)
+        ->toBe("Имя: Иван\nТелефон: 998901112233");
+});
+
+it('stores null delivery information when blank or absent', function () {
+    $warehouse = Warehouse::factory()->create();
+    $cashbox = Cashbox::create(['name' => 'Главная касса']);
+    $good = Good::create([
+        'name' => 'Счётчик '.uniqid(),
+        'sort_order' => 0,
+        'cost' => 1000,
+        'price' => 2000,
+        'status' => true,
+    ]);
+
+    $data = barcodeSaveData(OrderStatusesEnum::NEW->value, $warehouse->id, $good->id, $cashbox->id);
+    $data['delivery_information'] = '';
+
+    Livewire::test(OrderBarcodeApp::class)->call('save', $data);
+
+    expect(Order::query()->latest('id')->first()->delivery_information)->toBeNull();
+});

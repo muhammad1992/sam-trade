@@ -14,8 +14,11 @@ import Textarea from 'primevue/textarea'
 import SelectButton from 'primevue/selectbutton'
 import Fieldset from 'primevue/fieldset'
 import Divider from 'primevue/divider'
+import Checkbox from 'primevue/checkbox'
 import BarcodeListModal from './BarcodeListModal.vue'
 import {formatPackageBreakdown} from '@/js/shared/packageBreakdown'
+
+const DELIVERY_TEMPLATE = 'Имя: \nТелефон: \nАдрес: \nВремя доставки: '
 
 const props = defineProps({
     wire: Object,
@@ -45,7 +48,17 @@ const form = ref({
     warehouse_id: props.mingleData.defaultWarehouseId,
     currency_id: props.mingleData.defaultCurrencyId,
     discount: 0,
+    delivery_information: '',
 })
+
+const hasDelivery = ref(false)
+
+// Checkbox yoqilganda, matn bo'sh bo'lsa shablon bilan to'ldiramiz
+function onDeliveryToggle(val) {
+    if (val && !String(form.value.delivery_information || '').trim()) {
+        form.value.delivery_information = DELIVERY_TEMPLATE
+    }
+}
 
 const items = ref([])
 const payments = ref([])
@@ -180,7 +193,9 @@ onMounted(() => {
             warehouse_id: od.warehouse_id,
             currency_id: od.currency_id,
             discount: parseFloat(od.discount) || 0,
+            delivery_information: od.delivery_information || '',
         }
+        hasDelivery.value = !!String(od.delivery_information || '').trim()
         items.value = (od.items || []).map(i => ({...i}))
         payments.value = (od.payments || []).map(p => ({...p, date: new Date(p.date)}))
         changes.value = (od.changes || []).map(c => ({...c, date: new Date(c.date)}))
@@ -370,6 +385,7 @@ async function save() {
             status: form.value.status,
             discount: parseFloat(form.value.discount) || 0,
             note: form.value.note || '',
+            delivery_information: hasDelivery.value ? (form.value.delivery_information || '') : null,
             items: items.value.map(i => ({
                 item_id: i.item_id,
                 amount: parseFloat(i.amount) || 1,
@@ -454,6 +470,16 @@ async function save() {
                 <Divider />
                 <div class="flex justify-between text-base"><span>Долг:</span><strong :class="debtAmount > 0 ? 'text-red-500' : 'text-green-500'">{{ formatNumber(debtAmount) }} {{ getCurrencyName(form.currency_id) }}</strong></div>
             </div>
+        </div>
+
+        <!-- Информация о доставке -->
+        <div class="mb-4">
+            <div class="flex items-center gap-2">
+                <Checkbox v-model="hasDelivery" :binary="true" inputId="hasDelivery" @update:modelValue="onDeliveryToggle" />
+                <label for="hasDelivery" class="cursor-pointer text-sm font-medium">Информация о доставке</label>
+            </div>
+            <Textarea v-if="hasDelivery" v-model="form.delivery_information" rows="5" fluid class="mt-2"
+                      style="font-size: 0.9rem; line-height: 1.3;" />
         </div>
 
         <!-- Row 3: Warehouse, Barcode, Currency, Discount -->

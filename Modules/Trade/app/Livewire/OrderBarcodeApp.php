@@ -168,6 +168,7 @@ class OrderBarcodeApp extends Component implements HasMingles
                     'status' => $data['status'] ?? OrderStatusesEnum::NEW->value,
                     'discount' => (float) ($data['discount'] ?? 0),
                     'note' => $data['note'] ?? null,
+                    'delivery_information' => filled($data['delivery_information'] ?? null) ? $data['delivery_information'] : null,
                 ];
 
                 if (! empty($data['order_id'])) {
@@ -288,6 +289,7 @@ class OrderBarcodeApp extends Component implements HasMingles
             'status' => $order->status->value,
             'discount' => $order->discount,
             'note' => $order->note,
+            'delivery_information' => $order->delivery_information,
             'items' => $order->items->map(fn ($item) => [
                 'item_id' => $item->item_id,
                 'item_name' => $item->item?->name ?? '',
