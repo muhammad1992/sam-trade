@@ -4,12 +4,15 @@ namespace Modules\Trade\Filament\Resources\DeviceResource;
 
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Filament\Resources\DeviceResource\Pages\ListDevices;
 use Modules\Trade\Filament\Resources\DeviceResource\Tables\DeviceTable;
+use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 use Modules\Trade\Models\Device;
 
 class DeviceResource extends Resource
@@ -55,6 +58,59 @@ class DeviceResource extends Resource
                     ->label('Статус')
                     ->options(DeviceStatusEnum::getAllAsOptions())
                     ->required(),
+            ]);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema
+            ->schema([
+                Section::make('Устройство')
+                    ->schema([
+                        TextEntry::make('barcode')
+                            ->label('Штрих-код')
+                            ->copyable(),
+
+                        TextEntry::make('model.name')
+                            ->label('Товар'),
+
+                        TextEntry::make('factory_number')
+                            ->label('Заводской номер')
+                            ->placeholder('—'),
+
+                        TextEntry::make('status')
+                            ->label('Статус')
+                            ->badge()
+                            ->formatStateUsing(fn (DeviceStatusEnum $state) => $state->label())
+                            ->color(fn (DeviceStatusEnum $state) => $state->color()),
+
+                        TextEntry::make('package.barcode')
+                            ->label('Коробка')
+                            ->placeholder('—'),
+                    ])
+                    ->columns(2),
+
+                Section::make('Продажа')
+                    ->visible(fn (Device $record): bool => $record->saleOrder() !== null)
+                    ->schema([
+                        TextEntry::make('sale_customer')
+                            ->label('Клиент')
+                            ->state(fn (Device $record): string => $record->saleOrder()?->customer?->name ?? 'Без клиента'),
+
+                        TextEntry::make('sale_date')
+                            ->label('Дата продажи')
+                            ->state(fn (Device $record): ?string => $record->saleOrder()?->date?->format('d.m.Y')),
+
+                        TextEntry::make('sale_order')
+                            ->label('Заказ')
+                            ->state('Открыть заказ')
+                            ->url(fn (Device $record): ?string => ($order = $record->saleOrder()) !== null
+                                ? OrderResource::getUrl('view', ['record' => $order])
+                                : null)
+                            ->openUrlInNewTab()
+                            ->color('primary'),
+                    ])
+                    ->columns(3),
             ]);
     }
 
