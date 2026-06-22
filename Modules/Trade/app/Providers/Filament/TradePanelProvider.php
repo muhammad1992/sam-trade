@@ -17,6 +17,7 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -53,7 +54,7 @@ class TradePanelProvider extends PanelProvider
             ])
             ->widgets([
                 AccountWidget::class,
-//                Widgets\FilamentInfoWidget::class,
+                //                Widgets\FilamentInfoWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,
@@ -72,14 +73,18 @@ class TradePanelProvider extends PanelProvider
                 ProvinceResource::class,
                 RegionResource::class,
 
-                //repair modules
-//                DevicePartResource::class,
-//                DeviceTypeResource::class,
-//                DeviceModelResource::class,
+                // repair modules
+                //                DevicePartResource::class,
+                //                DeviceTypeResource::class,
+                //                DeviceModelResource::class,
             ])
             ->authMiddleware([
                 Authenticate::class,
             ])
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): string => view('trade::filament.barcode-scan-assets')->render(),
+            )
             ->navigationGroups([
                 NavigationGroup::make()
                     ->label('Склад')
@@ -99,14 +104,14 @@ class TradePanelProvider extends PanelProvider
                     ->label('Управление пользователями')
                     ->icon('heroicon-o-users')
                     ->collapsed(),
-//                NavigationGroup::make()
-//                    ->label('Настройки')
-//                    ->icon('heroicon-o-cog-6-tooth')
-//                    ->collapsed(),
+                //                NavigationGroup::make()
+                //                    ->label('Настройки')
+                //                    ->icon('heroicon-o-cog-6-tooth')
+                //                    ->collapsed(),
             ])
             ->plugins([
                 FilamentShieldPlugin::make(),
-//                ModulesPlugin::make(),
+                //                ModulesPlugin::make(),
                 TradePlugin::make(),
                 CashPlugin::make(),
                 InventoryPlugin::make(),
