@@ -267,9 +267,9 @@ class OrderTable
                 ViewAction::make()
                     ->button()
                     ->label(''),
-                //                EditAction::make()
-                //                    ->button()
-                //                    ->label(''),
+                EditAction::make()
+                    ->button()
+                    ->label(''),
                 Action::make('barcodes')
                     ->label('')
                     ->icon('heroicon-o-pencil-square')

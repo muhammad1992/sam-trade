@@ -10,6 +10,7 @@ use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -41,6 +42,7 @@ class DeviceReturnForm
                             ->label('Годен к продаже')
                             ->helperText('Выключите, если устройство брак. При изменении статус устройств пересчитывается.')
                             ->default(true)
+                            ->columnSpanFull()
                             ->inline(false),
 
                         Textarea::make('note')
@@ -63,10 +65,10 @@ class DeviceReturnForm
                             ->disabled(fn (string $operation): bool => $operation === 'edit')
                             ->required(fn (string $operation): bool => $operation === 'create'),
 
-                        Placeholder::make('scan_camera')
-                            ->label('')
+                        TextEntry::make('scan_camera')
+                            ->label(new HtmlString('&nbsp;'))
                             ->visible(fn (string $operation): bool => $operation === 'create')
-                            ->content(self::cameraButton()),
+                            ->state(self::cameraButton()),
 
                         Placeholder::make('devices_preview')
                             ->label('Товары')
@@ -77,7 +79,7 @@ class DeviceReturnForm
                     ->description('Сколько денег вернули. Можно несколькими платежами (из разных касс/валют).')
                     ->schema([
                         Repeater::make('payments')
-                            ->label('')
+                            ->label(new HtmlString('&nbsp;'))
                             ->relationship()
                             ->addActionLabel('Добавить оплату')
                             ->defaultItems(1)
