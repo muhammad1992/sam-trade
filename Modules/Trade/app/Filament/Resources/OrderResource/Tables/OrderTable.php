@@ -173,6 +173,18 @@ class OrderTable
                             }),
                     ]),
 
+                TextColumn::make('warehouses')
+                    ->label('Склад')
+                    ->badge()
+                    ->color('gray')
+                    ->placeholder('—')
+                    ->state(fn (Order $record): array => $record->items
+                        ->map(fn (OrderItem $item) => $item->warehouse?->name)
+                        ->filter()
+                        ->unique()
+                        ->values()
+                        ->all()),
+
                 SelectColumn::make('status')
                     ->label('Статус')
                     ->options(OrderStatusesEnum::getAllAsOptions())
@@ -248,15 +260,16 @@ class OrderTable
                     ->label('Валюта')
                     ->options(Currency::query()->pluck('name', 'id')),
             ], FiltersLayout::AboveContentCollapsible)
+            ->modifyQueryUsing(fn ($query) => $query->with(['items.warehouse', 'items.item']))
             ->defaultSort(fn ($query) => $query->orderBy('date', 'desc')->orderBy('created_at', 'desc'))
             ->defaultKeySort(false)
             ->recordActions([
                 ViewAction::make()
                     ->button()
                     ->label(''),
-//                EditAction::make()
-//                    ->button()
-//                    ->label(''),
+                //                EditAction::make()
+                //                    ->button()
+                //                    ->label(''),
                 Action::make('barcodes')
                     ->label('')
                     ->icon('heroicon-o-pencil-square')
