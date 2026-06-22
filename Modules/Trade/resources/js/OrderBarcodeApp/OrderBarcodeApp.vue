@@ -528,7 +528,7 @@ async function save() {
 <template>
     <div v-bind="$attrs">
         <!-- Row 1: Client, Date, Status -->
-        <div class="mb-4 grid grid-cols-3 gap-4">
+        <div class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div class="flex flex-col gap-1">
                 <label class="text-sm font-medium">Клиент</label>
                 <div class="flex items-center gap-2">
@@ -557,7 +557,7 @@ async function save() {
         </div>
 
         <!-- Row 2: Note + Информация о доставке + Summary -->
-        <div class="mb-4 grid grid-cols-3 gap-4">
+        <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3">
             <div class="flex flex-col gap-1">
                 <label class="text-sm font-medium">Примечание</label>
                 <Textarea v-model="form.note" rows="4" fluid />
@@ -581,8 +581,8 @@ async function save() {
         </div>
 
         <!-- Row 3: Warehouse, Barcode, Currency, Discount -->
-        <div class="mb-4 grid grid-cols-2 gap-4">
-            <div class="grid grid-cols-2 gap-4">
+        <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="flex flex-col gap-1">
                     <label class="text-sm font-medium">С какого склада <span class="text-red-500">*</span></label>
                     <Select v-model="form.warehouse_id" :options="warehouseOptions" optionLabel="label" optionValue="value" fluid />
@@ -593,7 +593,7 @@ async function save() {
                                placeholder="Штрих-код..." class="barcode-global-input" fluid />
                 </div>
             </div>
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="flex flex-col gap-1">
                     <label class="text-sm font-medium">Валюта продажи <span class="text-red-500">*</span></label>
                     <Select v-model="form.currency_id" :options="currencyOptions" optionLabel="label" optionValue="value" fluid />
@@ -609,7 +609,7 @@ async function save() {
         </div>
 
         <!-- Main content: Items + Payments/Changes -->
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <!-- Left: Items -->
             <Fieldset legend="Товары">
                 <div v-for="(item, index) in items" :key="index" class="relative mb-4 rounded-lg border border-gray-200 p-4 pt-2 dark:border-gray-700">
@@ -618,14 +618,14 @@ async function save() {
                     </div>
 
                     <!-- Row 1: Товар + Количество + Цена -->
-                    <div style="margin-bottom: 16px !important" class="flex flex-nowrap items-start gap-3">
+                    <div style="margin-bottom: 16px !important" class="flex flex-col gap-3 sm:flex-row sm:flex-nowrap sm:items-start">
                         <div class="flex min-w-0 flex-1 flex-col gap-1" style="flex: 3">
                             <label class="text-sm font-medium">Товар <span class="text-red-500">*</span></label>
                             <Select v-model="item.item_id" :options="goodOptions" optionLabel="label" optionValue="value"
                                     placeholder="Выбрать вариант" filter fluid @change="onItemChange(item, $event)" />
                         </div>
                         <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
-                            <label class="text-sm font-medium">Количество <span class="text-red-500">*</span></label>
+                            <label class="text-sm font-medium">Кол-во <span class="text-red-500">*</span></label>
                             <InputNumber v-model="item.amount" :min="0.01" fluid locale="ru-RU" />
                             <span v-if="boxBreakdown(item)"
                                   class="inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300">
@@ -642,7 +642,7 @@ async function save() {
                     </div>
 
                     <!-- Row 2: Склад + Штрих-коды -->
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div class="flex flex-col gap-1">
                             <label class="text-sm font-medium">С какого склада <span class="text-red-500">*</span></label>
                             <Select v-model="item.warehouse_id" :options="warehouseOptions" optionLabel="label" optionValue="value" fluid />
@@ -683,7 +683,7 @@ async function save() {
                         <div style="margin-bottom: 12px !important" class="flex justify-end">
                             <Button icon="pi pi-trash" severity="danger" text rounded size="small" @click="removePayment(pi)" />
                         </div>
-                        <div class="flex flex-nowrap items-end gap-3">
+                        <div class="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
                             <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
                                 <label class="text-sm font-medium">Дата <span class="text-red-500">*</span></label>
                                 <DatePicker v-model="payment.date" dateFormat="dd/mm/yy" showIcon fluid />
@@ -712,7 +712,7 @@ async function save() {
                         <div style="margin-bottom: 12px !important" class="flex justify-end">
                             <Button icon="pi pi-trash" severity="danger" text rounded size="small" @click="removeChange(ci)" />
                         </div>
-                        <div class="flex flex-nowrap items-end gap-3">
+                        <div class="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
                             <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
                                 <label class="text-sm font-medium">Дата <span class="text-red-500">*</span></label>
                                 <DatePicker v-model="change.date" dateFormat="dd/mm/yy" showIcon fluid />
@@ -744,13 +744,13 @@ async function save() {
         </div>
 
         <!-- Inline: Новый клиент -->
-        <Dialog v-model:visible="showCustomerDialog" modal header="Новый клиент" :style="{ width: '32rem' }">
+        <Dialog v-model:visible="showCustomerDialog" modal header="Новый клиент" :style="{ width: '32rem', maxWidth: '95vw' }">
             <div class="flex flex-col gap-3">
                 <div class="flex flex-col gap-1">
                     <label class="text-sm font-medium">Имя <span class="text-red-500">*</span></label>
                     <InputText v-model="customerForm.name" fluid autofocus />
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div class="flex flex-col gap-1">
                         <label class="text-sm font-medium">Телефон</label>
                         <InputText v-model="customerForm.phone" fluid />
@@ -780,9 +780,9 @@ async function save() {
         </Dialog>
 
         <!-- Inline: Новый товар -->
-        <Dialog v-model:visible="showGoodDialog" modal header="Новый товар" :style="{ width: '42rem' }">
+        <Dialog v-model:visible="showGoodDialog" modal header="Новый товар" :style="{ width: '42rem', maxWidth: '95vw' }">
             <div class="flex flex-col gap-4">
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="flex flex-col gap-1">
                         <label class="text-sm font-medium">Название <span class="text-red-500">*</span></label>
                         <InputText v-model="goodForm.name" fluid autofocus />
@@ -792,7 +792,7 @@ async function save() {
                         <Select v-model="goodForm.currency_id" :options="currencyOptions" optionLabel="label" optionValue="value" fluid />
                     </div>
                 </div>
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="flex flex-col gap-1">
                         <label class="text-sm font-medium">Себестоимость</label>
                         <InputGroup>
@@ -808,7 +808,7 @@ async function save() {
                         </InputGroup>
                     </div>
                 </div>
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div class="flex flex-col gap-1">
                         <label class="text-sm font-medium">Порядок сортировки</label>
                         <InputNumber v-model="goodForm.sort_order" fluid locale="ru-RU" :useGrouping="false" />
