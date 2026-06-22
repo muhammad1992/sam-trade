@@ -69,7 +69,7 @@ class OrderDraftService
 
             foreach ($groups as $itemId => $group) {
                 $deviceIds = $group['device_ids'];
-                $amount = $deviceIds !== [] ? max($group['amount'], (float) count($deviceIds)) : $group['amount'];
+                $amount = $deviceIds !== [] ? max($group['amount'], count($deviceIds)) : $group['amount'];
 
                 $orderItem = $order->items()->create([
                     'item_id' => $itemId,
@@ -153,11 +153,11 @@ class OrderDraftService
      *
      * @param  list<array{item_id: int, amount?: int|float|null, barcodes?: list<string>}>  $items
      * @param  Collection<string, Device>  $devices
-     * @return array<int, array{amount: float, device_ids: list<int>}>
+     * @return array<int, array{amount: int, device_ids: list<int>}>
      */
     private function groupItems(array $items, Collection $devices): array
     {
-        /** @var array<int, array{amount: float, device_ids: list<int>}> $groups */
+        /** @var array<int, array{amount: int, device_ids: list<int>}> $groups */
         $groups = [];
 
         foreach ($items as $item) {
@@ -165,10 +165,10 @@ class OrderDraftService
             $deviceIds = $this->resolveDeviceIds($item['barcodes'] ?? [], $devices);
 
             if (! isset($groups[$itemId])) {
-                $groups[$itemId] = ['amount' => 0.0, 'device_ids' => []];
+                $groups[$itemId] = ['amount' => 0, 'device_ids' => []];
             }
 
-            $groups[$itemId]['amount'] += (float) ($item['amount'] ?? count($deviceIds));
+            $groups[$itemId]['amount'] += (int) ($item['amount'] ?? count($deviceIds));
             $groups[$itemId]['device_ids'] = array_merge($groups[$itemId]['device_ids'], $deviceIds);
         }
 
