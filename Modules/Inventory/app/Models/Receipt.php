@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Inventory\database\factories\ReceiptFactory;
 use Modules\Inventory\Observers\ReceiptObserver;
 use Modules\Trade\Models\Device;
@@ -17,7 +18,7 @@ use Modules\Trade\Models\Device;
  */
 class Receipt extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected static function newFactory(): ReceiptFactory
     {
