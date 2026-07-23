@@ -44,7 +44,6 @@ class ReferenceController extends Controller
                 });
             })
             ->orderBy('name')
-            ->limit(50)
             ->get(['id', 'name', 'phone']);
 
         return $this->success(CustomerResource::collection($customers));
