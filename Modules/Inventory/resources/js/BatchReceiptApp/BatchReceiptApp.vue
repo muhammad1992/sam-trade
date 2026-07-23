@@ -33,6 +33,7 @@ const warehouseId = ref(props.mingleData.defaultWarehouseId)
 const barcodeInput = ref('')
 const items = ref([])
 const saving = ref(false)
+const exporting = ref(false)
 const barcodeModalRef = ref(null)
 const editingBarcodeIndex = ref(null)
 const activeBoxItemId = ref(null)
@@ -47,6 +48,16 @@ function findGood(itemId) {
     return goods.find(g => g.id === itemId)
 }
 
+// Eksport/modal uchun tovar nomi (edit rejimda item_name bo'lmasligi mumkin)
+function itemLabel(item) {
+    return item.item_name || findGood(item.item_id)?.name || ''
+}
+
+// Qator uchun штрих-код soni
+function barcodeCount(item) {
+    return String(item.barcodes || '').split(',').filter(b => b.trim()).length
+}
+
 // Tovar qatori uchun "коробка + штук" matni (units_per_package bo'lsa)
 function boxBreakdown(item) {
     const good = findGood(item.item_id)
@@ -58,6 +69,27 @@ function boxBreakdown(item) {
         return ''
     }
     return formatPackageBreakdown(amount, good.units_per_package)
+}
+
+// ===== Штрих-код'larni Excelga eksport =====
+const barcodeRows = computed(() => items.value
+    .filter(i => String(i.barcodes || '').trim())
+    .map(i => ({item_name: itemLabel(i), barcodes: i.barcodes})))
+
+async function exportBarcodes() {
+    if (barcodeRows.value.length === 0) {
+        toast.add({severity: 'warn', summary: 'Нет штрих-кодов для экспорта', life: 3000})
+        return
+    }
+
+    exporting.value = true
+    try {
+        await wire.exportBarcodes(barcodeRows.value)
+    } catch (e) {
+        toast.add({severity: 'error', summary: 'Ошибка экспорта', detail: e.message, life: 4000})
+    } finally {
+        exporting.value = false
+    }
 }
 
 // Total barcodes count
@@ -366,10 +398,19 @@ async function save() {
                     </InputGroup>
                 </template>
             </Column>
-            <Column header="Штрих-коды" style="min-width: 200px">
+            <Column header="Штрих-коды" style="width: 280px; max-width: 280px">
                 <template #body="{data, index}">
                     <div class="flex items-center gap-2">
-                        <span class="truncate font-mono text-sm" :title="data.barcodes">{{ data.barcodes || '—' }}</span>
+                        <div class="flex min-w-0 flex-1 flex-col gap-1">
+                            <span class="text-sm text-gray-700 dark:text-gray-300" :title="data.barcodes"
+                                  style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-all;">
+                                {{ data.barcodes || '—' }}
+                            </span>
+                            <span v-if="barcodeCount(data) > 0"
+                                  class="inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300">
+                                <i class="pi pi-qrcode" style="font-size: 10px"></i>{{ barcodeCount(data) }} шт
+                            </span>
+                        </div>
                         <Button v-if="data.barcodes" icon="pi pi-pencil" severity="secondary" text rounded size="small"
                                 @click="openBarcodeModal(index)" />
                     </div>
@@ -386,9 +427,13 @@ async function save() {
 
 
         <!-- Footer -->
-        <div class="mt-4 flex items-center justify-between">
-            <Button :label="isEdit ? 'Сохранить' : 'Создать'" icon="pi pi-check" :loading="saving" @click="save"
-                    :disabled="items.length === 0" />
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <Button :label="isEdit ? 'Сохранить' : 'Создать'" icon="pi pi-check" :loading="saving" @click="save"
+                        :disabled="items.length === 0" />
+                <Button label="Экспорт штрих-кодов" icon="pi pi-file-excel" severity="success" outlined
+                        :loading="exporting" :disabled="barcodeRows.length === 0" @click="exportBarcodes" />
+            </div>
 
             <span v-if="totalDevices > 0" class="text-sm font-medium text-gray-600 dark:text-gray-400">
                 Всего: <strong class="text-primary-600">{{ totalDevices }}</strong> устройств
@@ -397,6 +442,7 @@ async function save() {
 
         <BarcodeListModal ref="barcodeModalRef"
                           :barcodes="editingBarcodeIndex !== null ? items[editingBarcodeIndex]?.barcodes || '' : ''"
+                          :item-name="editingBarcodeIndex !== null ? itemLabel(items[editingBarcodeIndex] || {}) : ''"
                           :wire="wire"
                           @update:barcodes="onBarcodesUpdate" />
 

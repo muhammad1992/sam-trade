@@ -146,6 +146,7 @@ const payments = ref([])
 const changes = ref([])
 const barcodeInput = ref('')
 const saving = ref(false)
+const exporting = ref(false)
 
 // Options
 const warehouseOptions = computed(() => warehouses.map(w => ({label: w.name, value: w.id})))
@@ -162,6 +163,11 @@ function findGood(itemId) {
     return goods.value.find(g => g.id === itemId)
 }
 
+// Eksport/modal uchun tovar nomi (edit rejimda item_name bo'lmasligi mumkin)
+function itemLabel(item) {
+    return item.item_name || findGood(item.item_id)?.name || ''
+}
+
 // Tovar qatori uchun "коробка + штук" matni (units_per_package bo'lsa)
 function boxBreakdown(item) {
     const good = findGood(item.item_id)
@@ -173,6 +179,27 @@ function boxBreakdown(item) {
         return ''
     }
     return formatPackageBreakdown(amount, good.units_per_package)
+}
+
+// ===== Штрих-код'larni Excelga eksport =====
+const barcodeRows = computed(() => items.value
+    .filter(i => String(i.barcodes || '').trim())
+    .map(i => ({item_name: itemLabel(i), barcodes: i.barcodes})))
+
+async function exportBarcodes() {
+    if (barcodeRows.value.length === 0) {
+        toast.add({severity: 'warn', summary: 'Нет штрих-кодов для экспорта', life: 3000})
+        return
+    }
+
+    exporting.value = true
+    try {
+        await wire.exportBarcodes(barcodeRows.value)
+    } catch (e) {
+        toast.add({severity: 'error', summary: 'Ошибка экспорта', detail: e.message, life: 4000})
+    } finally {
+        exporting.value = false
+    }
 }
 
 // Valyuta o'zgarganda barcha item narxlarini qayta hisoblash
@@ -659,6 +686,7 @@ async function save() {
                             </div>
                             <BarcodeListModal :ref="'barcodeModal_' + index"
                                               :barcodes="item.barcodes"
+                                              :item-name="itemLabel(item)"
                                               :wire="wire"
                                               @update:barcodes="val => { item.barcodes = val; item.amount = val ? val.split(',').filter(b => b.trim()).length : 0 }" />
                         </div>
@@ -739,8 +767,10 @@ async function save() {
         </div>
 
         <!-- Footer -->
-        <div class="mt-6">
+        <div class="mt-6 flex flex-wrap items-center gap-2">
             <Button :label="isEdit ? 'Сохранить' : 'Создать'" icon="pi pi-check" :loading="saving" @click="save" />
+            <Button label="Экспорт штрих-кодов" icon="pi pi-file-excel" severity="success" outlined
+                    :loading="exporting" :disabled="barcodeRows.length === 0" @click="exportBarcodes" />
         </div>
 
         <!-- Inline: Новый клиент -->

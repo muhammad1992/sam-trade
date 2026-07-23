@@ -16,6 +16,7 @@ use Modules\Trade\Actions\RecalculateDeviceStatuses;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\ListOrders;
+use Modules\Trade\Livewire\Concerns\InteractsWithBarcodes;
 use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
@@ -24,6 +25,7 @@ use Modules\Trade\Models\Order;
 
 class OrderBarcodeApp extends Component implements HasMingles
 {
+    use InteractsWithBarcodes;
     use InteractsWithMingles;
 
     public ?int $orderId = null;
@@ -64,30 +66,9 @@ class OrderBarcodeApp extends Component implements HasMingles
         ];
     }
 
-    /**
-     * Berilgan barcode'lar uchun "barcode => коробка barcode" xaritasini qaytaradi
-     * (qutiga tegishli bo'lmasa null). Modal donalarni коробка bo'yicha guruhlaydi.
-     *
-     * @param  list<string>  $barcodes
-     * @return array<string, ?string>
-     */
-    public function barcodePackages(array $barcodes): array
+    protected function barcodeExportFilePrefix(): string
     {
-        $barcodes = array_values(array_filter(array_map(
-            static fn ($barcode): string => trim((string) $barcode),
-            $barcodes,
-        )));
-
-        if ($barcodes === []) {
-            return [];
-        }
-
-        return Device::query()
-            ->with('package:id,barcode')
-            ->whereIn('barcode', $barcodes)
-            ->get()
-            ->mapWithKeys(static fn (Device $device): array => [$device->barcode => $device->package?->barcode])
-            ->all();
+        return 'order-barcodes';
     }
 
     public function scanBarcode(string $barcode): array

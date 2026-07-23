@@ -1,5 +1,6 @@
 <script setup>
 import {ref, computed} from 'vue'
+import {useToast} from 'primevue/usetoast'
 import Dialog from 'primevue/dialog'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
@@ -7,13 +8,17 @@ import Button from 'primevue/button'
 
 const props = defineProps({
     barcodes: {type: String, default: ''},
+    // Eksport faylida "Товар" ustuni uchun.
+    itemName: {type: String, default: ''},
     // Mingle `wire` — barcode -> коробка xaritasini olish uchun.
     wire: {type: Object, default: null},
 })
 
 const emit = defineEmits(['update:barcodes'])
 
+const toast = useToast()
 const visible = ref(false)
+const exporting = ref(false)
 // barcode -> коробка barcode (yoki null/undefined — qutisiz)
 const packageMap = ref({})
 
@@ -68,11 +73,24 @@ function remove(barcode) {
     emit('update:barcodes', barcodeList.value.filter(b => b !== barcode).join(', '))
 }
 
+async function exportToExcel() {
+    if (!props.wire || barcodeList.value.length === 0) return
+
+    exporting.value = true
+    try {
+        await props.wire.exportBarcodes([{item_name: props.itemName, barcodes: barcodeList.value.join(', ')}])
+    } catch (e) {
+        toast.add({severity: 'error', summary: 'Ошибка экспорта', detail: e.message, life: 4000})
+    } finally {
+        exporting.value = false
+    }
+}
+
 defineExpose({open})
 </script>
 
 <template>
-    <Dialog v-model:visible="visible" modal :style="{width: '500px'}">
+    <Dialog v-model:visible="visible" modal :style="{width: '500px', maxWidth: '95vw'}">
         <template #header>
             <span class="font-semibold">Штрих-коды
                 <span v-if="barcodeList.length > 0" class="text-sm font-normal text-gray-500">- {{ barcodeList.length }} шт</span>
@@ -109,5 +127,11 @@ defineExpose({open})
         <div v-else class="p-4 text-center text-gray-400">
             Нет штрих-кодов
         </div>
+
+        <template #footer>
+            <Button label="Экспорт в Excel" icon="pi pi-file-excel" severity="success" outlined
+                    :loading="exporting" :disabled="barcodeList.length === 0" @click="exportToExcel" />
+            <Button label="Закрыть" severity="secondary" text @click="visible = false" />
+        </template>
     </Dialog>
 </template>

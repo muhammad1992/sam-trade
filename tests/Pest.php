@@ -16,7 +16,12 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
-    ->in('Feature', __DIR__.'/../Modules/Mobile/tests/Feature', __DIR__.'/../Modules/Trade/tests/Feature');
+    ->in(
+        'Feature',
+        __DIR__.'/../Modules/Inventory/tests/Feature',
+        __DIR__.'/../Modules/Mobile/tests/Feature',
+        __DIR__.'/../Modules/Trade/tests/Feature',
+    );
 
 /*
 |--------------------------------------------------------------------------
