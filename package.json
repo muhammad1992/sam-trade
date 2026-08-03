@@ -6,7 +6,7 @@
         "build": "vite build"
     },
     "devDependencies": {
-        "@inertiajs/vue3": "^2.2.15",
+        "@inertiajs/vue3": "^3.6.1",
         "@primevue/auto-import-resolver": "~4.5.4",
         "@tailwindcss/vite": "^4.1.17",
         "@vitejs/plugin-vue": "^6.0.1",
