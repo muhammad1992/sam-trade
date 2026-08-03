@@ -85,7 +85,7 @@ services:
   #      timeout: 5s
 
   pgsql:
-    image: postgres:16.4
+    image: postgres:18.4
     restart: unless-stopped
     ports:
       - '${DOCKER_PGSQL_PORT:-5432}:5432'
@@ -95,7 +95,7 @@ services:
       POSTGRES_USER: '${DB_USERNAME}'
       POSTGRES_PASSWORD: '${DB_PASSWORD}'
     volumes:
-      - 'trade-pgsql:/var/lib/postgresql/data'
+      - 'trade-pgsql:/var/lib/postgresql'
       - ./storage/backups:/backups
     #      - './vendor/laravel/sail/database/pgsql/create-testing-database.sql:/docker-entrypoint-initdb.d/10-create-testing-database.sql'
     networks:
@@ -107,7 +107,7 @@ services:
       timeout: 5s
 
   pgadmin:
-    image: dpage/pgadmin4:7.8
+    image: dpage/pgadmin4:9.17
     restart: unless-stopped
     links:
       - pgsql:pgsql
