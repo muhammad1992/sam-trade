@@ -3,9 +3,9 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 
 async function collectModuleAssetsPaths(paths, modulesPath) {
-  modulesPath = path.join(__dirname, modulesPath);
+  modulesPath = path.join(import.meta.dirname, modulesPath);
 
-  const moduleStatusesPath = path.join(__dirname, 'modules_statuses.json');
+  const moduleStatusesPath = path.join(import.meta.dirname, 'modules_statuses.json');
 
   try {
     // Read module_statuses.json

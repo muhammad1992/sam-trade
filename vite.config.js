@@ -9,8 +9,8 @@ import Components from 'unplugin-vue-components/vite';
 import {PrimeVueResolver} from '@primevue/auto-import-resolver';
 import collectModuleAssetsPaths from './vite-module-loader.js';
 
-// import findMingles from './resources/js/autoImport.js'
-import findMingles from './vendor/ijpatricio/mingle/resources/js/autoImport.js'
+// import findMingles from './vendor/ijpatricio/mingle/resources/js/autoImport.js'
+import findMingles from './resources/js/autoImport.js'
 const mingles = [
     ...findMingles('Modules/Cash/resources/js'),
     ...findMingles('Modules/Inventory/resources/js'),
@@ -28,6 +28,11 @@ async function getConfig() {
     const allPaths = await collectModuleAssetsPaths(paths, 'Modules');
 
     return defineConfig({
+        build: {
+            // Mingle ilovalari Vue va PrimeVue'ni bitta umumiy chunk orqali baham
+            // ko'radi, u minifikatsiyadan keyin ~820 kB (gzip ~190 kB) chiqadi.
+            chunkSizeWarningLimit: 1000,
+        },
         plugins: [
             laravel({
                 input: allPaths,
@@ -60,9 +65,9 @@ async function getConfig() {
         ],
         resolve: {
             alias: {
-                '@': path.resolve(__dirname, './resources'),
-                "@mingle": path.resolve(__dirname, "/vendor/ijpatricio/mingle/resources/js"),
-                'ziggy-js': resolve(__dirname, 'vendor/tightenco/ziggy'),
+                '@': path.resolve(import.meta.dirname, './resources'),
+                "@mingle": path.resolve(import.meta.dirname, "vendor/ijpatricio/mingle/resources/js"),
+                'ziggy-js': resolve(import.meta.dirname, 'vendor/tightenco/ziggy'),
             },
         },
     });

@@ -15,8 +15,8 @@ export default defineConfig({
             publicDirectory: '../../public',
             buildDirectory: 'build-inventory',
             input: [
-                __dirname + '/resources/assets/sass/app.scss',
-                __dirname + '/resources/assets/js/app.js'
+                import.meta.dirname + '/resources/assets/sass/app.scss',
+                import.meta.dirname + '/resources/assets/js/app.js'
             ],
             refresh: true,
         }),
