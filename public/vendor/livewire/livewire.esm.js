@@ -7859,6 +7859,10 @@ var require_module_cjs8 = __commonJS({
             }
             let updater = el._x_forceModelUpdate;
             el._x_forceModelUpdate = (value2) => {
+              if (value2 === void 0) {
+                lastInputValue = "";
+                return updater(value2);
+              }
               value2 = String(value2);
               let template = templateFn(value2);
               if (template && template !== "false") {
@@ -8082,15 +8086,17 @@ function diff(left, right, diffs = {}, path = "") {
   let leftKeys = Object.keys(left);
   let rightKeys = Object.keys(right);
   if (isObject(left) && leftKeys.length === rightKeys.length && leftKeys.some((key, i) => key !== rightKeys[i])) {
-    diffs[path] = right;
-    return diffs;
+    if (path !== "") {
+      diffs[path] = right;
+      return diffs;
+    }
   }
   Object.entries(right).forEach(([key, value]) => {
     diffs = { ...diffs, ...diff(left[key], right[key], diffs, path === "" ? key : `${path}.${key}`) };
     leftKeys = leftKeys.filter((i) => i !== key);
   });
   leftKeys.forEach((key) => {
-    diffs[`${path}.${key}`] = "__rm__";
+    diffs[path === "" ? key : `${path}.${key}`] = "__rm__";
   });
   return diffs;
 }
@@ -8855,6 +8861,8 @@ async function sendRequest(pool) {
   }
   if (response.redirected) {
     window.location.href = response.url;
+    finishProfile({ content, failed: false });
+    return;
   }
   if (contentIsFromDump(content)) {
     let dump;
@@ -9680,6 +9688,12 @@ function extractDestinationFromLink(linkEl) {
 function createUrlObjectFromString(urlString) {
   return urlString !== null && new URL(urlString, document.baseURI);
 }
+function isSameOrigin(destination) {
+  return !!destination && destination.origin === window.location.origin;
+}
+function visitNatively(destination) {
+  window.location.href = destination.href;
+}
 function getUriStringFromUrlObject(urlObject) {
   return urlObject.pathname + urlObject.search + urlObject.hash;
 }
@@ -10178,7 +10192,7 @@ function navigate_default(Alpine24) {
     let preserveScroll = modifiers.includes("preserve-scroll");
     shouldPrefetchOnHover && whenThisLinkIsHoveredFor(el, 60, () => {
       let destination = extractDestinationFromLink(el);
-      if (!destination)
+      if (!isSameOrigin(destination))
         return;
       prefetchHtml(destination, (html, finalDestination) => {
         storeThePrefetchedHtmlForWhenALinkIsClicked(html, destination, finalDestination);
@@ -10188,7 +10202,7 @@ function navigate_default(Alpine24) {
       let destination = extractDestinationFromLink(el);
       if (!destination)
         return;
-      prefetchHtml(destination, (html, finalDestination) => {
+      isSameOrigin(destination) && prefetchHtml(destination, (html, finalDestination) => {
         storeThePrefetchedHtmlForWhenALinkIsClicked(html, destination, finalDestination);
       });
       whenItIsReleased(() => {
@@ -10204,8 +10218,12 @@ function navigate_default(Alpine24) {
     });
   });
   function navigateTo(destination, { preserveScroll = false, shouldPushToHistoryState = true }) {
+    if (!isSameOrigin(destination))
+      return visitNatively(destination);
     showProgressBar && showAndStartProgressBar();
     fetchHtmlOrUsePrefetchedHtml(destination, (html, finalDestination) => {
+      if (!isSameOrigin(finalDestination))
+        return visitNatively(finalDestination);
       let swapCallbacks = [];
       fireEventForOtherLibrariesToHookInto("alpine:navigating", {
         onSwap: (callback) => swapCallbacks.push(callback)
@@ -10739,7 +10757,8 @@ async function onlyIfAssetsHaventBeenLoadedAlreadyOnThisPage(key, callback) {
 async function addAssetsToHeadTagOfPage(rawHtml) {
   let newDocument = new DOMParser().parseFromString(rawHtml, "text/html");
   let newHead = document.adoptNode(newDocument.head);
-  for (let child of newHead.children) {
+  let children = [...newHead.children];
+  for (let child of children) {
     try {
       await runAssetSynchronously(child);
     } catch (error2) {
@@ -11549,13 +11568,39 @@ directive("offline", ({ el, directive: directive2, cleanup }) => {
 directive("loading", ({ el, directive: directive2, component, cleanup }) => {
   let { targets, inverted } = getTargets(el);
   let [delay, abortDelay] = applyDelay(directive2);
+  let restoreLoadingState = () => toggleBooleanStateDirective(el, directive2, false);
+  let activeLoadingCount = 0;
+  let startLoading = () => {
+    if (activeLoadingCount === 0) {
+      if (directive2.modifiers.includes("class")) {
+        let classes = directive2.expression.split(" ").filter(String);
+        let classStates = classes.map((className) => [className, el.classList.contains(className)]);
+        restoreLoadingState = () => classStates.forEach(([className, wasPresent]) => {
+          el.classList.toggle(className, wasPresent);
+        });
+      } else if (directive2.modifiers.includes("attr")) {
+        let attribute = directive2.expression;
+        let value = el.getAttribute(attribute);
+        restoreLoadingState = value === null ? () => el.removeAttribute(attribute) : () => el.setAttribute(attribute, value);
+      }
+      delay(() => toggleBooleanStateDirective(el, directive2, true));
+    }
+    activeLoadingCount++;
+  };
+  let endLoading = () => {
+    if (activeLoadingCount === 0)
+      return;
+    activeLoadingCount--;
+    if (activeLoadingCount === 0)
+      abortDelay(restoreLoadingState);
+  };
   let cleanupA = whenTargetsArePartOfRequest(component, targets, inverted, [
-    () => delay(() => toggleBooleanStateDirective(el, directive2, true)),
-    () => abortDelay(() => toggleBooleanStateDirective(el, directive2, false))
+    startLoading,
+    endLoading
   ]);
   let cleanupB = whenTargetsArePartOfFileUpload(component, targets, [
-    () => delay(() => toggleBooleanStateDirective(el, directive2, true)),
-    () => abortDelay(() => toggleBooleanStateDirective(el, directive2, false))
+    startLoading,
+    endLoading
   ]);
   cleanup(() => {
     cleanupA();
@@ -11804,10 +11849,12 @@ directive("dirty", ({ el, directive: directive2, component }) => {
       isDirty = JSON.stringify(component.canonical) !== JSON.stringify(component.reactive);
     } else {
       for (let i = 0; i < targets.length; i++) {
-        if (isDirty)
-          break;
         let target = targets[i];
-        isDirty = JSON.stringify(dataGet(component.canonical, target)) !== JSON.stringify(dataGet(component.reactive, target));
+        let canonical = JSON.stringify(dataGet(component.canonical, target));
+        let reactive = JSON.stringify(dataGet(component.reactive, target));
+        if (canonical !== reactive) {
+          isDirty = true;
+        }
       }
     }
     if (oldIsDirty !== isDirty) {
@@ -12005,10 +12052,13 @@ function extractDurationFrom(modifiers, defaultDuration) {
   let durationInMilliSeconds;
   let durationInMilliSecondsString = modifiers.find((mod) => mod.match(/([0-9]+)ms/));
   let durationInSecondsString = modifiers.find((mod) => mod.match(/([0-9]+)s/));
+  let durationInMinutesString = modifiers.find((mod) => mod.match(/([0-9]+)m/));
   if (durationInMilliSecondsString) {
     durationInMilliSeconds = Number(durationInMilliSecondsString.replace("ms", ""));
   } else if (durationInSecondsString) {
     durationInMilliSeconds = Number(durationInSecondsString.replace("s", "")) * 1e3;
+  } else if (durationInMinutesString) {
+    durationInMilliSeconds = Number(durationInMinutesString.replace("m", "")) * 60 * 1e3;
   }
   return durationInMilliSeconds || defaultDuration;
 }
