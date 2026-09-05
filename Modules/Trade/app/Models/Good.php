@@ -18,6 +18,8 @@ class Good extends Model
 
     protected $fillable = [
         'name',
+        'description',
+        'category_id',
         'sort_order',
         'units_per_package',
         'status',
@@ -36,6 +38,11 @@ class Good extends Model
     public function currency(): BelongsTo
     {
         return $this->belongsTo(Currency::class);
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(GoodCategory::class, 'category_id');
     }
 
     /**

@@ -2,11 +2,13 @@
 
 namespace Modules\Trade\Filament\Resources\GoodResource;
 
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -18,9 +20,12 @@ use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Cash\Models\Currency;
 use Modules\Trade\Filament\Resources\GoodResource\Pages\ListGoods;
 use Modules\Trade\Models\Good;
+use Modules\Trade\Models\GoodCategory;
+use Modules\Trade\Rules\UniqueGoodCategoryName;
 
 class GoodResource extends Resource
 {
@@ -47,6 +52,40 @@ class GoodResource extends Resource
                 TextInput::make('name')
                     ->label('Название')
                     ->required(),
+
+                Select::make('category_id')
+                    ->label('Категория')
+                    ->relationship(
+                        name: 'category',
+                        titleAttribute: 'name',
+                        modifyQueryUsing: fn (Builder $query): Builder => $query
+                            ->orderBy('sort_order')
+                            ->orderBy('name'),
+                    )
+                    ->searchable()
+                    ->preload()
+                    ->nullable()
+                    ->createOptionAction(fn (Action $action): Action => $action
+                        ->authorize('create', GoodCategory::class))
+                    ->createOptionForm([
+                        TextInput::make('name')
+                            ->label('Название')
+                            ->required()
+                            ->maxLength(255)
+                            ->rules([new UniqueGoodCategoryName]),
+
+                        TextInput::make('sort_order')
+                            ->label('Порядок сортировки')
+                            ->default(1000)
+                            ->numeric()
+                            ->rules(['required', 'integer'])
+                            ->required(),
+                    ]),
+
+                Textarea::make('description')
+                    ->label('Описание')
+                    ->rows(3)
+                    ->nullable(),
 
                 Select::make('currency_id')
                     ->label('Валюта')
@@ -93,6 +132,19 @@ class GoodResource extends Resource
                     ->searchable()
                     ->sortable(),
 
+                TextColumn::make('category.name')
+                    ->label('Категория')
+                    ->placeholder('—')
+                    ->searchable()
+                    ->sortable(),
+
+                TextColumn::make('description')
+                    ->label('Описание')
+                    ->limit(50)
+                    ->searchable()
+                    ->wrap()
+                    ->placeholder('—'),
+
                 TextColumn::make('currency.name')
                     ->label('Валюта')
                     ->sortable(),
@@ -117,6 +169,8 @@ class GoodResource extends Resource
 
                 TextInputColumn::make('sort_order')
                     ->label('Порядок')
+                    ->rules(['required', 'integer'])
+                    ->disabled(fn (Good $record): bool => ! auth()->user()?->can('update', $record))
                     ->toggleable()
                     ->toggledHiddenByDefault()
                     ->sortable(),
@@ -131,6 +185,17 @@ class GoodResource extends Resource
                 SelectFilter::make('currency_id')
                     ->label('Валюта')
                     ->relationship('currency', 'name')
+                    ->preload(),
+
+                SelectFilter::make('category_id')
+                    ->label('Категория')
+                    ->relationship(
+                        name: 'category',
+                        titleAttribute: 'name',
+                        modifyQueryUsing: fn (Builder $query): Builder => $query
+                            ->orderBy('sort_order')
+                            ->orderBy('name'),
+                    )
                     ->preload(),
             ], FiltersLayout::AboveContentCollapsible)
             ->deferFilters(false)
