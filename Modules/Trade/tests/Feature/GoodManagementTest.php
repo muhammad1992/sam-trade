@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Validator;
 use Livewire\Livewire;
 use Modules\Cash\Models\Currency;
 use Modules\Trade\Database\Seeders\GoodCategorySeeder;
+use Modules\Trade\Filament\Resources\GoodCategories\GoodCategoryResource;
 use Modules\Trade\Filament\Resources\GoodCategories\Pages\ManageGoodCategories;
 use Modules\Trade\Filament\Resources\GoodResource\Pages\ListGoods;
 use Modules\Trade\Models\Good;
@@ -49,6 +50,16 @@ function goodManagementUser(array $permissions): User
 beforeEach(function () {
     goodManagementCurrency();
     Filament::setCurrentPanel('trade');
+});
+
+it('shows the category count in the navigation menu badge', function () {
+    expect(GoodCategoryResource::getNavigationBadge())->toBe('0')
+        ->and(GoodCategoryResource::getNavigationBadgeColor())->toBe('gray');
+
+    GoodCategory::factory()->count(2)->create();
+
+    expect(GoodCategoryResource::getNavigationBadge())->toBe('2')
+        ->and(GoodCategoryResource::getNavigationBadgeColor())->toBe('success');
 });
 
 it('stores a description and associates a good with a category', function () {
