@@ -82,11 +82,6 @@ class GoodResource extends Resource
                             ->required(),
                     ]),
 
-                Textarea::make('description')
-                    ->label('Описание')
-                    ->rows(3)
-                    ->nullable(),
-
                 Select::make('currency_id')
                     ->label('Валюта')
                     ->default(Currency::UZS_ID)
@@ -115,6 +110,11 @@ class GoodResource extends Resource
                     ->numeric()
                     ->minValue(1),
 
+                Textarea::make('description')
+                    ->label('Описание')
+                    ->rows(3)
+                    ->nullable(),
+
                 Toggle::make('status')
                     ->label('Актив')
                     ->default(true)
@@ -127,8 +127,8 @@ class GoodResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')
-                    ->label('Название')
+                TextColumn::make('id')
+                    ->label('ID')
                     ->searchable()
                     ->sortable(),
 
@@ -138,12 +138,10 @@ class GoodResource extends Resource
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('description')
-                    ->label('Описание')
-                    ->limit(50)
+                TextColumn::make('name')
+                    ->label('Название')
                     ->searchable()
-                    ->wrap()
-                    ->placeholder('—'),
+                    ->sortable(),
 
                 TextColumn::make('currency.name')
                     ->label('Валюта')
@@ -180,13 +178,15 @@ class GoodResource extends Resource
                     ->placeholder('—')
                     ->toggleable()
                     ->sortable(),
+
+                TextColumn::make('description')
+                    ->label('Описание')
+                    ->limit(50)
+                    ->searchable()
+                    ->wrap()
+                    ->placeholder('—'),
             ])
             ->filters([
-                SelectFilter::make('currency_id')
-                    ->label('Валюта')
-                    ->relationship('currency', 'name')
-                    ->preload(),
-
                 SelectFilter::make('category_id')
                     ->label('Категория')
                     ->relationship(
@@ -197,7 +197,12 @@ class GoodResource extends Resource
                             ->orderBy('name'),
                     )
                     ->preload(),
-            ], FiltersLayout::AboveContentCollapsible)
+
+                SelectFilter::make('currency_id')
+                    ->label('Валюта')
+                    ->relationship('currency', 'name')
+                    ->preload(),
+            ], FiltersLayout::AboveContent)
             ->deferFilters(false)
             ->recordActions([
                 EditAction::make(),
