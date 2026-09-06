@@ -1,6 +1,6 @@
 # Qurilma statusini yagona servis orqali yuritish
 
-Holat: Q1–Q25 asosida backend va Android implementatsiyasi yozildi. Quyidagi audit rejalash paytidagi holatni ifodalaydi; bajarilgan ishlar va ishga chiqarish tartibi oxirgi bo'limda qayd etilgan.
+Holat: Q1–Q25 asosida backend va Android implementatsiyasi yozildi. Lokal bazaga migratsiya va boshlang'ich tarix qo'llandi; status va miqdorlar saqlandi. Quyidagi audit rejalash paytidagi holatni ifodalaydi; bajarilgan ishlar va ishga chiqarish natijasi oxirgi bo'limda qayd etilgan.
 
 ## Kelishilgan talablar
 
@@ -286,7 +286,7 @@ Quyidagi bosqichlar kelishilgan implementatsiya ketma-ketligi; joriy bajarilish 
 | 7. Birgalikda ishga chiqarish | Statusga ta'sir qiluvchi yozuvlarni vaqtincha to'xtatish, joriy holatni baselinega olish, tekshirilgan barcha yozuvchilarni birga almashtirish, keyin yozuvlar va mobil oqimni yoqish | Baseline bilan parallel eski yozuv oralig'i yo'q; birinchi yangi tasdiqni eski recalc/import/observer buzolmaydi |
 | 8. Yakuniy qabul | Tegishli Pest regressiyasi, PostgreSQL parallel amallar, mobil amaliy tekshiruv, PHP formatlash va status/miqdor nazorati | Quyidagi qabul ssenariylari o'tadi; yangi amallar tarixini saqlagan rollback tartibi tayyor |
 
-O'tkazishni takrorlash yangi amallardan keyingi holatni eski baseline bilan bosmaydi. Rollback jurnal yoki tasdiqlarni o'chirmaydi; yangi tarixni tan olmaydigan eski kodga yozuvlarni yoqqan holda qaytilmaydi. Zarur bo'lsa yozuvlar to'xtatilgan holatda mos versiya tiklanadi. Bular ishga chiqarish rejasi, hozir bajarilayotgan amallar emas.
+O'tkazishni takrorlash yangi amallardan keyingi holatni eski baseline bilan bosmaydi. Rollback jurnal yoki tasdiqlarni o'chirmaydi; yangi tarixni tan olmaydigan eski kodga yozuvlarni yoqqan holda qaytilmaydi. Zarur bo'lsa yozuvlar to'xtatilgan holatda mos versiya tiklanadi. Lokal o'tkazish natijasi quyida qayd etilgan; boshqa muhitlar uchun shu tartib alohida bajariladi.
 
 ## Test rejasi
 
@@ -311,7 +311,7 @@ Saqlab kengaytiriladigan mavjud testlar: `Modules/Mobile/tests/Feature/{DeviceSt
 
 Bir vaqtdagi amallar PostgreSQLda, alohida tranzaksiyalar bilan tekshiriladi. Amalga oshirishda tegishli fayllar `php artisan test --compact <fayl>` bilan tekshiriladi va PHP o'zgarishlari uchun `vendor/bin/pint --dirty` bajariladi. Dastlabki rejalash bosqichida testlar ishga tushirilmagan; keyingi implementatsiyaning haqiqiy tekshiruv natijalari quyida.
 
-Reja hujjatlari uchun lokal havolalar, ortiqcha qator oxiri bo'shliqlari va yakuniy newline tekshirildi. Kod/test/migratsiya bajarilishi keyingi implementatsiya ishidir.
+Reja hujjatlari uchun lokal havolalar, ortiqcha qator oxiri bo'shliqlari va yakuniy newline tekshirildi.
 
 ## Amalga oshirilgan ishlar va ishga chiqarish
 
@@ -320,6 +320,20 @@ Reja hujjatlari uchun lokal havolalar, ortiqcha qator oxiri bo'shliqlari va yaku
 - Web/mobil validatsiyasi, mobil POST/GET/history/cancel, qisman muvaffaqiyat va takroriy so'rov himoyasi mavjud. Android `../sklad` loyihasidagi inventarizatsiya ekraniga tarix va butun tasdiqni bekor qilish ulandi. Turi noma'lum barcode uchun eski qo'lda tovar tanlash yo'li olib tashlandi.
 - `trade:initialize-device-status-history` odatda faqat audit qiladi. `--apply` joriy holatni idempotent baseline sifatida saqlaydi va testingdan tashqarida maintenance rejimini talab qiladi. History bor migratsiyani rollback orqali o'chirish rad etiladi.
 
-Ishga chiqarish tartibi: DB zaxirasini olish; web va queue/status yozuvlarini to'xtatish; migratsiyalar holatini tekshirib yangi `2026_09_06_231959_create_device_status_history_tables.php` migratsiyasini qo'llash; audit va `trade:initialize-device-status-history --apply`ni bajarish; status/miqdor oldin-keyin bir xil ekanligini tekshirish; yangi web/worker/mobile versiyalarini birga yoqish. Ziddiyatlar avtomatik tuzatilmaydi. Ushbu kodlash sessiyasida ishchi bazaga migratsiya yoki baseline yozuvi qo'llanmagan.
+Ishga chiqarish tartibi: DB zaxirasini olish; web va queue/status yozuvlarini to'xtatish; migratsiyalar holatini tekshirib yangi `2026_09_06_231959_create_device_status_history_tables.php` migratsiyasini qo'llash; audit va `trade:initialize-device-status-history --apply`ni bajarish; status/miqdor oldin-keyin bir xil ekanligini tekshirish; yangi web/worker/mobile versiyalarini birga yoqish. Ziddiyatlar avtomatik tuzatilmaydi.
 
-Tekshiruv natijalari: Mobile, Trade, Inventory regressiyasi, receipt integratsiyasi va PostgreSQLdagi alohida jarayonlar bilan parallel yozuvlar — **240 test, 1054 assertion**; Android — **50 test**, `lintDebug` va `assembleDebug` muvaffaqiyatli; web `npm run build` va PHP `pint --dirty` o'tdi. Ishchi bazadagi yozuvlar o'zgartirilmadi.
+Tekshiruv natijalari: Mobile, Trade, Inventory regressiyasi, receipt integratsiyasi va PostgreSQLdagi alohida jarayonlar bilan parallel yozuvlar — **240 test, 1054 assertion**; Android — **50 test**, `lintDebug` va `assembleDebug` muvaffaqiyatli; web `npm run build` va PHP `pint --dirty` o'tdi. Yig'ilgan Android APK emulatorga o'rnatildi va login ekrani ochilishi tekshirildi.
+
+### 2026-09-06: lokal bazaga qo'llash natijasi
+
+Muhit `local`, PostgreSQL bazasi `sam_trade` (`localhost`) ekanligi tekshirildi. Ilova maintenance rejimiga o'tkazildi; faol queue/Octane/Horizon jarayonlari aniqlanmadi. Faqat yangi status migratsiyasi pending edi va aynan shu migratsiya bajarildi. Boshlang'ich tarix yozilib, quyidagi nazoratlar o'tgach `php artisan up --no-interaction` bilan ilova qayta ochildi.
+
+- Migratsiyadan oldingi zaxira: `storage/app/private/device-status-backups/sam_trade-before-status-20260906-183833.dump`. Hajmi 1 082 340 bayt; `pg_restore --list` 647 ta yozuvni o'qidi. Zaxira gitga kiritilmaydi.
+- Jami **21 107** qurilmaga **21 107** boshlang'ich tarix yozuvi yaratildi. Tarix ko'rsatkichi yo'q qurilmalar — **0**; fizik mavjudlik tasdig'i sifatida yaratilgan yozuvlar — **0**.
+- Qurilma ID/status juftliklarining oldin/keyin nazorat summasi bir xil: `fd7fefdd4bccd33c4bd44cc0d93f2cbc`.
+- **1 066** ta `warehouse_balances` yozuvidagi ID/amount juftliklarining oldin/keyin nazorat summasi bir xil: `407f71c236c6c15be67da6d8e7101f48`.
+- Noto'g'ri statuslar, barcode/factory_number nomuvofiqligi va takrorlangan factory_number guruhlari — **0**.
+- Alohida tekshiruv uchun **32** ta Reserved/Sold qurilmada joriy sotuv manbasi aniqlanmadi; **122** ta InStock qurilma yakunlangan sotuv bilan bog'langan. Ularning statuslari o'zgartirilmadi va tarixiy sotuv ta'siri qayta faollashtirilmadi. Ikkinchi guruhning o'zi status xatoligini isbotlamaydi.
+- Ushbu **154** qurilmaning ID, factory_number, status, tekshirish sababi va bog'langan order IDlari `storage/app/private/device-status-backups/legacy-status-review-20260906.json` fayliga saqlandi. Fayl gitga kiritilmaydi.
+
+Bu natija lokal muhitga tegishli. Production bazasiga o'tkazish bajarilmadi.
