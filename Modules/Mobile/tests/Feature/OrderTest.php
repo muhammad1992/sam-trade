@@ -204,3 +204,48 @@ it('converts a USD catalog price to the order currency (UZS)', function () {
     $order = Order::with('items')->first();
     expect((float) $order->items->first()->price)->toBe(120000.0); // 10 USD × 12000
 });
+
+it('groups scanned devices by their current model and keeps unscanned quantity on the requested item', function () {
+    $warehouse = Warehouse::factory()->create();
+    $requestedGood = mobileGood([
+        'name' => 'Стандартный счётчик',
+        'price' => 3000,
+        'currency_id' => Currency::UZS_ID,
+    ]);
+    $actualGood = mobileGood([
+        'name' => 'Модифицированный счётчик',
+        'price' => 7000,
+        'currency_id' => Currency::UZS_ID,
+    ]);
+    $device = mobileStockDevice($actualGood->id, '021259110301');
+
+    $this->postJson('/api/mobile/v1/order', [
+        'warehouse_id' => $warehouse->id,
+        'items' => [[
+            'item_id' => $requestedGood->id,
+            'amount' => 2,
+            'barcodes' => [$device->barcode],
+        ]],
+    ])
+        ->assertCreated()
+        ->assertJsonPath('data.item_count', 2)
+        ->assertJsonPath('data.device_count', 1)
+        ->assertJsonPath('data.total_amount', 10000)
+        ->assertJsonPath('data.regrouped', [[
+            'barcode' => $device->barcode,
+            'from_item_id' => $requestedGood->id,
+            'to_item_id' => $actualGood->id,
+        ]]);
+
+    $order = Order::query()->with('items.devices')->sole();
+    $requestedItem = $order->items->firstWhere('item_id', $requestedGood->id);
+    $actualItem = $order->items->firstWhere('item_id', $actualGood->id);
+
+    expect((float) $requestedItem->amount)->toBe(1.0)
+        ->and((float) $requestedItem->price)->toBe(3000.0)
+        ->and($requestedItem->devices)->toBeEmpty()
+        ->and((float) $actualItem->amount)->toBe(1.0)
+        ->and((float) $actualItem->price)->toBe(7000.0)
+        ->and($actualItem->devices->modelKeys())->toBe([$device->id])
+        ->and($device->fresh()->model_id)->toBe($actualGood->id);
+});

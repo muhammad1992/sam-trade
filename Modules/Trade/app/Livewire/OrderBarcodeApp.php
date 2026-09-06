@@ -22,6 +22,7 @@ use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
 use Modules\Trade\Models\Item;
 use Modules\Trade\Models\Order;
+use Modules\Trade\Models\OrderItem;
 
 class OrderBarcodeApp extends Component implements HasMingles
 {
@@ -273,35 +274,124 @@ class OrderBarcodeApp extends Component implements HasMingles
                     $order = Order::create($orderData);
                 }
 
-                // Items + devices
+                /** @var array<int, OrderItem> $orderItemsByModel */
+                $orderItemsByModel = [];
+                /** @var list<array{order_item: OrderItem, item_data: array<string, mixed>}> $orderItemRows */
+                $orderItemRows = [];
+
+                // Avval barcha yuborilgan qatorlarni yaratamiz. Shunda ko'chiriladigan
+                // qurilma uchun mos Товар qatori mavjud bo'lsa, o'sha qator ishlatiladi.
                 foreach ($data['items'] ?? [] as $itemData) {
                     if (empty($itemData['item_id'])) {
                         continue;
                     }
 
+                    $itemId = (int) $itemData['item_id'];
                     $orderItem = $order->items()->create([
-                        'item_id' => $itemData['item_id'],
+                        'item_id' => $itemId,
                         'amount' => (float) ($itemData['amount'] ?? 1),
                         'price' => (float) ($itemData['price'] ?? 0),
                         'warehouse_id' => $itemData['warehouse_id'] ?? $data['warehouse_id'],
                     ]);
 
-                    // Barcodes → devices
-                    $barcodes = $itemData['barcodes'] ?? '';
-                    if (! empty($barcodes)) {
-                        $barcodeList = array_filter(array_map('trim', explode(',', $barcodes)));
-                        $deviceIds = [];
-                        foreach ($barcodeList as $barcode) {
-                            $device = Device::updateOrCreate(
-                                ['barcode' => $barcode],
-                                [
-                                    'factory_number' => $barcode,
-                                    'model_id' => $itemData['item_id'],
-                                ]
-                            );
-                            $deviceIds[] = $device->id;
+                    $orderItemsByModel[$itemId] ??= $orderItem;
+                    $orderItemRows[] = [
+                        'order_item' => $orderItem,
+                        'item_data' => $itemData,
+                    ];
+                }
+
+                $allBarcodes = collect($orderItemRows)
+                    ->flatMap(fn (array $row): array => $this->parseBarcodes($row['item_data']['barcodes'] ?? ''))
+                    ->unique()
+                    ->values();
+                $devicesByBarcode = Device::query()
+                    ->whereIn('barcode', $allBarcodes)
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('barcode');
+                $catalogItemIds = collect($orderItemRows)
+                    ->pluck('item_data.item_id')
+                    ->merge($devicesByBarcode->pluck('model_id'))
+                    ->map(static fn ($itemId): int => (int) $itemId)
+                    ->unique()
+                    ->values();
+                $catalogItems = Item::query()
+                    ->with('currency')
+                    ->whereIn('id', $catalogItemIds)
+                    ->get()
+                    ->keyBy('id');
+                $regrouped = [];
+
+                foreach ($orderItemRows as $row) {
+                    $sourceOrderItem = $row['order_item'];
+                    $itemData = $row['item_data'];
+                    $requestedItemId = (int) $itemData['item_id'];
+                    $barcodeList = $this->parseBarcodes($itemData['barcodes'] ?? '');
+
+                    foreach ($barcodeList as $barcode) {
+                        $device = $devicesByBarcode->get($barcode);
+
+                        if ($device === null) {
+                            $device = Device::create([
+                                'barcode' => $barcode,
+                                'factory_number' => $barcode,
+                                'model_id' => $requestedItemId,
+                            ]);
+                            $devicesByBarcode->put($barcode, $device);
+
+                            $sourceOrderItem->devices()->syncWithoutDetaching([$device->id]);
+
+                            continue;
                         }
-                        $orderItem->devices()->sync($deviceIds);
+
+                        $actualItemId = (int) $device->model_id;
+
+                        if ($actualItemId === $requestedItemId) {
+                            $sourceOrderItem->devices()->syncWithoutDetaching([$device->id]);
+
+                            continue;
+                        }
+
+                        $sourceOrderItem->update([
+                            'amount' => max(0, (float) $sourceOrderItem->amount - 1),
+                        ]);
+
+                        $targetGood = $catalogItems->get($actualItemId);
+
+                        if ($targetGood === null) {
+                            throw new \RuntimeException("Товар $actualItemId не найден");
+                        }
+
+                        $targetOrderItem = $orderItemsByModel[$actualItemId] ?? null;
+
+                        if ($targetOrderItem === null) {
+                            $targetOrderItem = $order->items()->create([
+                                'item_id' => $actualItemId,
+                                'amount' => 1,
+                                'price' => $this->convertPrice(
+                                    (float) $targetGood->price,
+                                    (int) ($targetGood->currency_id ?? $data['currency_id']),
+                                    (int) $data['currency_id'],
+                                    (string) $data['date'],
+                                ),
+                                'warehouse_id' => $itemData['warehouse_id'] ?? $data['warehouse_id'],
+                            ]);
+                            $orderItemsByModel[$actualItemId] = $targetOrderItem;
+                        } else {
+                            $targetOrderItem->update([
+                                'amount' => (float) $targetOrderItem->amount + 1,
+                            ]);
+                        }
+
+                        $targetOrderItem->devices()->syncWithoutDetaching([$device->id]);
+                        $sourceGood = $catalogItems->get($requestedItemId);
+                        $regrouped[] = sprintf(
+                            '%s (%s → %s)',
+                            $barcode,
+                            $sourceGood?->name ?? (string) $requestedItemId,
+                            $targetGood->name,
+                        );
                     }
                 }
 
@@ -347,7 +437,10 @@ class OrderBarcodeApp extends Component implements HasMingles
                     ]);
                 }
 
-                return $order;
+                return [
+                    'order' => $order,
+                    'regrouped' => $regrouped,
+                ];
             });
 
             Notification::make()
@@ -355,16 +448,39 @@ class OrderBarcodeApp extends Component implements HasMingles
                 ->success()
                 ->send();
 
-            $tabKey = ListOrders::getTabKeyForStatus($result->status);
+            if ($result['regrouped'] !== []) {
+                Notification::make()
+                    ->title('Устройства перенесены: '.implode(', ', $result['regrouped']))
+                    ->warning()
+                    ->send();
+            }
+
+            $order = $result['order'];
+            $tabKey = ListOrders::getTabKeyForStatus($order->status);
 
             $this->redirect(
                 OrderResource::getUrl('index', filled($tabKey) ? ['tab' => $tabKey] : []),
             );
 
-            return ['success' => true, 'message' => 'Заказ сохранен!', 'order_id' => $result->id, 'redirect' => true];
+            return ['success' => true, 'message' => 'Заказ сохранен!', 'order_id' => $order->id, 'redirect' => true];
         } catch (\Exception $e) {
             return ['success' => false, 'message' => 'Ошибка: '.$e->getMessage()];
         }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function parseBarcodes(mixed $barcodes): array
+    {
+        $barcodeString = is_array($barcodes)
+            ? implode(',', array_map('strval', $barcodes))
+            : (string) $barcodes;
+
+        return array_values(array_unique(array_filter(
+            array_map('trim', explode(',', $barcodeString)),
+            static fn (string $barcode): bool => $barcode !== '',
+        )));
     }
 
     private function loadOrder(int $orderId): ?array

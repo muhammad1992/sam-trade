@@ -263,7 +263,15 @@ Sotuv **qoralamasi (draft)** yaratiladi: `status = PROCESSING (В обработ
 
 **201 Created:** (`total_amount` — backend hisoblagan jami summa, UZS)
 ```json
-{ "success": true, "data": { "order_id": 42, "item_count": 3, "device_count": 12, "total_amount": 1514950 } }
+{ "success": true, "data": { "order_id": 42, "item_count": 3, "device_count": 12,
+  "total_amount": 1514950, "regrouped": [] } }
+```
+
+Backend barcode'li qurilmalarni request'dagi `item_id` emas, qurilmaning haqiqiy `model_id`si bo'yicha sotadi. Barcode'siz qoldiq miqdor request'dagi Товар qatorida qoladi. Qurilma boshqa Товар'ga o'tkazilsa, haqiqiy Товар'ning katalog narxi ishlatiladi va javobdagi `regrouped` operatorga farqni ko'rsatadi:
+```json
+{ "regrouped": [
+  { "barcode": "021259110301", "from_item_id": 36, "to_item_id": 41 }
+] }
 ```
 
 ---
