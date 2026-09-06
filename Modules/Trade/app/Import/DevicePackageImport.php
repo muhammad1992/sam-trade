@@ -9,9 +9,12 @@ use Maatwebsite\Excel\Concerns\WithChunkReading;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
+use Modules\Trade\Services\DeviceModelResolver;
 
 class DevicePackageImport implements ToCollection, WithChunkReading
 {
+    public function __construct(private readonly DeviceModelResolver $deviceModelResolver) {}
+
     public function collection(Collection $rows): void
     {
         DB::transaction(function () use ($rows) {
@@ -24,7 +27,7 @@ class DevicePackageImport implements ToCollection, WithChunkReading
                     continue;
                 }
 
-                $modelId = Device::detectModelId($deviceBarcode);
+                $modelId = $this->deviceModelResolver->detectModelId($deviceBarcode);
 
                 if ($modelId === null) {
                     continue;

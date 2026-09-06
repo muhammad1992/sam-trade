@@ -32,7 +32,7 @@ Munosabat: `DevicePackage 1 — N Device` (`devices()` hasMany). Bir korobka = b
 
 ## 2. Qurilma turini barcode'dan aniqlash (`detectModelId`)
 
-Dona barcode'i `02XYYZ...` formatida (kod: `Modules/Trade/app/Models/Device.php`):
+Dona barcode'i `02XYYZ...` formatida (kod: `Modules/Trade/app/Services/DeviceModelResolver.php`):
 
 | Pozitsiya | Belgi | Ma'no |
 |---|---|---|
@@ -155,4 +155,4 @@ goods.units_per_package (dev qiymatlari):
 
 ---
 
-*Manbalar: `Modules/Trade/app/Models/Device.php` (detectModelId), `DevicePackage.php`, `Modules/Inventory/app/Livewire/BatchReceiptApp.php`, `Modules/Trade/app/Livewire/OrderBarcodeApp.php`, `Modules/Mobile/app/Services/ScanService.php`, dev DB `sam_trade_6`.*
+*Manbalar: `Modules/Trade/app/Services/DeviceModelResolver.php`, `DevicePackage.php`, `Modules/Inventory/app/Livewire/BatchReceiptApp.php`, `Modules/Trade/app/Livewire/OrderBarcodeApp.php`, `Modules/Mobile/app/Services/ScanService.php`, dev DB `sam_trade_6`.*

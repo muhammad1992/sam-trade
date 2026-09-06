@@ -5,9 +5,12 @@ namespace Modules\Mobile\Services;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
 use Modules\Trade\Models\Good;
+use Modules\Trade\Services\DeviceModelResolver;
 
 class ScanService
 {
+    public function __construct(private readonly DeviceModelResolver $deviceModelResolver) {}
+
     /**
      * Bitta barcode'ni tahlil qilish.
      *
@@ -84,7 +87,7 @@ class ScanService
             ];
         }
 
-        $modelId = Device::detectModelId($barcode);
+        $modelId = $this->deviceModelResolver->detectModelId($barcode);
 
         if ($modelId !== null) {
             $good = Good::find($modelId);

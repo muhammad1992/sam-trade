@@ -1,11 +1,13 @@
 <?php
 
 use Modules\Trade\Enums\ModuleTypeEnum;
-use Modules\Trade\Models\Device;
+use Modules\Trade\Services\DeviceModelResolver;
 
 it('detects the standard model and phase from each model key', function (string $barcode, string $phase, int $modelId) {
-    expect(Device::detectPhase($barcode))->toBe($phase)
-        ->and(Device::detectModelId($barcode))->toBe($modelId);
+    $resolver = new DeviceModelResolver;
+
+    expect($resolver->detectPhase($barcode))->toBe($phase)
+        ->and($resolver->detectModelId($barcode))->toBe($modelId);
 })->with([
     '1 phase PLC' => ['021250000001', '1', 1],
     '1 phase RF' => ['021258000001', '1', 42],
@@ -19,7 +21,7 @@ it('detects the standard model and phase from each model key', function (string 
 ]);
 
 it('resolves the modified model for model keys with two variants', function (string $barcode, ModuleTypeEnum $module, int $modelId) {
-    expect(Device::resolveModifiedModelId($barcode, $module))->toBe($modelId);
+    expect((new DeviceModelResolver)->resolveModifiedModelId($barcode, $module))->toBe($modelId);
 })->with([
     '1 phase PLC' => ['021259000001', ModuleTypeEnum::PLC, 41],
     '3 phase 80A PLC' => ['023259000001', ModuleTypeEnum::PLC, 46],
@@ -27,7 +29,7 @@ it('resolves the modified model for model keys with two variants', function (str
 ]);
 
 it('uses the standard model as the modified model when a key has one variant', function (string $barcode, ModuleTypeEnum $module, int $modelId) {
-    expect(Device::resolveModifiedModelId($barcode, $module))->toBe($modelId);
+    expect((new DeviceModelResolver)->resolveModifiedModelId($barcode, $module))->toBe($modelId);
 })->with([
     '1 phase RF' => ['021250000001', ModuleTypeEnum::RF, 42],
     '1 phase GPRS' => ['021250000001', ModuleTypeEnum::GPRS, 36],
@@ -38,22 +40,26 @@ it('uses the standard model as the modified model when a key has one variant', f
 ]);
 
 it('detects an AJ-102 concentrator as its standard model', function () {
-    expect(Device::detectPhase('029250000001'))->toBe('9')
-        ->and(Device::detectModelId('029250000001'))->toBe(2)
-        ->and(Device::resolveModifiedModelId('029250000001', ModuleTypeEnum::PLC))->toBeNull();
+    $resolver = new DeviceModelResolver;
+
+    expect($resolver->detectPhase('029250000001'))->toBe('9')
+        ->and($resolver->detectModelId('029250000001'))->toBe(2)
+        ->and($resolver->resolveModifiedModelId('029250000001', ModuleTypeEnum::PLC))->toBeNull();
 });
 
 it('rejects barcodes without a supported structure', function (string $barcode) {
-    expect(Device::detectPhase($barcode))->toBeNull()
-        ->and(Device::detectModelId($barcode))->toBeNull()
-        ->and(Device::resolveModifiedModelId($barcode, ModuleTypeEnum::PLC))->toBeNull();
+    $resolver = new DeviceModelResolver;
+
+    expect($resolver->detectPhase($barcode))->toBeNull()
+        ->and($resolver->detectModelId($barcode))->toBeNull()
+        ->and($resolver->resolveModifiedModelId($barcode, ModuleTypeEnum::PLC))->toBeNull();
 })->with([
     'wrong prefix' => ['991250000001'],
     'short barcode' => ['02125'],
 ]);
 
 it('resolves the module from standard and modified models', function (int $modelId, ?ModuleTypeEnum $module) {
-    expect(Device::moduleOfModel($modelId))->toBe($module);
+    expect((new DeviceModelResolver)->moduleOfModel($modelId))->toBe($module);
 })->with([
     'standard 1 phase PLC' => [1, ModuleTypeEnum::PLC],
     'modified 1 phase PLC' => [41, ModuleTypeEnum::PLC],

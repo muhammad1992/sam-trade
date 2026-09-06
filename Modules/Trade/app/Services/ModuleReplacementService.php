@@ -16,6 +16,8 @@ use Modules\Trade\Models\ModuleReplacementDevice;
 
 class ModuleReplacementService
 {
+    public function __construct(private readonly DeviceModelResolver $deviceModelResolver) {}
+
     /**
      * @return array<string, mixed>
      */
@@ -47,7 +49,7 @@ class ModuleReplacementService
             return $this->previewPackage($device->package, $module, $device->barcode);
         }
 
-        $toModelId = Device::resolveModifiedModelId($device->barcode, $module);
+        $toModelId = $this->deviceModelResolver->resolveModifiedModelId($device->barcode, $module);
         $toModel = $toModelId !== null ? Good::query()->find($toModelId) : null;
 
         return [
@@ -114,7 +116,7 @@ class ModuleReplacementService
                 $reason = $this->deviceReplacementReason(
                     $device,
                     $module,
-                    Device::resolveModifiedModelId($device->barcode, $module),
+                    $this->deviceModelResolver->resolveModifiedModelId($device->barcode, $module),
                 );
 
                 if ($reason !== null) {
@@ -185,7 +187,7 @@ class ModuleReplacementService
 
             foreach ($barcodes as $barcode) {
                 $device = $devices->get($barcode);
-                $toModelId = Device::resolveModifiedModelId($device->barcode, $module);
+                $toModelId = $this->deviceModelResolver->resolveModifiedModelId($device->barcode, $module);
 
                 $replacement->devices()->create([
                     'device_id' => $device->id,
@@ -319,14 +321,14 @@ class ModuleReplacementService
         $reserved = $devices->where('status', DeviceStatusEnum::Reserved);
         $sampleBarcode = $inStock->first()?->barcode ?? $devices->first()?->barcode;
         $toModelId = $sampleBarcode !== null
-            ? Device::resolveModifiedModelId($sampleBarcode, $module)
+            ? $this->deviceModelResolver->resolveModifiedModelId($sampleBarcode, $module)
             : null;
         $toModel = $toModelId !== null ? Good::query()->find($toModelId) : null;
         $reason = match (true) {
             $reserved->isNotEmpty() => 'package_reserved',
             $inStock->isEmpty() => 'not_in_stock',
-            Device::moduleOfModel($package->model_id) === null => 'unknown_model',
-            Device::moduleOfModel($package->model_id) === $module => 'same_module',
+            $this->deviceModelResolver->moduleOfModel($package->model_id) === null => 'unknown_model',
+            $this->deviceModelResolver->moduleOfModel($package->model_id) === $module => 'same_module',
             $toModelId === null => 'no_target',
             default => null,
         };
@@ -367,11 +369,11 @@ class ModuleReplacementService
             };
         }
 
-        if (Device::moduleOfModel($device->model_id) === null) {
+        if ($this->deviceModelResolver->moduleOfModel($device->model_id) === null) {
             return 'unknown_model';
         }
 
-        if (Device::moduleOfModel($device->model_id) === $module) {
+        if ($this->deviceModelResolver->moduleOfModel($device->model_id) === $module) {
             return 'same_module';
         }
 

@@ -2,6 +2,7 @@
 
 namespace Modules\Trade\Filament\Resources\DeviceResource\Pages;
 
+use Exception;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\FileUpload;
@@ -58,7 +59,7 @@ class ListDevices extends ListRecords
                 ->action(function () {
                     try {
                         return Excel::download(new DeviceExport, 'devices_'.now()->format('Y-m-d_H-i').'.xlsx');
-                    } catch (\Exception $e) {
+                    } catch (Exception $e) {
                         Notification::make()
                             ->title('Ошибка при экспорте')
                             ->body($e->getMessage())
@@ -85,7 +86,7 @@ class ListDevices extends ListRecords
                             ->send();
                     }
 
-                    Excel::import(new DevicePackageImport, $filePath);
+                    Excel::import(app(DevicePackageImport::class), $filePath);
 
                     Notification::make()
                         ->title('Импорт успешно завершен')

@@ -13,6 +13,7 @@ use Modules\Trade\Livewire\Concerns\InteractsWithBarcodes;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
 use Modules\Trade\Models\Good;
+use Modules\Trade\Services\DeviceModelResolver;
 
 class BatchReceiptApp extends Component implements HasMingles
 {
@@ -54,7 +55,7 @@ class BatchReceiptApp extends Component implements HasMingles
         return 'receipt-barcodes';
     }
 
-    public function scanBarcode(string $barcode): array
+    public function scanBarcode(DeviceModelResolver $deviceModelResolver, string $barcode): array
     {
         // Katta "C" bilan boshlansa — DevicePackage (korobka)
         if (str_starts_with($barcode, 'C')) {
@@ -78,7 +79,7 @@ class BatchReceiptApp extends Component implements HasMingles
             ];
         }
 
-        $modelId = Device::detectModelId($barcode);
+        $modelId = $deviceModelResolver->detectModelId($barcode);
 
         if ($modelId) {
             $good = Good::find($modelId);

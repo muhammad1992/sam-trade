@@ -23,6 +23,7 @@ use Modules\Trade\Models\DevicePackage;
 use Modules\Trade\Models\Item;
 use Modules\Trade\Models\Order;
 use Modules\Trade\Models\OrderItem;
+use Modules\Trade\Services\DeviceModelResolver;
 
 class OrderBarcodeApp extends Component implements HasMingles
 {
@@ -72,7 +73,7 @@ class OrderBarcodeApp extends Component implements HasMingles
         return 'order-barcodes';
     }
 
-    public function scanBarcode(string $barcode): array
+    public function scanBarcode(DeviceModelResolver $deviceModelResolver, string $barcode): array
     {
         // Katta "C" bilan boshlansa — DevicePackage (korobka)
         if (str_starts_with($barcode, 'C')) {
@@ -96,8 +97,7 @@ class OrderBarcodeApp extends Component implements HasMingles
             ];
         }
 
-        // detectModelId orqali tovarni aniqlash
-        $modelId = Device::detectModelId($barcode);
+        $modelId = $deviceModelResolver->detectModelId($barcode);
 
         if ($modelId) {
             $item = Item::with('currency')->find($modelId);

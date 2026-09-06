@@ -24,7 +24,7 @@
 
 ---
 
-## 1. Xarita refaktori (`Modules/Trade/app/Models/Device.php`)
+## 1. Xarita refaktori (`Modules/Trade/app/Services/DeviceModelResolver.php`)
 
 Hozirgi working tree'da takror kalitlar bor: PHP oxirgisini oladi, natijada Приход `3_0 → 46`, `4_8 → 43`, `1_0 → 41` (Модифицированный) qaytaryapti. Bu xato shu refaktor bilan yopiladi.
 
@@ -40,7 +40,7 @@ enum ModuleTypeEnum: string
 ```
 
 ```php
-// Device.php
+// DeviceModelResolver.php
 /** @var array<string, list<int>> "{faza}_{modul}" => [Стандарт, Модифицированный?] */
 private const MODEL_MAP = [
     '1_0' => [1, 41],  // MA110P (12/кор.)      | MA110U-PLC (10/кор.)
