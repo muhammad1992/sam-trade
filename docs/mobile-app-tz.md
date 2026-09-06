@@ -574,16 +574,21 @@ Backend `found:false` qaytarsa **va** `detectModelId` tovar topa olmasa, ro'yxat
 - `[2]` = faza: `1` / `3` / `4` / `9`
 - `[5]` = modul: `0`=PLC, `8`=RF, `9`=GPRS
 
-| Faza_Modul | → goods.id | Tovar (kodbaza izohiga ko'ra) |
-|-----------|-----------|-------------------------------|
-| `1_0` | 1 | 1-faza PLC |
-| `1_8` / `1_9` | 36 | 1-faza RF/GPRS |
-| `3_0` / `3_8` / `3_9` | 11 | 3-faza 80A (MA309P) |
-| `4_0` / `4_8` / `4_9` | 20 | 3-faza 5A (MA310P) |
-| `[2]=9` | 2 | AJ-102 Концентратор |
-| Topilmasa | `null` | → "Выберите товар" kartasi |
+| Ключ модели | Стандарт | Модифицированный |
+|---|---|---|
+| `1_0` | **1** — 1 Фазный MA110P (12 dona/Коробка) | **41** — 1-Фазный MA110U-PLC (10 dona/Коробка) |
+| `1_8` | **42** — 1-Фазный MA110U-RF (10 dona/Коробка) | = Стандарт |
+| `1_9` | **36** — 1-Фазный MA110U-GPRS (10 dona/Коробка) | = Стандарт |
+| `3_0` | **11** — 3 Фазный MA309P 80A (6 dona/Коробка) | **46** — 3 - Фазный MA309P - PLC (5 dona/Коробка) |
+| `3_8` | **45** — 3 - Фазный MA309P - RF (5 dona/Коробка) | = Стандарт |
+| `3_9` | **44** — 3 - Фазный MA309P - GPRS (5 dona/Коробка) | = Стандарт |
+| `4_0` | **39** — 5A ный 3 фазный MA310U - PLC (5 dona/Коробка) | = Стандарт |
+| `4_8` | **20** — 5А ный 3 фазный MA310U (6 dona/Коробка) | **43** — 5A ный 3 фазный MA310U - RF (5 dona/Коробка) |
+| `4_9` | **40** — 5A ный 3 фазный MA310U - GPRS (5 dona/Коробка) | = Стандарт |
+| `[2]=9` | **2** — AJ-102 Концентратор | Almashtirilmaydi |
+| Topilmasa | `null` — «Выберите товар» kartasi | — |
 
-> **Eslatma (kodbaza fakti — `Device.php:64-94`):** Modul turi (PLC/RF/GPRS) **faqat 1-fazada** ajratiladi: PLC → goods `1`, RF/GPRS → goods `36` (RF va GPRS goods darajasida BIRLASHTIRILGAN — `1_8` va `1_9` ikkalasi 36). **3-faza (`11`) va 4-fazli kod oilasi (`20`) uchun modul turi goods darajasida UMUMAN ajratilmaydi** — barcha modullar bitta goods'ga tushadi. `4_x` kodi `goods 20` = "3-faza 5A (MA310P)" ga, `[2]=9` esa `goods 2` = "AJ-102 Концентратор"ga mos keladi (kod izohlari bo'yicha).
+`detectModelId()` Приход, import va noma'lum skan uchun doim `Стандарт` Товар'ni qaytaradi. «Замена модуля» yangi modul kalitidan `Модифицированный` Товар'ni, u bo'lmasa `Стандарт` Товар'ni tanlaydi. Bir xil modul tekshiruvi barcode'ga emas, Устройство'ning joriy `model_id` qiymatiga qaraydi; shu sabab GPRS → PLC → RF zanjiri ishlaydi. AJ-102 Концентратор uchun modul almashtirilmaydi.
 
 ### 6.4 4 ta skan holati
 | # | Holat | Backend natija | UI |

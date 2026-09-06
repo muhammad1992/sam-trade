@@ -10,7 +10,7 @@
 
 **Javob:** Avval **YO'Q** edi — endi **`goods.units_per_package` maydoni qo'shildi** (qurilma turi uchun standart korobka sig'imi).
 
-- ✅ `goods.units_per_package` (nullable integer): tur uchun **kutilgan** standart son (masalan MA309P/MA310U → 6; korobkasiz turlarda `null`).
+- ✅ `goods.units_per_package` (nullable integer): Товар uchun **kutilgan** standart son (masalan Стандарт MA110P → 12, Модифицированный MA110U-PLC → 10; AJ-102 uchun `null`).
 - ⚠️ Lekin korobkadagi **REAL** dona soni baribir **DINAMIK** hisoblanadi: `$package->devices()->count()` (kod: `ScanService.php`, `OrderBarcodeApp.php`, `BatchReceiptApp.php`). `units_per_package` real sonni **almashtirmaydi** — u faqat **kutilgan standart** (validatsiya/ko'rsatish/ogohlantirish uchun).
 - Mockupdagi **`6/6`** dagi "6" hozircha real bog'langan donalar soni; endi `units_per_package` orqali "kutilgan 6" bilan solishtirib, **to'liq emas (4/6)** korobkani aniqlash mumkin.
 
@@ -41,17 +41,22 @@ Dona barcode'i `02XYYZ...` formatida (kod: `Modules/Trade/app/Models/Device.php`
 | `[3-4]` | yil | `25`=2025, `26`=2026 |
 | `[5]` | modul | `0`=PLC, `8`=RF, `9`=GPRS |
 
-Xarita (`{faza}_{modul}` → `goods.id`):
+`Ключ модели` (`{faza}_{modul}`) har bir modul varianti uchun `Стандарт` va `Модифицированный` Товар'ni ko'rsatadi:
 
-| Kalit | goods.id | Tovar |
+| Ключ модели | Стандарт | Модифицированный |
 |---|---|---|
-| `1_0` | **1** | 1 Фазный MA110P (PLC) |
-| `1_8` / `1_9` | **36** | 1-Фазный MA110U (RF/GPRS) |
-| `3_0` / `3_8` / `3_9` | **11** | 3 Фазный MA309P 80A |
-| `4_0` / `4_8` / `4_9` | **20** | 5А ный 3 фазный MA310U |
-| `[2]=9` | **2** | AJ-102 Концентратор |
+| `1_0` | **1** — 1 Фазный MA110P (12 dona/Коробка) | **41** — 1-Фазный MA110U-PLC (10 dona/Коробка) |
+| `1_8` | **42** — 1-Фазный MA110U-RF (10 dona/Коробка) | = Стандарт |
+| `1_9` | **36** — 1-Фазный MA110U-GPRS (10 dona/Коробка) | = Стандарт |
+| `3_0` | **11** — 3 Фазный MA309P 80A (6 dona/Коробка) | **46** — 3 - Фазный MA309P - PLC (5 dona/Коробка) |
+| `3_8` | **45** — 3 - Фазный MA309P - RF (5 dona/Коробка) | = Стандарт |
+| `3_9` | **44** — 3 - Фазный MA309P - GPRS (5 dona/Коробка) | = Стандарт |
+| `4_0` | **39** — 5A ный 3 фазный MA310U - PLC (5 dona/Коробка) | = Стандарт |
+| `4_8` | **20** — 5А ный 3 фазный MA310U (6 dona/Коробка) | **43** — 5A ный 3 фазный MA310U - RF (5 dona/Коробка) |
+| `4_9` | **40** — 5A ный 3 фазный MA310U - GPRS (5 dona/Коробка) | = Стандарт |
+| `[2]=9` | **2** — AJ-102 Концентратор | Almashtirilmaydi |
 
-> RF va GPRS variantlari `goods` darajasida birlashtirilgan (`1_8` va `1_9` → bir xil 36).
+`detectModelId()` doim `Стандарт` Товар'ni qaytaradi. «Замена модуля» natijasi yangi modul uchun `Модифицированный` Товар'ni, u bo'lmasa `Стандарт` Товар'ni oladi. Bir xil modul tekshiruvi barcode'dagi modulga emas, Устройство'ning joriy `model_id` qiymatiga asoslanadi.
 
 ---
 
@@ -67,12 +72,9 @@ Dev bazadagi (`sam_trade_6`) `device_packages` taqsimoti:
 | **36** | 1-Фазный MA110U-GPRS | 0 ta | — | **Korobkasiz** |
 | **2** | AJ-102 Концентратор | 0 ta | — | **Korobkasiz** |
 
-**Amaldagi qoida (biznes konvensiyasi):**
+Bu jadval tarixiy dev ma'lumotidagi real bog'lanishlarni ko'rsatadi. Joriy kutilgan Korobka sig'imi Товар'ning `goods.units_per_package` qiymatidan olinadi: Стандарт variantlar 6 yoki 12, Модифицированный variantlar 5 yoki 10 dona; AJ-102 Концентратор uchun qiymat `null`.
 
-- **3-fazali hisoblagichlar (MA309P 80A, MA310U 5A): korobkada, har korobkada 6 dona.**
-- **1-fazali hisoblagichlar (MA110P, MA110U), AJ-102 Концентратор va автоматы: korobkasiz ("Без коробки") — donalab keladi.**
-
-> ⚠️ Bu qoida **tizimda yozilmagan** — u faqat ma'lumotdagi izchillik. Tizim 1-fazali qurilmani ham korobkaga bog'lashga to'sqinlik qilmaydi, va MA309P korobkasiga 6 tadan boshqa son qo'yishni ham taqiqlamaydi.
+> ⚠️ `units_per_package` maslahat qiymati: tizim Korobkadagi real Устройство sonini dinamik sanaydi va boshqa miqdorni texnik jihatdan taqiqlamaydi.
 
 ---
 
@@ -109,11 +111,19 @@ $deviceCount = $package->devices->count(); // real bog'langan donalar
 
 ```
 goods.units_per_package (dev qiymatlari):
-  MA309P (id=11) → 6
-  MA310U (id=20) → 6
-  MA110P (id=1)  → null  (korobkasiz)
-  MA110U (id=36) → null
-  AJ-102 (id=2)  → null
+  MA110P (id=1)       → 12
+  MA110U-PLC (id=41)  → 10
+  MA110U-RF (id=42)   → 10
+  MA110U-GPRS (id=36) → 10
+  MA309P (id=11)      → 6
+  MA309P-PLC (id=46)  → 5
+  MA309P-RF (id=45)   → 5
+  MA309P-GPRS (id=44) → 5
+  MA310U (id=20)      → 6
+  MA310U-PLC (id=39)  → 5
+  MA310U-RF (id=43)   → 5
+  MA310U-GPRS (id=40) → 5
+  AJ-102 (id=2)       → null
 ```
 
 **Qayerda:**
@@ -140,7 +150,7 @@ goods.units_per_package (dev qiymatlari):
 | `units_per_package` majburlanadimi? | ❌ Yo'q — maslahatiy (solishtirish/ko'rsatish uchun) |
 | MA309P real holatda nechta/korobka? | 6 (1008/1009 korobka); `units_per_package=6` o'rnatildi |
 | Korobka turi barcode'dan aniqlanadimi? | ❌ Yo'q — `model_id`dan yoki ichidagi donalardan |
-| 1-fazali / AJ-102 korobkalimi? | ❌ Korobkasiz (Без коробки), donalab — `units_per_package=null` |
+| 1-fazali / AJ-102 korobkalimi? | 1-fazali Товар'larda `units_per_package=10` yoki `12`; AJ-102 uchun `null` |
 | Mobil API da ko'rinadimi? | ✅ `GET /goods` va `POST /scan` (korobka) javoblarida |
 
 ---
