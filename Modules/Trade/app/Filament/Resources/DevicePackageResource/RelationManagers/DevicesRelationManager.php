@@ -14,6 +14,8 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Modules\Trade\Enums\DeviceStatusEnum;
+use Modules\Trade\Models\Device;
+use Modules\Trade\Services\DeviceManagementService;
 
 class DevicesRelationManager extends RelationManager
 {
@@ -22,8 +24,6 @@ class DevicesRelationManager extends RelationManager
     protected static ?string $recordTitleAttribute = 'barcode';
 
     protected static ?string $title = 'Устройства';
-
-    protected static bool $shouldSkipAuthorization = true;
 
     public function isReadOnly(): bool
     {
@@ -38,6 +38,7 @@ class DevicesRelationManager extends RelationManager
                     ->label('Штрих-код устройства')
                     ->required()
                     ->unique(ignoreRecord: true)
+                    ->disabled(fn (?Device $record): bool => $record !== null)
                     ->maxLength(255)
                     ->reactive()
                     ->afterStateUpdated(fn (Set $set, ?string $state) => $set('factory_number', $state))
@@ -46,17 +47,21 @@ class DevicesRelationManager extends RelationManager
                 Forms\Components\Select::make('status')
                     ->label('Статус')
                     ->options(DeviceStatusEnum::getAllAsOptions())
+                    ->disableOptionWhen(fn (int|string $value, ?Device $record): bool => in_array((int) $value, [DeviceStatusEnum::Reserved->value, DeviceStatusEnum::Sold->value], true)
+                        && $record?->status->value !== (int) $value)
                     ->default(DeviceStatusEnum::InStock->value)
                     ->required(),
 
                 Forms\Components\TextInput::make('factory_number')
                     ->label('Заводской номер')
+                    ->disabled()
                     ->maxLength(255),
 
                 Forms\Components\Select::make('model_id')
                     ->label('Товар')
                     ->relationship('model', 'name')
                     ->default(fn (RelationManager $livewire) => $livewire->getOwnerRecord()->model_id)
+                    ->disabled(fn (?Device $record): bool => $record !== null && $record->status !== DeviceStatusEnum::Pending)
                     ->required()
                     ->searchable()
                     ->preload(),
@@ -89,6 +94,7 @@ class DevicesRelationManager extends RelationManager
             ->headerActions([
                 CreateAction::make()
                     ->label('Добавить устройство')
+                    ->using(fn (array $data): Device => app(DeviceManagementService::class)->create($data, $this->getOwnerRecord()))
                     ->mutateFormDataUsing(function (array $data): array {
                         if (empty($data['model_id'])) {
                             $data['model_id'] = $this->getOwnerRecord()->model_id;
@@ -98,7 +104,8 @@ class DevicesRelationManager extends RelationManager
                     }),
             ])
             ->actions([
-                EditAction::make(),
+                EditAction::make()
+                    ->using(fn (Device $record, array $data): Device => app(DeviceManagementService::class)->update($record, $data)),
                 DeleteAction::make(),
             ])
             ->bulkActions([

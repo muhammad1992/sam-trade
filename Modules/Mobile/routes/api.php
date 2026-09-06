@@ -7,6 +7,7 @@ use Modules\Mobile\Http\Controllers\OrderController;
 use Modules\Mobile\Http\Controllers\ReceiptController;
 use Modules\Mobile\Http\Controllers\ReferenceController;
 use Modules\Mobile\Http\Controllers\ScanController;
+use Modules\Mobile\Http\Controllers\StockConfirmationController;
 use Modules\Mobile\Http\Middleware\EnsureMobileAccess;
 
 /*
@@ -30,6 +31,10 @@ Route::prefix('mobile/v1')->group(function () {
 
         Route::post('scan', [ScanController::class, 'scan']);
         Route::post('scan/batch', [ScanController::class, 'batch']);
+        Route::post('stock-confirmations', [StockConfirmationController::class, 'store']);
+        Route::get('stock-confirmations', [StockConfirmationController::class, 'index']);
+        Route::get('stock-confirmations/{stockConfirmation}', [StockConfirmationController::class, 'show']);
+        Route::post('stock-confirmations/{stockConfirmation}/cancel', [StockConfirmationController::class, 'cancel']);
         Route::post('module-replacement/scan', [ModuleReplacementController::class, 'scan']);
         Route::post('module-replacement', [ModuleReplacementController::class, 'store']);
 

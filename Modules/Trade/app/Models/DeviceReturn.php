@@ -13,7 +13,49 @@ use Modules\Trade\Observers\DeviceReturnObserver;
 #[ObservedBy([DeviceReturnObserver::class])]
 class DeviceReturn extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes {
+        restore as protected restoreWithoutTransaction;
+    }
+
+    public function save(array $options = []): bool
+    {
+        return $this->getConnection()->transaction(function () use ($options): bool {
+            if ($this->exists) {
+                static::withTrashed()->whereKey($this->getKey())->lockForUpdate()->first();
+            }
+
+            return parent::save($options);
+        });
+    }
+
+    public function delete(): ?bool
+    {
+        return $this->getConnection()->transaction(function (): ?bool {
+            $current = static::withTrashed()->lockForUpdate()->find($this->getKey());
+            if ($current === null) {
+                return null;
+            }
+            $this->setRawAttributes($current->getAttributes(), true);
+            if ($this->trashed() && ! $this->isForceDeleting()) {
+                return true;
+            }
+
+            return parent::delete();
+        });
+    }
+
+    public function restore(): bool
+    {
+        return $this->getConnection()->transaction(function (): bool {
+            $current = static::withTrashed()->lockForUpdate()->findOrFail($this->getKey());
+            $this->setRawAttributes($current->getAttributes(), true);
+            if (! $this->trashed()) {
+                return true;
+            }
+
+            return $this->restoreWithoutTransaction();
+        });
+    }
 
     protected $fillable = [
         'date',
@@ -26,6 +68,7 @@ class DeviceReturn extends Model
     {
         return [
             'date' => 'date:Y-m-d',
+            'deleted_relationships' => 'array',
             'is_resellable' => 'boolean',
         ];
     }

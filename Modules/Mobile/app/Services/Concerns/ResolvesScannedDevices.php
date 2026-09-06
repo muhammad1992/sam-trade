@@ -47,6 +47,6 @@ trait ResolvesScannedDevices
             return collect();
         }
 
-        return Device::query()->whereIn('barcode', $barcodes)->lockForUpdate()->get()->keyBy('barcode');
+        return Device::query()->whereIn('barcode', $barcodes)->orderBy('id')->lockForUpdate()->get()->keyBy('barcode');
     }
 }

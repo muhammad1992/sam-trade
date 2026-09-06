@@ -11,6 +11,8 @@ use Modules\Trade\Services\DeviceReturnService;
 
 class CreateDeviceReturn extends CreateRecord
 {
+    protected ?bool $hasDatabaseTransactions = true;
+
     protected static string $resource = DeviceReturnResource::class;
 
     /** @var list<int> */

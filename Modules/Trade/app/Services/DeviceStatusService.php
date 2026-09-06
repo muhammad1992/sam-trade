@@ -1,0 +1,340 @@
+<?php
+
+namespace Modules\Trade\Services;
+
+use Closure;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
+use Modules\Trade\Enums\DeviceStatusEnum;
+use Modules\Trade\Enums\OrderStatusesEnum;
+use Modules\Trade\Models\Device;
+use Modules\Trade\Models\DevicePackage;
+use Modules\Trade\Models\DeviceReturn;
+use Modules\Trade\Models\DeviceStatusOperation;
+use Modules\Trade\Models\Good;
+use Modules\Trade\Models\Order;
+
+class DeviceStatusService
+{
+    public function __construct(private DeviceModelResolver $modelResolver) {}
+
+    public function register(string $barcode, int $modelId): Device
+    {
+        $barcode = trim($barcode);
+
+        return (new Device)->getConnection()->transaction(function () use ($barcode, $modelId): Device {
+            $device = Device::query()->where('barcode', $barcode)->lockForUpdate()->first();
+
+            if (! $device) {
+                if ($barcode === '' || $this->modelResolver->detectModelId($barcode) !== $modelId || ! Good::query()->whereKey($modelId)->exists()) {
+                    $this->fail("Не удалось определить товар по штрихкоду {$barcode}.");
+                }
+
+                $device = Device::query()->firstOrCreate(['barcode' => $barcode], [
+                    'factory_number' => $barcode,
+                    'model_id' => $modelId,
+                    'status' => DeviceStatusEnum::Pending,
+                ]);
+                $device = Device::query()->lockForUpdate()->findOrFail($device->id);
+            }
+
+            if ($device->factory_number !== $barcode || (int) $device->model_id !== $modelId) {
+                $this->fail("Штрихкод {$barcode} не соответствует заводскому номеру или текущему товару устройства.");
+            }
+
+            $this->baselineLocked($device);
+
+            return $device;
+        });
+    }
+
+    public function baseline(Device $device): DeviceStatusOperation
+    {
+        return $device->getConnection()->transaction(function () use ($device): DeviceStatusOperation {
+            return $this->baselineLocked(Device::query()->lockForUpdate()->findOrFail($device->id));
+        });
+    }
+
+    public function confirm(Device $device, Model $source, string $operationKey, ?int $packageId = null, bool $attachPackage = false): DeviceStatusOperation
+    {
+        return $this->apply($device, $source, $operationKey, 'confirmation', function (Device $locked, array $state) use ($source, $packageId, $attachPackage): array {
+            if ($locked->status !== DeviceStatusEnum::Reserved) {
+                $state['status'] = DeviceStatusEnum::InStock->value;
+                $state['active_order_id'] = null;
+            }
+
+            $state['availability_source_type'] = $source->getMorphClass();
+            $state['availability_source_id'] = $source->getKey();
+
+            return $this->withPackage($locked, $state, $packageId, $attachPackage);
+        });
+    }
+
+    public function receive(Device $device, Model $source, string $operationKey, ?int $packageId = null, bool $attachPackage = false): DeviceStatusOperation
+    {
+        return $this->apply($device, $source, $operationKey, 'receipt', function (Device $locked, array $state) use ($source, $packageId, $attachPackage): array {
+            $state['status'] = DeviceStatusEnum::InStock->value;
+            $state['active_order_id'] = null;
+            $state['availability_source_type'] = $source->getMorphClass();
+            $state['availability_source_id'] = $source->getKey();
+
+            return $this->withPackage($locked, $state, $packageId, $attachPackage);
+        });
+    }
+
+    public function reserve(Device $device, Order $order, string $operationKey): DeviceStatusOperation
+    {
+        return $this->apply($device, $order, $operationKey, 'reservation', function (Device $locked, array $state) use ($order): array {
+            if ($locked->status !== DeviceStatusEnum::InStock && ! ($locked->status === DeviceStatusEnum::Reserved && (int) $locked->active_order_id === $order->id)) {
+                $this->fail("Устройство {$locked->barcode} недоступно для продажи.");
+            }
+
+            $state['status'] = DeviceStatusEnum::Reserved->value;
+            $state['active_order_id'] = $order->id;
+
+            return $state;
+        });
+    }
+
+    public function sell(Device $device, Order $order, string $operationKey): DeviceStatusOperation
+    {
+        return $this->apply($device, $order, $operationKey, 'sale', function (Device $locked, array $state) use ($order): array {
+            if ((int) $locked->active_order_id !== $order->id || ! in_array($locked->status, [DeviceStatusEnum::Reserved, DeviceStatusEnum::Sold], true)) {
+                $this->fail("Устройство {$locked->barcode} не зарезервировано этим заказом.");
+            }
+
+            $state['status'] = DeviceStatusEnum::Sold->value;
+
+            return $state;
+        });
+    }
+
+    public function returnDevice(Device $device, DeviceReturn $return, string $operationKey): DeviceStatusOperation
+    {
+        return $this->apply($device, $return, $operationKey, 'return', function (Device $locked, array $state) use ($return): array {
+            $state['status'] = ($return->is_resellable ? DeviceStatusEnum::InStock : DeviceStatusEnum::Defective)->value;
+            $state['active_order_id'] = null;
+            $state['availability_source_type'] = $return->getMorphClass();
+            $state['availability_source_id'] = $return->id;
+
+            return $state;
+        });
+    }
+
+    public function adjust(Device $device, DeviceStatusEnum $status, Model $source, string $operationKey): DeviceStatusOperation
+    {
+        return $this->apply($device, $source, $operationKey, 'adjustment', function (Device $locked, array $state) use ($status): array {
+            if (in_array($status, [DeviceStatusEnum::Reserved, DeviceStatusEnum::Sold], true)) {
+                if ($locked->status !== $status || ! $locked->active_order_id) {
+                    $this->fail('Резерв и продажа устройства оформляются через заказ.');
+                }
+            } else {
+                $state['active_order_id'] = null;
+            }
+            $state['status'] = $status->value;
+
+            return $state;
+        });
+    }
+
+    public function recordPlacement(Device $device, Model $source, string $operationKey, ?int $packageId, ?int $modelId = null): DeviceStatusOperation
+    {
+        return $this->apply($device, $source, $operationKey, 'placement', function (Device $locked, array $state) use ($packageId, $modelId): array {
+            if ($modelId !== null) {
+                if (! Good::query()->whereKey($modelId)->exists()) {
+                    $this->fail('Товар устройства не найден.');
+                }
+                $state['model_id'] = $modelId;
+            }
+
+            return $this->withPackage($locked, $state, $packageId, true);
+        });
+    }
+
+    /** @param list<int>|null $deviceIds */
+    public function cancelSource(Model $source, ?array $deviceIds = null, string $reason = 'cancelled', ?array $operationIds = null): void
+    {
+        $source->getConnection()->transaction(function () use ($source, $deviceIds, $reason, $operationIds): void {
+            $sourceQuery = DeviceStatusOperation::query()
+                ->where('source_type', $source->getMorphClass())
+                ->where('source_id', $source->getKey())
+                ->where('operation_type', '!=', 'legacy_baseline')
+                ->when($operationIds !== null, fn ($query) => $query->whereKey($operationIds));
+            $ids = $deviceIds ?? (clone $sourceQuery)->whereNull('cancelled_at')->pluck('device_id')->all();
+            $devices = Device::query()->whereKey(array_unique($ids))->orderBy('id')->lockForUpdate()->get();
+            $reversals = [];
+
+            foreach ($devices as $device) {
+                $history = (clone $sourceQuery)->where('device_id', $device->id)->get();
+                if ($history->isEmpty()) {
+                    $this->fail("Для устройства {$device->barcode} нет истории до этого документа. Требуется проверка старых данных.");
+                }
+                $active = $history->whereNull('cancelled_at');
+                if ($active->isEmpty()) {
+                    continue;
+                }
+
+                $remaining = $active->keyBy('id');
+                $operation = $device->currentStatusOperation;
+                $path = [];
+                while ($operation && $remaining->has($operation->id)) {
+                    $path[] = $operation;
+                    $remaining->forget($operation->id);
+                    $operation = $operation->previousOperation;
+                }
+                if ($remaining->isNotEmpty()) {
+                    $this->fail("Устройство {$device->barcode}: сначала отмените последующее действие.");
+                }
+                $reversals[] = [$device, $path];
+            }
+
+            foreach ($reversals as [$device, $path]) {
+                foreach ($path as $operation) {
+                    $operation->update([
+                        'cancelled_at' => now(),
+                        'cancelled_by' => auth()->id(),
+                        'cancellation_reason' => $reason,
+                    ]);
+                }
+                $earliest = $path[array_key_last($path)];
+                $this->persist($device, $earliest->before_state, $earliest->previous_operation_id);
+            }
+        });
+    }
+
+    public function rebuild(Device $device): Device
+    {
+        return $device->getConnection()->transaction(function () use ($device): Device {
+            $locked = Device::query()->lockForUpdate()->findOrFail($device->id);
+            $operation = $this->baselineLocked($locked);
+            $this->persist($locked, $operation->after_state, $operation->id);
+
+            return $locked;
+        });
+    }
+
+    private function apply(Device $device, Model $source, string $operationKey, string $type, Closure $transition): DeviceStatusOperation
+    {
+        if (! $source->exists || $operationKey === '') {
+            $this->fail('Для изменения статуса требуется сохранённый документ и ключ операции.');
+        }
+
+        return $device->getConnection()->transaction(function () use ($device, $source, $operationKey, $type, $transition): DeviceStatusOperation {
+            $locked = Device::query()->lockForUpdate()->findOrFail($device->id);
+            $previous = $this->baselineLocked($locked);
+            $existing = DeviceStatusOperation::query()
+                ->where('device_id', $locked->id)
+                ->where('source_type', $source->getMorphClass())
+                ->where('source_id', $source->getKey())
+                ->where('operation_key', $operationKey)->first();
+            if ($existing) {
+                return $existing;
+            }
+
+            $before = $this->snapshot($locked);
+            $after = $transition($locked, $before);
+            $operation = DeviceStatusOperation::query()->create([
+                'device_id' => $locked->id,
+                'operation_type' => $type,
+                'source_type' => $source->getMorphClass(),
+                'source_id' => $source->getKey(),
+                'operation_key' => $operationKey,
+                'previous_operation_id' => $previous->id,
+                'actor_id' => auth()->id(),
+                'before_state' => $before,
+                'after_state' => $after,
+            ]);
+            $this->persist($locked, $after, $operation->id);
+            $device->setRawAttributes($locked->getAttributes(), true);
+            $device->unsetRelations();
+
+            return $operation;
+        });
+    }
+
+    private function baselineLocked(Device $device): DeviceStatusOperation
+    {
+        if ($device->current_status_operation_id) {
+            return $device->currentStatusOperation()->firstOrFail();
+        }
+
+        $state = $this->snapshot($device);
+        if (in_array($device->status, [DeviceStatusEnum::Reserved, DeviceStatusEnum::Sold], true)) {
+            $statuses = $device->status === DeviceStatusEnum::Sold
+                ? [OrderStatusesEnum::COMPLETED]
+                : [OrderStatusesEnum::NEW, OrderStatusesEnum::PROCESSING];
+            $owners = Order::query()->whereIn('status', $statuses)
+                ->whereHas('items.devices', fn ($query) => $query->where('devices.id', $device->id))
+                ->limit(2)->pluck('id');
+            if ($owners->count() === 1) {
+                $state['active_order_id'] = (int) $owners->first();
+            }
+        }
+        $operation = DeviceStatusOperation::query()->create([
+            'device_id' => $device->id,
+            'operation_type' => 'legacy_baseline',
+            'source_type' => $device->getMorphClass(),
+            'source_id' => $device->id,
+            'operation_key' => 'legacy_baseline',
+            'actor_id' => auth()->id(),
+            'before_state' => $state,
+            'after_state' => $state,
+        ]);
+        $this->persist($device, $state, $operation->id);
+
+        return $operation;
+    }
+
+    /** @return array{status: int, active_order_id: ?int, device_package_id: ?int, model_id: int, availability_source_type: ?string, availability_source_id: ?int} */
+    private function snapshot(Device $device): array
+    {
+        $previous = $device->currentStatusOperation?->after_state ?? [];
+
+        return [
+            'status' => $device->status->value,
+            'active_order_id' => $device->active_order_id === null ? null : (int) $device->active_order_id,
+            'device_package_id' => $device->device_package_id === null ? null : (int) $device->device_package_id,
+            'model_id' => (int) $device->model_id,
+            'availability_source_type' => $previous['availability_source_type'] ?? null,
+            'availability_source_id' => $previous['availability_source_id'] ?? null,
+        ];
+    }
+
+    /** @param array<string,mixed> $state @return array<string,mixed> */
+    private function withPackage(Device $device, array $state, ?int $packageId, bool $attachPackage): array
+    {
+        if (! $attachPackage) {
+            return $state;
+        }
+        if ($device->device_package_id && $packageId && (int) $device->device_package_id !== $packageId) {
+            $this->fail("Устройство {$device->barcode} уже связано с другой коробкой.");
+        }
+        if ($packageId !== null) {
+            $package = DevicePackage::query()->findOrFail($packageId);
+            if ((int) $package->model_id !== (int) $state['model_id']) {
+                $this->fail("Товар устройства {$device->barcode} не соответствует коробке.");
+            }
+        }
+        $state['device_package_id'] = $packageId;
+
+        return $state;
+    }
+
+    /** @param array<string,mixed> $state */
+    private function persist(Device $device, array $state, ?int $operationId): void
+    {
+        $device->forceFill([
+            'status' => $state['status'],
+            'active_order_id' => $state['active_order_id'],
+            'device_package_id' => $state['device_package_id'],
+            'model_id' => $state['model_id'],
+            'current_status_operation_id' => $operationId,
+        ])->saveQuietly();
+        $device->unsetRelations();
+    }
+
+    private function fail(string $message): never
+    {
+        throw ValidationException::withMessages(['devices' => $message]);
+    }
+}

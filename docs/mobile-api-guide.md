@@ -19,7 +19,7 @@
 > ⚠️ **`Accept: application/json` har doim yuborilsin.** Aks holda auth xatolarida Laravel JSON o'rniga HTML/redirect qaytarishi mumkin.
 
 ### Kim kira oladi
-Ilovaga **faqat 2 rol** kiradi: `storekeeper` (Складщик) va `director` (Директор). Boshqa rollar `403 ROLE_FORBIDDEN` oladi. Ikkala rol ham bir xil funksiyaga ega.
+Ilovaga **faqat 2 rol** kiradi: `storekeeper` (Складщик) va `director` (Директор). Boshqa rollar `403 ROLE_FORBIDDEN` oladi. Mavjudlik tasdig'ida omborchi o'zinikini, direktor barchasini ko'radi va bekor qiladi.
 
 ---
 
@@ -203,8 +203,8 @@ Qutilar/donalarni skladga qabul qilish. Qurilmalar `InStock` holatiga o'tadi, sk
   "date": "2026-06-21",
   "warehouse_id": 1,
   "rows": [
-    { "item_id": 11, "package_barcode": "C13A01610006827", "barcodes": ["023250110125","023250110126","023250110127","023250110128","023250110129","023250110134"] },
-    { "item_id": 1,  "barcodes": ["023250120001"] }
+    { "item_id": 11, "amount": 6, "package_barcode": "C13A01610006827", "barcodes": ["023250110125","023250110126","023250110127","023250110128","023250110129","023250110134"] },
+    { "item_id": 1, "amount": 1,  "barcodes": ["021250120001"] }
   ]
 }
 ```
@@ -214,7 +214,7 @@ Qutilar/donalarni skladga qabul qilish. Qurilmalar `InStock` holatiga o'tadi, sk
 | `warehouse_id` | **ha** | mavjud sklad id |
 | `rows[].item_id` | **ha** | tovar id (`goods`) |
 | `rows[].package_barcode` | yo'q | quti SN (`C..`) — shu qatorning device'lari shu qutiga bog'lanadi. **Bitta `package_barcode` faqat bitta `item_id` bilan ishlatilishi mumkin**, aks holda `422` |
-| `rows[].amount` | yo'q | dona soni; barcode bo'lsa avto = barcode soni (kattasi olinadi) |
+| `rows[].amount` | **ha** | hujjat miqdori; raqamlar soni bundan ko'p bo'lsa xato, avtomatik oshirilmaydi |
 | `rows[].barcodes` | yo'q | qurilma barcode'lari massivi |
 
 **201 Created:** (`package_count` — bog'langan korobkalar soni)
@@ -222,14 +222,14 @@ Qutilar/donalarni skladga qabul qilish. Qurilmalar `InStock` holatiga o'tadi, sk
 { "success": true, "data": { "receipt_ids": [101, 102], "device_count": 7, "package_count": 1 } }
 ```
 
-> 🛡️ **Himoya:** allaqachon skladda (`InStock`) bo'lgan barcode'ni **qayta qabul qilib bo'lmaydi** → `422 STOCK_CONFLICT` (7-bo'lim). Yangi yoki qaytgan (`Sold`) barcode qabul qilinadi. **All-or-nothing**: bitta barcode muammoli bo'lsa, butun приход rad etiladi.
+> Kirim istalgan statusdan `InStock` qiladi. Yangi raqam turi barcode'dan aniqlanmasa yaratilmaydi; mavjud qurilmaning tovari saqlanadi. Miqdor, identifikator yoki korobka xatosi `422 {message, errors}` qaytaradi; butun kirim bir tranzaksiyada saqlanadi.
 
 ---
 
 ### 4.5 Order — ПРОДАЖА (sotuv qoralamasi) — Bearer
 
 #### `POST /order`
-Sotuv **qoralamasi (draft)** yaratiladi: `status = PROCESSING (В обработке)`. Qurilmalar `InStock` qoladi (sotilgan deb belgilanmaydi; ular `Sold` ga FAQAT webda buyurtma yakunlanganda o'tadi).
+Sotuv **qoralamasi (draft)** yaratiladi: `status = PROCESSING (В обработке)`. Qurilmalar saqlashda `Reserved`, webda buyurtma yakunlanganda `Sold` bo'ladi.
 
 > 🛡️ **Himoya:** faqat skladda mavjud (`InStock`) qurilmani sotish mumkin. **Sotilgan** (`Sold`) yoki **skladda yo'q** barcode bo'lsa → `422 STOCK_CONFLICT` (7-bo'lim). **All-or-nothing**: bitta barcode muammoli bo'lsa, butun sotuv rad etiladi.
 
@@ -403,6 +403,24 @@ Store yuqoridagi sabablar bilan birga `not_found`, `before_receipt` va `partial_
 
 ---
 
+### 4.7 Mavjudlik tasdig'i — Bearer
+
+`POST /stock-confirmations` miqdor yoki narx harakati yaratmaydi. Bitta korobka yoki korobkasiz ro'yxat; har bir qurilma alohida skanlanadi.
+
+```json
+{"request_key":"b203e69b-f04b-477c-9783-7c3d58177bf4","package_barcode":"C100","barcodes":["023260123456","unresolved"],"note":null}
+```
+
+`package_barcode` va `note` ixtiyoriy. 1–1000 barcode yuboriladi. Javob `201 {success:true,data:{id,package_id,accepted:[{device_id,barcode,status}],errors:[{barcode,reason}]}}`. Reserved saqlanadi; qolgan statuslar InStock bo'ladi. To'g'ri raqamlar birga saqlanadi; xatolar `unknown_model`, `identity_conflict`, `package_model_mismatch`, `already_packaged` sabablarini ko'rsatadi. Yangi korobkada turli tovarlar bo'lsa butun so'rov validatsiyadan o'tmaydi.
+
+Ayni `request_key` va payload takrori oldingi natijani qaytaradi, qayta status yozmaydi. Kalit boshqa payload bilan kelsa 422, boshqa foydalanuvchiga tegishli bo'lsa 403. Network/5xx holatida aynan shu kalit bilan takrorlash kerak.
+
+- `GET /stock-confirmations?page=1`: `data.items` va `data.next_page`; sahifada 25 yozuv, yangilari avval. Omborchi o'zinikini, direktor barchasini ko'radi.
+- `GET /stock-confirmations/{id}`: hujjat, `created_by`, `confirmed_at`, `cancelled_at/by`, bekor sababi, accepted/errors va tasdiq vaqtidagi `devices` nusxalari.
+- `POST /stock-confirmations/{id}/cancel`, body `{"reason":"Ошибочный скан"}` yoki `{}`: butun tasdiq bekor qilinadi. Bir qurilmada keyingi amal bo'lsa 422 va hech biri bekor qilinmaydi. Huquq yetmasa 403. Takroriy bekor qilish xavfsiz, tarix o'chirilmaydi.
+
+---
+
 ## 5. Barcode turlari va scan kontrakti
 
 ### 5.1 Barcode turlari
@@ -420,7 +438,7 @@ Store yuqoridagi sabablar bilan birga `not_found`, `before_receipt` va `partial_
 | 2 | **Quti topilmadi** | `{found:false, isPackage:true, barcode}` | "Noma'lum quti" — ogohlantirish |
 | 3 | **Dona topildi** | `{found:true, isPackage:false, device_id, barcode, factory_number, item_id, item_name, units_per_package, status}` | Donani "Без коробки"ga qo'sh. `status`: 0=Ожидается, **1=InStock** (sotsa bo'ladi), **2=Reserved** (band), **3=Sold**, 4=Брак, 5=Возврат. Faqat InStock sotiladi |
 | 4 | **Dona topilmadi, model aniqlandi** | `{found:false, isPackage:false, barcode, item_id, item_name, units_per_package}` | "Без коробки"ga (model bo'yicha) qo'sh |
-| 5 | **Umuman tanilmadi** | `{found:false, isPackage:false, barcode}` | "Выберите товар" — qo'lda tovar tanlash (`/goods`) |
+| 5 | **Umuman tanilmadi** | `{found:false, isPackage:false, barcode}` | Xato ko'rsatiladi; qo'lda tovar tanlab raqamni yaratish mumkin emas |
 
 > **Maydon mavjudligi:** `item_id` / `item_name` / `units_per_package` faqat 1,3,4-holatlarda bor (`units_per_package` korobkasiz turlarda `null`). `barcodes`/`amount` faqat 1-holatda. `device_id`/`factory_number` faqat 3-holatda. Client mavjud bo'lmagan maydonni `null` deb qabul qilsin.
 
@@ -436,7 +454,7 @@ Dona barcode `02XYYZ...`: `[2]` = faza (`1`/`3`/`4`/`9`), `[5]` = modul (`0`=PLC
 ПРОДАЖА (POST /order)    → Order = PROCESSING(2), Device = Reserved (BAND), qoldiq O'ZGARMAYDI
                             → keyin WEBDA operator narx/to'lovni kiritib COMPLETED qiladi
                             → o'shanda Device = Sold, qoldiq KAMAYADI
-                            → buyurtma o'chirilsa Device bo'shaydi (Reserved → InStock)
+                            → bekor qilish oldingi holatni tiklaydi; keyingi amal bo'lsa rad etiladi
 ```
 - Mobil ilova = **qoralama yaratuvchi**. Narx, valyuta, to'lov, сдача, долг — mobil UI'da **yo'q**.
 - Skan **optimistik**: natija darhol ekranga qo'shiladi; server javobi keyin keladi.
@@ -455,7 +473,7 @@ Dona barcode `02XYYZ...`: `[2]` = faza (`1`/`3`/`4`/`9`), `[5]` = modul (`0`=PLC
 | *(`message:"Unauthenticated."`)* | 401 | token yo'q/eskirgan → re-login |
 
 ### `STOCK_CONFLICT` javob formati
-`POST /order` va `POST /receipt` sklad himoyasini buzganda qaytaradi (422):
+`POST /order` sklad himoyasini buzganda qaytaradi (422); kirim standart validatsiya xatosidan foydalanadi:
 ```json
 {
   "success": false,
@@ -472,7 +490,6 @@ Dona barcode `02XYYZ...`: `[2]` = faza (`1`/`3`/`4`/`9`), `[5]` = modul (`0`=PLC
 | `sold` | qurilma allaqachon sotilgan (`Sold`) | `/order` |
 | `reserved` | qurilma boshqa buyurtmaga band qilingan (`Reserved`) | `/order` |
 | `not_in_stock` | qurilma skladda yo'q (mavjud emas yoki `InStock` emas) | `/order` |
-| `already_in_stock` | qurilma allaqachon skladda — qayta qabul mumkin emas | `/receipt` |
 
 > Client `conflicts[]` dagi barcode'larni ajratib ko'rsatadi. **All-or-nothing** — hech narsa saqlanmaydi.
 
@@ -572,7 +589,7 @@ data class LoginRequest(val username: String, val password: String)
 data class ScanRequest(val barcode: String, val mode: String? = null)
 data class BatchScanRequest(val barcodes: List<String>, val mode: String? = null)
 
-data class ReceiptRow(val itemId: Int, val amount: Int? = null, val barcodes: List<String> = emptyList())
+data class ReceiptRow(val itemId: Int, val amount: Int, val barcodes: List<String> = emptyList())
 data class ReceiptRequest(val warehouseId: Int, val packageBarcode: String? = null,
                           val date: String? = null, val rows: List<ReceiptRow>)
 

@@ -8,6 +8,7 @@ use Modules\Trade\Actions\CalculateCustomerBalanceDirectly;
 use Modules\Trade\Actions\CompareCustomerBalanceCalculations;
 use Modules\Trade\Actions\RecalculateCustomerPayments;
 use Modules\Trade\Actions\RecalculateDeviceStatuses;
+use Modules\Trade\Console\InitializeDeviceStatusHistory;
 use Modules\Trade\Console\RecalculateDebtLedgers;
 use Modules\Trade\Providers\Filament\TradePanelProvider;
 use Nwidart\Modules\Traits\PathNamespace;
@@ -35,7 +36,6 @@ class TradeServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(module_path($this->name, 'database/migrations'));
     }
 
-
     /**
      * Register the service provider.
      */
@@ -49,13 +49,14 @@ class TradeServiceProvider extends ServiceProvider
      */
     protected function registerCommands(): void
     {
-         $this->commands([
-             CalculateCustomerBalanceDirectly::class,
-             CompareCustomerBalanceCalculations::class,
-             RecalculateCustomerPayments::class,
-             RecalculateDebtLedgers::class,
-             RecalculateDeviceStatuses::class,
-         ]);
+        $this->commands([
+            CalculateCustomerBalanceDirectly::class,
+            CompareCustomerBalanceCalculations::class,
+            RecalculateCustomerPayments::class,
+            RecalculateDebtLedgers::class,
+            RecalculateDeviceStatuses::class,
+            InitializeDeviceStatusHistory::class,
+        ]);
     }
 
     /**
@@ -98,8 +99,8 @@ class TradeServiceProvider extends ServiceProvider
 
             foreach ($iterator as $file) {
                 if ($file->isFile() && $file->getExtension() === 'php') {
-                    $relativePath = str_replace($configPath . DIRECTORY_SEPARATOR, '', $file->getPathname());
-                    $configKey = $this->nameLower . '.' . str_replace([DIRECTORY_SEPARATOR, '.php'], ['.', ''], $relativePath);
+                    $relativePath = str_replace($configPath.DIRECTORY_SEPARATOR, '', $file->getPathname());
+                    $configKey = $this->nameLower.'.'.str_replace([DIRECTORY_SEPARATOR, '.php'], ['.', ''], $relativePath);
                     $key = ($relativePath === 'config.php') ? $this->nameLower : $configKey;
 
                     $this->publishes([$file->getPathname() => config_path($relativePath)], $configPath);

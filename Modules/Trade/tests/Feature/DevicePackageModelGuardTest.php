@@ -8,6 +8,7 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Components\Text;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Modules\Cash\Models\Currency;
 use Modules\Inventory\Models\Warehouse;
@@ -18,8 +19,11 @@ use Modules\Trade\Filament\Resources\ModuleReplacementResource\ModuleReplacement
 use Modules\Trade\Livewire\DevicePackageApp;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
+use Modules\Trade\Models\DeviceStatusOperation;
 use Modules\Trade\Models\Good;
 use Modules\Trade\Models\ModuleReplacement;
+use Modules\Trade\Models\StockConfirmation;
+use Modules\Trade\Services\DeviceManagementService;
 use Spatie\Permission\Models\Permission;
 
 beforeEach(function () {
@@ -28,6 +32,13 @@ beforeEach(function () {
     $currency->save();
 
     Filament::setCurrentPanel('trade');
+    $user = User::factory()->create();
+
+    foreach (['Create:DevicePackage', 'Update:DevicePackage', 'Create:Device', 'Update:Device'] as $permission) {
+        $user->givePermissionTo(Permission::findOrCreate($permission, 'web'));
+    }
+
+    $this->actingAs($user);
 });
 
 it('rejects an existing device that belongs to another good', function () {
@@ -97,6 +108,54 @@ it('allows changing the good only while a device is pending', function () {
     Livewire::test(ListDevices::class)
         ->mountAction(TestAction::make(EditAction::class)->table($stockDevice))
         ->assertFormFieldDisabled('model_id');
+});
+
+it('confirms only submitted devices when editing a package and preserves the remaining members', function () {
+    $good = Good::create(['name' => 'Товар коробки', 'status' => true]);
+    $package = DevicePackage::create(['model_id' => $good->id, 'barcode' => 'C-WEB-PARTIAL']);
+    $scanned = Device::create([
+        'barcode' => '021250110510', 'factory_number' => '021250110510', 'model_id' => $good->id,
+        'device_package_id' => $package->id, 'status' => DeviceStatusEnum::Pending,
+    ]);
+    $unscanned = Device::create([
+        'barcode' => '021250110511', 'factory_number' => '021250110511', 'model_id' => $good->id,
+        'device_package_id' => $package->id, 'status' => DeviceStatusEnum::Sold,
+    ]);
+
+    Livewire::test(DevicePackageApp::class)->call('save', [
+        'package_id' => $package->id, 'model_id' => $good->id, 'barcode' => $package->barcode,
+        'devices' => [['barcode' => $scanned->barcode, 'factory_number' => $scanned->factory_number]],
+    ])->assertReturned(fn (array $result): bool => $result['success'] === true);
+
+    expect($scanned->fresh()->status)->toBe(DeviceStatusEnum::InStock)
+        ->and($unscanned->fresh()->status)->toBe(DeviceStatusEnum::Sold)
+        ->and($unscanned->fresh()->device_package_id)->toBe($package->id)
+        ->and(StockConfirmation::query()->sole()->devices()->count())->toBe(1);
+});
+
+it('records manual status changes and disallows manufacturing a reservation', function () {
+    $good = Good::create(['name' => 'Товар', 'status' => true]);
+    $device = Device::create([
+        'barcode' => '021250110512', 'factory_number' => '021250110512', 'model_id' => $good->id,
+        'status' => DeviceStatusEnum::InStock,
+    ]);
+
+    app(DeviceManagementService::class)->update($device, ['status' => DeviceStatusEnum::Defective->value]);
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::Defective)
+        ->and(DeviceStatusOperation::query()->where('operation_type', 'adjustment')->sole()->before_state['status'])
+        ->toBe(DeviceStatusEnum::InStock->value);
+
+    expect(fn () => app(DeviceManagementService::class)->update($device, ['status' => DeviceStatusEnum::Reserved->value]))
+        ->toThrow(ValidationException::class);
+});
+
+it('requires package permissions on the livewire save action', function () {
+    $this->actingAs(User::factory()->create());
+
+    Livewire::test(DevicePackageApp::class)->call('save', [
+        'model_id' => Good::create(['name' => 'Товар', 'status' => true])->id,
+        'barcode' => 'C-FORBIDDEN', 'devices' => [],
+    ])->assertForbidden();
 });
 
 it('shows active module replacement history on the device card', function () {

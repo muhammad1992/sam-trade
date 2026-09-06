@@ -9,6 +9,8 @@ use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 
 class EditOrder extends EditRecord
 {
+    protected ?bool $hasDatabaseTransactions = true;
+
     protected static string $resource = OrderResource::class;
 
     protected function getHeaderActions(): array

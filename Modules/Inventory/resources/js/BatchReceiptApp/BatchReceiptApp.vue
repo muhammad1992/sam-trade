@@ -166,14 +166,13 @@ async function processScan(barcode) {
             const packageBarcodes = result.barcodes || ''
             const existingIdx = items.value.findIndex(i => i.item_id === result.item_id)
             if (existingIdx >= 0) {
-                items.value[existingIdx].amount = (parseFloat(items.value[existingIdx].amount) || 0) + result.amount
                 const prev = items.value[existingIdx].barcodes || ''
                 items.value[existingIdx].barcodes = prev ? prev + ', ' + packageBarcodes : packageBarcodes
             } else {
                 items.value.push({
                     item_id: result.item_id,
                     item_name: result.item_name,
-                    amount: result.amount,
+                    amount: 1,
                     cost: parseFloat(result.cost) || 0,
                     currency: result.currency || '',
                     barcodes: packageBarcodes,
@@ -207,19 +206,8 @@ async function processScan(barcode) {
                 // detectModelId orqali tovar aniqlandi
                 addBarcodeToItem(detectedId, detectedName, detectedCost, detectedCurrency, barcode)
                 toast.add({severity: 'success', summary: 'Товар определён', detail: detectedName, life: 3000})
-            } else if (activeBoxItemId.value) {
-                // Noma'lum device — aktiv korobkaga biriktirish
-                const good = findGood(activeBoxItemId.value)
-                addBarcodeToItem(
-                    activeBoxItemId.value,
-                    activeBoxItemName.value,
-                    good ? parseFloat(good.cost) || 0 : 0,
-                    good ? good.currency || '' : '',
-                    barcode
-                )
-                toast.add({severity: 'success', summary: 'Привязано к коробке', detail: `${barcode} → ${activeBoxItemName.value}`, life: 3000})
             } else {
-                toast.add({severity: 'warn', summary: 'Сначала сканируйте коробку', detail: `${barcode} — не удалось определить товар. Сначала отсканируйте коробку.`, life: 5000})
+                toast.add({severity: 'warn', summary: 'Товар не определён', detail: `${barcode} — устройство не добавлено.`, life: 5000})
             }
         }
     } catch (e) {
@@ -230,7 +218,6 @@ async function processScan(barcode) {
 function addBarcodeToItem(itemId, itemName, cost, currency, barcode) {
     const existingIdx = items.value.findIndex(i => i.item_id === itemId)
     if (existingIdx >= 0) {
-        items.value[existingIdx].amount = (parseFloat(items.value[existingIdx].amount) || 1) + 1
         const prev = items.value[existingIdx].barcodes || ''
         items.value[existingIdx].barcodes = prev ? prev + ', ' + barcode : barcode
     } else {
@@ -268,7 +255,6 @@ function onBarcodesUpdate(val) {
     if (editingBarcodeIndex.value !== null) {
         const item = items.value[editingBarcodeIndex.value]
         item.barcodes = val
-        item.amount = val ? val.split(',').filter(b => b.trim()).length : 0
     }
 }
 
@@ -296,12 +282,17 @@ async function save() {
         return
     }
 
+    if (items.value.some(item => !Number.isFinite(Number(item.amount)) || Number(item.amount) < 0 || barcodeCount(item) > Number(item.amount))) {
+        toast.add({severity: 'error', summary: 'Проверьте количество', detail: 'Количество заводских номеров не может превышать количество товара. Укажите количество отдельно.', life: 5000})
+        return
+    }
+
     saving.value = true
 
     try {
         const data = items.value.map(i => ({
             item_id: i.item_id,
-            amount: parseFloat(i.amount) || 1,
+            amount: Number(i.amount),
             cost: parseFloat(i.cost) || 0,
             barcodes: i.barcodes || '',
         }))

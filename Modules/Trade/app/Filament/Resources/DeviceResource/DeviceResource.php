@@ -45,6 +45,7 @@ class DeviceResource extends Resource
                     ->label('Штрих-код')
                     ->required()
                     ->unique(ignoreRecord: true)
+                    ->disabled(fn (?Device $record): bool => $record !== null)
                     ->maxLength(255),
 
                 Select::make('model_id')
@@ -58,11 +59,14 @@ class DeviceResource extends Resource
 
                 TextInput::make('factory_number')
                     ->label('Заводской номер')
+                    ->disabled()
                     ->maxLength(255),
 
                 Select::make('status')
                     ->label('Статус')
                     ->options(DeviceStatusEnum::getAllAsOptions())
+                    ->disableOptionWhen(fn (int|string $value, ?Device $record): bool => in_array((int) $value, [DeviceStatusEnum::Reserved->value, DeviceStatusEnum::Sold->value], true)
+                        && $record?->status->value !== (int) $value)
                     ->required(),
             ]);
     }

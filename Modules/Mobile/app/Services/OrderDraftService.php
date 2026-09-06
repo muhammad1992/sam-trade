@@ -4,29 +4,33 @@ namespace Modules\Mobile\Services;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Services\CurrencyRateService;
 use Modules\Mobile\Exceptions\StockConflictException;
 use Modules\Mobile\Services\Concerns\ResolvesScannedDevices;
-use Modules\Trade\Actions\RecalculateDeviceStatuses;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\Good;
 use Modules\Trade\Models\Order;
+use Modules\Trade\Services\DeviceStatusService;
 
 class OrderDraftService
 {
     use ResolvesScannedDevices;
 
-    public function __construct(private readonly CurrencyRateService $currencyRateService) {}
+    public function __construct(
+        private readonly CurrencyRateService $currencyRateService,
+        private readonly DeviceStatusService $deviceStatusService,
+    ) {}
 
     /**
      * Mobil ПРОДАЖА: sotuv qoralamasini (draft) yaratish.
      *
      * Himoya: faqat skladda mavjud (`InStock`) qurilmalarni sotish mumkin.
      * Sotilgan (`Sold`) yoki skladda yo'q barcode bo'lsa — butun so'rov rad
-     * etiladi (422, StockConflictException). Qurilma `InStock` qoladi; `Sold`
+     * etiladi (422, StockConflictException). Qurilma `Reserved` bo'ladi; `Sold`
      * ga FAQAT webda buyurtma `COMPLETED` bo'lganda o'tadi.
      *
      * Narx katalogdan (`goods.price`) avtomat to'ldiriladi va UZS'ga
@@ -70,7 +74,7 @@ class OrderDraftService
 
             foreach ($groups as $itemId => $group) {
                 $deviceIds = $group['device_ids'];
-                $amount = $deviceIds !== [] ? max($group['amount'], count($deviceIds)) : $group['amount'];
+                $amount = $group['amount'];
 
                 $orderItem = $order->items()->create([
                     'item_id' => $itemId,
@@ -87,16 +91,8 @@ class OrderDraftService
                 $deviceCount += count($deviceIds);
             }
 
-            // Bog'langan qurilmalar buyurtma statusiga qarab band qilinadi
-            // (PROCESSING -> Reserved). Shu sababli ular boshqa sotuvga sotilmaydi.
-            $linkedIds = DB::table('order_item_devices as oid')
-                ->join('order_items as oi', 'oi.id', '=', 'oid.order_item_id')
-                ->where('oi.order_id', $order->id)
-                ->pluck('oid.device_id')
-                ->all();
-
-            if ($linkedIds !== []) {
-                RecalculateDeviceStatuses::run($linkedIds);
+            foreach ($devices->sortBy('id') as $device) {
+                $this->deviceStatusService->reserve($device, $order, 'mobile-order:'.$order->id.':reserve');
             }
 
             return [
@@ -174,6 +170,13 @@ class OrderDraftService
                 ->unique()
                 ->values();
 
+            $requestedAmount = (float) ($item['amount'] ?? $barcodes->count());
+            if ($barcodes->count() > $requestedAmount) {
+                throw ValidationException::withMessages([
+                    'items' => 'Количество заводских номеров не может превышать количество товара.',
+                ]);
+            }
+
             foreach ($barcodes as $barcode) {
                 $device = $devices->get($barcode);
 
@@ -195,7 +198,6 @@ class OrderDraftService
                 }
             }
 
-            $requestedAmount = (int) ($item['amount'] ?? $barcodes->count());
             $unscannedAmount = max(0, $requestedAmount - $barcodes->count());
 
             if ($unscannedAmount > 0 || $barcodes->isEmpty()) {

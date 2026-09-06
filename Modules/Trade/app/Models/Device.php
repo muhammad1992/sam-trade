@@ -7,8 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 use Modules\Inventory\Models\Receipt;
-use Modules\Repair\Database\Factories\DeviceFactory;
+use Modules\Trade\Database\Factories\DeviceFactory;
 use Modules\Trade\Enums\DeviceStatusEnum;
 
 /**
@@ -17,6 +18,17 @@ use Modules\Trade\Enums\DeviceStatusEnum;
 class Device extends Model
 {
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::deleting(function (Device $device): void {
+            if ($device->statusOperations()->exists()) {
+                throw ValidationException::withMessages([
+                    'devices' => 'Устройство с историей нельзя удалить. Отмените соответствующее действие.',
+                ]);
+            }
+        });
+    }
 
     protected static function newFactory(): DeviceFactory
     {
@@ -35,6 +47,7 @@ class Device extends Model
     {
         return [
             'status' => DeviceStatusEnum::class,
+            'active_order_id' => 'integer',
         ];
     }
 
@@ -56,6 +69,21 @@ class Device extends Model
     public function moduleReplacements(): HasMany
     {
         return $this->hasMany(ModuleReplacementDevice::class);
+    }
+
+    public function statusOperations(): HasMany
+    {
+        return $this->hasMany(DeviceStatusOperation::class);
+    }
+
+    public function currentStatusOperation(): BelongsTo
+    {
+        return $this->belongsTo(DeviceStatusOperation::class, 'current_status_operation_id');
+    }
+
+    public function activeOrder(): BelongsTo
+    {
+        return $this->belongsTo(Order::class, 'active_order_id');
     }
 
     /**
@@ -81,8 +109,6 @@ class Device extends Model
      */
     public function saleOrder(): ?Order
     {
-        $order = $this->orderItems->first()?->order;
-
-        return $order && ! $order->trashed() ? $order : null;
+        return $this->activeOrder;
     }
 }

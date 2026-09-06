@@ -7,12 +7,14 @@ use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
 use Ijpatricio\Mingle\Contracts\HasMingles;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
 use Modules\Inventory\Models\Warehouse;
-use Modules\Trade\Actions\RecalculateDeviceStatuses;
+use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\ListOrders;
@@ -24,6 +26,7 @@ use Modules\Trade\Models\Item;
 use Modules\Trade\Models\Order;
 use Modules\Trade\Models\OrderItem;
 use Modules\Trade\Services\DeviceModelResolver;
+use Modules\Trade\Services\DeviceStatusService;
 
 class OrderBarcodeApp extends Component implements HasMingles
 {
@@ -264,8 +267,53 @@ class OrderBarcodeApp extends Component implements HasMingles
                     'delivery_information' => filled($data['delivery_information'] ?? null) ? $data['delivery_information'] : null,
                 ];
 
-                if (! empty($data['order_id'])) {
-                    $order = Order::findOrFail($data['order_id']);
+                $submittedBarcodes = collect();
+                foreach ($data['items'] ?? [] as $itemData) {
+                    $barcodes = $this->parseBarcodes($itemData['barcodes'] ?? '');
+                    if (count($barcodes) > (float) ($itemData['amount'] ?? 1)) {
+                        throw ValidationException::withMessages([
+                            'items' => 'Количество заводских номеров не может превышать количество товара.',
+                        ]);
+                    }
+                    $submittedBarcodes = $submittedBarcodes->merge($barcodes);
+                }
+                if ($submittedBarcodes->count() !== $submittedBarcodes->unique()->count()) {
+                    throw ValidationException::withMessages(['items' => 'Один заводской номер нельзя добавить в несколько строк.']);
+                }
+
+                $order = ! empty($data['order_id'])
+                    ? Order::query()->lockForUpdate()->findOrFail($data['order_id'])
+                    : null;
+                $previousDeviceIds = $order === null ? [] : Device::query()
+                    ->whereHas('orderItems', fn ($query) => $query->where('order_id', $order->id))
+                    ->pluck('id')->all();
+                $devicesByBarcode = Device::query()->whereIn('barcode', $submittedBarcodes)
+                    ->orderBy('id')->lockForUpdate()->get()->keyBy('barcode');
+                $historicalDeviceIds = [];
+                foreach ($submittedBarcodes as $barcode) {
+                    $device = $devicesByBarcode->get($barcode);
+                    if ($device === null) {
+                        throw ValidationException::withMessages(['devices' => "Устройство {$barcode} не найдено. Сначала подтвердите наличие."]);
+                    }
+                    if ($order !== null && in_array($device->id, $previousDeviceIds, true)
+                        && $device->active_order_id !== $order->id) {
+                        $historicalDeviceIds[] = $device->id;
+
+                        continue;
+                    }
+                    $ownedByThisOrder = $order !== null && $device->active_order_id === $order->id;
+                    if ($device->status !== DeviceStatusEnum::InStock
+                        && ! ($ownedByThisOrder && in_array($device->status, [DeviceStatusEnum::Reserved, DeviceStatusEnum::Sold], true))) {
+                        throw ValidationException::withMessages(['devices' => "Устройство {$barcode} недоступно для продажи."]);
+                    }
+                }
+
+                $statusService = app(DeviceStatusService::class);
+                if ($order !== null) {
+                    $removedDeviceIds = array_values(array_diff($previousDeviceIds, $devicesByBarcode->modelKeys()));
+                    if ($removedDeviceIds !== []) {
+                        $statusService->cancelSource($order, $removedDeviceIds, 'order-selection-removed');
+                    }
                     $order->update($orderData);
                     $order->items()->delete();
                     $order->payments()->delete();
@@ -301,15 +349,6 @@ class OrderBarcodeApp extends Component implements HasMingles
                     ];
                 }
 
-                $allBarcodes = collect($orderItemRows)
-                    ->flatMap(fn (array $row): array => $this->parseBarcodes($row['item_data']['barcodes'] ?? ''))
-                    ->unique()
-                    ->values();
-                $devicesByBarcode = Device::query()
-                    ->whereIn('barcode', $allBarcodes)
-                    ->lockForUpdate()
-                    ->get()
-                    ->keyBy('barcode');
                 $catalogItemIds = collect($orderItemRows)
                     ->pluck('item_data.item_id')
                     ->merge($devicesByBarcode->pluck('model_id'))
@@ -331,19 +370,6 @@ class OrderBarcodeApp extends Component implements HasMingles
 
                     foreach ($barcodeList as $barcode) {
                         $device = $devicesByBarcode->get($barcode);
-
-                        if ($device === null) {
-                            $device = Device::create([
-                                'barcode' => $barcode,
-                                'factory_number' => $barcode,
-                                'model_id' => $requestedItemId,
-                            ]);
-                            $devicesByBarcode->put($barcode, $device);
-
-                            $sourceOrderItem->devices()->syncWithoutDetaching([$device->id]);
-
-                            continue;
-                        }
 
                         $actualItemId = (int) $device->model_id;
 
@@ -395,17 +421,18 @@ class OrderBarcodeApp extends Component implements HasMingles
                     }
                 }
 
-                // Qurilma statuslarini buyurtma statusiga qarab qayta hisoblash
-                // (COMPLETED -> Sold, NEW/PROCESSING -> Reserved). Tahrirda olib
-                // tashlangan qurilmalar ham bo'shaydi (raw join trashed item'larni ham oladi).
-                $deviceIds = DB::table('order_item_devices as oid')
-                    ->join('order_items as oi', 'oi.id', '=', 'oid.order_item_id')
-                    ->where('oi.order_id', $order->id)
-                    ->pluck('oid.device_id')
-                    ->all();
-
-                if ($deviceIds !== []) {
-                    RecalculateDeviceStatuses::run($deviceIds);
+                $operationKey = 'web-order:'.Str::uuid();
+                foreach ($devicesByBarcode->sortBy('id') as $device) {
+                    if (in_array($device->id, $historicalDeviceIds, true)) {
+                        continue;
+                    }
+                    $device->refresh();
+                    if ($device->active_order_id !== $order->id) {
+                        $statusService->reserve($device, $order, $operationKey.':reserve');
+                    }
+                    if ($order->status === OrderStatusesEnum::COMPLETED && $device->refresh()->status === DeviceStatusEnum::Reserved) {
+                        $statusService->sell($device, $order, $operationKey.':sell');
+                    }
                 }
 
                 // Payments

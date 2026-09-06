@@ -9,6 +9,8 @@ use Modules\Trade\Services\DeviceReturnService;
 
 class EditDeviceReturn extends EditRecord
 {
+    protected ?bool $hasDatabaseTransactions = true;
+
     protected static string $resource = DeviceReturnResource::class;
 
     protected function getHeaderActions(): array

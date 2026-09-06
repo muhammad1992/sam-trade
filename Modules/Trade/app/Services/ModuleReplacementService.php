@@ -3,6 +3,8 @@
 namespace Modules\Trade\Services;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Modules\Inventory\Actions\CalculateWarehouseBalanceFromDate;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Enums\DeviceStatusEnum;
@@ -16,7 +18,10 @@ use Modules\Trade\Models\ModuleReplacementDevice;
 
 class ModuleReplacementService
 {
-    public function __construct(private readonly DeviceModelResolver $deviceModelResolver) {}
+    public function __construct(
+        private readonly DeviceModelResolver $deviceModelResolver,
+        private readonly DeviceStatusService $statuses,
+    ) {}
 
     /**
      * @return array<string, mixed>
@@ -88,6 +93,7 @@ class ModuleReplacementService
 
             $devices = Device::query()
                 ->whereIn('barcode', $barcodes)
+                ->orderBy('id')
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('barcode');
@@ -140,6 +146,7 @@ class ModuleReplacementService
                 ->keyBy('id');
             $packageDevices = Device::query()
                 ->whereIn('device_package_id', $packageIds)
+                ->orderBy('id')
                 ->lockForUpdate()
                 ->get()
                 ->groupBy('device_package_id');
@@ -196,13 +203,13 @@ class ModuleReplacementService
                     'device_package_id' => $device->device_package_id,
                 ]);
 
-                $device->update(['model_id' => $toModelId]);
-
                 if ($device->device_package_id !== null) {
                     DevicePackage::query()
                         ->whereKey($device->device_package_id)
                         ->update(['model_id' => $toModelId]);
                 }
+
+                $this->statuses->recordPlacement($device, $replacement, 'create:'.$device->id, $device->device_package_id, $toModelId);
             }
 
             CalculateWarehouseBalanceFromDate::run($date);
@@ -256,6 +263,7 @@ class ModuleReplacementService
             $rows = $replacement->devices()->get();
             $devices = Device::query()
                 ->whereIn('id', $rows->pluck('device_id'))
+                ->orderBy('id')
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
@@ -282,26 +290,41 @@ class ModuleReplacementService
                 );
             }
 
-            foreach ($rows as $row) {
-                $devices->get($row->device_id)?->update([
-                    'model_id' => $row->getAttribute($targetModelColumn),
-                ]);
-            }
-
             foreach ($rows->whereNotNull('device_package_id')->groupBy('device_package_id') as $packageId => $packageRows) {
                 $inStockDeviceIds = Device::query()
                     ->where('device_package_id', $packageId)
-                    ->where('status', DeviceStatusEnum::InStock)
+                    ->whereIn('status', [DeviceStatusEnum::InStock, DeviceStatusEnum::Reserved])
+                    ->orderBy('id')
                     ->lockForUpdate()
                     ->pluck('id');
 
-                if ($inStockDeviceIds->diff($packageRows->pluck('device_id'))->isEmpty()) {
+                if ($inStockDeviceIds->diff($packageRows->pluck('device_id'))->isNotEmpty()) {
+                    throw new ModuleReplacementConflictException($conflictMessage, 'REPLACEMENT_CONFLICT', [
+                        ['barcode' => (string) $packageId, 'reason' => 'changed_since'],
+                    ]);
+                } else {
                     /** @var ModuleReplacementDevice $firstRow */
                     $firstRow = $packageRows->first();
 
                     DevicePackage::query()
                         ->whereKey($packageId)
                         ->update(['model_id' => $firstRow->getAttribute($targetModelColumn)]);
+                }
+            }
+
+            if ($targetModelColumn === 'from_model_id') {
+                try {
+                    $this->statuses->cancelSource($replacement, $rows->pluck('device_id')->all());
+                } catch (ValidationException $exception) {
+                    throw new ModuleReplacementConflictException($exception->getMessage(), 'REPLACEMENT_CONFLICT', [
+                        ['barcode' => (string) $replacement->id, 'reason' => 'changed_since'],
+                    ]);
+                }
+            } else {
+                $revision = (string) Str::uuid();
+                foreach ($rows as $row) {
+                    $device = $devices->get($row->device_id);
+                    $this->statuses->recordPlacement($device, $replacement, 'restore:'.$revision, $device->device_package_id, $row->getAttribute($targetModelColumn));
                 }
             }
         });

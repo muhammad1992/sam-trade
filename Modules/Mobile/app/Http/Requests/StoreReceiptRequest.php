@@ -22,10 +22,10 @@ class StoreReceiptRequest extends FormRequest
             'warehouse_id' => ['required', 'integer', 'exists:warehouses,id'],
             'rows' => ['required', 'array', 'min:1'],
             'rows.*.item_id' => ['required', 'integer', 'exists:goods,id'],
-            'rows.*.amount' => ['nullable', 'numeric', 'min:0'],
+            'rows.*.amount' => ['required', 'numeric', 'min:0'],
             'rows.*.package_barcode' => ['nullable', 'string', 'max:255'],
             'rows.*.barcodes' => ['nullable', 'array'],
-            'rows.*.barcodes.*' => ['required', 'string', 'max:255'],
+            'rows.*.barcodes.*' => ['required', 'string', 'max:255', 'distinct:strict'],
         ];
     }
 
@@ -67,6 +67,8 @@ class StoreReceiptRequest extends FormRequest
         return [
             'rows.required' => 'Добавьте хотя бы одно устройство',
             'warehouse_id.required' => 'Выберите склад',
+            'rows.*.amount.required' => 'Укажите количество товара отдельно от заводских номеров',
+            'rows.*.barcodes.*.distinct' => 'Заводской номер указан несколько раз',
         ];
     }
 }

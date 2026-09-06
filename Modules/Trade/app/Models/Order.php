@@ -18,7 +18,51 @@ use Modules\Trade\Observers\OrderObserver;
  */
 class Order extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes {
+        restore as protected restoreWithoutTransaction;
+    }
+
+    public bool $processingDeviceLifecycle = false;
+
+    public function save(array $options = []): bool
+    {
+        return $this->getConnection()->transaction(function () use ($options): bool {
+            if ($this->exists) {
+                static::withTrashed()->whereKey($this->getKey())->lockForUpdate()->first();
+            }
+
+            return parent::save($options);
+        });
+    }
+
+    public function delete(): ?bool
+    {
+        return $this->getConnection()->transaction(function (): ?bool {
+            $current = static::withTrashed()->lockForUpdate()->find($this->getKey());
+            if ($current === null) {
+                return null;
+            }
+            $this->setRawAttributes($current->getAttributes(), true);
+            if ($this->trashed() && ! $this->isForceDeleting()) {
+                return true;
+            }
+
+            return parent::delete();
+        });
+    }
+
+    public function restore(): bool
+    {
+        return $this->getConnection()->transaction(function (): bool {
+            $current = static::withTrashed()->lockForUpdate()->findOrFail($this->getKey());
+            $this->setRawAttributes($current->getAttributes(), true);
+            if (! $this->trashed()) {
+                return true;
+            }
+
+            return $this->restoreWithoutTransaction();
+        });
+    }
 
     protected $fillable = [
         'date',
@@ -37,6 +81,7 @@ class Order extends Model
 
     protected $casts = [
         'date' => 'date',
+        'deleted_relationships' => 'array',
         'status' => OrderStatusesEnum::class,
         'currency_id' => 'integer',
         'warehouse_id' => 'integer',

@@ -4,16 +4,21 @@ namespace Modules\Trade\Import;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
-use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
 use Modules\Trade\Services\DeviceModelResolver;
+use Modules\Trade\Services\DeviceStatusService;
 
 class DevicePackageImport implements ToCollection, WithChunkReading
 {
-    public function __construct(private readonly DeviceModelResolver $deviceModelResolver) {}
+    public function __construct(
+        private readonly DeviceModelResolver $deviceModelResolver,
+        private readonly DeviceStatusService $statuses,
+    ) {}
 
     public function collection(Collection $rows): void
     {
@@ -27,7 +32,8 @@ class DevicePackageImport implements ToCollection, WithChunkReading
                     continue;
                 }
 
-                $modelId = $this->deviceModelResolver->detectModelId($deviceBarcode);
+                $existingDevice = Device::query()->where('barcode', $deviceBarcode)->lockForUpdate()->first();
+                $modelId = $existingDevice?->model_id ?? $this->deviceModelResolver->detectModelId($deviceBarcode);
 
                 if ($modelId === null) {
                     continue;
@@ -44,17 +50,18 @@ class DevicePackageImport implements ToCollection, WithChunkReading
                     $package->update(['container_number' => $containerNumber]);
                 }
 
-                $device = Device::firstOrCreate([
-                    'barcode' => $deviceBarcode,
-                ], [
-                    'device_package_id' => $package->id,
-                    'model_id' => $modelId,
-                    'factory_number' => $deviceBarcode,
-                    'status' => DeviceStatusEnum::Pending->value,
-                ]);
+                if ((int) $package->model_id !== (int) $modelId) {
+                    throw ValidationException::withMessages(['file' => "Устройство {$deviceBarcode} относится к другому товару, чем коробка {$boxBarcode}."]);
+                }
 
-                if ($device->device_package_id === null || $device->device_package_id !== $package->id) {
-                    $device->update(['device_package_id' => $package->id]);
+                $device = $this->statuses->register($deviceBarcode, $modelId);
+
+                if ($device->device_package_id !== null && $device->device_package_id !== $package->id) {
+                    throw ValidationException::withMessages(['file' => "Устройство {$deviceBarcode} уже находится в другой коробке."]);
+                }
+
+                if ($device->device_package_id === null) {
+                    $this->statuses->recordPlacement($device, $package, 'import:'.Str::uuid(), $package->id);
                 }
             }
         });

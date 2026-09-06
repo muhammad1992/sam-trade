@@ -7,6 +7,8 @@ use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 
 class CreateOrder extends CreateRecord
 {
+    protected ?bool $hasDatabaseTransactions = true;
+
     protected static string $resource = OrderResource::class;
 
     protected function getRedirectUrl(): string

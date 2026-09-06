@@ -2,6 +2,8 @@
 
 namespace Modules\Trade\Observers;
 
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Modules\Trade\Models\DeviceReturn;
 use Modules\Trade\Services\DeviceReturnService;
 
@@ -9,30 +11,32 @@ class DeviceReturnObserver
 {
     public function __construct(private readonly DeviceReturnService $service) {}
 
-    /**
-     * Hujjat o'chirilishidan oldin to'lovlarni soft-delete qilamiz
-     * (har biri DeviceReturnPaymentObserver orqali kassani qaytaradi) va
-     * qurilma statuslarini qayta hisoblaymiz.
-     */
-    public function deleting(DeviceReturn $return): void
+    public function updated(DeviceReturn $return): void
     {
-        $return->payments()->each(function ($payment): void {
-            $payment->delete();
-        });
-
-        $this->service->revertDeviceStatuses($return);
+        if ($return->wasChanged('is_resellable')) {
+            $this->service->applyDeviceStatuses($return, replace: true);
+        }
     }
 
-    /**
-     * Hujjat tiklansa to'lovlar ham tiklanadi va qurilma statuslari
-     * qayta qo'llanadi.
-     */
+    public function deleting(DeviceReturn $return): void
+    {
+        if ($return->isForceDeleting() && $return->devices()->exists()) {
+            throw ValidationException::withMessages(['return' => 'Возврат с историей устройств нельзя удалить безвозвратно.']);
+        }
+        $operationKey = 'return-deleted:'.Str::uuid();
+        $this->service->revertDeviceStatuses($return, $operationKey);
+        $return->device_cancellation_key = $operationKey;
+        $return->deleted_relationships = ['payments' => $return->payments()->pluck('id')->all()];
+        $return->saveQuietly();
+        $return->payments()->each(fn ($payment) => $payment->delete());
+    }
+
     public function restored(DeviceReturn $return): void
     {
-        $return->payments()->onlyTrashed()->each(function ($payment): void {
-            $payment->restore();
-        });
-
-        $this->service->applyDeviceStatuses($return);
+        if ($return->device_cancellation_key === null && $return->devices()->exists()) {
+            throw ValidationException::withMessages(['return' => 'Нет истории отмены устройств этого возврата.']);
+        }
+        $this->service->applyDeviceStatuses($return, replace: true);
+        $return->payments()->onlyTrashed()->whereKey($return->deleted_relationships['payments'] ?? [])->each(fn ($payment) => $payment->restore());
     }
 }

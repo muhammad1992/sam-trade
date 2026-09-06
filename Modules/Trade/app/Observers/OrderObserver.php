@@ -2,131 +2,142 @@
 
 namespace Modules\Trade\Observers;
 
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Modules\Inventory\Actions\CalculateWarehouseBalanceFromDate;
-use Modules\Trade\Actions\RecalculateDeviceStatuses;
+use Modules\Trade\Enums\DeviceStatusEnum;
+use Modules\Trade\Enums\OrderStatusesEnum;
+use Modules\Trade\Models\Device;
+use Modules\Trade\Models\DeviceStatusOperation;
 use Modules\Trade\Models\Order;
 use Modules\Trade\Services\CustomerAccountingService;
+use Modules\Trade\Services\DeviceStatusService;
 use Modules\Trade\Services\OrderService;
 
 class OrderObserver
 {
     public function __construct(
         protected OrderService $orderService,
-        protected CustomerAccountingService $customerAccountingService
+        protected CustomerAccountingService $customerAccountingService,
+        protected DeviceStatusService $deviceStatusService,
     ) {}
 
-    /**
-     * Handle the Order "created" event.
-     */
     public function created(Order $order): void
     {
-        // Update cached fields
         $this->orderService->updateCachedFields($order);
-
-        // Customer accounting'ni qayta hisoblash
         $this->customerAccountingService->handleOrderCreated($order);
     }
 
-    /**
-     * Handle the Order "updated" event.
-     */
     public function updated(Order $order): void
     {
-        // Update cached fields
-        $this->orderService->updateCachedFields($order);
+        $statusChanged = $order->wasChanged('status');
+        $previousStatus = (int) $order->getRawOriginal('status');
 
-        // Customer accounting'ni qayta hisoblash
+        if ($statusChanged && ! $order->processingDeviceLifecycle) {
+            $devices = Device::query()->where('active_order_id', $order->id)->orderBy('id')->lockForUpdate()->get();
+            $operationKey = 'order-status:'.Str::uuid();
+
+            if ($order->status === OrderStatusesEnum::COMPLETED) {
+                foreach ($devices as $device) {
+                    if ($device->status === DeviceStatusEnum::Reserved) {
+                        $this->deviceStatusService->sell($device, $order, $operationKey);
+                    }
+                }
+            } elseif ($previousStatus === OrderStatusesEnum::COMPLETED->value && $devices->isNotEmpty()) {
+                $operationIds = [];
+                foreach ($devices as $device) {
+                    $operation = $device->currentStatusOperation;
+                    if (! $operation || $operation->operation_type !== 'sale'
+                        || $operation->source_type !== $order->getMorphClass() || (int) $operation->source_id !== $order->id) {
+                        throw ValidationException::withMessages(['devices' => 'Сначала отмените последующее действие устройства.']);
+                    }
+                    $operationIds[] = $operation->id;
+                }
+                $this->deviceStatusService->cancelSource($order, $devices->modelKeys(), 'order-reopened', $operationIds);
+            }
+        }
+
+        $this->orderService->updateCachedFields($order);
         $this->customerAccountingService->handleOrderUpdated($order);
 
-        // Agar status o'zgargan bo'lsa, warehouse balance va qurilma statuslarini qayta hisoblash
-        if ($order->wasChanged('status')) {
+        if ($statusChanged) {
             CalculateWarehouseBalanceFromDate::run($order->date);
-            $this->recalcOrderDevices($order);
         }
     }
 
-    /**
-     * Shu buyurtmaga bog'langan qurilmalarning statusini qayta hisoblash
-     * (buyurtma statusiga qarab Reserved/Sold; bo'shasa InStock/Pending).
-     */
-    protected function recalcOrderDevices(Order $order): void
-    {
-        $deviceIds = DB::table('order_item_devices as oid')
-            ->join('order_items as oi', 'oi.id', '=', 'oid.order_item_id')
-            ->where('oi.order_id', $order->id)
-            ->pluck('oid.device_id')
-            ->all();
-
-        if ($deviceIds !== []) {
-            RecalculateDeviceStatuses::run($deviceIds);
-        }
-    }
-
-    /**
-     * Handle the Order "deleting" event.
-     * Order o'chirilishdan OLDIN payment'lar va items'larni soft-delete qilish.
-     * Bu CASCADE constraint ishlamasdan oldin ularni o'chirib,
-     * debt_ledger va warehouse_balances'da to'g'ri yozuvlar qolishini ta'minlaydi.
-     */
     public function deleting(Order $order): void
     {
-        // Order'ga bog'langan payment'larni soft-delete qilish
-        $order->payments()->each(function ($payment) {
-            $payment->delete();
-        });
+        $deviceIds = Device::query()->whereHas('orderItems', fn ($query) => $query->where('order_id', $order->id))->pluck('id')
+            ->merge(DeviceStatusOperation::query()->where('source_type', $order->getMorphClass())
+                ->where('source_id', $order->id)->whereNull('cancelled_at')->pluck('device_id'))
+            ->unique()->values()->all();
+        if ($order->isForceDeleting() && ($deviceIds !== [] || DeviceStatusOperation::query()->where('source_type', $order->getMorphClass())->where('source_id', $order->id)->exists())) {
+            throw ValidationException::withMessages(['order' => 'Заказ с историей устройств нельзя удалить безвозвратно.']);
+        }
+        $operationKey = 'order-deleted:'.Str::uuid();
+        $this->deviceStatusService->cancelSource($order, $deviceIds, $operationKey);
+        $order->device_cancellation_key = $operationKey;
+        $order->deleted_relationships = [
+            'items' => $order->items()->pluck('id')->all(),
+            'payments' => $order->payments()->pluck('id')->all(),
+            'changes' => $order->changes()->pluck('id')->all(),
+        ];
+        $order->saveQuietly();
+        $order->processingDeviceLifecycle = true;
 
-        // Order items larni ham soft-delete qilish
-        // Har bir item uchun OrderItemObserver::deleted() chaqiriladi
-        // va warehouse balance yangilanadi
-        $order->items()->each(function ($item) {
-            $item->delete();
-        });
+        try {
+            $order->payments()->each(fn ($payment) => $payment->delete());
+            $order->changes()->each(fn ($change) => $change->delete());
+            $order->items()->each(function ($item) use ($order): void {
+                $item->setRelation('order', $order);
+                $item->processingDeviceLifecycle = true;
+                $item->delete();
+            });
+        } finally {
+            $order->processingDeviceLifecycle = false;
+        }
     }
 
-    /**
-     * Handle the Order "deleted" event.
-     */
     public function deleted(Order $order): void
     {
-        // Customer accounting'ni qayta hisoblash
         $this->customerAccountingService->handleOrderDeleted($order);
-
-        // Warehouse balance'ni qayta hisoblash
         CalculateWarehouseBalanceFromDate::run($order->date);
-
-        // Bog'langan qurilmalar bo'shaydi (band/sotilgan -> InStock/Pending)
-        $this->recalcOrderDevices($order);
     }
 
-    /**
-     * Handle the Order "restored" event.
-     */
     public function restored(Order $order): void
     {
-        // Order'ga bog'langan payment'larni restore qilish
-        $order->payments()->onlyTrashed()->each(function ($payment) {
-            $payment->restore();
-        });
+        if ($order->device_cancellation_key === null && $order->items()->onlyTrashed()->whereHas('devices')->exists()) {
+            throw ValidationException::withMessages(['order' => 'Нет истории отмены устройств этого заказа. Требуется проверка старых данных.']);
+        }
+        $order->processingDeviceLifecycle = true;
 
-        // Order items'larni restore qilish
-        $order->items()->onlyTrashed()->each(function ($item) {
-            $item->restore();
-        });
+        try {
+            $order->payments()->onlyTrashed()->whereKey($order->deleted_relationships['payments'] ?? [])->each(fn ($payment) => $payment->restore());
+            $order->changes()->onlyTrashed()->whereKey($order->deleted_relationships['changes'] ?? [])->each(fn ($change) => $change->restore());
+            $order->items()->onlyTrashed()->whereKey($order->deleted_relationships['items'] ?? [])->each(function ($item) use ($order): void {
+                $item->setRelation('order', $order);
+                $item->processingDeviceLifecycle = true;
+                $item->restore();
+            });
+        } finally {
+            $order->processingDeviceLifecycle = false;
+        }
 
-        // Same as created
+        $deviceIds = DeviceStatusOperation::query()
+            ->where('source_type', $order->getMorphClass())->where('source_id', $order->id)
+            ->where('cancellation_reason', $order->device_cancellation_key)
+            ->whereNotNull('cancelled_at')->pluck('device_id')->unique()->all();
+        $devices = Device::query()->whereKey($deviceIds)->orderBy('id')->lockForUpdate()->get();
+        $operationKey = 'order-restored:'.Str::uuid();
+
+        foreach ($devices as $device) {
+            $this->deviceStatusService->reserve($device, $order, $operationKey.':reserve');
+            if ($order->status === OrderStatusesEnum::COMPLETED) {
+                $this->deviceStatusService->sell($device->refresh(), $order, $operationKey.':sell');
+            }
+        }
+
         $this->created($order);
-
-        // Warehouse balance'ni qayta hisoblash
         CalculateWarehouseBalanceFromDate::run($order->date);
-    }
-
-    /**
-     * Handle the Order "force deleted" event.
-     */
-    public function forceDeleted(Order $order): void
-    {
-        // Same as deleted
-        $this->deleted($order);
     }
 }

@@ -4,13 +4,16 @@ namespace Modules\Trade\Livewire;
 
 use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
 use Ijpatricio\Mingle\Contracts\HasMingles;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
-use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
 use Modules\Trade\Models\Good;
+use Modules\Trade\Services\StockConfirmationService;
 
 class DevicePackageApp extends Component implements HasMingles
 {
@@ -42,100 +45,74 @@ class DevicePackageApp extends Component implements HasMingles
 
     public function save(array $data): array
     {
-        if (empty($data['model_id'])) {
-            return ['success' => false, 'message' => 'Выберите товар'];
-        }
-
-        if (empty($data['barcode'])) {
-            return ['success' => false, 'message' => 'Введите штрих-код коробки'];
-        }
+        $package = empty($data['package_id']) ? null : DevicePackage::query()->findOrFail($data['package_id']);
+        Gate::authorize($package === null ? 'create' : 'update', $package ?? DevicePackage::class);
 
         try {
-            $conflict = DB::transaction(function () use ($data): ?array {
+            Validator::make($data, [
+                'model_id' => ['required', 'integer', 'exists:goods,id'],
+                'barcode' => ['required', 'string', 'starts_with:C', 'max:255'],
+                'container_number' => ['nullable', 'string', 'max:255'],
+                'note' => ['nullable', 'string', 'max:2000'],
+                'request_key' => ['nullable', 'uuid'],
+                'devices' => ['present', 'array', 'max:1000'],
+                'devices.*.barcode' => ['required', 'string', 'max:255'],
+                'devices.*.factory_number' => ['nullable', 'string', 'max:255'],
+            ])->validate();
+
+            return DB::transaction(function () use ($data, $package): array {
                 $modelId = (int) $data['model_id'];
-                $barcodes = collect($data['devices'] ?? [])
-                    ->pluck('barcode')
-                    ->filter()
-                    ->unique()
-                    ->values();
-                /** @var Collection<string, Device> $existingDevices */
-                $existingDevices = Device::query()
-                    ->whereIn('barcode', $barcodes)
-                    ->lockForUpdate()
-                    ->get()
-                    ->keyBy('barcode');
+                $barcodes = array_map(static fn (array $device): string => trim($device['barcode']), $data['devices']);
+                $existingDevices = Device::query()->whereIn('barcode', $barcodes)->orderBy('id')->lockForUpdate()->get();
 
                 foreach ($existingDevices as $device) {
                     if ((int) $device->model_id !== $modelId) {
-                        return [
-                            'success' => false,
-                            'message' => "Устройство $device->barcode относится к другому товару",
-                        ];
+                        return ['success' => false, 'message' => "Устройство $device->barcode относится к другому товару"];
                     }
                 }
 
-                if (! empty($data['package_id'])) {
-                    // Edit
-                    $package = DevicePackage::findOrFail($data['package_id']);
-                    $package->update([
-                        'model_id' => $modelId,
-                        'barcode' => $data['barcode'],
-                        'container_number' => $data['container_number'] ?? null,
-                        'note' => $data['note'] ?? null,
-                    ]);
+                foreach ($data['devices'] as $deviceData) {
+                    if (isset($deviceData['factory_number']) && trim($deviceData['factory_number']) !== trim($deviceData['barcode'])) {
+                        throw ValidationException::withMessages(['devices' => 'Заводской номер должен совпадать со штрихкодом.']);
+                    }
+                }
 
-                    // Eski devices lardan package_id ni olib tashlash
-                    $package->devices()->update(['device_package_id' => null]);
+                if ($package !== null) {
+                    $package = DevicePackage::query()->lockForUpdate()->findOrFail($package->id);
+
+                    if ((int) $package->model_id !== $modelId && $package->devices()->exists()) {
+                        throw ValidationException::withMessages(['model_id' => 'Товар непустой коробки меняется документом «Замена модуля».']);
+                    }
+                }
+
+                $attributes = [
+                    'model_id' => $modelId,
+                    'barcode' => trim($data['barcode']),
+                    'container_number' => $data['container_number'] ?? null,
+                    'note' => $data['note'] ?? null,
+                ];
+
+                if ($package === null) {
+                    $package = DevicePackage::query()->create($attributes);
                 } else {
-                    // Create
-                    $package = DevicePackage::create([
-                        'model_id' => $modelId,
-                        'barcode' => $data['barcode'],
-                        'container_number' => $data['container_number'] ?? null,
-                        'note' => $data['note'] ?? null,
-                    ]);
+                    $package->update($attributes);
                 }
 
-                // Devices yaratish/yangilash
-                foreach ($data['devices'] ?? [] as $deviceData) {
-                    if (empty($deviceData['barcode'])) {
-                        continue;
-                    }
+                $result = $barcodes === [] ? null : app(StockConfirmationService::class)->save([
+                    'request_key' => $data['request_key'] ?? (string) Str::uuid(),
+                    'package_barcode' => $package->barcode,
+                    'barcodes' => $barcodes,
+                    'note' => $data['note'] ?? null,
+                ], auth()->user());
 
-                    $device = $existingDevices->get($deviceData['barcode']);
-
-                    if ($device === null) {
-                        $device = Device::create([
-                            'barcode' => $deviceData['barcode'],
-                            'factory_number' => $deviceData['factory_number'] ?? $deviceData['barcode'],
-                            'model_id' => $modelId,
-                            'device_package_id' => $package->id,
-                            'status' => DeviceStatusEnum::InStock,
-                        ]);
-                        $existingDevices->put($device->barcode, $device);
-
-                        continue;
-                    }
-
-                    $device->update([
-                        'factory_number' => $deviceData['factory_number'] ?? $deviceData['barcode'],
-                        'device_package_id' => $package->id,
-                        'status' => DeviceStatusEnum::InStock,
-                    ]);
-                }
-
-                return null;
-            });
-
-            if ($conflict !== null) {
-                return $conflict;
-            }
-
-            $message = ! empty($data['package_id']) ? 'Коробка обновлена!' : 'Коробка создана!';
-
-            return ['success' => true, 'message' => $message];
-        } catch (\Throwable $e) {
-            return ['success' => false, 'message' => 'Ошибка: '.$e->getMessage()];
+                return [
+                    'success' => true,
+                    'message' => empty($data['package_id']) ? 'Коробка создана!' : 'Коробка обновлена!',
+                    'confirmation' => $result,
+                ];
+            }, 3);
+        } catch (ValidationException $exception) {
+            return ['success' => false, 'message' => collect($exception->errors())->flatten()->implode(' ')];
         }
     }
 

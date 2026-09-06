@@ -27,7 +27,6 @@ use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
 use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 use Modules\Trade\Models\Order;
 use Modules\Trade\Models\OrderItem;
-use Modules\Trade\Observers\OrderObserver;
 
 class OrderTable
 {
@@ -188,10 +187,6 @@ class OrderTable
                 SelectColumn::make('status')
                     ->label('Статус')
                     ->options(OrderStatusesEnum::getAllAsOptions())
-                    ->afterStateUpdated(function (Order $record) {
-                        // Observer'ni qo'lda chaqirish
-                        app(OrderObserver::class)->updated($record);
-                    })
                     ->sortable(),
             ])
             ->filters([

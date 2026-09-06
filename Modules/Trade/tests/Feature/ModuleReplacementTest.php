@@ -4,7 +4,6 @@ use Modules\Cash\Models\Currency;
 use Modules\Inventory\Models\Receipt;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Inventory\Models\WarehouseBalance;
-use Modules\Trade\Actions\RecalculateDeviceStatuses;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Enums\ModuleTypeEnum;
 use Modules\Trade\Enums\OrderStatusesEnum;
@@ -14,6 +13,7 @@ use Modules\Trade\Models\DevicePackage;
 use Modules\Trade\Models\Good;
 use Modules\Trade\Models\ModuleReplacement;
 use Modules\Trade\Models\Order;
+use Modules\Trade\Services\DeviceStatusService;
 use Modules\Trade\Services\ModuleReplacementService;
 
 beforeEach(function () {
@@ -111,7 +111,8 @@ function sellReplacementDevice(Device $device, Warehouse $warehouse, Good $good,
         'warehouse_id' => $warehouse->id,
     ]);
     $orderItem->devices()->attach($device->id);
-    RecalculateDeviceStatuses::run([$device->id]);
+    app(DeviceStatusService::class)->reserve($device, $order, 'fixture-reserve');
+    app(DeviceStatusService::class)->sell($device, $order, 'fixture-sale');
 
     return $order;
 }

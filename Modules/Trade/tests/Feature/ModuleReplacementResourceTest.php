@@ -17,6 +17,7 @@ use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
 use Modules\Trade\Models\Good;
 use Modules\Trade\Models\ModuleReplacement;
+use Modules\Trade\Services\DeviceStatusService;
 use Spatie\Permission\Models\Permission;
 
 beforeEach(function () {
@@ -56,7 +57,7 @@ function replacementResourceDocument(): array
     $device = Device::create([
         'barcode' => '023259110601',
         'factory_number' => '023259110601',
-        'model_id' => $toGood->id,
+        'model_id' => $fromGood->id,
         'device_package_id' => $package->id,
         'status' => DeviceStatusEnum::InStock,
     ]);
@@ -73,6 +74,8 @@ function replacementResourceDocument(): array
         'to_model_id' => $toGood->id,
         'device_package_id' => $package->id,
     ]);
+
+    app(DeviceStatusService::class)->recordPlacement($device, $replacement, 'fixture', $package->id, $toGood->id);
 
     return compact('replacement', 'device', 'package', 'fromGood', 'toGood');
 }

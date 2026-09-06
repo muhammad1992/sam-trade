@@ -1,11 +1,11 @@
 <?php
 
+use Illuminate\Validation\ValidationException;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\CashboxBalance;
 use Modules\Cash\Models\Currency;
 use Modules\Inventory\Models\Receipt;
 use Modules\Inventory\Models\Warehouse;
-use Modules\Trade\Actions\RecalculateDeviceStatuses;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Models\Device;
@@ -14,6 +14,7 @@ use Modules\Trade\Models\DeviceReturnPayment;
 use Modules\Trade\Models\Good;
 use Modules\Trade\Models\Order;
 use Modules\Trade\Services\DeviceReturnService;
+use Modules\Trade\Services\DeviceStatusService;
 
 function returnCurrencies(): void
 {
@@ -54,12 +55,13 @@ function returnStockDevice(int $warehouseId, int $goodId, string $barcode): Devi
         'barcode' => $barcode,
         'factory_number' => $barcode,
         'model_id' => $goodId,
-        'status' => DeviceStatusEnum::InStock,
+        'status' => DeviceStatusEnum::Pending,
     ]);
 
     $receipt->devices()->attach($device->id);
+    app(DeviceStatusService::class)->receive($device, $receipt, 'test-receipt:'.$receipt->id);
 
-    return $device;
+    return $device->refresh();
 }
 
 /**
@@ -71,7 +73,7 @@ function sellDevice(Device $device, int $warehouseId): Order
         'date' => now()->format('Y-m-d'),
         'warehouse_id' => $warehouseId,
         'currency_id' => Currency::UZS_ID,
-        'status' => OrderStatusesEnum::COMPLETED,
+        'status' => OrderStatusesEnum::PROCESSING,
     ]);
 
     $item = $order->items()->create([
@@ -82,7 +84,8 @@ function sellDevice(Device $device, int $warehouseId): Order
     ]);
 
     $item->devices()->attach($device->id);
-    RecalculateDeviceStatuses::run([$device->id]);
+    app(DeviceStatusService::class)->reserve($device, $order, 'test-reserve:'.$order->id);
+    $order->update(['status' => OrderStatusesEnum::COMPLETED]);
 
     return $order;
 }
@@ -119,17 +122,16 @@ beforeEach(function () {
     returnCurrencies();
 });
 
-it('deletes a receipt that has linked devices without a foreign-key error', function () {
+it('cancels a receipt while retaining its device history', function () {
     $warehouse = Warehouse::factory()->create();
     $good = returnGood();
     $device = returnStockDevice($warehouse->id, $good->id, '023250110210');
     $receipt = $device->receipts()->firstOrFail();
 
-    // receipt_devices.receipt_id FK RESTRICT — observer pivotni uzmasa, FK xato berardi.
     $receipt->delete();
 
-    $this->assertModelMissing($receipt);
-    $this->assertDatabaseMissing('receipt_devices', ['receipt_id' => $receipt->id]);
+    $this->assertSoftDeleted($receipt);
+    $this->assertDatabaseHas('receipt_devices', ['receipt_id' => $receipt->id]);
     // Qurilma yozuvi qoladi, lekin приходдан chiqib -> Ожидается (Pending).
     expect($device->fresh()->status)->toBe(DeviceStatusEnum::Pending);
 });
@@ -150,7 +152,7 @@ it('refunds from the cashbox and frees a resellable returned device', function (
 
     // Qurilma bo'shadi -> "В наличии", eski sotuvning dona-bog'lanishi o'chdi
     expect($device->fresh()->status)->toBe(DeviceStatusEnum::InStock);
-    $this->assertDatabaseMissing('order_item_devices', ['device_id' => $device->id]);
+    $this->assertDatabaseHas('order_item_devices', ['device_id' => $device->id]);
 
     // Pul device_return_payments orqali kassadan ayrildi
     $this->assertDatabaseHas('device_return_payments', [
@@ -161,7 +163,7 @@ it('refunds from the cashbox and frees a resellable returned device', function (
     expect(cashboxBalance($cashbox->id))->toBe(-50000.0);
 });
 
-it('marks a non-resellable returned device as defective and detaches it', function () {
+it('marks a non-resellable returned device as defective and retains its sale history', function () {
     $warehouse = Warehouse::factory()->create();
     $cashbox = Cashbox::create(['name' => 'Главная касса']);
     $good = returnGood();
@@ -174,7 +176,7 @@ it('marks a non-resellable returned device as defective and detaches it', functi
     addPayment($return, $cashbox->id, 30000);
 
     expect($device->fresh()->status)->toBe(DeviceStatusEnum::Defective);
-    $this->assertDatabaseMissing('order_item_devices', ['device_id' => $device->id]);
+    $this->assertDatabaseHas('order_item_devices', ['device_id' => $device->id]);
     expect(cashboxBalance($cashbox->id))->toBe(-30000.0);
 });
 
@@ -250,4 +252,77 @@ it('restores the same payments without duplicating them on restore', function ()
 
     expect(cashboxBalance($cashbox->id))->toBe(-45000.0)
         ->and(DeviceReturnPayment::whereNull('deleted_at')->count())->toBe(1);
+});
+
+it('returns a known device from every status without requiring a receipt', function (DeviceStatusEnum $initialStatus, bool $resellable) {
+    $good = returnGood();
+    $device = Device::query()->create([
+        'barcode' => '023250119100',
+        'factory_number' => '023250119100',
+        'model_id' => $good->id,
+        'status' => $initialStatus,
+    ]);
+    $return = makeReturn($resellable);
+    $return->devices()->attach($device->id);
+
+    app(DeviceReturnService::class)->applyDeviceStatuses($return);
+
+    expect($device->fresh()->status)->toBe($resellable ? DeviceStatusEnum::InStock : DeviceStatusEnum::Defective);
+    $return->delete();
+    expect($device->fresh()->status)->toBe($initialStatus);
+})->with(DeviceStatusEnum::cases())->with([true, false]);
+
+it('restores the previous sale owner when a return is cancelled', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = returnGood();
+    $device = returnStockDevice($warehouse->id, $good->id, '023250119101');
+    $order = sellDevice($device, $warehouse->id);
+    $return = makeReturn(true);
+    $return->devices()->attach($device->id);
+    app(DeviceReturnService::class)->applyDeviceStatuses($return);
+
+    $return->delete();
+
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::Sold)
+        ->and($device->fresh()->active_order_id)->toBe($order->id);
+    $this->assertDatabaseHas('order_item_devices', ['device_id' => $device->id]);
+});
+
+it('keeps a later resale and refund intact when cancelling the old return is blocked', function () {
+    $warehouse = Warehouse::factory()->create();
+    $cashbox = Cashbox::create(['name' => 'Главная касса']);
+    $good = returnGood();
+    $device = returnStockDevice($warehouse->id, $good->id, '023250119102');
+    sellDevice($device, $warehouse->id);
+    $return = makeReturn(true);
+    $return->devices()->attach($device->id);
+    app(DeviceReturnService::class)->applyDeviceStatuses($return);
+    addPayment($return, $cashbox->id, 50000);
+    $laterOrder = sellDevice($device->refresh(), $warehouse->id);
+
+    expect(fn () => $return->delete())->toThrow(ValidationException::class);
+
+    expect($return->fresh()->trashed())->toBeFalse()
+        ->and($return->payments()->count())->toBe(1)
+        ->and(cashboxBalance($cashbox->id))->toBe(-50000.0)
+        ->and($device->fresh()->active_order_id)->toBe($laterOrder->id)
+        ->and($device->fresh()->status)->toBe(DeviceStatusEnum::Sold);
+});
+
+it('does not replay a historical return when only its note changes', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = returnGood();
+    $device = returnStockDevice($warehouse->id, $good->id, '023250119103');
+    $return = makeReturn(true);
+    $return->devices()->attach($device->id);
+    app(DeviceReturnService::class)->applyDeviceStatuses($return);
+    $laterOrder = sellDevice($device->refresh(), $warehouse->id);
+    $historyCount = $device->statusOperations()->count();
+
+    $return->update(['note' => 'Уточнили комментарий']);
+    app(DeviceReturnService::class)->applyDeviceStatuses($return);
+
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::Sold)
+        ->and($device->fresh()->active_order_id)->toBe($laterOrder->id)
+        ->and($device->statusOperations()->count())->toBe($historyCount);
 });

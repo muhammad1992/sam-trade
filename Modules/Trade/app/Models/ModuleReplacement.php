@@ -19,7 +19,19 @@ use Modules\Trade\Observers\ModuleReplacementObserver;
 #[ObservedBy([ModuleReplacementObserver::class])]
 class ModuleReplacement extends Model
 {
-    use SoftDeletes;
+    use SoftDeletes {
+        restore as private restoreWithoutTransaction;
+    }
+
+    public function delete(): ?bool
+    {
+        return $this->getConnection()->transaction(fn (): ?bool => parent::delete());
+    }
+
+    public function restore(): bool
+    {
+        return $this->getConnection()->transaction(fn (): bool => $this->restoreWithoutTransaction());
+    }
 
     protected $fillable = [
         'date',

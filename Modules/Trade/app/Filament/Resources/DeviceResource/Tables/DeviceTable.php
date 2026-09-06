@@ -12,7 +12,9 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Modules\Trade\Enums\DeviceStatusEnum;
+use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
+use Modules\Trade\Services\DeviceManagementService;
 
 class DeviceTable
 {
@@ -104,7 +106,8 @@ class DeviceTable
             ->deferFilters(false)
             ->recordActions([
                 ViewAction::make(),
-                EditAction::make(),
+                EditAction::make()
+                    ->using(fn (Device $record, array $data): Device => app(DeviceManagementService::class)->update($record, $data)),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

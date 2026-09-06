@@ -11,6 +11,8 @@ use Modules\Trade\Livewire\OrderBarcodeApp;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\Good;
 use Modules\Trade\Models\Order;
+use Modules\Trade\Models\StockConfirmation;
+use Modules\Trade\Services\DeviceStatusService;
 
 beforeEach(function () {
     foreach ([Currency::UZS_ID => 'UZS', Currency::USD_ID => 'USD'] as $id => $code) {
@@ -140,7 +142,7 @@ it('moves an existing device into an already supplied matching item', function (
         ->and($device->fresh()->model_id)->toBe($actualGood->id);
 });
 
-it('creates an unknown barcode with the requested item model', function () {
+it('rejects an unknown barcode without creating a device or order', function () {
     $warehouse = Warehouse::factory()->create();
     $good = barcodeRegroupGood('Новый счётчик', 3000, Currency::UZS_ID);
 
@@ -163,12 +165,119 @@ it('creates an unknown barcode with the requested item model', function () {
             'payments' => [],
             'changes' => [],
         ])
+        ->assertReturned(fn (array $result): bool => $result['success'] === false);
+
+    $this->assertDatabaseMissing('devices', ['barcode' => '021259110403']);
+    expect(Order::query()->count())->toBe(0);
+});
+
+function barcodeLifecyclePayload(Good $good, Warehouse $warehouse, Device $device, ?Order $order = null): array
+{
+    return [
+        'order_id' => $order?->id,
+        'date' => '2026-09-06',
+        'customer_id' => null,
+        'warehouse_id' => $warehouse->id,
+        'currency_id' => Currency::UZS_ID,
+        'status' => $order?->status->value ?? OrderStatusesEnum::NEW->value,
+        'discount' => 0,
+        'items' => [['item_id' => $good->id, 'amount' => 1, 'price' => 3000, 'barcodes' => $device->barcode]],
+        'payments' => [],
+        'changes' => [],
+    ];
+}
+
+it('rejects a device that is unavailable through the web sale path', function (DeviceStatusEnum $status) {
+    $warehouse = Warehouse::factory()->create();
+    $good = barcodeRegroupGood('Счётчик', 3000, Currency::UZS_ID);
+    $device = Device::query()->create([
+        'barcode' => '021259119201', 'factory_number' => '021259119201',
+        'model_id' => $good->id, 'status' => $status,
+    ]);
+
+    Livewire::test(OrderBarcodeApp::class)
+        ->call('save', barcodeLifecyclePayload($good, $warehouse, $device))
+        ->assertReturned(fn (array $result): bool => $result['success'] === false);
+
+    expect(Order::query()->count())->toBe(0)
+        ->and($device->fresh()->status)->toBe($status);
+})->with([
+    DeviceStatusEnum::Pending, DeviceStatusEnum::Reserved, DeviceStatusEnum::Sold,
+    DeviceStatusEnum::Defective, DeviceStatusEnum::Returned,
+]);
+
+it('preserves its own reservation during an ordinary web edit and restores only current rows', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = barcodeRegroupGood('Счётчик', 3000, Currency::UZS_ID);
+    $device = Device::query()->create([
+        'barcode' => '021259119202', 'factory_number' => '021259119202',
+        'model_id' => $good->id, 'status' => DeviceStatusEnum::InStock,
+    ]);
+    Livewire::test(OrderBarcodeApp::class)
+        ->call('save', barcodeLifecyclePayload($good, $warehouse, $device))
+        ->assertReturned(fn (array $result): bool => $result['success'] === true);
+    $order = Order::query()->sole();
+    $historyCount = $device->statusOperations()->count();
+    $payload = barcodeLifecyclePayload($good, $warehouse, $device, $order);
+    $payload['items'][0]['price'] = 4000;
+
+    Livewire::test(OrderBarcodeApp::class)->call('save', $payload)
+        ->assertReturned(fn (array $result): bool => $result['success'] === true);
+    expect($device->statusOperations()->count())->toBe($historyCount)
+        ->and($device->fresh()->status)->toBe(DeviceStatusEnum::Reserved);
+
+    $order->refresh()->delete();
+    $order->restore();
+    expect($order->items()->count())->toBe(1)
+        ->and((float) $order->items()->sole()->price)->toBe(4000.0)
+        ->and($device->fresh()->status)->toBe(DeviceStatusEnum::Reserved);
+});
+
+it('does not reactivate a historical sold device during a web order edit', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = barcodeRegroupGood('Счётчик', 3000, Currency::UZS_ID);
+    $device = Device::query()->create([
+        'barcode' => '021259119203', 'factory_number' => '021259119203',
+        'model_id' => $good->id, 'status' => DeviceStatusEnum::InStock,
+    ]);
+    $payload = barcodeLifecyclePayload($good, $warehouse, $device);
+    $payload['status'] = OrderStatusesEnum::COMPLETED->value;
+    Livewire::test(OrderBarcodeApp::class)->call('save', $payload)
+        ->assertReturned(fn (array $result): bool => $result['success'] === true);
+    $order = Order::query()->sole();
+    $confirmation = StockConfirmation::factory()->create();
+    app(DeviceStatusService::class)->confirm($device, $confirmation, 'after-sale');
+    $historyCount = $device->statusOperations()->count();
+
+    Livewire::test(OrderBarcodeApp::class)
+        ->call('save', barcodeLifecyclePayload($good, $warehouse, $device, $order))
         ->assertReturned(fn (array $result): bool => $result['success'] === true);
 
-    $device = Device::query()->where('barcode', '021259110403')->sole();
-    $orderItem = Order::query()->with('items.devices')->sole()->items->sole();
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::InStock)
+        ->and($device->fresh()->active_order_id)->toBeNull()
+        ->and($device->statusOperations()->count())->toBe($historyCount);
+});
 
-    expect($device->model_id)->toBe($good->id)
-        ->and($orderItem->item_id)->toBe($good->id)
-        ->and($orderItem->devices->modelKeys())->toBe([$device->id]);
+it('rejects removing a previously selected serial after a later confirmation', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = barcodeRegroupGood('Счётчик', 3000, Currency::UZS_ID);
+    $device = Device::query()->create([
+        'barcode' => '021259119204', 'factory_number' => '021259119204',
+        'model_id' => $good->id, 'status' => DeviceStatusEnum::InStock,
+    ]);
+    $payload = barcodeLifecyclePayload($good, $warehouse, $device);
+    $payload['status'] = OrderStatusesEnum::COMPLETED->value;
+    Livewire::test(OrderBarcodeApp::class)->call('save', $payload)
+        ->assertReturned(fn (array $result): bool => $result['success'] === true);
+    $order = Order::query()->sole();
+    $confirmation = StockConfirmation::factory()->create();
+    app(DeviceStatusService::class)->confirm($device, $confirmation, 'after-sale');
+    $payload = barcodeLifecyclePayload($good, $warehouse, $device, $order);
+    $payload['items'][0]['barcodes'] = '';
+
+    Livewire::test(OrderBarcodeApp::class)->call('save', $payload)
+        ->assertReturned(fn (array $result): bool => $result['success'] === false);
+
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::InStock)
+        ->and($order->items()->sole()->devices()->pluck('devices.id')->all())->toBe([$device->id]);
 });

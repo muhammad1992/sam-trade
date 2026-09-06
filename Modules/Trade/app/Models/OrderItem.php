@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Inventory\Models\Warehouse;
-use Modules\Trade\Models\Device;
 use Modules\Trade\Observers\OrderItemObserver;
 
 #[ObservedBy([OrderItemObserver::class])]
@@ -17,7 +16,51 @@ use Modules\Trade\Observers\OrderItemObserver;
  */
 class OrderItem extends Model
 {
-    use SoftDeletes;
+    public bool $processingDeviceLifecycle = false;
+
+    use SoftDeletes {
+        restore as protected restoreWithoutTransaction;
+    }
+
+    public function save(array $options = []): bool
+    {
+        return $this->getConnection()->transaction(function () use ($options): bool {
+            if ($this->exists) {
+                static::withTrashed()->whereKey($this->getKey())->lockForUpdate()->first();
+            }
+
+            return parent::save($options);
+        });
+    }
+
+    public function delete(): ?bool
+    {
+        return $this->getConnection()->transaction(function (): ?bool {
+            $current = static::withTrashed()->lockForUpdate()->find($this->getKey());
+            if ($current === null) {
+                return null;
+            }
+            $this->setRawAttributes($current->getAttributes(), true);
+            if ($this->trashed() && ! $this->isForceDeleting()) {
+                return true;
+            }
+
+            return parent::delete();
+        });
+    }
+
+    public function restore(): bool
+    {
+        return $this->getConnection()->transaction(function (): bool {
+            $current = static::withTrashed()->lockForUpdate()->findOrFail($this->getKey());
+            $this->setRawAttributes($current->getAttributes(), true);
+            if (! $this->trashed()) {
+                return true;
+            }
+
+            return $this->restoreWithoutTransaction();
+        });
+    }
 
     protected $fillable = [
         'order_id',

@@ -4,11 +4,9 @@ import {useToast} from 'primevue/usetoast'
 import Toast from 'primevue/toast'
 import Select from 'primevue/select'
 import InputText from 'primevue/inputtext'
-import Textarea from 'primevue/textarea'
 import Button from 'primevue/button'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
-import BarcodeListModal from './BarcodeListModal.vue'
 
 const props = defineProps({
     wire: Object,
@@ -33,8 +31,6 @@ const form = ref({
 const devices = ref([])
 const barcodeInput = ref('')
 const saving = ref(false)
-const barcodeModalRef = ref(null)
-const editingDeviceIndex = ref(null)
 
 // Options
 const goodOptions = computed(() => goods.map(g => ({label: g.name, value: g.id})))
@@ -76,7 +72,7 @@ onMounted(() => {
             container_number: pd.container_number || '',
             note: pd.note || '',
         }
-        devices.value = (pd.devices || []).map(d => ({...d}))
+        devices.value = (pd.devices || []).map(d => ({...d, scanned: false, existing: true}))
     }
 })
 onUnmounted(() => document.removeEventListener('keydown', onGlobalKeydown))
@@ -100,8 +96,10 @@ function processScan(barcode) {
 
     // Aks holda — device barcode
     // Duplicate check
-    if (devices.value.some(d => d.barcode === barcode)) {
-        toast.add({severity: 'warn', summary: 'Это устройство уже в списке', detail: barcode, life: 3000})
+    const existing = devices.value.find(d => d.barcode === barcode)
+    if (existing) {
+        existing.scanned = true
+        toast.add({severity: 'info', summary: 'Устройство отсканировано', detail: barcode, life: 2000})
         return
     }
 
@@ -109,10 +107,12 @@ function processScan(barcode) {
     if (emptyIdx >= 0) {
         devices.value[emptyIdx].barcode = barcode
         devices.value[emptyIdx].factory_number = barcode
+        devices.value[emptyIdx].scanned = true
     } else {
         devices.value.push({
             barcode: barcode,
             factory_number: barcode,
+            scanned: true,
         })
     }
 }
@@ -125,6 +125,7 @@ function addDevice() {
     devices.value.push({
         barcode: '',
         factory_number: '',
+        scanned: true,
     })
 }
 
@@ -148,10 +149,10 @@ async function save() {
             container_number: form.value.container_number || '',
             note: form.value.note || '',
             devices: devices.value
-                .filter(d => d.barcode)
+                .filter(d => d.barcode && d.scanned)
                 .map(d => ({
                     barcode: d.barcode,
-                    factory_number: d.factory_number || d.barcode,
+                    factory_number: d.barcode,
                 })),
         }
 
@@ -159,6 +160,10 @@ async function save() {
 
         if (result.success) {
             toast.add({severity: 'success', summary: result.message, life: 3000})
+            for (const error of result.confirmation?.errors || []) {
+                toast.add({severity: 'warn', summary: 'Устройство не подтверждено', detail: `${error.barcode}: ${error.reason}`, life: 8000})
+            }
+            devices.value.forEach(d => { d.scanned = false })
             if (!isEdit) {
                 form.value = {model_id: form.value.model_id, barcode: '', container_number: '', note: ''}
                 devices.value = []
@@ -212,13 +217,16 @@ async function save() {
             </Column>
             <Column header="Штрих-код" style="min-width: 250px">
                 <template #body="{data}">
-                    <InputText v-model="data.barcode" placeholder="Штрих-код..." fluid />
+                    <InputText v-model="data.barcode" :readonly="data.existing" placeholder="Штрих-код..." fluid />
                 </template>
             </Column>
             <Column header="Заводской номер" style="min-width: 250px">
                 <template #body="{data}">
-                    <InputText v-model="data.factory_number" placeholder="Заводской номер..." fluid />
+                    <span>{{ data.barcode }}</span>
                 </template>
+            </Column>
+            <Column header="Подтверждение">
+                <template #body="{data}">{{ data.scanned ? 'Отсканировано' : 'Ожидает сканирования' }}</template>
             </Column>
             <Column header="" style="width: 60px">
                 <template #body="{index}">
@@ -230,6 +238,7 @@ async function save() {
 
         <div class="mb-4 text-center">
             <Button label="Добавить устройство" icon="pi pi-plus" severity="secondary" outlined @click="addDevice" />
+            <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">Наличие подтверждается только для отсканированных устройств. Остальной состав коробки сохраняется.</p>
         </div>
 
         <!-- Footer -->

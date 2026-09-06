@@ -249,3 +249,19 @@ it('groups scanned devices by their current model and keeps unscanned quantity o
         ->and($actualItem->devices->modelKeys())->toBe([$device->id])
         ->and($device->fresh()->model_id)->toBe($actualGood->id);
 });
+
+it('rejects more factory numbers than the declared order amount without reserving devices', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = mobileGood();
+    $first = mobileStockDevice($good->id, '023250119001');
+    $second = mobileStockDevice($good->id, '023250119002');
+
+    $this->postJson('/api/mobile/v1/order', [
+        'warehouse_id' => $warehouse->id,
+        'items' => [['item_id' => $good->id, 'amount' => 1, 'barcodes' => [$first->barcode, $second->barcode]]],
+    ])->assertUnprocessable()->assertJsonValidationErrors('items');
+
+    expect(Order::query()->count())->toBe(0)
+        ->and($first->fresh()->status)->toBe(DeviceStatusEnum::InStock)
+        ->and($second->fresh()->status)->toBe(DeviceStatusEnum::InStock);
+});
