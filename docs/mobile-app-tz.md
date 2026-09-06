@@ -156,15 +156,17 @@ Sklad xodimi qo'lqop bilan ishlaydi — barcha touch-target katta.
 
 ### 4.1 Pastki tab nav (Bottom Navigation, 56dp)
 ```
-┌──────────────┬──────────────┬──────────────┐
-│  📥 Приход   │  💰 Продажа  │  ⏻ Выход     │
-│  (Qabul)     │  (Sotuv)     │  (Chiqish)   │
-└──────────────┴──────────────┴──────────────┘
+┌────────────┬────────────┬────────────┬────────────┐
+│  Приход    │  Продажа   │  Замена    │  Профиль   │
+└────────────┴────────────┴────────────┴────────────┘
 ```
-- **3 ta tab:** Приход / Продажа / Выход.
-- **Ikkala tab (Приход, Продажа) — ikkala rol uchun ham FAOL.** Disable yo'q.
-- Faol tab tema rangida (Приход=yashil, Продажа=to'q sariq), faol bo'lmagan kulrang `#94A3B8`.
-- **Выход** — bosilsa tasdiqlash modali.
+- **4 ta tab:** Приход / Продажа / Замена / Профиль. Профиль oxirgi o'rinda qoladi.
+- Uchala hujjat oqimi (`Приход`, `Продажа`, `Замена`) — ikkala rol uchun ham faol; rolga qarab o'chirilmaydi.
+- Faol tab tema rangida: Приход — yashil `#22C55E`, Продажа — to'q sariq `#F97316`, Замена — binafsha `#7C3AED`, Профиль — ko'k `#3B82F6`. Faol bo'lmagan tab kulrang `#94A3B8`.
+- Ikonkalar Lucide: `Import`, `ShoppingCart`, `ArrowLeftRight`, `User`; tab matni **12sp**, to'rtta teng kenglikdagi ustun.
+- **Профиль** — foydalanuvchi, global sklad tanlovi va chiqish amali. Chiqish Профиль ichidagi tasdiqlash orqali bajariladi.
+- Профиль sklad izohi: `Выбранный склад применяется к приходу, продаже и замене модуля.`
+- Quyidagi eski ekran chizmalarining pastki paneli ham shu to'rtta tabdan foydalanadi. Замена ekrani — §5.8.
 
 ### 4.2 Status panel (40dp, eng yuqorida, har ekranda)
 ```
@@ -554,6 +556,91 @@ Backend `found:false` qaytarsa **va** `detectModelId` tovar topa olmasa, ro'yxat
 │   └──────────────┘  └──────────────────┘    │
 └─────────────────────────────────────────────┘
 ```
+
+---
+
+### 5.8 ЗАМЕНА ekrani (BINAFSHA tema)
+
+**Maqsad:** Skladdagi (`InStock`, `status=1`) Устройство'ning aloqa modulini almashtirib, uni boshqa Товар'ga o'tkazadigan **Замена модуля** hujjatini tuzish. Bitta hujjatda bitta yangi modul: `PLC`, `RF` yoki `GPRS`. Qurilma statusi o'zgarmaydi; server eski Товар qoldig'ini yangi Товар'ga ko'chiradi.
+
+> Zamena uchun ushbu bo'limning qoidalari amal qiladi: boshqa oqimlar uchun yozilgan foto-skan, optimistik qo'shish, qisman quti va offline navbat Zamena'da qo'llanmaydi. Amaldagi API kontrakti — [mobile-api-guide.md §4.6](mobile-api-guide.md#46-замена-модуля--bearer).
+
+```
+┌─────────────────────────────────────────────┐
+│ ● ЗАМЕНА                       [Склад ▾]   │
+│ [    PLC    ] [    RF    ] [    GPRS    ]   │
+│ 📦 2     15 шт                  ⌨ Ручной   │
+│ ● Готов к сканированию                ↵    │
+│ ─────────────────────────────────────────── │
+│ 📦 C13A0161000682                     🗑 ⌄ │
+│ 1-Фазный MA110U-GPRS → 1-Фазный MA110U-PLC  │
+│ На складе: 9 шт · Продано: 1               │
+│                                             │
+│ Без коробки                                │
+│ MA110U-GPRS → MA110U-PLC                    │
+│ [ 021259110200 × ]                          │
+│ ─────────────────────────────────────────── │
+│      ЗАМЕНИТЬ — 2 кор. + 15 шт             │
+│ Приход  │  Продажа  │  Замена  │  Профиль  │
+└─────────────────────────────────────────────┘
+```
+
+**Tuzilma va boshqaruv:**
+- Header: `● ЗАМЕНА` + global tanlangan sklad dropdown'i. Sklad qiymati Приход, Продажа va Профиль bilan umumiy; alohida Zamena skladi yo'q.
+- Tema: `zamena = #7C3AED`, `zamena-dim = #6D28D9`; faol binafsha tugmada och matn (`text-primary = #F1F5F9`).
+- `PLC | RF | GPRS` segmenti — uchta teng kenglikdagi **44dp** tugma. Dastlab hech biri tanlanmagan; **skanerlashdan oldin** modul tanlanadi.
+- Ro'yxat bo'sh bo'lmasa segment **qulflanadi**: kulrang ko'rinish, bosilganda `Очистите список, чтобы сменить модуль` toast'i. Oxirgi korobka/dona o'chirilgach tanlov ochiladi.
+- Badge'lar: `📦 N` — korobkalar soni; `M шт` — korobkalardagi skladdagi donalar va korobkasiz donalarning **jami**. Badge'lar passiv.
+- Yagona asbob — `Ручной`; bosilganda mavjud `ScanBar` ochiladi/yopiladi. Asosiy kiritish usuli apparat skaner broadcast'i, qo'lda kiritish ham shu skan oqimiga boradi.
+- **Фото скан va Scandit yo'q. Sana tanlash yo'q** — server bugungi sanani qo'yadi.
+- Ro'yxat `LazyColumn` ichida. Pastda **44dp** sticky `ЗАМЕНИТЬ — N кор. + M шт` tugmasi va §4.1 dagi `BottomNavBar`.
+- Tasdiqlash, o'chirish yoki sklad oynasi ochiq paytda apparat skani yangi qator qo'shmaydi. Saqlash paytida ro'yxatga dona qo'shish/o'chirish to'xtatiladi.
+
+**Butun korobka va korobkasiz donalar:**
+- `POST /module-replacement/scan` ga `{barcode, new_module}` yuboriladi. **Server tasdiqlagan** (`found=true`, `can_replace=true`) natijagina ro'yxatga kiradi.
+- Korobka skani butun korobkani qo'shadi. Korobkadagi dona skanlansa server `expanded_from` bilan o'sha **butun korobkani** qaytaradi.
+- Hujjatga korobkadagi **barcha `status=1` donalar** kiradi yoki korobka umuman kirmaydi. Dona-dona tanlash, ✓ va qisman korobka yo'q. Sotilgan/band donalar o'tmaydi, soni faqat ma'lumot sifatida ko'rinadi.
+- Quti kartasi: `📦 barcode`, butun korobkani o'chirish uchun 🗑, `from → to`, `На складе: 9 шт · Продано: 1 · Резерв: N`; nol bo'lgan sonlar yashiriladi.
+- Karta ochilganda faqat hujjatga kiradigan barcode'lar `ChipGrid`da ko'rinadi: **faqat ko'rish**, ✓, × va tanlash amali yo'q.
+- Korobkasiz donalar bitta `Без коробки` kartasida eski/yangi Товар juftligi bo'yicha `from → to` guruhlanadi. Barcode chip'ida × bor; bittalab o'chiriladi, ✓ yo'q.
+- 🗑/× bosilganda tasdiqlash: `Удалить коробку?` yoki `Удалить штрих-код?`, `Удалить` / `Отмена`.
+- Korobka, ichidagi skladdagi dona yoki korobkasiz dona qayta skanlansa qo'shilmaydi: `Уже отсканировано` + to'q sariq skan-flash.
+
+**Bo'sh va bloklangan holatlar:**
+
+| Holat | UI |
+|---|---|
+| Modul tanlanmagan, ro'yxat bo'sh | `Выберите модуль`; asosiy tugma o'chiq |
+| Modul tanlangan, ro'yxat bo'sh | `Сканируйте коробки или устройства`; asosiy tugma o'chiq |
+| Modul tanlanmasdan skan | `Сначала выберите модуль` + qizil skan-flash; so'rov yuborilmaydi |
+| `found=false` yoki `can_replace=false` | Qator qo'shilmaydi; quyidagi sabab toast'i + qizil skan-flash |
+| Skan muvaffaqiyatli | Korobka/dona qo'shiladi + yashil skan-flash |
+
+Skan bloklari va saqlash konfliktlari **bitta** sabablar lug'atidan foydalanadi:
+
+| Sabab | Ruscha matn |
+|---|---|
+| `not_found` / `found=false` | Не найдено |
+| `not_in_stock` | Нет на складе |
+| `sold` | Продано |
+| `reserved` | Зарезервировано |
+| `package_reserved` | В коробке есть зарезервированные |
+| `same_module` | Модуль уже такой же |
+| `unknown_model` | Товар не в карте модулей |
+| `no_target` | Нет целевого товара |
+| `partial_package` | Не все устройства коробки в документе |
+| `before_receipt` | Дата раньше прихода |
+| `already_in_stock` | Уже на складе |
+
+**Tasdiqlash va saqlash:**
+- Asosiy tugma kamida bitta dona bo'lsa va saqlash ketmayotgan bo'lsa faol. Bosilganda `Замена модуля → PLC` sarlavhali tasdiqlash oynasi ochiladi.
+- Oynada sklad nomi, eski/yangi Товар juftligi bo'yicha jamlanma (`MA110U-GPRS → MA110U-PLC — 12 шт (1 кор.)`), jami (`2 кор. · 15 шт`) va ixtiyoriy `Примечание` maydoni ko'rsatiladi.
+- Tugmalar: `ОТМЕНА` / `ЗАМЕНИТЬ`. Tasdiqlash `POST /module-replacement` ga `warehouse_id`, `new_module`, ixtiyoriy `note` va `rows` yuboradi. Har korobka qatorida `package_barcode` va barcha skladdagi `barcodes`; korobkasiz guruh qatorida faqat `barcodes`.
+- **201:** `Замена сохранена: N шт` toast'i; ro'yxat va konfliktlar tozalanadi, tanlangan **modul qoladi**.
+- **422 `REPLACEMENT_CONFLICT`:** ro'yxat saqlanadi; `conflicts` dagi korobka yoki uning donasi kartada qizil chegara + ⚠ bilan belgilanadi. ⚠ bosilganda ruscha sabab ko'rinadi. Korobkasiz muammoli barcode ham sabab bilan belgilanadi.
+- **Aloqa yo'q:** `● Сервер` qizil, `Нет связи с сервером` toast'i; ro'yxat qoladi. **Offline navbat va avtomatik qayta yuborish yo'q** — foydalanuvchi aloqa tiklangach saqlashni qayta boshlaydi.
+- Sessiya (`module`, `boxes`, `loose`) diskka `session_ZAMENA` kaliti bilan saqlanadi. Ilova o'ldirilsa/qayta ochilsa ro'yxat va modul tiklanadi; muvaffaqiyatli saqlashdan keyingi bo'sh ro'yxatda ham modul tanlovi saqlanadi.
+- Продажа bilan moslik: `POST /order` javobidagi `regrouped` bo'sh bo'lmasa, `Товар уточнён по складу: N шт` toast'i ko'rsatiladi.
 
 ---
 
