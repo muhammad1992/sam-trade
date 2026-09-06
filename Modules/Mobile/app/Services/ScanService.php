@@ -71,7 +71,7 @@ class ScanService
      */
     private function scanDevice(string $barcode): array
     {
-        $device = Device::with('model')->where('barcode', $barcode)->first();
+        $device = Device::with(['model', 'package'])->where('barcode', $barcode)->first();
 
         if ($device) {
             return [
@@ -80,6 +80,7 @@ class ScanService
                 'device_id' => $device->id,
                 'barcode' => $device->barcode,
                 'factory_number' => $device->factory_number,
+                'package_barcode' => $device->package?->barcode,
                 'item_id' => $device->model_id,
                 'item_name' => $device->model?->name ?? '',
                 'units_per_package' => $device->model?->units_per_package,

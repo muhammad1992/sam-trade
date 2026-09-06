@@ -55,6 +55,7 @@ it('scans a known device', function () {
         ->assertOk()
         ->assertJsonPath('data.found', true)
         ->assertJsonPath('data.isPackage', false)
+        ->assertJsonPath('data.package_barcode', null)
         ->assertJsonPath('data.item_id', $good->id)
         ->assertJsonPath('data.units_per_package', 6);
 });
@@ -89,4 +90,62 @@ it('scans many barcodes in a batch', function () {
         ->assertJsonCount(2, 'data.results')
         ->assertJsonPath('data.results.0.found', true)
         ->assertJsonPath('data.results.1.found', false);
+});
+
+it('returns the parent box of any scanned device without expanding or changing it', function () {
+    $good = mobileGood(['units_per_package' => 6]);
+    $package = DevicePackage::create(['model_id' => $good->id, 'barcode' => 'C13A01610006827']);
+
+    foreach ([DeviceStatusEnum::InStock, DeviceStatusEnum::Reserved, DeviceStatusEnum::Sold] as $index => $status) {
+        $barcode = '02325012000'.($index + 1);
+        $device = mobileStockDevice($good->id, $barcode, $status);
+        $device->update(['device_package_id' => $package->id]);
+
+        $this->postJson('/api/mobile/v1/scan', ['barcode' => $barcode, 'mode' => 'prodaja'])
+            ->assertOk()
+            ->assertJsonPath('data.found', true)
+            ->assertJsonPath('data.isPackage', false)
+            ->assertJsonPath('data.barcode', $barcode)
+            ->assertJsonPath('data.package_barcode', $package->barcode)
+            ->assertJsonPath('data.status', $status->value)
+            ->assertJsonMissingPath('data.barcodes');
+
+        expect($device->refresh()->status)->toBe($status)
+            ->and($device->device_package_id)->toBe($package->id);
+    }
+});
+
+it('uses the current box after reassignment and returns null after detaching', function () {
+    $good = mobileGood();
+    $first = DevicePackage::create(['model_id' => $good->id, 'barcode' => 'C100']);
+    $second = DevicePackage::create(['model_id' => $good->id, 'barcode' => 'C200']);
+    $device = mobileStockDevice($good->id, '023250120001');
+
+    foreach ([$first, $second, null] as $package) {
+        $device->update(['device_package_id' => $package?->id]);
+        $this->postJson('/api/mobile/v1/scan', ['barcode' => $device->barcode])
+            ->assertOk()
+            ->assertJsonPath('data.package_barcode', $package?->barcode);
+    }
+});
+
+it('returns each devices own box in a mixed scan batch', function () {
+    $good = mobileGood();
+    $first = DevicePackage::create(['model_id' => $good->id, 'barcode' => 'C100']);
+    $second = DevicePackage::create(['model_id' => $good->id, 'barcode' => 'C200']);
+    $barcodes = ['023250120001', '023250120002', '023250120003'];
+
+    foreach ([$first, $second, null] as $index => $package) {
+        $device = mobileStockDevice($good->id, $barcodes[$index]);
+        $device->update(['device_package_id' => $package?->id]);
+    }
+
+    $this->postJson('/api/mobile/v1/scan/batch', ['barcodes' => [...$barcodes, '999'], 'mode' => 'prodaja'])
+        ->assertOk()
+        ->assertJsonCount(4, 'data.results')
+        ->assertJsonPath('data.results.0.package_barcode', 'C100')
+        ->assertJsonPath('data.results.1.package_barcode', 'C200')
+        ->assertJsonPath('data.results.2.package_barcode', null)
+        ->assertJsonPath('data.results.3.found', false)
+        ->assertJsonMissingPath('data.results.3.package_barcode');
 });
