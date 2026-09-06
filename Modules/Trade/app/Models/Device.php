@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Inventory\Models\Receipt;
 use Modules\Repair\Database\Factories\DeviceFactory;
 use Modules\Trade\Enums\DeviceStatusEnum;
@@ -66,6 +67,11 @@ class Device extends Model
     public function receipts(): BelongsToMany
     {
         return $this->belongsToMany(Receipt::class, 'receipt_devices')->withTimestamps();
+    }
+
+    public function moduleReplacements(): HasMany
+    {
+        return $this->hasMany(ModuleReplacementDevice::class);
     }
 
     /**

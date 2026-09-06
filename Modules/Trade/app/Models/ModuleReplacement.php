@@ -1,0 +1,49 @@
+<?php
+
+namespace Modules\Trade\Models;
+
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\Inventory\Models\Warehouse;
+use Modules\Trade\Enums\ModuleTypeEnum;
+use Modules\Trade\Observers\ModuleReplacementObserver;
+
+/**
+ * @property Carbon $date
+ * @property ModuleTypeEnum $new_module
+ */
+#[ObservedBy([ModuleReplacementObserver::class])]
+class ModuleReplacement extends Model
+{
+    use SoftDeletes;
+
+    protected $fillable = [
+        'date',
+        'warehouse_id',
+        'new_module',
+        'note',
+        'created_by',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'date' => 'date:Y-m-d',
+            'new_module' => ModuleTypeEnum::class,
+        ];
+    }
+
+    public function devices(): HasMany
+    {
+        return $this->hasMany(ModuleReplacementDevice::class);
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+}

@@ -12,7 +12,7 @@ class CalculateWarehouseBalanceFromDate
 {
     use AsAction;
 
-    public function handle(string|Carbon $from_date = '0001-01-01')
+    public function handle(string|Carbon $from_date = '0001-01-01'): void
     {
         if ($from_date instanceof Carbon) {
             $from_date = $from_date->format('Y-m-d');
@@ -22,23 +22,23 @@ class CalculateWarehouseBalanceFromDate
             ->where('date', '>=', $from_date)
             ->delete();
 
-        //do below with using postgres "WINDOW FUNCTION OVER (PARTITION BY cashbox_id, item_id ORDER BY date)" and "WITH"
+        // Quyidagi hisob PostgreSQL WITH va WINDOW FUNCTION orqali bajariladi.
 
-        //get previous balance (<$from_balance) from warehouse_balances where item_id=$item_id
+        // Boshlanish sanasidan oldingi oxirgi qoldiq olinadi.
 
-        //add receipts where item_id=$item_id
+        // Приход miqdori qo'shiladi.
 
-        //minus outflow where item_id=$item_id
+        // Chiqim miqdori ayiriladi.
 
-        //minus repair_used_parts where part_id=$item_id
+        // Ta'mirda ishlatilgan ehtiyot qismlar ayiriladi.
 
-        //add warehouse_transfers where to_warehouse_id=$warehouse_id and item_id=$item_id
+        // Skladga kirgan ko'chirishlar qo'shiladi.
 
-        //minus warehouse_transfers where from_warehouse_id=$warehouse_id and item_id=$item_id
+        // Skladdan chiqqan ko'chirishlar ayiriladi.
 
-        //save balances to warehouse_balances
+        // Hisoblangan qoldiqlar warehouse_balances jadvaliga yoziladi.
 
-        $query = "
+        $query = '
         WITH previous_balance AS (
             SELECT
                 warehouse_id,
@@ -92,6 +92,18 @@ class CalculateWarehouseBalanceFromDate
                      FROM order_items oi
                      INNER JOIN orders o ON oi.order_id = o.id
                      WHERE o.date >= :from_date AND o.status = 3 AND o.deleted_at IS NULL AND oi.deleted_at IS NULL
+
+                     UNION
+                     SELECT mr.date, mr.warehouse_id, mrd.from_model_id AS item_id
+                     FROM module_replacement_devices mrd
+                     INNER JOIN module_replacements mr ON mrd.module_replacement_id = mr.id
+                     WHERE mr.date >= :from_date AND mr.deleted_at IS NULL
+
+                     UNION
+                     SELECT mr.date, mr.warehouse_id, mrd.to_model_id AS item_id
+                     FROM module_replacement_devices mrd
+                     INNER JOIN module_replacements mr ON mrd.module_replacement_id = mr.id
+                     WHERE mr.date >= :from_date AND mr.deleted_at IS NULL
                 ) dates
              ),
              transactions AS (
@@ -103,7 +115,9 @@ class CalculateWarehouseBalanceFromDate
                        COALESCE(rp.amount, 0) AS repair_used,
                        COALESCE(wt_in.amount, 0) AS transfer_in,
                        COALESCE(wt_out.amount, 0) AS transfer_out,
-                       COALESCE(oi.amount, 0) AS order_items_amount
+                       COALESCE(oi.amount, 0) AS order_items_amount,
+                       COALESCE(mr_out.amount, 0) AS replacement_out,
+                       COALESCE(mr_in.amount, 0) AS replacement_in
                 FROM combinations d
 
                 LEFT JOIN (
@@ -150,6 +164,22 @@ class CalculateWarehouseBalanceFromDate
                     GROUP BY o.date, oi.warehouse_id, oi.item_id
                 ) oi ON d.date = oi.date AND d.item_id = oi.item_id AND oi.warehouse_id = d.warehouse_id
 
+                LEFT JOIN (
+                    SELECT mr.date, mr.warehouse_id, mrd.from_model_id AS item_id, COUNT(*) AS amount
+                    FROM module_replacement_devices mrd
+                    INNER JOIN module_replacements mr ON mrd.module_replacement_id = mr.id
+                    WHERE mr.deleted_at IS NULL
+                    GROUP BY mr.date, mr.warehouse_id, mrd.from_model_id
+                ) mr_out ON d.date = mr_out.date AND d.item_id = mr_out.item_id AND mr_out.warehouse_id = d.warehouse_id
+
+                LEFT JOIN (
+                    SELECT mr.date, mr.warehouse_id, mrd.to_model_id AS item_id, COUNT(*) AS amount
+                    FROM module_replacement_devices mrd
+                    INNER JOIN module_replacements mr ON mrd.module_replacement_id = mr.id
+                    WHERE mr.deleted_at IS NULL
+                    GROUP BY mr.date, mr.warehouse_id, mrd.to_model_id
+                ) mr_in ON d.date = mr_in.date AND d.item_id = mr_in.item_id AND mr_in.warehouse_id = d.warehouse_id
+
                 ORDER BY d.date, d.warehouse_id, d.item_id
              ),
              running_balance AS (
@@ -163,7 +193,8 @@ class CalculateWarehouseBalanceFromDate
                          +
                      SUM(
                          receipt - outflow - repair_used +
-                         transfer_in - transfer_out - order_items_amount
+                         transfer_in - transfer_out - order_items_amount -
+                         replacement_out + replacement_in
                      ) OVER (PARTITION BY warehouse_id, item_id ORDER BY date) as balance
                  FROM transactions
              )
@@ -174,7 +205,7 @@ class CalculateWarehouseBalanceFromDate
         DO UPDATE SET
             amount = EXCLUDED.amount,
             updated_at = NOW()
-        ";
+        ';
 
         DB::statement($query, [
             'from_date' => $from_date,
@@ -186,7 +217,7 @@ class CalculateWarehouseBalanceFromDate
 
     public string $commandDescription = 'Calculate inventory balance from a specific date';
 
-    public function asCommand(Command $command)
+    public function asCommand(Command $command): void
     {
         $this->handle(
             $command->argument('from_date') ?? '0001-01-01'
@@ -194,5 +225,4 @@ class CalculateWarehouseBalanceFromDate
 
         $command->info('Warehouses balances has been calculated successfully.');
     }
-
 }
