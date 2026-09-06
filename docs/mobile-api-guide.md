@@ -268,6 +268,133 @@ Sotuv **qoralamasi (draft)** yaratiladi: `status = PROCESSING (В обработ
 
 ---
 
+### 4.6 Замена модуля — Bearer
+
+Skladdagi (`InStock`) qurilmalarning moduli almashtiriladi. Hujjatdagi barcha qurilmalar uchun bitta yangi modul tanlanadi: `PLC`, `RF` yoki `GPRS`. Qurilma statusi o'zgarmaydi, ammo u yangi Товар'ga o'tadi va sklad qoldig'i eski Товар'dan yangi Товар'ga ko'chadi.
+
+#### `POST /module-replacement/scan`
+
+Barcode'ni almashtirish imkoniyatini tekshiradi. Oddiy `POST /scan` kontraktiga ta'sir qilmaydi.
+
+**Request:**
+```json
+{ "barcode": "021259110125", "new_module": "PLC" }
+```
+
+Korobka yoki korobkadagi dona skanlanganda butun korobka qaytadi. `expanded_from` — korobkani ochishga sabab bo'lgan qurilma barcode'i; korobkaning o'zi skanlansa `null`.
+
+**200 OK:**
+```json
+{
+  "success": true,
+  "data": {
+    "found": true,
+    "isPackage": true,
+    "barcode": "C13A0161000682",
+    "expanded_from": "021259110125",
+    "from_item_id": 36,
+    "from_item_name": "1-Фазный MA110U-GPRS",
+    "to_item_id": 41,
+    "to_item_name": "1-Фазный MA110U-PLC",
+    "new_module": "PLC",
+    "units_per_package": 10,
+    "devices": [
+      { "barcode": "021259110125", "status": 1 },
+      { "barcode": "021259110126", "status": 3 },
+      { "barcode": "021259110127", "status": 1 }
+    ],
+    "in_stock": 2,
+    "sold": 1,
+    "reserved": 0,
+    "can_replace": true,
+    "reason": null
+  }
+}
+```
+
+Korobkasiz dona uchun `isPackage=false`, `device_id`, `status`, `from_item_*`, `to_item_*`, `can_replace` va `reason` qaytadi.
+
+Topilmagan barcode:
+```json
+{ "success": true, "data": { "found": false, "isPackage": false, "barcode": "021259119999" } }
+```
+
+`can_replace=false` sabablari:
+
+| `reason` | Ma'nosi |
+|---|---|
+| `not_in_stock` | Qurilma skladda emas |
+| `reserved` | Dona sotuv uchun band |
+| `sold` | Dona sotilgan |
+| `package_reserved` | Korobkada band dona bor |
+| `same_module` | Tanlangan modul joriy Товар moduliga teng |
+| `unknown_model` | Joriy Товар modul xaritasida yo'q |
+| `no_target` | Barcode fazasi va tanlangan modul uchun maqsad Товар yo'q |
+
+#### `POST /module-replacement`
+
+Faqat skanlangan dona/korobkalarni bitta tranzaksiyada almashtiradi. Korobkaning barcha `InStock` donalari bitta hujjatda yuborilishi shart; sotilgan donalar eski Товар'da qoladi.
+
+**Request:**
+```json
+{
+  "date": "2026-09-06",
+  "warehouse_id": 1,
+  "new_module": "PLC",
+  "note": "Плановая замена",
+  "rows": [
+    {
+      "package_barcode": "C13A0161000682",
+      "barcodes": ["021259110125", "021259110127"]
+    },
+    {
+      "barcodes": ["021259110200"]
+    }
+  ]
+}
+```
+
+| Maydon | Majburiy | Izoh |
+|---|---|---|
+| `date` | yo'q | `YYYY-MM-DD`; bo'lmasa bugungi sana |
+| `warehouse_id` | yo'q | bo'lmasa asosiy sklad (`id=1`) |
+| `new_module` | **ha** | `PLC`, `RF` yoki `GPRS` |
+| `note` | yo'q | hujjat izohi |
+| `rows` | **ha** | kamida bitta qator |
+| `rows[].package_barcode` | yo'q | korobka barcode'i |
+| `rows[].barcodes` | **ha** | kamida bitta qurilma barcode'i; miqdorsiz |
+
+**201 Created:** `items` bir xil eski/yangi Товар juftligi bo'yicha guruhlanadi.
+```json
+{
+  "success": true,
+  "data": {
+    "replacement_id": 7,
+    "device_count": 3,
+    "package_count": 1,
+    "items": [
+      { "from_item_id": 36, "to_item_id": 41, "amount": 3 }
+    ]
+  }
+}
+```
+
+Biznes konflikti butun so'rovni bekor qiladi:
+```json
+{
+  "success": false,
+  "message": "Некоторые устройства нельзя заменить",
+  "code": "REPLACEMENT_CONFLICT",
+  "conflicts": [
+    { "barcode": "C13A0161000682", "reason": "partial_package" }
+  ]
+}
+```
+
+Store yuqoridagi sabablar bilan birga `not_found`, `before_receipt` va `partial_package` sabablarini ham qaytarishi mumkin. `changed_since` faqat hujjat keyinchalik admindan o'chirilayotganda ishlatiladi. Request formati noto'g'ri bo'lsa Laravel standartidagi `422 {message, errors}` ruscha xabarlar bilan qaytadi.
+
+---
+
 ## 5. Barcode turlari va scan kontrakti
 
 ### 5.1 Barcode turlari

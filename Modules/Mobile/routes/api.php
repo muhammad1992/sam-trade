@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Mobile\Http\Controllers\AuthController;
+use Modules\Mobile\Http\Controllers\ModuleReplacementController;
 use Modules\Mobile\Http\Controllers\OrderController;
 use Modules\Mobile\Http\Controllers\ReceiptController;
 use Modules\Mobile\Http\Controllers\ReferenceController;
@@ -29,6 +30,8 @@ Route::prefix('mobile/v1')->group(function () {
 
         Route::post('scan', [ScanController::class, 'scan']);
         Route::post('scan/batch', [ScanController::class, 'batch']);
+        Route::post('module-replacement/scan', [ModuleReplacementController::class, 'scan']);
+        Route::post('module-replacement', [ModuleReplacementController::class, 'store']);
 
         Route::post('receipt', [ReceiptController::class, 'store']);
         Route::post('order', [OrderController::class, 'store']);
