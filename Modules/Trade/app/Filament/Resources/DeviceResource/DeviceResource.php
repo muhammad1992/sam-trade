@@ -4,6 +4,7 @@ namespace Modules\Trade\Filament\Resources\DeviceResource;
 
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -13,8 +14,10 @@ use Modules\Inventory\Filament\Resources\ReceiptResource;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Filament\Resources\DeviceResource\Pages\ListDevices;
 use Modules\Trade\Filament\Resources\DeviceResource\Tables\DeviceTable;
+use Modules\Trade\Filament\Resources\ModuleReplacementResource\ModuleReplacementResource;
 use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 use Modules\Trade\Models\Device;
+use Modules\Trade\Models\ModuleReplacementDevice;
 
 class DeviceResource extends Resource
 {
@@ -47,6 +50,8 @@ class DeviceResource extends Resource
                 Select::make('model_id')
                     ->label('Товар')
                     ->relationship('model', 'name')
+                    ->disabled(fn (?Device $record): bool => $record !== null && $record->status !== DeviceStatusEnum::Pending)
+                    ->helperText('Товар меняется документом «Замена модуля»')
                     ->required()
                     ->searchable()
                     ->preload(),
@@ -130,6 +135,41 @@ class DeviceResource extends Resource
                             ->color('primary'),
                     ])
                     ->columns(3),
+
+                Section::make('Замена модуля')
+                    ->visible(fn (Device $record): bool => $record->moduleReplacements()
+                        ->whereHas('replacement')
+                        ->exists())
+                    ->schema([
+                        RepeatableEntry::make('active_module_replacements')
+                            ->label('')
+                            ->state(fn (Device $record) => $record->moduleReplacements()
+                                ->with(['replacement', 'fromModel', 'toModel'])
+                                ->whereHas('replacement')
+                                ->latest('id')
+                                ->get())
+                            ->columns(3)
+                            ->schema([
+                                TextEntry::make('replacement.date')
+                                    ->label('Дата')
+                                    ->date('d.m.Y'),
+
+                                TextEntry::make('model_change')
+                                    ->label('Товар')
+                                    ->state(fn (ModuleReplacementDevice $record): string => ($record->fromModel?->name ?? '—')
+                                        .' → '.($record->toModel?->name ?? '—')),
+
+                                TextEntry::make('replacement_open')
+                                    ->label('Документ')
+                                    ->state('Открыть замену')
+                                    ->url(fn (ModuleReplacementDevice $record): string => ModuleReplacementResource::getUrl(
+                                        'view',
+                                        ['record' => $record->replacement],
+                                    ))
+                                    ->openUrlInNewTab()
+                                    ->color('primary'),
+                            ]),
+                    ]),
             ]);
     }
 

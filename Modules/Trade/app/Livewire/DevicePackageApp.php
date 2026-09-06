@@ -4,10 +4,11 @@ namespace Modules\Trade\Livewire;
 
 use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
 use Ijpatricio\Mingle\Contracts\HasMingles;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
-use Modules\Trade\Models\Device;
 use Modules\Trade\Enums\DeviceStatusEnum;
+use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
 use Modules\Trade\Models\Good;
 
@@ -50,8 +51,28 @@ class DevicePackageApp extends Component implements HasMingles
         }
 
         try {
-            DB::transaction(function () use ($data) {
-                $modelId = $data['model_id'];
+            $conflict = DB::transaction(function () use ($data): ?array {
+                $modelId = (int) $data['model_id'];
+                $barcodes = collect($data['devices'] ?? [])
+                    ->pluck('barcode')
+                    ->filter()
+                    ->unique()
+                    ->values();
+                /** @var Collection<string, Device> $existingDevices */
+                $existingDevices = Device::query()
+                    ->whereIn('barcode', $barcodes)
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('barcode');
+
+                foreach ($existingDevices as $device) {
+                    if ((int) $device->model_id !== $modelId) {
+                        return [
+                            'success' => false,
+                            'message' => "Устройство $device->barcode относится к другому товару",
+                        ];
+                    }
+                }
 
                 if (! empty($data['package_id'])) {
                     // Edit
@@ -81,22 +102,39 @@ class DevicePackageApp extends Component implements HasMingles
                         continue;
                     }
 
-                    Device::updateOrCreate(
-                        ['barcode' => $deviceData['barcode']],
-                        [
+                    $device = $existingDevices->get($deviceData['barcode']);
+
+                    if ($device === null) {
+                        $device = Device::create([
+                            'barcode' => $deviceData['barcode'],
                             'factory_number' => $deviceData['factory_number'] ?? $deviceData['barcode'],
                             'model_id' => $modelId,
                             'device_package_id' => $package->id,
                             'status' => DeviceStatusEnum::InStock,
-                        ]
-                    );
+                        ]);
+                        $existingDevices->put($device->barcode, $device);
+
+                        continue;
+                    }
+
+                    $device->update([
+                        'factory_number' => $deviceData['factory_number'] ?? $deviceData['barcode'],
+                        'device_package_id' => $package->id,
+                        'status' => DeviceStatusEnum::InStock,
+                    ]);
                 }
+
+                return null;
             });
+
+            if ($conflict !== null) {
+                return $conflict;
+            }
 
             $message = ! empty($data['package_id']) ? 'Коробка обновлена!' : 'Коробка создана!';
 
             return ['success' => true, 'message' => $message];
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return ['success' => false, 'message' => 'Ошибка: '.$e->getMessage()];
         }
     }
