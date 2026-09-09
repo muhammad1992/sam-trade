@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Inventory\Models\WarehouseBalance;
@@ -29,6 +30,13 @@ function statusTestOrder(): Order
         'warehouse_id' => Warehouse::factory()->create()->id,
         'status' => OrderStatusesEnum::PROCESSING,
     ]));
+}
+
+function orderOperations(Order $order): Builder
+{
+    return DeviceStatusOperation::query()
+        ->where('source_type', $order->getMorphClass())
+        ->where('source_id', $order->id);
 }
 
 it('confirms availability independently from quantity for every status', function (DeviceStatusEnum $initial) {
@@ -182,4 +190,59 @@ it('does not create an unresolvable registry entry through the legacy repair mod
     expect(fn () => Modules\Repair\Models\Device::create(['factory_number' => 'unknown', 'model_id' => $good->id]))
         ->toThrow(ValidationException::class);
     expect(Device::query()->count())->toBe(0);
+});
+
+it('rewinds the reservation when nothing happened to the device after the order', function () {
+    $device = Device::factory()->create(['status' => DeviceStatusEnum::InStock]);
+    $order = statusTestOrder();
+    $this->statuses->reserve($device, $order, 'reserve');
+    $this->statuses->sell($device, $order, 'sell');
+
+    $this->statuses->detachFromOrder($order, [$device->id], 'order-selection-removed');
+
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::InStock)
+        ->and($device->fresh()->active_order_id)->toBeNull()
+        ->and(orderOperations($order)->whereNull('cancelled_at')->count())->toBe(0)
+        ->and(DeviceStatusOperation::query()->where('device_id', $device->id)
+            ->where('operation_type', 'release')->count())->toBe(0);
+});
+
+it('releases a device forward when a later document already changed it', function () {
+    $good = GoodFactory::new()->create();
+    $device = Device::factory()->create(['status' => DeviceStatusEnum::InStock]);
+    $order = statusTestOrder();
+    $this->statuses->reserve($device, $order, 'reserve');
+    $sale = $this->statuses->sell($device, $order, 'sell');
+
+    // Sotuvdan keyin qurilma boshqa hujjat bilan o'zgargan: orqaga o'rash uni bekor qilib yuborardi.
+    $confirmation = StockConfirmation::factory()->create();
+    $this->statuses->recordPlacement($device, $confirmation, 'model-changed', $device->device_package_id, $good->id);
+
+    expect(fn () => $this->statuses->cancelSource($order, [$device->id]))->toThrow(ValidationException::class);
+
+    $this->statuses->detachFromOrder($order, [$device->id], 'order-selection-removed');
+
+    expect($device->fresh()->model_id)->toBe($good->id)
+        ->and($device->fresh()->status)->toBe(DeviceStatusEnum::InStock)
+        ->and($device->fresh()->active_order_id)->toBeNull()
+        ->and($device->fresh()->currentStatusOperation->operation_type)->toBe('release')
+        ->and($sale->fresh()->cancellation_reason)->toBe('order-selection-removed')
+        ->and(orderOperations($order)->whereNull('cancelled_at')->pluck('operation_type')->all())->toBe(['release']);
+});
+
+it('keeps a device owned by another order when it is detached from an old one', function () {
+    $device = Device::factory()->create(['status' => DeviceStatusEnum::InStock]);
+    $old = statusTestOrder();
+    $this->statuses->reserve($device, $old, 'reserve');
+    $this->statuses->sell($device, $old, 'sell');
+    $this->statuses->adjust($device, DeviceStatusEnum::InStock, $device, 'manual');
+
+    $current = statusTestOrder();
+    $this->statuses->reserve($device, $current, 'reserve');
+
+    $this->statuses->detachFromOrder($old, [$device->id], 'order-selection-removed');
+
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::Reserved)
+        ->and($device->fresh()->active_order_id)->toBe($current->id)
+        ->and(orderOperations($old)->whereNull('cancelled_at')->pluck('operation_type')->all())->toBe(['release']);
 });

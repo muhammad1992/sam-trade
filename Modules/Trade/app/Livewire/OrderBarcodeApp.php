@@ -312,7 +312,7 @@ class OrderBarcodeApp extends Component implements HasMingles
                 if ($order !== null) {
                     $removedDeviceIds = array_values(array_diff($previousDeviceIds, $devicesByBarcode->modelKeys()));
                     if ($removedDeviceIds !== []) {
-                        $statusService->cancelSource($order, $removedDeviceIds, 'order-selection-removed');
+                        $statusService->detachFromOrder($order, $removedDeviceIds, 'order-selection-removed');
                     }
                     $order->update($orderData);
                     $order->items()->delete();

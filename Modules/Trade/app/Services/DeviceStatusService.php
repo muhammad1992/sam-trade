@@ -3,7 +3,10 @@
 namespace Modules\Trade\Services;
 
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Enums\OrderStatusesEnum;
@@ -155,51 +158,151 @@ class DeviceStatusService
     public function cancelSource(Model $source, ?array $deviceIds = null, string $reason = 'cancelled', ?array $operationIds = null): void
     {
         $source->getConnection()->transaction(function () use ($source, $deviceIds, $reason, $operationIds): void {
-            $sourceQuery = DeviceStatusOperation::query()
-                ->where('source_type', $source->getMorphClass())
-                ->where('source_id', $source->getKey())
-                ->where('operation_type', '!=', 'legacy_baseline')
+            $sourceQuery = $this->sourceOperations($source)
                 ->when($operationIds !== null, fn ($query) => $query->whereKey($operationIds));
             $ids = $deviceIds ?? (clone $sourceQuery)->whereNull('cancelled_at')->pluck('device_id')->all();
             $devices = Device::query()->whereKey(array_unique($ids))->orderBy('id')->lockForUpdate()->get();
             $reversals = [];
 
             foreach ($devices as $device) {
-                $history = (clone $sourceQuery)->where('device_id', $device->id)->get();
-                if ($history->isEmpty()) {
-                    $this->fail("Для устройства {$device->barcode} нет истории до этого документа. Требуется проверка старых данных.");
-                }
-                $active = $history->whereNull('cancelled_at');
+                $active = $this->activeSourceHistory($device, clone $sourceQuery);
                 if ($active->isEmpty()) {
                     continue;
                 }
 
-                $remaining = $active->keyBy('id');
-                $operation = $device->currentStatusOperation;
-                $path = [];
-                while ($operation && $remaining->has($operation->id)) {
-                    $path[] = $operation;
-                    $remaining->forget($operation->id);
-                    $operation = $operation->previousOperation;
-                }
-                if ($remaining->isNotEmpty()) {
+                $path = $this->rewindPath($device, $active);
+                if ($path === null) {
                     $this->fail("Устройство {$device->barcode}: сначала отмените последующее действие.");
                 }
                 $reversals[] = [$device, $path];
             }
 
             foreach ($reversals as [$device, $path]) {
-                foreach ($path as $operation) {
-                    $operation->update([
-                        'cancelled_at' => now(),
-                        'cancelled_by' => auth()->id(),
-                        'cancellation_reason' => $reason,
-                    ]);
-                }
-                $earliest = $path[array_key_last($path)];
-                $this->persist($device, $earliest->before_state, $earliest->previous_operation_id);
+                $this->rewind($device, $path, $reason);
             }
         });
+    }
+
+    /**
+     * Qurilmalarni buyurtmadan chiqarish.
+     *
+     * Iloji bo'lsa tarix orqaga o'raladi (`cancelSource` bilan bir xil). Agar
+     * buyurtmadan keyin qurilmaga boshqa hujjatlar tegib ketgan bo'lsa (modul
+     * almashtirish, kirim, qo'lda tuzatish), orqaga o'rash o'sha hujjatlarning
+     * o'zgarishlarini jimgina bekor qilib yuborardi — bunday holatda tarix
+     * saqlanadi va oldinga `release` operatsiyasi qo'shiladi.
+     *
+     * @param  list<int>  $deviceIds
+     */
+    public function detachFromOrder(Order $order, array $deviceIds, string $reason = 'order-detached'): void
+    {
+        $order->getConnection()->transaction(function () use ($order, $deviceIds, $reason): void {
+            $devices = Device::query()->whereKey(array_unique($deviceIds))->orderBy('id')->lockForUpdate()->get();
+            $operationKey = 'order-release:'.Str::uuid();
+
+            foreach ($devices as $device) {
+                $active = $this->activeSourceHistory($device, $this->sourceOperations($order));
+                if ($active->isEmpty()) {
+                    continue;
+                }
+
+                $path = $this->rewindPath($device, $active);
+
+                if ($path !== null) {
+                    $this->rewind($device, $path, $reason);
+
+                    continue;
+                }
+
+                $this->release($device, $order, $operationKey, $reason);
+            }
+        });
+    }
+
+    /**
+     * Buyurtmadan chiqarishni oldinga yozib qo'yadi: joriy holat (Товар, коробка,
+     * kirim manbai) tegilmaydi, faqat qurilma shu buyurtmaga bog'liq bo'lsa
+     * skladga qaytariladi.
+     */
+    private function release(Device $device, Order $order, string $operationKey, string $reason): void
+    {
+        $operation = $this->apply($device, $order, $operationKey, 'release', function (Device $locked, array $state) use ($order): array {
+            if (in_array($locked->status, [DeviceStatusEnum::Reserved, DeviceStatusEnum::Sold], true)
+                && (int) $locked->active_order_id === $order->id) {
+                $state['status'] = DeviceStatusEnum::InStock->value;
+                $state['active_order_id'] = null;
+            }
+
+            return $state;
+        });
+
+        $this->sourceOperations($order)
+            ->where('device_id', $device->id)
+            ->whereKeyNot($operation->id)
+            ->whereNull('cancelled_at')
+            ->update([
+                'cancelled_at' => now(),
+                'cancelled_by' => auth()->id(),
+                'cancellation_reason' => $reason,
+            ]);
+    }
+
+    private function sourceOperations(Model $source): Builder
+    {
+        return DeviceStatusOperation::query()
+            ->where('source_type', $source->getMorphClass())
+            ->where('source_id', $source->getKey())
+            ->where('operation_type', '!=', 'legacy_baseline');
+    }
+
+    /** @return Collection<int, DeviceStatusOperation> */
+    private function activeSourceHistory(Device $device, Builder $sourceQuery): Collection
+    {
+        $history = $sourceQuery->where('device_id', $device->id)->get();
+
+        if ($history->isEmpty()) {
+            $this->fail("Для устройства {$device->barcode} нет истории до этого документа. Требуется проверка старых данных.");
+        }
+
+        return $history->whereNull('cancelled_at');
+    }
+
+    /**
+     * Hujjat operatsiyalari qurilma zanjirining eng ustida turgan bo'lsa, ularni
+     * oxirgisidan boshlab qaytarish yo'lini beradi. Ustida boshqa hujjatning
+     * operatsiyasi bo'lsa — `null`.
+     *
+     * @param  Collection<int, DeviceStatusOperation>  $active
+     * @return list<DeviceStatusOperation>|null
+     */
+    private function rewindPath(Device $device, Collection $active): ?array
+    {
+        $remaining = $active->keyBy('id');
+        $operation = $device->currentStatusOperation;
+        $path = [];
+
+        while ($operation && $remaining->has($operation->id)) {
+            $path[] = $operation;
+            $remaining->forget($operation->id);
+            $operation = $operation->previousOperation;
+        }
+
+        return $remaining->isEmpty() ? $path : null;
+    }
+
+    /** @param list<DeviceStatusOperation> $path */
+    private function rewind(Device $device, array $path, string $reason): void
+    {
+        foreach ($path as $operation) {
+            $operation->update([
+                'cancelled_at' => now(),
+                'cancelled_by' => auth()->id(),
+                'cancellation_reason' => $reason,
+            ]);
+        }
+
+        $earliest = $path[array_key_last($path)];
+        $this->persist($device, $earliest->before_state, $earliest->previous_operation_id);
     }
 
     public function rebuild(Device $device): Device

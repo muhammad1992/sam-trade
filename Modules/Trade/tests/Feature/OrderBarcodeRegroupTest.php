@@ -258,7 +258,7 @@ it('does not reactivate a historical sold device during a web order edit', funct
         ->and($device->statusOperations()->count())->toBe($historyCount);
 });
 
-it('rejects removing a previously selected serial after a later confirmation', function () {
+it('releases a previously selected serial after a later confirmation instead of rewinding it', function () {
     $warehouse = Warehouse::factory()->create();
     $good = barcodeRegroupGood('Счётчик', 3000, Currency::UZS_ID);
     $device = Device::query()->create([
@@ -276,8 +276,15 @@ it('rejects removing a previously selected serial after a later confirmation', f
     $payload['items'][0]['barcodes'] = '';
 
     Livewire::test(OrderBarcodeApp::class)->call('save', $payload)
-        ->assertReturned(fn (array $result): bool => $result['success'] === false);
+        ->assertReturned(fn (array $result): bool => $result['success'] === true);
+
+    $operations = $device->statusOperations()->orderBy('id')->get();
 
     expect($device->fresh()->status)->toBe(DeviceStatusEnum::InStock)
-        ->and($order->items()->sole()->devices()->pluck('devices.id')->all())->toBe([$device->id]);
+        ->and($device->fresh()->active_order_id)->toBeNull()
+        ->and($order->items()->sole()->devices()->pluck('devices.id')->all())->toBe([])
+        ->and($operations->last()->operation_type)->toBe('release')
+        ->and($confirmation->statusOperations()->whereNull('cancelled_at')->count())->toBe(1)
+        ->and($operations->where('source_id', $order->id)->whereNull('cancelled_at')
+            ->pluck('operation_type')->values()->all())->toBe(['release']);
 });
