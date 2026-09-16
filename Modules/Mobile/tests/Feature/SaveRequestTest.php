@@ -6,6 +6,7 @@ use Modules\Cash\Models\Currency;
 use Modules\Inventory\Models\Receipt;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Inventory\Models\WarehouseBalance;
+use Modules\Mobile\Models\MobileSaveRequest;
 use Modules\Mobile\Services\OrderDraftService;
 use Modules\Mobile\Services\ReceiptService;
 use Modules\Trade\Enums\DeviceStatusEnum;
@@ -35,6 +36,47 @@ beforeEach(function () {
     $this->good = mobileGood(['price' => 2000, 'currency_id' => Currency::UZS_ID]);
     $this->device = mobileStockDevice($this->good->id, '021250910001');
 });
+
+it('stores the validated request payload and keeps it unchanged on retries', function (string $operation) {
+    $data = mobileSaveRequestPayload($operation, $this->warehouse->id, $this->good->id, [$this->device->barcode]);
+    if ($operation === 'receipt') {
+        $data['rows'][0]['package_barcode'] = 'C-SAVED-PAYLOAD';
+    } else {
+        $data['customer_id'] = null;
+        $data['note'] = 'Сканирование: 2 dona';
+    }
+    $payload = [...$data, 'request_key' => (string) Str::uuid(), 'client_debug' => 'not validated'];
+    $saved = $this->postJson('/api/mobile/v1/'.$operation, $payload)->assertCreated()->json();
+    $request = MobileSaveRequest::query()->sole();
+
+    expect($request->payload)->toEqual($data)
+        ->and($request->payload_hash)->toBe(hash('sha256', json_encode($request->payload, JSON_THROW_ON_ERROR)))
+        ->and($request->request_key)->toBe($payload['request_key']);
+
+    $this->postJson('/api/mobile/v1/'.$operation, $payload)->assertCreated()->assertExactJson($saved);
+    $payload[$operation === 'receipt' ? 'rows' : 'items'][0]['amount'] = 3;
+    $this->postJson('/api/mobile/v1/'.$operation, $payload)
+        ->assertUnprocessable()->assertJsonValidationErrors('request_key');
+
+    expect($request->fresh()->payload)->toEqual($data);
+    $this->assertDatabaseCount('mobile_save_requests', 1);
+})->with(['receipt', 'order']);
+
+it('replays legacy saved requests whose original payload was not stored', function (string $operation) {
+    $payload = [
+        ...mobileSaveRequestPayload($operation, $this->warehouse->id, $this->good->id, [$this->device->barcode]),
+        'request_key' => (string) Str::uuid(),
+    ];
+    $saved = $this->postJson('/api/mobile/v1/'.$operation, $payload)->assertCreated()->json();
+    $request = MobileSaveRequest::query()->sole();
+    $request->update(['payload' => null]);
+
+    $this->postJson('/api/mobile/v1/'.$operation, $payload)->assertCreated()->assertExactJson($saved);
+
+    expect($request->fresh()->payload)->toBeNull()
+        ->and(Receipt::query()->count() + Order::query()->count())->toBe(1);
+    $this->assertDatabaseCount('mobile_save_requests', 1);
+})->with(['receipt', 'order']);
 
 it('replays a saved receipt without adding stock or overwriting a later reservation', function () {
     $payload = [
@@ -200,6 +242,8 @@ it('rolls back the result and document together so a failed request key can be r
     expect(Receipt::query()->count() + Order::query()->count())->toBe(1)
         ->and(DeviceStatusOperation::query()
             ->where('operation_type', $operation === 'receipt' ? 'receipt' : 'reservation')->count())->toBe(1);
+    unset($payload['request_key']);
+    expect(MobileSaveRequest::query()->sole()->payload)->toEqual($payload);
     $this->assertDatabaseCount('mobile_save_requests', 1);
 })->with(['receipt', 'order']);
 

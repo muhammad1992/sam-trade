@@ -72,10 +72,13 @@ it('replays the committed result when concurrent requests claim the same key', f
             return $result;
         });
         $process->wait();
+        $storedPayload = $data;
+        unset($storedPayload['request_key']);
 
         expect($process->isSuccessful())->toBeTrue($process->getErrorOutput())
             ->and($process->getOutput())->toContain('result:'.json_encode($result, JSON_THROW_ON_ERROR))
             ->and(MobileSaveRequest::query()->count())->toBe(1)
+            ->and(MobileSaveRequest::query()->sole()->payload)->toEqual($storedPayload)
             ->and(Receipt::query()->count() + Order::query()->count())->toBe(1)
             ->and(DeviceStatusOperation::query()->where('operation_type', $operation === 'receipt' ? 'receipt' : 'reservation')->count())->toBe(1);
     } finally {

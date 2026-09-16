@@ -232,11 +232,17 @@ qoldiq yoki qurilma holati amali yaratilmaydi. Bir vaqtda kelgan takrorlar ham D
 cheklovi bilan shu natijaga birlashtiriladi. Kalit boshqa payload bilan kelsa
 `422 errors.request_key`, boshqa foydalanuvchiga tegishli bo'lsa `403` qaytadi.
 Natija va hujjat bir tranzaksiyada saqlanadi: xatoda ikkalasi ham rollback bo'ladi.
+`mobile_save_requests.payload` ichida validatsiyadan o'tgan request tarkibi JSON sifatida
+saqlanadi (sklad, mijoz, qatorlar, quti/barcode'lar va boshqa ruxsat etilgan maydonlar).
+`request_key` alohida ustunda; `payload_hash` aynan saqlangan payload'dan olinadi.
+Retry yoki kalit ziddiyati oldingi payload'ni almashtirmaydi. Payload ustuni qo'shilishidan
+oldingi yozuvlarda u `null` qoladi; ular hash va javob orqali qayta ishlashda davom etadi.
 Network/5xx javobida aynan shu kalit va payload bilan qayta yuborish kerak; tarkib,
 sklad yoki mijoz o'zgarsa yangi kalit beriladi. Kalitsiz yoki `null` kalitli eski
 client so'rovlari qabul qilinadi, ammo takroriy yozuvdan himoyalanmaydi.
 
-Bu himoya uchun `2026_09_16_163935_create_mobile_save_requests_table.php` migration'i
+Bu himoya uchun `2026_09_16_163935_create_mobile_save_requests_table.php` va
+`2026_09_16_165807_add_payload_to_mobile_save_requests_table.php` migration'lari
 bajarilishi kerak. Katta saqlashlar uchun Octane bajarish limiti
 `OCTANE_MAX_EXECUTION_TIME` orqali sozlanadi (default `120` soniya, barcha so'rovlarga).
 RoadRunner bu limitni server boshlanishida oladi: config cache yangilangach master
