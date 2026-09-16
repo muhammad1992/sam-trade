@@ -261,9 +261,65 @@ yozuv bo'ladi. Biznes rollback'i bu yozuvni o'chirmaydi.
   yozishda DB xatosi bo'lsa u report qilinadi, asl HTTP javob va oldingi raw yozuv saqlanadi.
 
 Request tarkibi faqat middleware yozadigan `mobile_save_request_attempts.raw_body`
-ustunida saqlanadi. Jurnal katta body'ni qisqartirmaydi va avtomatik tozalanmaydi.
+ustunida saqlanadi. Jurnal katta body'ni qisqartirmaydi; hajm limiti oshganda eski
+urinishlar quyidagi jadval bo'yicha tozalanadi.
 Jurnal ishga tushishidan oldingi so'rovlarning asl body'sini orqaga qarab tiklab
 bo'lmaydi. `Authorization` header'i yozilmaydi.
+
+**Jurnalni hajm bo'yicha tozalash:** scheduler har kuni O'zbekiston vaqti bilan
+soat 02:00 da (`Asia/Tashkent`, `0 2 * * *`)
+`mobile:prune-save-request-attempts` buyrug'ini bajaradi. Jurnal hajmi 100 MBdan
+oshsa, eng eski `created_at`, so'ng `id` tartibida limitgacha yetarli yozuvlar
+o'chiriladi; har bir o'chirishda ko'pi bilan 500 yozuv olinadi. Body'lar PHP
+xotirasiga yuklanmaydi. `mobile_save_requests` kalitlari va natijalari tozalanmaydi,
+shuning uchun jurnal o'chirilgandan keyin ham eski retry himoyasi ishlaydi.
+
+```dotenv
+MOBILE_SAVE_REQUEST_ATTEMPTS_MAX_MB=100
+```
+
+Bu qiymat `mobile.request_attempts.max_size_mb` konfiguratsiyasiga yuklanadi.
+Jadval `dailyAt('02:00')->timezone('Asia/Tashkent')` orqali belgilangan.
+1 MB = 1 048 576
+bayt. Hajm SQL orqali saqlangan `raw_body`, `response_body`, `exception_class`,
+`exception_message`, `content_type`, `operation`, `raw_body_encoding` va UUIDning
+matn ko'rinishidagi baytlari yig'indisidan hisoblanadi. Base64 body uchun saqlangan
+base64 matn hajmi olinadi. Indeks, qatorning ichki tuzilishi va diskda ajratilgan
+bo'sh joy bu limitga kirmaydi. PostgreSQL oddiy `DELETE`dan keyin disk faylini darhol
+kichraytirmasligi mumkin; bo'shagan joy keyingi yozuvlarga qayta ishlatiladi.
+
+Oxirgi 7 kunda yaratilgan barcha urinishlar, jumladan javobi yozilmaganlari ham,
+saqlanadi. Tozalash vaqtidan roppa-rosa 7 kun oldingi chegara ham saqlanadi;
+faqat undan oldin yaratilgan yozuvlar, jumladan tugallanmaganlari o'chirilishi mumkin.
+Bu minimal bir haftalik saqlash muddati qat'iy, env orqali o'zgarmaydi.
+Buyruq boshida hajm bir marta o'lchanadi; yangi trafik keyingi ishga tushishda
+hisobga olinadi. Shu sabab oxirgi 7 kunning o'zi limitdan ortiq joy olsa, limit
+vaqtincha oshishi mumkin; o'chirishga yaroqli yozuv qolmasa buyruq ogohlantirish
+chiqarib tugaydi. Bu qat'iy disk kvotasi emas.
+
+Buyruq standart cache orqali parallel bajarilishdan himoyalangan; schedulerda ham
+`withoutOverlapping()` ishlatiladi. Bir nechta server bo'lsa, ular umumiy `database`
+yoki `redis` cache'dan foydalanishi kerak. Qo'lda bajarish ham shu himoyadan o'tadi
+va sozlangan limitga muvofiq yozuvlarni **haqiqatan o'chiradi**:
+
+```sh
+php artisan mobile:prune-save-request-attempts
+```
+
+Avtomatik ishga tushishi uchun serverda Laravel scheduler ishlashi kerak. Masalan,
+quyidagi cron Laravelni har daqiqada chaqiradi (`/path/to/sam-trade` ni haqiqiy
+backend katalogiga almashtiring); jurnal tozalash faqat belgilangan 02:00 da ishlaydi:
+
+```cron
+* * * * * cd /path/to/sam-trade && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Deployda `(created_at, id)` indeksini qo'shadigan
+`2026_09_16_173206_add_created_at_index_to_mobile_save_request_attempts_table.php`
+migration'ini bajaring, env sozlamalarini kiriting va `php artisan config:cache`
+bilan konfiguratsiyani yangilang.
+`php artisan schedule:list` bilan ro'yxatdan o'tgan jadvalni ko'rish mumkin.
+Production cron va migration bu lokal o'zgarish doirasida bajarilmagan.
 
 Oxirgi xato yoki javobi hali yozilmagan urinishlarni PostgreSQL'da ko'rish:
 

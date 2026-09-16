@@ -3,6 +3,7 @@
 namespace Modules\Mobile\Providers;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Modules\Mobile\Console\PruneSaveRequestAttempts;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class MobileServiceProvider extends ModuleServiceProvider
@@ -22,7 +23,7 @@ class MobileServiceProvider extends ModuleServiceProvider
      *
      * @var string[]
      */
-    // protected array $commands = [];
+    protected array $commands = [PruneSaveRequestAttempts::class];
 
     /**
      * Provider classes to register.
@@ -34,13 +35,11 @@ class MobileServiceProvider extends ModuleServiceProvider
         RouteServiceProvider::class,
     ];
 
-    /**
-     * Define module schedules.
-     *
-     * @param  $schedule
-     */
-    // protected function configureSchedules(Schedule $schedule): void
-    // {
-    //     $schedule->command('inspire')->hourly();
-    // }
+    protected function configureSchedules(Schedule $schedule): void
+    {
+        $schedule->command(PruneSaveRequestAttempts::class)
+            ->dailyAt('02:00')
+            ->timezone('Asia/Tashkent')
+            ->withoutOverlapping();
+    }
 }
