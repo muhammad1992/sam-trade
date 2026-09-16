@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -179,7 +180,7 @@ class DeviceStatusService
             }
 
             foreach (array_chunk($rows, 500) as $chunk) {
-                Device::query()->insertOrIgnore($chunk);
+                $this->insertUnlessBarcodeExists($chunk);
             }
 
             $devices = Device::query()->whereIn('barcode', $barcodes)->orderBy('id')->lockForUpdate()->get();
@@ -196,6 +197,23 @@ class DeviceStatusService
         }
 
         return $devices;
+    }
+
+    /**
+     * Only a concurrent registration of the same barcode may be skipped; any other
+     * constraint violation, such as a stale devices_id_seq, must surface as an error.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     */
+    private function insertUnlessBarcodeExists(array $rows): void
+    {
+        $query = Device::query()->toBase();
+        $grammar = $query->getGrammar();
+
+        $query->getConnection()->affectingStatement(
+            $grammar->compileInsert($query, $rows).' on conflict ('.$grammar->columnize(['barcode']).') do nothing',
+            $query->cleanBindings(Arr::flatten($rows, 1)),
+        );
     }
 
     /** @param EloquentCollection<int, Device> $devices */

@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Inventory\Models\Warehouse;
@@ -182,7 +183,7 @@ it('rolls back an entire receipt batch when a device does not match its factory 
         ->and(DeviceStatusOperation::query()->count())->toBe(0);
 })->with(['factory number', 'device model', 'package model', 'existing package']);
 
-it('fails atomically when registration conflicts with a different database identity', function (): void {
+it('reports a primary key conflict during registration instead of hiding it', function (): void {
     $good = GoodFactory::new()->make();
     $good->id = 11;
     $good->save();
@@ -194,7 +195,7 @@ it('fails atomically when registration conflicts with a different database ident
         DB::statement("SELECT setval(pg_get_serial_sequence('devices', 'id'), ?, false)", [$existing->id]);
 
         expect(fn () => $this->statuses->receiveBatch(['023260000002' => null], $good->id, $source, 'batch'))
-            ->toThrow(ValidationException::class, 'Не удалось зарегистрировать устройство 023260000002.');
+            ->toThrow(UniqueConstraintViolationException::class, 'devices_pkey');
         expect(Device::query()->count())->toBe(1)
             ->and(DeviceStatusOperation::query()->count())->toBe(0)
             ->and($existing->fresh()->status)->toBe(DeviceStatusEnum::Pending);
