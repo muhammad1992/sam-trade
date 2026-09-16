@@ -232,11 +232,11 @@ qoldiq yoki qurilma holati amali yaratilmaydi. Bir vaqtda kelgan takrorlar ham D
 cheklovi bilan shu natijaga birlashtiriladi. Kalit boshqa payload bilan kelsa
 `422 errors.request_key`, boshqa foydalanuvchiga tegishli bo'lsa `403` qaytadi.
 Natija va hujjat bir tranzaksiyada saqlanadi: xatoda ikkalasi ham rollback bo'ladi.
-`mobile_save_requests.payload` ichida validatsiyadan o'tgan request tarkibi JSON sifatida
-saqlanadi (sklad, mijoz, qatorlar, quti/barcode'lar va boshqa ruxsat etilgan maydonlar).
-`request_key` alohida ustunda; `payload_hash` aynan saqlangan payload'dan olinadi.
-Retry yoki kalit ziddiyati oldingi payload'ni almashtirmaydi. Payload ustuni qo'shilishidan
-oldingi yozuvlarda u `null` qoladi; ular hash va javob orqali qayta ishlashda davom etadi.
+`mobile_save_requests` faqat idempotentlik ma'lumotlarini saqlaydi: `operation`,
+`request_key`, `created_by`, `payload_hash` va `result`. Request tarkibi bu jadvalda
+saqlanmaydi. `payload_hash` validatsiyadan o'tgan tarkibdan, `request_key` chiqarib
+tashlangach hisoblanadi; retry/ziddiyat tekshiruvi shu hashga tayanadi. Payload ustunini
+olib tashlash eski kalit, hash va javoblarni o'zgartirmaydi, eski retry'lar ham ishlaydi.
 Network/5xx javobida aynan shu kalit va payload bilan qayta yuborish kerak; tarkib,
 sklad yoki mijoz o'zgarsa yangi kalit beriladi. Kalitsiz yoki `null` kalitli eski
 client so'rovlari qabul qilinadi, ammo takroriy yozuvdan himoyalanmaydi.
@@ -260,9 +260,10 @@ yozuv bo'ladi. Biznes rollback'i bu yozuvni o'chirmaydi.
 - Birinchi jurnal yozuvi DBga yozilmasa biznes saqlash boshlanmaydi. Javobni jurnalga
   yozishda DB xatosi bo'lsa u report qilinadi, asl HTTP javob va oldingi raw yozuv saqlanadi.
 
-Jurnal katta body'ni qisqartirmaydi va avtomatik tozalanmaydi. U idempotentlik uchun
-`mobile_save_requests.payload` ichidagi validatsiyalangan tarkibdan mustaqil; eski
-so'rovlarning asl body'sini orqaga qarab tiklab bo'lmaydi. `Authorization` header'i yozilmaydi.
+Request tarkibi faqat middleware yozadigan `mobile_save_request_attempts.raw_body`
+ustunida saqlanadi. Jurnal katta body'ni qisqartirmaydi va avtomatik tozalanmaydi.
+Jurnal ishga tushishidan oldingi so'rovlarning asl body'sini orqaga qarab tiklab
+bo'lmaydi. `Authorization` header'i yozilmaydi.
 
 Oxirgi xato yoki javobi hali yozilmagan urinishlarni PostgreSQL'da ko'rish:
 
@@ -290,9 +291,13 @@ o'qish uchun `raw_body` ustunini to'g'ridan-to'g'ri ochish mumkin; aynan asl bod
 bo'lsa JSON'ni qayta formatlamang.
 
 Bu himoya va jurnal uchun `2026_09_16_163935_create_mobile_save_requests_table.php`,
-`2026_09_16_165807_add_payload_to_mobile_save_requests_table.php` va
-`2026_09_16_170656_create_mobile_save_request_attempts_table.php` migration'lari
-bajarilishi kerak. Katta saqlashlar uchun Octane bajarish limiti
+`2026_09_16_165807_add_payload_to_mobile_save_requests_table.php`,
+`2026_09_16_170656_create_mobile_save_request_attempts_table.php` va
+`2026_09_16_172422_drop_payload_from_mobile_save_requests_table.php` migration'lari
+bajarilishi kerak. Oxirgi migration ledgerdagi `payload` ustuni va undagi eski
+validatsiyalangan nusxalarni olib tashlaydi; kalitlar, hashlar, javoblar va middleware
+jurnali saqlanadi. Rollback ustunni qayta yaratadi, o'chirilgan qiymatlarni tiklamaydi.
+Katta saqlashlar uchun Octane bajarish limiti
 `OCTANE_MAX_EXECUTION_TIME` orqali sozlanadi (default `120` soniya, barcha so'rovlarga).
 RoadRunner bu limitni server boshlanishida oladi: config cache yangilangach master
 processni qayta ishga tushirish kerak, faqat `octane:reload` yetarli emas. Proksi

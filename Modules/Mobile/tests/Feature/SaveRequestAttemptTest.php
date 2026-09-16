@@ -70,7 +70,7 @@ it('records the exact incoming body before trimming and validated field filterin
         ->and($attempt->exception_class)->toBeNull()
         ->and($attempt->exception_message)->toBeNull()
         ->and($attempt->completed_at)->not->toBeNull()
-        ->and(MobileSaveRequest::query()->sole()->payload)->not->toHaveKey('client_debug');
+        ->and(MobileSaveRequest::query()->sole()->getAttributes())->not->toHaveKey('payload');
 })->with(['receipt', 'order']);
 
 it('keeps bodies rejected by validation even without a usable request key', function (string $operation, ?string $requestKey) {

@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Modules\Cash\Models\Currency;
@@ -37,7 +39,7 @@ beforeEach(function () {
     $this->device = mobileStockDevice($this->good->id, '021250910001');
 });
 
-it('stores the validated request payload and keeps it unchanged on retries', function (string $operation) {
+it('stores only the payload hash and result in the retry ledger', function (string $operation) {
     $data = mobileSaveRequestPayload($operation, $this->warehouse->id, $this->good->id, [$this->device->barcode]);
     if ($operation === 'receipt') {
         $data['rows'][0]['package_barcode'] = 'C-SAVED-PAYLOAD';
@@ -49,31 +51,40 @@ it('stores the validated request payload and keeps it unchanged on retries', fun
     $saved = $this->postJson('/api/mobile/v1/'.$operation, $payload)->assertCreated()->json();
     $request = MobileSaveRequest::query()->sole();
 
-    expect($request->payload)->toEqual($data)
-        ->and($request->payload_hash)->toBe(hash('sha256', json_encode($request->payload, JSON_THROW_ON_ERROR)))
+    expect(Schema::hasColumn('mobile_save_requests', 'payload'))->toBeFalse()
+        ->and($request->getAttributes())->not->toHaveKey('payload')
+        ->and($request->payload_hash)->toMatch('/^[a-f0-9]{64}$/')
         ->and($request->request_key)->toBe($payload['request_key']);
 
+    $payload['client_debug'] = 'different ignored field';
     $this->postJson('/api/mobile/v1/'.$operation, $payload)->assertCreated()->assertExactJson($saved);
     $payload[$operation === 'receipt' ? 'rows' : 'items'][0]['amount'] = 3;
     $this->postJson('/api/mobile/v1/'.$operation, $payload)
         ->assertUnprocessable()->assertJsonValidationErrors('request_key');
 
-    expect($request->fresh()->payload)->toEqual($data);
+    expect($request->fresh()->payload_hash)->toBe($request->payload_hash)
+        ->and($request->fresh()->result)->toBe($request->result);
     $this->assertDatabaseCount('mobile_save_requests', 1);
 })->with(['receipt', 'order']);
 
-it('replays legacy saved requests whose original payload was not stored', function (string $operation) {
+it('preserves existing retry records when the duplicate payload column is dropped', function (string $operation) {
     $payload = [
         ...mobileSaveRequestPayload($operation, $this->warehouse->id, $this->good->id, [$this->device->barcode]),
         'request_key' => (string) Str::uuid(),
     ];
     $saved = $this->postJson('/api/mobile/v1/'.$operation, $payload)->assertCreated()->json();
     $request = MobileSaveRequest::query()->sole();
-    $request->update(['payload' => null]);
+    $migration = require module_path('Mobile', 'database/migrations/2026_09_16_172422_drop_payload_from_mobile_save_requests_table.php');
+    $migration->down();
+    DB::table('mobile_save_requests')->where('id', $request->id)->update([
+        'payload' => json_encode($payload, JSON_THROW_ON_ERROR),
+    ]);
+    $migration->up();
 
     $this->postJson('/api/mobile/v1/'.$operation, $payload)->assertCreated()->assertExactJson($saved);
 
-    expect($request->fresh()->payload)->toBeNull()
+    expect(Schema::hasColumn('mobile_save_requests', 'payload'))->toBeFalse()
+        ->and($request->fresh()->getAttributes())->toBe($request->getAttributes())
         ->and(Receipt::query()->count() + Order::query()->count())->toBe(1);
     $this->assertDatabaseCount('mobile_save_requests', 1);
 })->with(['receipt', 'order']);
@@ -242,8 +253,7 @@ it('rolls back the result and document together so a failed request key can be r
     expect(Receipt::query()->count() + Order::query()->count())->toBe(1)
         ->and(DeviceStatusOperation::query()
             ->where('operation_type', $operation === 'receipt' ? 'receipt' : 'reservation')->count())->toBe(1);
-    unset($payload['request_key']);
-    expect(MobileSaveRequest::query()->sole()->payload)->toEqual($payload);
+    expect(MobileSaveRequest::query()->sole()->getAttributes())->not->toHaveKey('payload');
     $this->assertDatabaseCount('mobile_save_requests', 1);
 })->with(['receipt', 'order']);
 

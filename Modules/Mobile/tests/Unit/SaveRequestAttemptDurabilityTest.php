@@ -35,7 +35,6 @@ app(Modules\Mobile\Http\Middleware\CaptureSaveRequest::class)->handle($request, 
     Modules\Mobile\Models\MobileSaveRequest::query()->create([
         'operation' => 'receipt',
         'request_key' => $requestKey,
-        'payload' => [],
         'payload_hash' => hash('sha256', '[]'),
         'created_by' => $actor->id,
         'result' => [],

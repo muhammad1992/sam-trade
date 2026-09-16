@@ -27,7 +27,7 @@ class SaveRequestService
         $payloadHash = hash('sha256', json_encode($data, JSON_THROW_ON_ERROR));
 
         try {
-            return (new MobileSaveRequest)->getConnection()->transaction(function () use ($operation, $requestKey, $data, $payloadHash, $actor, $save): array {
+            return (new MobileSaveRequest)->getConnection()->transaction(function () use ($operation, $requestKey, $payloadHash, $actor, $save): array {
                 $existing = MobileSaveRequest::query()
                     ->where('operation', $operation)
                     ->where('request_key', $requestKey)
@@ -41,7 +41,6 @@ class SaveRequestService
                 $request = MobileSaveRequest::query()->create([
                     'operation' => $operation,
                     'request_key' => $requestKey,
-                    'payload' => $data,
                     'payload_hash' => $payloadHash,
                     'created_by' => $actor->id,
                     'result' => [],
