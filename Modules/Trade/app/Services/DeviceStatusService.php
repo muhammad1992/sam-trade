@@ -4,6 +4,7 @@ namespace Modules\Trade\Services;
 
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -76,13 +77,204 @@ class DeviceStatusService
     public function receive(Device $device, Model $source, string $operationKey, ?int $packageId = null, bool $attachPackage = false): DeviceStatusOperation
     {
         return $this->apply($device, $source, $operationKey, 'receipt', function (Device $locked, array $state) use ($source, $packageId, $attachPackage): array {
-            $state['status'] = DeviceStatusEnum::InStock->value;
-            $state['active_order_id'] = null;
-            $state['availability_source_type'] = $source->getMorphClass();
-            $state['availability_source_id'] = $source->getKey();
-
-            return $this->withPackage($locked, $state, $packageId, $attachPackage);
+            return $this->withPackage($locked, $this->receivedState($state, $source), $packageId, $attachPackage);
         });
+    }
+
+    /**
+     * Registers and receives a group atomically, retaining each device's history.
+     * Null package IDs preserve the current placement, as a loose receipt does.
+     *
+     * @param  array<string|int, int|null>  $packagesByBarcode  Normalized factory barcodes and package IDs.
+     * @return list<int>
+     */
+    public function receiveBatch(array $packagesByBarcode, int $modelId, Model $source, string $operationKey): array
+    {
+        if (! $source->exists || $operationKey === '') {
+            $this->fail('Для изменения статуса требуется сохранённый документ и ключ операции.');
+        }
+
+        if ($packagesByBarcode === []) {
+            return [];
+        }
+
+        return (new Device)->getConnection()->transaction(function () use ($packagesByBarcode, $modelId, $source, $operationKey): array {
+            $devices = $this->registerBatchLocked(array_map('strval', array_keys($packagesByBarcode)), $modelId);
+            $this->baselineBatchLocked($devices);
+            /** @var EloquentCollection<int, DevicePackage> $packages */
+            $packages = DevicePackage::query()->whereKey(array_values(array_unique(array_filter($packagesByBarcode))))
+                ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $existing = $this->sourceOperations($source)->where('operation_key', $operationKey)
+                ->whereIn('device_id', $devices->modelKeys())->get()->keyBy('device_id');
+            $operations = [];
+
+            foreach ($devices as $device) {
+                if ($existing->has($device->id)) {
+                    continue;
+                }
+
+                $packageId = $packagesByBarcode[$device->barcode];
+                $before = $this->snapshot($device);
+                $after = $this->withPackage($device, $this->receivedState($before, $source), $packageId, $packageId !== null, $packages->get($packageId));
+                $operations[] = new DeviceStatusOperation([
+                    'device_id' => $device->id,
+                    'operation_type' => 'receipt',
+                    'source_type' => $source->getMorphClass(),
+                    'source_id' => $source->getKey(),
+                    'operation_key' => $operationKey,
+                    'previous_operation_id' => $device->currentStatusOperation->id,
+                    'actor_id' => auth()->id(),
+                    'before_state' => $before,
+                    'after_state' => $after,
+                ]);
+            }
+
+            $this->insertOperations($operations);
+
+            if ($operations !== []) {
+                $saved = $this->sourceOperations($source)->where('operation_key', $operationKey)
+                    ->whereIn('device_id', array_map(fn (DeviceStatusOperation $operation): int => $operation->device_id, $operations))
+                    ->get();
+                $this->persistBatch($devices->keyBy('id'), $saved);
+            }
+
+            return $devices->modelKeys();
+        });
+    }
+
+    /** @param array<string, mixed> $state @return array<string, mixed> */
+    private function receivedState(array $state, Model $source): array
+    {
+        $state['status'] = DeviceStatusEnum::InStock->value;
+        $state['active_order_id'] = null;
+        $state['availability_source_type'] = $source->getMorphClass();
+        $state['availability_source_id'] = $source->getKey();
+
+        return $state;
+    }
+
+    /** @param list<string> $barcodes @return EloquentCollection<int, Device> */
+    private function registerBatchLocked(array $barcodes, int $modelId): EloquentCollection
+    {
+        $devices = Device::query()->whereIn('barcode', $barcodes)->orderBy('id')->lockForUpdate()->get();
+        $missing = array_values(array_diff($barcodes, $devices->pluck('barcode')->all()));
+
+        if ($missing !== []) {
+            $modelExists = Good::query()->whereKey($modelId)->exists();
+            $rows = [];
+
+            sort($missing, SORT_STRING);
+
+            foreach ($missing as $barcode) {
+                if ($barcode === '' || $this->modelResolver->detectModelId($barcode) !== $modelId || ! $modelExists) {
+                    $this->fail("Не удалось определить товар по штрихкоду {$barcode}.");
+                }
+
+                $rows[] = (new Device([
+                    'barcode' => $barcode,
+                    'factory_number' => $barcode,
+                    'model_id' => $modelId,
+                    'status' => DeviceStatusEnum::Pending,
+                ]))->updateTimestamps()->getAttributes();
+            }
+
+            foreach (array_chunk($rows, 500) as $chunk) {
+                Device::query()->insertOrIgnore($chunk);
+            }
+
+            $devices = Device::query()->whereIn('barcode', $barcodes)->orderBy('id')->lockForUpdate()->get();
+
+            foreach (array_diff($barcodes, $devices->pluck('barcode')->all()) as $barcode) {
+                $this->fail("Не удалось зарегистрировать устройство {$barcode}.");
+            }
+        }
+
+        foreach ($devices as $device) {
+            if ($device->factory_number !== $device->barcode || (int) $device->model_id !== $modelId) {
+                $this->fail("Штрихкод {$device->barcode} не соответствует заводскому номеру или текущему товару устройства.");
+            }
+        }
+
+        return $devices;
+    }
+
+    /** @param EloquentCollection<int, Device> $devices */
+    private function baselineBatchLocked(EloquentCollection $devices): void
+    {
+        $devices->load('currentStatusOperation');
+        $operations = [];
+        $missing = [];
+
+        foreach ($devices as $device) {
+            if ($device->current_status_operation_id) {
+                continue;
+            }
+
+            if (in_array($device->status, [DeviceStatusEnum::Reserved, DeviceStatusEnum::Sold], true)) {
+                $device->setRelation('currentStatusOperation', $this->baselineLocked($device));
+
+                continue;
+            }
+
+            $state = $this->snapshot($device);
+            $operations[] = new DeviceStatusOperation([
+                'device_id' => $device->id,
+                'operation_type' => 'legacy_baseline',
+                'source_type' => $device->getMorphClass(),
+                'source_id' => $device->id,
+                'operation_key' => 'legacy_baseline',
+                'actor_id' => auth()->id(),
+                'before_state' => $state,
+                'after_state' => $state,
+            ]);
+            $missing[$device->id] = $device;
+        }
+
+        $this->insertOperations($operations);
+
+        if ($missing !== []) {
+            $baselines = DeviceStatusOperation::query()->whereIn('device_id', array_keys($missing))
+                ->where('operation_type', 'legacy_baseline')->get();
+
+            foreach ($baselines as $baseline) {
+                $device = $missing[$baseline->device_id];
+                $device->current_status_operation_id = $baseline->id;
+                $device->setRelation('currentStatusOperation', $baseline);
+            }
+        }
+    }
+
+    /** @param list<DeviceStatusOperation> $operations */
+    private function insertOperations(array $operations): void
+    {
+        foreach (array_chunk($operations, 500) as $chunk) {
+            DeviceStatusOperation::query()->insert(array_map(
+                fn (DeviceStatusOperation $operation): array => $operation->updateTimestamps()->getAttributes(),
+                $chunk,
+            ));
+        }
+    }
+
+    /** @param EloquentCollection<int, Device> $devices @param EloquentCollection<int, DeviceStatusOperation> $operations */
+    private function persistBatch(EloquentCollection $devices, EloquentCollection $operations): void
+    {
+        $rows = [];
+
+        foreach ($operations as $operation) {
+            $device = $devices->get($operation->device_id);
+            $state = $operation->after_state;
+            $rows[] = $device->forceFill([
+                'status' => $state['status'],
+                'active_order_id' => $state['active_order_id'],
+                'device_package_id' => $state['device_package_id'],
+                'model_id' => $state['model_id'],
+                'current_status_operation_id' => $operation->id,
+            ])->updateTimestamps()->getAttributes();
+        }
+
+        foreach (array_chunk($rows, 500) as $chunk) {
+            Device::query()->upsert($chunk, ['id'], ['status', 'active_order_id', 'device_package_id', 'model_id', 'current_status_operation_id', 'updated_at']);
+        }
     }
 
     public function reserve(Device $device, Order $order, string $operationKey): DeviceStatusOperation
@@ -405,7 +597,7 @@ class DeviceStatusService
     }
 
     /** @param array<string,mixed> $state @return array<string,mixed> */
-    private function withPackage(Device $device, array $state, ?int $packageId, bool $attachPackage): array
+    private function withPackage(Device $device, array $state, ?int $packageId, bool $attachPackage, ?DevicePackage $package = null): array
     {
         if (! $attachPackage) {
             return $state;
@@ -414,7 +606,7 @@ class DeviceStatusService
             $this->fail("Устройство {$device->barcode} уже связано с другой коробкой.");
         }
         if ($packageId !== null) {
-            $package = DevicePackage::query()->findOrFail($packageId);
+            $package ??= DevicePackage::query()->findOrFail($packageId);
             if ((int) $package->model_id !== (int) $state['model_id']) {
                 $this->fail("Товар устройства {$device->barcode} не соответствует коробке.");
             }

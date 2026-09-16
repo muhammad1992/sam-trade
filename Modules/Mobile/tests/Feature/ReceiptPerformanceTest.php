@@ -2,11 +2,14 @@
 
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\Sanctum;
 use Modules\Inventory\Models\Receipt;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Inventory\Models\WarehouseBalance;
 use Modules\Mobile\Services\ReceiptService;
+use Modules\Trade\Database\Factories\GoodFactory;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
@@ -14,20 +17,26 @@ use Modules\Trade\Models\DeviceStatusOperation;
 
 require_once __DIR__.'/Helpers.php';
 
-it('saves 120 boxes without repeatedly looking up boxes or scanning receipt membership', function (): void {
+it('saves boxes with a bounded number of database queries', function (int $boxCount, int $devicesPerBox, string $mode): void {
     $warehouse = Warehouse::factory()->create();
-    $good = mobileGood();
-    $boxCount = 120;
-    $devicesPerBox = 10;
+    mobileCurrency();
+    $good = GoodFactory::new()->make();
+    $good->id = 11;
+    $good->save();
     $deviceCount = $boxCount * $devicesPerBox;
-    $devices = Device::factory()->count($deviceCount)->create(['model_id' => $good->id]);
+    $factory = Device::factory()->count($deviceCount)->state(['model_id' => $good->id]);
+    $devices = $mode === 'registered' ? $factory->create() : $factory->make();
     $rows = $devices->chunk($devicesPerBox)->values()->map(fn ($box, int $index): array => [
         'item_id' => $good->id,
         'amount' => $box->count(),
         'package_barcode' => 'C-PERFORMANCE-'.$index,
         'barcodes' => $box->pluck('barcode')->all(),
     ])->all();
-    $metrics = ['queries' => 0, 'package_lookups' => 0, 'pivot_reads' => 0, 'pivot_writes' => 0, 'sql_ms' => 0.0];
+    if ($mode === 'http') {
+        Sanctum::actingAs(mobileUser());
+    }
+
+    $metrics = ['mode' => $mode, 'boxes' => $boxCount, 'queries' => 0, 'package_lookups' => 0, 'pivot_reads' => 0, 'pivot_writes' => 0, 'sql_ms' => 0.0];
     $recording = true;
 
     DB::listen(function (QueryExecuted $query) use (&$metrics, &$recording): void {
@@ -52,7 +61,10 @@ it('saves 120 boxes without repeatedly looking up boxes or scanning receipt memb
     $started = hrtime(true);
 
     try {
-        $result = app(ReceiptService::class)->save(['warehouse_id' => $warehouse->id, 'rows' => $rows]);
+        $data = ['warehouse_id' => $warehouse->id, 'rows' => $rows];
+        $result = $mode === 'http'
+            ? $this->postJson('/api/mobile/v1/receipt', [...$data, 'request_key' => (string) Str::uuid()])->assertCreated()->json('data')
+            : app(ReceiptService::class)->save($data);
     } finally {
         $recording = false;
         $metrics['elapsed_ms'] = round((hrtime(true) - $started) / 1_000_000, 2);
@@ -76,7 +88,13 @@ it('saves 120 boxes without repeatedly looking up boxes or scanning receipt memb
     $this->assertLessThanOrEqual($boxCount, $metrics['package_lookups'], json_encode($metrics));
     $this->assertSame(0, $metrics['pivot_reads'], json_encode($metrics));
     $this->assertLessThanOrEqual(5, $metrics['pivot_writes'], json_encode($metrics));
-});
+    $this->assertLessThanOrEqual(40 + $boxCount * ($mode === 'http' ? 5 : 3) + (int) ceil($deviceCount / 500) * 10, $metrics['queries'], json_encode($metrics));
+})->with([
+    'small batch' => [3, 4, 'registered'],
+    '120 existing boxes' => [120, 10, 'registered'],
+    '120 new boxes' => [120, 10, 'new'],
+    '120 new boxes through the API' => [120, 10, 'http'],
+]);
 
 it('rolls back earlier item groups when the same box is used for a different good', function (): void {
     $warehouse = Warehouse::factory()->create();

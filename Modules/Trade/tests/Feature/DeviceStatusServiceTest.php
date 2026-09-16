@@ -15,6 +15,7 @@ use Modules\Trade\Models\DevicePackage;
 use Modules\Trade\Models\DeviceReturn;
 use Modules\Trade\Models\DeviceStatusOperation;
 use Modules\Trade\Models\Order;
+use Modules\Trade\Models\OrderItem;
 use Modules\Trade\Models\StockConfirmation;
 use Modules\Trade\Services\DeviceStatusService;
 
@@ -62,6 +63,145 @@ it('receives a device from every status and cancellation restores that status', 
     $this->statuses->cancelSource($source);
     expect($device->fresh()->status)->toBe($initial);
 })->with(DeviceStatusEnum::cases());
+
+it('receives a mixed batch and restores legacy statuses packages and order owners on cancellation', function (): void {
+    $good = GoodFactory::new()->make();
+    $good->id = 11;
+    $good->save();
+    $actor = mobileUser();
+    $this->actingAs($actor);
+    $package = DevicePackage::create(['barcode' => 'C-BATCH', 'model_id' => $good->id]);
+    $source = StockConfirmation::factory()->create();
+    $packagesByBarcode = ['023260999999' => $package->id];
+    $originals = [];
+
+    foreach (DeviceStatusEnum::cases() as $status) {
+        $device = Device::factory()->create([
+            'barcode' => '02326000010'.$status->value,
+            'factory_number' => '02326000010'.$status->value,
+            'model_id' => $good->id,
+            'status' => $status,
+            'device_package_id' => $status === DeviceStatusEnum::InStock ? $package->id : null,
+        ]);
+        $ownerId = null;
+
+        if (in_array($status, [DeviceStatusEnum::Reserved, DeviceStatusEnum::Sold], true)) {
+            $order = statusTestOrder();
+            $order->updateQuietly(['status' => $status === DeviceStatusEnum::Sold ? OrderStatusesEnum::COMPLETED : OrderStatusesEnum::PROCESSING]);
+            $item = OrderItem::withoutEvents(fn () => OrderItem::create([
+                'order_id' => $order->id, 'item_id' => $good->id, 'warehouse_id' => $order->warehouse_id,
+                'amount' => 1, 'price' => 1000,
+            ]));
+            $item->devices()->attach($device->id);
+            $ownerId = $order->id;
+        }
+
+        $packagesByBarcode[$device->barcode] = $status === DeviceStatusEnum::InStock ? null : $package->id;
+        $originals[$device->id] = [$status, $device->device_package_id, $ownerId];
+    }
+
+    $ids = $this->statuses->receiveBatch($packagesByBarcode, $good->id, $source, 'batch');
+    $devices = Device::query()->with('currentStatusOperation.previousOperation')->whereKey($ids)->get();
+    expect($devices)->toHaveCount(7);
+
+    foreach ($devices as $device) {
+        $operation = $device->currentStatusOperation;
+        expect($device->status)->toBe(DeviceStatusEnum::InStock)
+            ->and($device->active_order_id)->toBeNull()
+            ->and($device->device_package_id)->toBe($package->id)
+            ->and($operation->actor_id)->toBe($actor->id)
+            ->and($operation->before_state)->toBe($operation->previousOperation->after_state)
+            ->and($operation->after_state['availability_source_id'])->toBe($source->id);
+    }
+
+    $this->statuses->cancelSource($source);
+
+    foreach ($devices as $device) {
+        [$status, $packageId, $ownerId] = $originals[$device->id] ?? [DeviceStatusEnum::Pending, null, null];
+        $device->refresh();
+        expect($device->status)->toBe($status)
+            ->and($device->device_package_id)->toBe($packageId)
+            ->and($device->active_order_id)->toBe($ownerId)
+            ->and($device->currentStatusOperation->operation_type)->toBe('legacy_baseline');
+    }
+});
+
+it('preserves earlier history and does not replay superseded or cancelled batch operations', function (): void {
+    $device = Device::factory()->create();
+    $originalSource = StockConfirmation::factory()->create();
+    $this->statuses->confirm($device, $originalSource, 'confirmed');
+    $previous = $this->statuses->adjust($device, DeviceStatusEnum::Defective, $device, 'inspected');
+    $source = StockConfirmation::factory()->create();
+    $batch = [$device->barcode => null];
+
+    $this->statuses->receiveBatch($batch, $device->model_id, $source, 'batch');
+    $received = $device->fresh()->currentStatusOperation;
+    expect($received->previous_operation_id)->toBe($previous->id)
+        ->and($received->before_state)->toBe($previous->after_state);
+
+    $order = statusTestOrder();
+    $this->statuses->reserve($device, $order, 'later');
+    $reservationId = $device->current_status_operation_id;
+    $this->statuses->receiveBatch($batch, $device->model_id, $source, 'batch');
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::Reserved)
+        ->and($device->fresh()->current_status_operation_id)->toBe($reservationId);
+
+    $this->statuses->cancelSource($order);
+    $this->statuses->cancelSource($source);
+    $this->statuses->receiveBatch($batch, $device->model_id, $source, 'batch');
+
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::Defective)
+        ->and($device->fresh()->current_status_operation_id)->toBe($previous->id)
+        ->and($device->statusOperations()->where('operation_type', 'receipt')->count())->toBe(1)
+        ->and($received->fresh()->cancelled_at)->not->toBeNull();
+});
+
+it('rolls back an entire receipt batch when a device does not match its factory model or package', function (string $mismatch): void {
+    $good = GoodFactory::new()->create();
+    $otherGood = GoodFactory::new()->create();
+    $package = DevicePackage::create(['barcode' => 'C-BATCH', 'model_id' => $good->id]);
+    $otherPackage = DevicePackage::create(['barcode' => 'C-OTHER', 'model_id' => $mismatch === 'package model' ? $otherGood->id : $good->id]);
+    [$first, $second] = Device::factory()->count(2)->create(['model_id' => $good->id])->all();
+    $second->updateQuietly(match ($mismatch) {
+        'factory number' => ['factory_number' => null],
+        'device model' => ['model_id' => $otherGood->id],
+        'existing package' => ['device_package_id' => $otherPackage->id],
+        default => [],
+    });
+    $source = StockConfirmation::factory()->create();
+
+    expect(fn () => $this->statuses->receiveBatch([
+        $first->barcode => $package->id,
+        $second->barcode => $mismatch === 'package model' ? $otherPackage->id : $package->id,
+    ], $good->id, $source, 'batch'))->toThrow(ValidationException::class);
+
+    expect($first->fresh()->status)->toBe(DeviceStatusEnum::Pending)
+        ->and($first->fresh()->device_package_id)->toBeNull()
+        ->and($first->fresh()->current_status_operation_id)->toBeNull()
+        ->and($second->fresh()->current_status_operation_id)->toBeNull()
+        ->and(DeviceStatusOperation::query()->count())->toBe(0);
+})->with(['factory number', 'device model', 'package model', 'existing package']);
+
+it('fails atomically when registration conflicts with a different database identity', function (): void {
+    $good = GoodFactory::new()->make();
+    $good->id = 11;
+    $good->save();
+    $existing = Device::factory()->create(['model_id' => $good->id, 'barcode' => '023260000001', 'factory_number' => '023260000001']);
+    $source = StockConfirmation::factory()->create();
+    $sequence = DB::table('devices_id_seq')->first(['last_value', 'is_called']);
+
+    try {
+        DB::statement("SELECT setval(pg_get_serial_sequence('devices', 'id'), ?, false)", [$existing->id]);
+
+        expect(fn () => $this->statuses->receiveBatch(['023260000002' => null], $good->id, $source, 'batch'))
+            ->toThrow(ValidationException::class, 'Не удалось зарегистрировать устройство 023260000002.');
+        expect(Device::query()->count())->toBe(1)
+            ->and(DeviceStatusOperation::query()->count())->toBe(0)
+            ->and($existing->fresh()->status)->toBe(DeviceStatusEnum::Pending);
+    } finally {
+        DB::statement("SELECT setval(pg_get_serial_sequence('devices', 'id'), ?, ?)", [$sequence->last_value, $sequence->is_called]);
+    }
+});
 
 it('reads the previous operation once while preserving receipt history and cancellation', function (): void {
     $device = Device::factory()->create();
@@ -159,7 +299,9 @@ it('does not reactivate a superseded or cancelled operation when its key is repl
 });
 
 it('retains a newly registered device as Pending and removes its new package on cancellation', function () {
-    $good = GoodFactory::new()->create(['id' => 11]);
+    $good = GoodFactory::new()->make();
+    $good->id = 11;
+    $good->save();
     $package = DevicePackage::create(['barcode' => 'Cfixture', 'model_id' => $good->id]);
     $source = StockConfirmation::factory()->create(['device_package_id' => $package->id]);
     $device = $this->statuses->register('023260123456', $good->id);
