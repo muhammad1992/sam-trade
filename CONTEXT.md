@@ -10,6 +10,14 @@ Hisoblagich (счётчик) va konsentratorlarni skladga qabul qilish, saqlash 
 Zavod barcode'i (`02...`) bilan dona-dona kuzatiladigan bitta jihoz (hisoblagich yoki konsentrator). Har doim bitta Товар'ga tegishli.
 _Avoid_: девайс, прибор, dona (kodda emas)
 
+**Заводской номер**:
+Qurilmani tanituvchi zavod raqami; skaner o'qiydigan zavod barcode'i aynan shu qiymatni ifodalaydi.
+_Avoid_: tovar soni, korobka raqami
+
+**Статус устройства**:
+Zavod raqami bilan kuzatiladigan qurilmaning umumiy joriy holati; aniq skladga ajratilmaydi. Tovar miqdoridan mustaqil yuritiladi: qurilma holatini belgilashning o'zi miqdorni o'zgartirmaydi.
+_Avoid_: qoldiq, tovar miqdori
+
 **Товар**:
 Sklad qoldig'i va narx yuritiladigan qurilma turi (masalan «1-Фазный MA110U-GPRS»). Bir Товар ko'plab Устройство'larni birlashtiradi.
 _Avoid_: модель, item, good (matnda)
@@ -40,6 +48,18 @@ _Avoid_: вариант, изменённый, переоборудованны�
 
 ### Harakatlar
 
+**Подтверждение наличия**:
+Qurilmani zavod raqami bo'yicha skanlab, korobka bilan yoki korobkasiz mavjudligini qayd etish; band qurilmaning bandligi saqlanadi, qolgan holatlar skladda mavjud holatga o'tadi. Yangi kirim hisoblanmaydi va tovar miqdorini o'zgartirmaydi.
+_Avoid_: qayta kirim, qo'shimcha приход
+
+**Отмена подтверждения наличия**:
+Butun mavjudlik tasdig'ining ta'sirini bekor qilib, qurilmalarning oldingi holati va tegishli bog'lanishlarini tiklash. Undagi biror qurilmada keyingi bog'liq amal mavjud bo'lsa, avval o'sha amal bekor qilinadi.
+_Avoid_: tarixni o'chirish, qayta kirim
+
+**История устройства**:
+Qurilma bilan bajarilgan amallar va uning avvalgi sotuvlarini saqlovchi tarix. Tarixda saqlangan eski sotuv qurilmaning hozirgi bandligi yoki sotilganligini o'z-o'zidan bildirmaydi.
+_Avoid_: joriy status, aktiv rezerv
+
 **Приход**:
 Qurilmalarni (korobka yoki dona) skladga qabul qilish hujjati. Qurilma shu yerda Стандарт Товар sifatida yoziladi.
 _Avoid_: поступление, receipt (matnda)
@@ -53,5 +73,5 @@ Skladdagi qurilmaning Модуль'i (yoki boshqa elementi) almashtirilib, u bos
 _Avoid_: модификация, переоборудование, конверсия, almashtirish
 
 **Возврат**:
-Sotilgan qurilmani qaytarib olish hujjati (yaroqli yoki брак).
+Ro'yxatda mavjud qurilmani mijozdan qaytarib olish hujjati; oldingi holati va sotuv hujjati mavjudligi qabul qilishni cheklamaydi. Yaroqli qurilma skladda mavjud, nosozi brak holatiga o'tadi.
 _Avoid_: возврат товара, refund
