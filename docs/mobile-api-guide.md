@@ -241,8 +241,57 @@ Network/5xx javobida aynan shu kalit va payload bilan qayta yuborish kerak; tark
 sklad yoki mijoz o'zgarsa yangi kalit beriladi. Kalitsiz yoki `null` kalitli eski
 client so'rovlari qabul qilinadi, ammo takroriy yozuvdan himoyalanmaydi.
 
-Bu himoya uchun `2026_09_16_163935_create_mobile_save_requests_table.php` va
-`2026_09_16_165807_add_payload_to_mobile_save_requests_table.php` migration'lari
+**Asl request va xatolar jurnali:** `mobile_save_request_attempts` har bir
+autentifikatsiyadan va rol tekshiruvidan o'tgan `POST /receipt` yoki `POST /order`
+so'rovini validatsiya va biznes tranzaksiyasidan oldin yozadi. Muvaffaqiyat, `422`,
+`500`, retry, kalit ziddiyati hamda kalitsiz/noto'g'ri kalitli so'rovlar alohida
+yozuv bo'ladi. Biznes rollback'i bu yozuvni o'chirmaydi.
+
+- `raw_body` — kelgan HTTP body aynan o'zi: ortiqcha maydon, bo'shliq, noto'g'ri
+  qiymat va buzilgan JSON ham saqlanadi; validatsiya yoki JSON qayta kodlashidan o'tmaydi.
+  Oddiy matnda `raw_body_encoding = utf-8`; haqiqiy NUL bayti yoki noto'g'ri UTF-8
+  bo'lsa, baytlar yo'qolmasligi uchun `base64` ishlatiladi.
+- `operation`, `created_by`, `content_type`, `created_at` so'rovni aniqlaydi.
+  Indekslangan `request_key` ustuniga faqat yaroqli UUID yoziladi; aks holda `null`,
+  noto'g'ri kalitning asl qiymati esa body ichida qoladi.
+- `response_status`, `response_body`, `exception_class`, `exception_message` va
+  `completed_at` javob tayyor bo'lganda yoziladi. Worker to'xtasa yoki javobni DBga
+  yozish bajarilmasa, `completed_at = null` qoladi; bu hujjat saqlanmaganini bildirmaydi.
+- Birinchi jurnal yozuvi DBga yozilmasa biznes saqlash boshlanmaydi. Javobni jurnalga
+  yozishda DB xatosi bo'lsa u report qilinadi, asl HTTP javob va oldingi raw yozuv saqlanadi.
+
+Jurnal katta body'ni qisqartirmaydi va avtomatik tozalanmaydi. U idempotentlik uchun
+`mobile_save_requests.payload` ichidagi validatsiyalangan tarkibdan mustaqil; eski
+so'rovlarning asl body'sini orqaga qarab tiklab bo'lmaydi. `Authorization` header'i yozilmaydi.
+
+Oxirgi xato yoki javobi hali yozilmagan urinishlarni PostgreSQL'da ko'rish:
+
+```sql
+SELECT id, created_at, operation, request_key, created_by,
+       response_status, exception_class, exception_message, completed_at
+FROM mobile_save_request_attempts
+WHERE response_status >= 400 OR completed_at IS NULL
+ORDER BY id DESC
+LIMIT 50;
+```
+
+Tanlangan `id` uchun asl body'ni baytlar sifatida olish (`123` ni kerakli IDga almashtiring):
+
+```sql
+SELECT CASE WHEN raw_body_encoding = 'base64'
+            THEN decode(raw_body, 'base64')
+            ELSE convert_to(raw_body, 'UTF8') END AS request_bytes
+FROM mobile_save_request_attempts
+WHERE id = 123;
+```
+
+Natija `bytea`: DB klientida binary qiymatni faylga eksport qiling. `utf-8` yozuvlarni
+o'qish uchun `raw_body` ustunini to'g'ridan-to'g'ri ochish mumkin; aynan asl body kerak
+bo'lsa JSON'ni qayta formatlamang.
+
+Bu himoya va jurnal uchun `2026_09_16_163935_create_mobile_save_requests_table.php`,
+`2026_09_16_165807_add_payload_to_mobile_save_requests_table.php` va
+`2026_09_16_170656_create_mobile_save_request_attempts_table.php` migration'lari
 bajarilishi kerak. Katta saqlashlar uchun Octane bajarish limiti
 `OCTANE_MAX_EXECUTION_TIME` orqali sozlanadi (default `120` soniya, barcha so'rovlarga).
 RoadRunner bu limitni server boshlanishida oladi: config cache yangilangach master

@@ -8,6 +8,7 @@ use Modules\Mobile\Http\Controllers\ReceiptController;
 use Modules\Mobile\Http\Controllers\ReferenceController;
 use Modules\Mobile\Http\Controllers\ScanController;
 use Modules\Mobile\Http\Controllers\StockConfirmationController;
+use Modules\Mobile\Http\Middleware\CaptureSaveRequest;
 use Modules\Mobile\Http\Middleware\EnsureMobileAccess;
 
 /*
@@ -38,7 +39,7 @@ Route::prefix('mobile/v1')->group(function () {
         Route::post('module-replacement/scan', [ModuleReplacementController::class, 'scan']);
         Route::post('module-replacement', [ModuleReplacementController::class, 'store']);
 
-        Route::post('receipt', [ReceiptController::class, 'store']);
-        Route::post('order', [OrderController::class, 'store']);
+        Route::post('receipt', [ReceiptController::class, 'store'])->middleware(CaptureSaveRequest::class.':receipt');
+        Route::post('order', [OrderController::class, 'store'])->middleware(CaptureSaveRequest::class.':order');
     });
 });
