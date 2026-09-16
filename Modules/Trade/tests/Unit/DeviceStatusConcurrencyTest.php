@@ -16,6 +16,10 @@ uses(TestCase::class, DatabaseTruncation::class);
 
 require_once __DIR__.'/../../../Mobile/tests/Feature/Helpers.php';
 
+afterEach(function (): void {
+    $this->truncateTablesForAllConnections();
+});
+
 it('serializes a competing sale behind the committed device operation', function (bool $firstIsConfirmation) {
     mobileCurrency();
     $device = Device::factory()->create(['status' => DeviceStatusEnum::InStock]);

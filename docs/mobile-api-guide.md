@@ -200,6 +200,7 @@ Qutilar/donalarni skladga qabul qilish. Qurilmalar `InStock` holatiga o'tadi, sk
 **Request:** `package_barcode` — **HAR ROW ichida** (top-level EMAS), chunki bitta korobka faqat **bitta modelga** tegishli. Korobka qatori: `package_barcode` + shu model devices. Qutisiz qator: `package_barcode`siz. Shu tarzda bitta приходда **korobka + "Без коробки"** birga bo'la oladi.
 ```json
 {
+  "request_key": "b203e69b-f04b-477c-9783-7c3d58177bf4",
   "date": "2026-06-21",
   "warehouse_id": 1,
   "rows": [
@@ -210,6 +211,7 @@ Qutilar/donalarni skladga qabul qilish. Qurilmalar `InStock` holatiga o'tadi, sk
 ```
 | Maydon | Majburiy | Izoh |
 |---|---|---|
+| `request_key` | yo'q, yangi client yuboradi | UUID; aynan bir saqlash urinishi va uning retry'lari uchun o'zgarmaydi |
 | `date` | yo'q | bo'lmasa server `now()` |
 | `warehouse_id` | **ha** | mavjud sklad id |
 | `rows[].item_id` | **ha** | tovar id (`goods`) |
@@ -223,6 +225,23 @@ Qutilar/donalarni skladga qabul qilish. Qurilmalar `InStock` holatiga o'tadi, sk
 ```
 
 > Kirim istalgan statusdan `InStock` qiladi. Yangi raqam turi barcode'dan aniqlanmasa yaratilmaydi; mavjud qurilmaning tovari saqlanadi. Miqdor, identifikator yoki korobka xatosi `422 {message, errors}` qaytaradi; butun kirim bir tranzaksiyada saqlanadi.
+
+`receipt` va `order` uchun qayta yuborish qoidasi: ayni foydalanuvchi, endpoint,
+`request_key` va payload takrori saqlangan `201` natijasini qaytaradi; yangi hujjat,
+qoldiq yoki qurilma holati amali yaratilmaydi. Bir vaqtda kelgan takrorlar ham DB unique
+cheklovi bilan shu natijaga birlashtiriladi. Kalit boshqa payload bilan kelsa
+`422 errors.request_key`, boshqa foydalanuvchiga tegishli bo'lsa `403` qaytadi.
+Natija va hujjat bir tranzaksiyada saqlanadi: xatoda ikkalasi ham rollback bo'ladi.
+Network/5xx javobida aynan shu kalit va payload bilan qayta yuborish kerak; tarkib,
+sklad yoki mijoz o'zgarsa yangi kalit beriladi. Kalitsiz yoki `null` kalitli eski
+client so'rovlari qabul qilinadi, ammo takroriy yozuvdan himoyalanmaydi.
+
+Bu himoya uchun `2026_09_16_163935_create_mobile_save_requests_table.php` migration'i
+bajarilishi kerak. Katta saqlashlar uchun Octane bajarish limiti
+`OCTANE_MAX_EXECUTION_TIME` orqali sozlanadi (default `120` soniya, barcha so'rovlarga).
+RoadRunner bu limitni server boshlanishida oladi: config cache yangilangach master
+processni qayta ishga tushirish kerak, faqat `octane:reload` yetarli emas. Proksi
+limitlari alohida; timeout bo'lsa ayni payload/kalit bilan retry qilish qoidasi saqlanadi.
 
 ---
 
@@ -238,6 +257,7 @@ Sotuv **qoralamasi (draft)** yaratiladi: `status = PROCESSING (В обработ
 **Request:**
 ```json
 {
+  "request_key": "fb786974-251a-484f-834a-96b9167f50b3",
   "customer_id": 5,
   "warehouse_id": 1,
   "date": "2026-06-21",
@@ -251,6 +271,7 @@ Sotuv **qoralamasi (draft)** yaratiladi: `status = PROCESSING (В обработ
 ```
 | Maydon | Majburiy | Izoh |
 |---|---|---|
+| `request_key` | yo'q, yangi client yuboradi | UUID; retry'da oldingi natijani qaytaradi, band qilingan qurilmalarni qayta sotmaydi |
 | `customer_id` | yo'q | mavjud mijoz id; **null bo'lishi mumkin** ("Без клиента") |
 | `warehouse_id` | **ha** | sklad id |
 | `date` | yo'q | bo'lmasa `now()` |

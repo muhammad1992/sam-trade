@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Inventory\Models\WarehouseBalance;
@@ -60,6 +62,45 @@ it('receives a device from every status and cancellation restores that status', 
     $this->statuses->cancelSource($source);
     expect($device->fresh()->status)->toBe($initial);
 })->with(DeviceStatusEnum::cases());
+
+it('reads the previous operation once while preserving receipt history and cancellation', function (): void {
+    $device = Device::factory()->create();
+    $confirmation = StockConfirmation::factory()->create();
+    $this->statuses->confirm($device, $confirmation, 'scan');
+    $previous = $this->statuses->adjust($device, DeviceStatusEnum::Defective, $device, 'inspection');
+    $receiptSource = StockConfirmation::factory()->create();
+    $previousReads = 0;
+    $recording = true;
+
+    DB::listen(function (QueryExecuted $query) use ($previous, &$previousReads, &$recording): void {
+        if ($recording && str_starts_with($query->sql, 'select')
+            && str_contains($query->sql, '"device_status_operations"')
+            && $query->bindings === [$previous->id]) {
+            $previousReads++;
+        }
+    });
+
+    try {
+        $operation = $this->statuses->receive($device, $receiptSource, 'receipt');
+    } finally {
+        $recording = false;
+    }
+
+    expect($operation->before_state)->toBe($previous->after_state)
+        ->and($operation->after_state)->toBe(array_replace($previous->after_state, [
+            'status' => DeviceStatusEnum::InStock->value,
+            'availability_source_type' => $receiptSource->getMorphClass(),
+            'availability_source_id' => $receiptSource->id,
+        ]))
+        ->and($operation->previous_operation_id)->toBe($previous->id)
+        ->and($device->fresh()->current_status_operation_id)->toBe($operation->id);
+
+    $this->statuses->cancelSource($receiptSource);
+
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::Defective)
+        ->and($device->fresh()->current_status_operation_id)->toBe($previous->id)
+        ->and($previousReads)->toBe(1);
+});
 
 it('returns any registered device without requiring a receipt or sale', function (DeviceStatusEnum $initial, bool $resellable) {
     $device = Device::factory()->create(['status' => $initial]);

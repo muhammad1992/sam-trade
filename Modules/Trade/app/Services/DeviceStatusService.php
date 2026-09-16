@@ -334,6 +334,7 @@ class DeviceStatusService
                 return $existing;
             }
 
+            $locked->setRelation('currentStatusOperation', $previous);
             $before = $this->snapshot($locked);
             $after = $transition($locked, $before);
             $operation = DeviceStatusOperation::query()->create([

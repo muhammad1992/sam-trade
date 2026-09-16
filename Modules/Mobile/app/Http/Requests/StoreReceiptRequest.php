@@ -18,6 +18,7 @@ class StoreReceiptRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'request_key' => ['nullable', 'uuid'],
             'date' => ['nullable', 'date'],
             'warehouse_id' => ['required', 'integer', 'exists:warehouses,id'],
             'rows' => ['required', 'array', 'min:1'],
@@ -65,6 +66,7 @@ class StoreReceiptRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'request_key.uuid' => 'Передайте корректный ключ запроса.',
             'rows.required' => 'Добавьте хотя бы одно устройство',
             'warehouse_id.required' => 'Выберите склад',
             'rows.*.amount.required' => 'Укажите количество товара отдельно от заводских номеров',

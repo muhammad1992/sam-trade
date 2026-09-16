@@ -37,19 +37,27 @@ class ReceiptService
                     'amount' => $group['amount'],
                 ]);
                 $operationKey = 'receipt:'.$receipt->id.':'.Str::uuid();
+                $resolvedPackages = [];
+                $deviceIds = [];
 
                 foreach ($group['barcodes'] as $barcode => $packageBarcode) {
                     $device = $this->deviceStatuses->register((string) $barcode, $itemId);
-                    $package = $packageBarcode !== null ? $this->resolvePackage($packageBarcode, $itemId) : null;
+                    $package = $packageBarcode !== null
+                        ? ($resolvedPackages[$packageBarcode] ??= $this->resolvePackage($packageBarcode, $itemId))
+                        : null;
 
                     $this->deviceStatuses->receive($device, $receipt, $operationKey, $package?->id, $package !== null);
-                    $receipt->devices()->syncWithoutDetaching([$device->id]);
+                    $deviceIds[] = $device->id;
 
                     if ($package !== null) {
                         $packages[$package->id] = true;
                     }
 
                     $deviceCount++;
+                }
+
+                foreach (array_chunk($deviceIds, 500) as $chunk) {
+                    $receipt->devices()->attach($chunk);
                 }
 
                 $receiptIds[] = $receipt->id;

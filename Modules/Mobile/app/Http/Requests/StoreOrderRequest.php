@@ -19,6 +19,7 @@ class StoreOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'request_key' => ['nullable', 'uuid'],
             'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
             'warehouse_id' => ['required', 'integer', 'exists:warehouses,id'],
             'date' => ['nullable', 'date'],
@@ -37,6 +38,7 @@ class StoreOrderRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'request_key.uuid' => 'Передайте корректный ключ запроса.',
             'items.required' => 'Добавьте хотя бы один товар',
             'warehouse_id.required' => 'Выберите склад',
         ];

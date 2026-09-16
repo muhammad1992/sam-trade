@@ -7,16 +7,21 @@ use Illuminate\Http\JsonResponse;
 use Modules\Mobile\Http\Concerns\ApiResponses;
 use Modules\Mobile\Http\Requests\StoreOrderRequest;
 use Modules\Mobile\Services\OrderDraftService;
+use Modules\Mobile\Services\SaveRequestService;
 
 class OrderController extends Controller
 {
     use ApiResponses;
 
-    public function __construct(private readonly OrderDraftService $orderDraftService) {}
+    public function __construct(
+        private readonly OrderDraftService $orderDraftService,
+        private readonly SaveRequestService $saveRequests,
+    ) {}
 
     public function store(StoreOrderRequest $request): JsonResponse
     {
-        $result = $this->orderDraftService->save($request->validated());
+        $data = $request->validated();
+        $result = $this->saveRequests->execute('order', $data, $request->user(), fn (): array => $this->orderDraftService->save($data));
 
         return $this->success($result, 201);
     }
