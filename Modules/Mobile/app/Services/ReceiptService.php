@@ -54,8 +54,10 @@ class ReceiptService
 
                 $deviceIds = $this->deviceStatuses->receiveBatch($packagesByBarcode, $itemId, $receipt, $operationKey);
                 $deviceCount += count($deviceIds);
+                // receiveBatch returns replayed devices too; skip the ones already linked to this receipt.
+                $linkedIds = $receipt->devices()->allRelatedIds()->all();
 
-                foreach (array_chunk($deviceIds, 500) as $chunk) {
+                foreach (array_chunk(array_values(array_diff($deviceIds, $linkedIds)), 500) as $chunk) {
                     $receipt->devices()->attach($chunk);
                 }
 

@@ -86,7 +86,7 @@ it('saves boxes with a bounded number of database queries', function (int $boxCo
         ->and((int) WarehouseBalance::query()->sole()->amount)->toBe($deviceCount);
 
     $this->assertLessThanOrEqual($boxCount, $metrics['package_lookups'], json_encode($metrics));
-    $this->assertSame(0, $metrics['pivot_reads'], json_encode($metrics));
+    $this->assertLessThanOrEqual(1, $metrics['pivot_reads'], json_encode($metrics));
     $this->assertLessThanOrEqual(5, $metrics['pivot_writes'], json_encode($metrics));
     $this->assertLessThanOrEqual(40 + $boxCount * ($mode === 'http' ? 5 : 3) + (int) ceil($deviceCount / 500) * 10, $metrics['queries'], json_encode($metrics));
 })->with([

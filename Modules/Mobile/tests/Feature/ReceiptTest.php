@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Event;
 use Laravel\Sanctum\Sanctum;
 use Modules\Inventory\Models\Receipt;
 use Modules\Inventory\Models\Warehouse;
@@ -209,4 +210,22 @@ it('rolls back the whole receipt when a new serial cannot resolve its model', fu
     expect(Receipt::query()->count())->toBe(0)
         ->and(Device::query()->count())->toBe(0)
         ->and(DeviceStatusOperation::query()->count())->toBe(0);
+});
+
+it('keeps a device already linked to the receipt without duplicating the pivot row', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = receiptGood();
+    $device = mobileStockDevice($good->id, '021250010127');
+    // A replayed receiveBatch returns devices whose pivot rows already exist.
+    Event::listen('eloquent.created: '.Receipt::class, fn (Receipt $receipt) => $receipt->devices()->attach($device->id));
+
+    $this->postJson('/api/mobile/v1/receipt', [
+        'warehouse_id' => $warehouse->id,
+        'rows' => [['item_id' => $good->id, 'amount' => 1, 'barcodes' => [$device->barcode]]],
+    ])->assertCreated()->assertJsonPath('data.device_count', 1);
+
+    $this->assertDatabaseCount('receipts', 1);
+    $this->assertDatabaseCount('receipt_devices', 1);
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::InStock)
+        ->and(DeviceStatusOperation::query()->where('operation_type', 'receipt')->count())->toBe(1);
 });
