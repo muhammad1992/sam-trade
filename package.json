@@ -26,7 +26,7 @@
         "moment": "^2.30.1",
         "primeicons": "^7.0.0",
         "primevue": "~4.5.4",
-        "qz-tray": "^2.2.5",
+        "qz-tray": "^2.3.0",
         "tailwindcss-primeui": "^0.6.1"
     }
 }
