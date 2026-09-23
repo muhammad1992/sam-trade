@@ -4,6 +4,7 @@ namespace Modules\Cash\Livewire;
 
 use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
 use Ijpatricio\Mingle\Contracts\HasMingles;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -21,11 +22,16 @@ class CashApp extends Component implements HasMingles
 
     public $cashbox_id = null;
 
+    public int $cashbox_category_id = -1;
+
     public $year = null;
+
     public $month = null;
 
     public $date = null;
+
     public $date_from = null;
+
     public $date_to = null;
 
     public $balances = [];
@@ -37,7 +43,7 @@ class CashApp extends Component implements HasMingles
 
     public function mingleData(): array
     {
-        $cashboxes = Cashbox::all();
+        $cashboxes = $this->cashboxesQuery()->get();
         $categories = ExpenseCategory::all();
         $currencies = Currency::all();
 
@@ -61,6 +67,12 @@ class CashApp extends Component implements HasMingles
         $this->year = $year;
     }
 
+    private function cashboxesQuery(): Builder
+    {
+        return Cashbox::query()
+            ->when($this->cashbox_category_id > 0, fn (Builder $query): Builder => $query->where('category_id', $this->cashbox_category_id));
+    }
+
     public function getBalances()
     {
         return CashboxBalance::selectRaw(
@@ -68,10 +80,11 @@ class CashApp extends Component implements HasMingles
              SUM(CASE WHEN currency_id = 1 THEN amount ELSE 0 END) AS sum_amount,
              SUM(CASE WHEN currency_id = 2 THEN amount ELSE 0 END) AS usd_amount'
         )
+            ->whereIn('cashbox_id', $this->cashboxesQuery()->select('id'))
             ->when($this->cashbox_id != -1, function ($query) {
                 return $query->where('cashbox_id', $this->cashbox_id);
             })
-            //->whereBetween('date', [$this->date_from, $this->date_to])
+            // ->whereBetween('date', [$this->date_from, $this->date_to])
             ->groupBy('cashbox_id')
             ->orderBy('cashbox_id')
             ->get();
@@ -103,7 +116,7 @@ class CashApp extends Component implements HasMingles
 
         $table = [];
 
-        $cashboxes = Cashbox::whereIn('id', $cashboxIds)
+        $cashboxes = $this->cashboxesQuery()->whereIn('id', $cashboxIds)
             ->orderBy('id')
             ->select(['id', 'name'])
             ->get()->toArray();
@@ -137,6 +150,7 @@ class CashApp extends Component implements HasMingles
                 foreach ($amounts as $currency_id => $amount) {
                     $res[$currency_id] = $amount;
                 }
+
                 return $res;
             })
             ->toArray();
@@ -147,6 +161,7 @@ class CashApp extends Component implements HasMingles
         $unionQuery = Cashbox::incomesQuery($date_from, $date_to, $cashboxId);
 
         $incomesQuery = DB::table(DB::raw("({$unionQuery->toRawSql()}) as sub"))
+            ->whereIn('cashbox_id', $this->cashboxesQuery()->select('id'))
             ->select(['cashbox_id', 'currency_id'])
             ->selectRaw('SUM(amount) as amount')
             ->groupBy('cashbox_id', 'currency_id');
@@ -159,6 +174,7 @@ class CashApp extends Component implements HasMingles
         $unionQuery = Cashbox::expensesQuery($date_from, $date_to, $cashboxId);
 
         $expensesQuery = DB::table(DB::raw("({$unionQuery->toRawSql()}) as sub"))
+            ->whereIn('cashbox_id', $this->cashboxesQuery()->select('id'))
             ->select(['cashbox_id', 'currency_id'])
             ->selectRaw('SUM(amount) as amount')
             ->groupBy('cashbox_id', 'currency_id');
@@ -171,6 +187,7 @@ class CashApp extends Component implements HasMingles
         $unionQuery = Cashbox::expensesQuery($date_from, $date_to, $cashboxId);
 
         $expensesQuery = DB::table(DB::raw("({$unionQuery->toRawSql()}) as sub"))
+            ->whereIn('cashbox_id', $this->cashboxesQuery()->select('id'))
             ->select(['category_id', 'currency_id'])
             ->selectRaw('SUM(amount) as amount')
             ->groupBy('category_id', 'currency_id');
@@ -186,6 +203,7 @@ class CashApp extends Component implements HasMingles
                 foreach ($amounts as $currency_id => $amount) {
                     $res[$currency_id] = $amount;
                 }
+
                 return $res;
             })
             ->toArray();
@@ -210,6 +228,7 @@ class CashApp extends Component implements HasMingles
         $unionQuery = Cashbox::incomesQuery($this->date_from, $this->date_to, $cashboxId);
 
         $results = DB::table(DB::raw("({$unionQuery->toRawSql()}) as sub"))
+            ->whereIn('cashbox_id', $this->cashboxesQuery()->select('id'))
             ->orderBy('date', 'desc')
             ->orderBy('created_at', 'desc')
             ->get();
@@ -240,7 +259,8 @@ class CashApp extends Component implements HasMingles
             } else {
                 $row->cashbox = null;
             }
-            $row->amount = (float)$row->amount;
+            $row->amount = (float) $row->amount;
+
             return $row;
         });
 
@@ -256,6 +276,7 @@ class CashApp extends Component implements HasMingles
         $unionQuery = Cashbox::expensesQuery($this->date_from, $this->date_to, $cashboxId);
 
         $results = DB::table(DB::raw("({$unionQuery->toRawSql()}) as sub"))
+            ->whereIn('cashbox_id', $this->cashboxesQuery()->select('id'))
             ->orderBy('date', 'desc')
             ->orderBy('created_at', 'desc')
             ->get();
@@ -296,7 +317,8 @@ class CashApp extends Component implements HasMingles
             } else {
                 $row->cashbox = null;
             }
-            $row->amount = (float)$row->amount;
+            $row->amount = (float) $row->amount;
+
             return $row;
         });
 
@@ -319,7 +341,7 @@ class CashApp extends Component implements HasMingles
 
         if ($validator->fails()) {
             return response()->json([
-                'errors' => $validator->errors()
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -345,7 +367,7 @@ class CashApp extends Component implements HasMingles
 
         if ($validator->fails()) {
             return response()->json([
-                'errors' => $validator->errors()
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -362,6 +384,7 @@ class CashApp extends Component implements HasMingles
 
         if ($model->exists()) {
             $model->delete();
+
             return 'success';
         } else {
             return 'not found';
@@ -384,7 +407,7 @@ class CashApp extends Component implements HasMingles
 
         if ($validator->fails()) {
             return response()->json([
-                'errors' => $validator->errors()
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -411,7 +434,7 @@ class CashApp extends Component implements HasMingles
 
         if ($validator->fails()) {
             return response()->json([
-                'errors' => $validator->errors()
+                'errors' => $validator->errors(),
             ], 422);
         }
 
@@ -428,6 +451,7 @@ class CashApp extends Component implements HasMingles
 
         if ($model->exists()) {
             $model->delete();
+
             return 'success';
         } else {
             return 'not found';
