@@ -201,6 +201,8 @@ class OrderTable
 
                 TextColumn::make('note')
                     ->label('Примечание')
+                    ->wrap()
+                    ->extraAttributes(['class' => 'max-w-xs wrap-anywhere'])
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
