@@ -215,7 +215,6 @@ class OrderTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                GoodCategoryFields::filter('items.item', productFilterPath: 'item_ids.item_ids'),
                 Filter::make('date')
                     ->columns(2)
                     ->columnSpan(2)
@@ -255,6 +254,8 @@ class OrderTable
 
                         return $query->where('customer_id', $data['customer_id']);
                     }),
+
+                GoodCategoryFields::filter('items.item', productFilterPath: 'item_ids.item_ids'),
 
                 Filter::make('item_ids')
                     ->schema([
