@@ -71,12 +71,12 @@ class CashboxesResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')
-                    ->label('Название кассы')
-                    ->searchable()
-                    ->sortable(),
                 TextColumn::make('category.name')
                     ->label('Категория')
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('name')
+                    ->label('Название кассы')
                     ->searchable()
                     ->sortable(),
             ])
