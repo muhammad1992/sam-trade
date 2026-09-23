@@ -2,6 +2,7 @@
 
 namespace Modules\Trade\Filament\Resources\OrderResource\Schemas;
 
+use App\Filament\GoodCategoryFields;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
@@ -21,6 +22,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\HtmlString;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
@@ -168,9 +170,11 @@ class OrderForm
                                         ->relationship()
                                         ->label(new HtmlString('&nbsp;'))
                                         ->schema([
+                                            GoodCategoryFields::select()->columnSpan(3),
+
                                             Select::make('item_id')
                                                 ->label('Товар')
-                                                ->relationship('item', 'name')
+                                                ->relationship('item', 'name', modifyQueryUsing: fn (Builder $query, Get $get): Builder => GoodCategoryFields::constrainGoods($query, $get))
                                                 ->required()
                                                 ->searchable()
                                                 ->afterStateUpdated(function ($state, Get $get, Set $set) {
@@ -204,6 +208,13 @@ class OrderForm
                                                             TextInput::make('name')
                                                                 ->label('Название')
                                                                 ->required(),
+
+                                                            Select::make('category_id')
+                                                                ->label('Категория')
+                                                                ->options(fn (): array => GoodCategoryFields::options())
+                                                                ->searchable()
+                                                                ->nullable()
+                                                                ->exists('good_categories', 'id'),
 
                                                             Select::make('currency_id')
                                                                 ->label('Валюта')

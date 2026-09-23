@@ -22,6 +22,8 @@ use Modules\Trade\Livewire\Concerns\InteractsWithBarcodes;
 use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
+use Modules\Trade\Models\Good;
+use Modules\Trade\Models\GoodCategory;
 use Modules\Trade\Models\Item;
 use Modules\Trade\Models\Order;
 use Modules\Trade\Models\OrderItem;
@@ -48,9 +50,13 @@ class OrderBarcodeApp extends Component implements HasMingles
         }
 
         return [
-            'goods' => Item::query()->with('currency')->orderBy('sort_order')->get()->map(fn (Item $g) => [
+            'canCreateGood' => auth()->user()?->can('create', Good::class) ?? false,
+            'categories' => GoodCategory::query()->orderBy('sort_order')->orderBy('name')->get(['id', 'name'])->toArray(),
+            'goods' => Item::query()->with(['currency', 'category'])->orderBy('sort_order')->get()->map(fn (Item $g) => [
                 'id' => $g->id,
                 'name' => $g->name,
+                'category_id' => $g->category_id,
+                'category_name' => $g->category?->name,
                 'price' => $g->price,
                 'cost' => $g->cost,
                 'currency_id' => $g->currency_id,
@@ -212,8 +218,11 @@ class OrderBarcodeApp extends Component implements HasMingles
      */
     public function createItem(array $data): array
     {
+        $this->authorize('create', Good::class);
+
         $validator = Validator::make($data, [
             'name' => ['required', 'string', 'max:255'],
+            'category_id' => ['nullable', 'integer', 'exists:good_categories,id'],
             'currency_id' => ['required', 'integer', 'exists:currencies,id'],
             'cost' => ['nullable', 'numeric', 'min:0'],
             'price' => ['nullable', 'numeric', 'min:0'],
@@ -228,6 +237,7 @@ class OrderBarcodeApp extends Component implements HasMingles
 
         $item = Item::create([
             'name' => $data['name'],
+            'category_id' => $data['category_id'] ?? null,
             'currency_id' => (int) $data['currency_id'],
             'cost' => (float) ($data['cost'] ?? 0),
             'price' => (float) ($data['price'] ?? 0),
@@ -236,13 +246,15 @@ class OrderBarcodeApp extends Component implements HasMingles
             'status' => $data['status'] ?? true,
         ]);
 
-        $item->load('currency');
+        $item->load(['currency', 'category']);
 
         return [
             'success' => true,
             'good' => [
                 'id' => $item->id,
                 'name' => $item->name,
+                'category_id' => $item->category_id,
+                'category_name' => $item->category?->name,
                 'price' => $item->price,
                 'cost' => $item->cost,
                 'currency_id' => $item->currency_id,

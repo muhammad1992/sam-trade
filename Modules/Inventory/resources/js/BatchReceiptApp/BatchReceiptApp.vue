@@ -1,4 +1,5 @@
 <script setup>
+import {categoryOptions, goodsForCategory} from '../../../../../resources/js/shared/goodCategories.js'
 import {ref, computed, onMounted, onUnmounted} from 'vue'
 import {useToast} from 'primevue/usetoast'
 import Toast from 'primevue/toast'
@@ -42,7 +43,9 @@ const packageBarcode = ref(null)
 
 // Options
 const warehouseOptions = computed(() => warehouses.map(w => ({label: w.name, value: w.id})))
-const goodOptions = computed(() => goods.map(g => ({label: g.name, value: g.id})))
+const selectedCategoryId = ref(null)
+const categories = categoryOptions(props.mingleData.categories || [])
+const goodOptions = (itemId) => goodsForCategory(goods, selectedCategoryId.value, itemId)
 
 function findGood(itemId) {
     return goods.find(g => g.id === itemId)
@@ -353,15 +356,24 @@ async function save() {
             <span class="text-sm text-yellow-800 dark:text-yellow-300">Сканируйте коробку, чтобы привязать устройства</span>
         </div>
 
+        <div class="flex max-w-sm flex-col gap-1 pb-4">
+            <label for="receipt-good-category" class="text-sm font-medium">Категория товаров</label>
+            <Select inputId="receipt-good-category" v-model="selectedCategoryId" :options="categories"
+                    optionLabel="label" optionValue="value" placeholder="Все категории" filter showClear fluid />
+        </div>
+
         <!-- Jadval -->
         <DataTable :value="items" stripedRows showGridlines class="mb-4"
                    emptyMessage="Отсканируйте коробку, затем устройства">
             <Column header="#" style="width: 50px">
                 <template #body="{index}">{{ index + 1 }}</template>
             </Column>
+            <Column header="Категория" style="min-width: 160px">
+                <template #body="{data}">{{ findGood(data.item_id)?.category_name || '—' }}</template>
+            </Column>
             <Column header="Товар" style="min-width: 200px">
                 <template #body="{data}">
-                    <Select v-model="data.item_id" :options="goodOptions" optionLabel="label"
+                    <Select v-model="data.item_id" :options="goodOptions(data.item_id)" optionLabel="label"
                             optionValue="value" placeholder="Выберите товар" filter fluid
                             @change="onItemChange(data, $event)" />
                 </template>

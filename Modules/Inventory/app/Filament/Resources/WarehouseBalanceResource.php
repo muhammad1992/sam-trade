@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
+use App\Filament\GoodCategoryFields;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Resources\Resource;
@@ -57,9 +58,15 @@ class WarehouseBalanceResource extends Resource
                 //                    ->sortable()
                 //                    ->label('Тип'),
 
+                TextColumn::make('item.category.name')
+                    ->label('Категория')
+                    ->placeholder('—')
+                    ->searchable()
+                    ->sortable(),
+
                 TextColumn::make('item.name')
                     ->sortable()
-                    ->label('Запчасть'),
+                    ->label('Товар'),
 
                 TextColumn::make('amount')
                     ->sortable()
@@ -76,6 +83,7 @@ class WarehouseBalanceResource extends Resource
                     ->label('Склад'),
             ])
             ->filters([
+                GoodCategoryFields::filter(),
                 // date
                 //                Tables\Filters\Filter::make('date')
                 //                    ->form([

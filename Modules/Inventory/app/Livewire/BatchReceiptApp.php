@@ -15,6 +15,7 @@ use Modules\Trade\Livewire\Concerns\InteractsWithBarcodes;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
 use Modules\Trade\Models\Good;
+use Modules\Trade\Models\GoodCategory;
 use Modules\Trade\Services\DeviceModelResolver;
 use Modules\Trade\Services\DeviceStatusService;
 
@@ -38,9 +39,12 @@ class BatchReceiptApp extends Component implements HasMingles
         }
 
         return [
-            'goods' => Good::query()->with('currency')->orderBy('sort_order')->get()->map(fn (Good $g) => [
+            'categories' => GoodCategory::query()->orderBy('sort_order')->orderBy('name')->get(['id', 'name'])->toArray(),
+            'goods' => Good::query()->with(['currency', 'category'])->orderBy('sort_order')->get()->map(fn (Good $g) => [
                 'id' => $g->id,
                 'name' => $g->name,
+                'category_id' => $g->category_id,
+                'category_name' => $g->category?->name,
                 'cost' => $g->cost,
                 'currency' => $g->currency?->name ?? '',
                 'units_per_package' => $g->units_per_package,

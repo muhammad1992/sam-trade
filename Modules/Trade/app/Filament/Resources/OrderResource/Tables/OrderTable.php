@@ -2,6 +2,7 @@
 
 namespace Modules\Trade\Filament\Resources\OrderResource\Tables;
 
+use App\Filament\GoodCategoryFields;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -38,6 +39,13 @@ class OrderTable
                     ->label('Дата')
                     ->date()
                     ->sortable(),
+
+                TextColumn::make('categories')
+                    ->label('Категории')
+                    ->badge()
+                    ->placeholder('—')
+                    ->state(fn (Order $record): array => $record->items
+                        ->pluck('item.category.name')->filter()->unique()->values()->all()),
 
                 TextColumn::make('customer.name')
                     ->label('Клиент')
@@ -190,6 +198,7 @@ class OrderTable
                     ->sortable(),
             ])
             ->filters([
+                GoodCategoryFields::filter('items.item'),
                 Filter::make('date')
                     ->schema([
                         DatePicker::make('date_from')
@@ -255,7 +264,7 @@ class OrderTable
                     ->label('Валюта')
                     ->options(Currency::query()->pluck('name', 'id')),
             ], FiltersLayout::AboveContentCollapsible)
-            ->modifyQueryUsing(fn ($query) => $query->with(['items.warehouse', 'items.item']))
+            ->modifyQueryUsing(fn ($query) => $query->with(['items.warehouse', 'items.item.category']))
             ->defaultSort(fn ($query) => $query->orderBy('date', 'desc')->orderBy('created_at', 'desc'))
             ->defaultKeySort(false)
             ->recordActions([
