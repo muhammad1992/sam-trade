@@ -4,6 +4,8 @@ use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
+use Modules\Cash\Models\Cashbox;
+use Modules\Cash\Models\CashboxCategory;
 use Modules\Cash\Models\Currency;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Database\Factories\GoodFactory;
@@ -82,6 +84,23 @@ it('supplies product categories to the barcode sale form', function () {
         ->and(collect($data['categories'])->firstWhere('id', $this->category->id)['name'])->toBe('Meters')
         ->and($good['category_id'])->toBe($this->category->id)
         ->and($good['category_name'])->toBe('Meters');
+});
+
+it('supplies cashbox categories and uncategorized cashboxes to barcode payments and changes', function () {
+    $category = CashboxCategory::factory()->create(['name' => 'Retail']);
+    $otherCategory = CashboxCategory::factory()->create(['name' => 'Bank']);
+    $cashbox = Cashbox::factory()->create(['category_id' => $category->id]);
+    $uncategorized = Cashbox::factory()->create(['category_id' => null]);
+
+    $data = app(OrderBarcodeApp::class)->mingleData();
+    $cashboxes = collect($data['cashboxes'])->keyBy('id');
+
+    expect($data['cashboxCategories'])->toBe([
+        ['id' => $otherCategory->id, 'name' => 'Bank'],
+        ['id' => $category->id, 'name' => 'Retail'],
+    ])
+        ->and($cashboxes[$cashbox->id])->toBe(['id' => $cashbox->id, 'name' => $cashbox->name, 'category_id' => $category->id])
+        ->and($cashboxes[$uncategorized->id]['category_id'])->toBeNull();
 });
 
 it('creates a product with a category from the barcode sale form', function () {

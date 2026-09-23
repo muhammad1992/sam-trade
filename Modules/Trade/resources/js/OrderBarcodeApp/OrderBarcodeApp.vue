@@ -1,5 +1,6 @@
 <script setup>
 import {categoryOptions, goodsForCategory, changeItemCategory} from '../../../../../resources/js/shared/goodCategories.js'
+import {categoryForCashbox, cashboxesForCategory, selectCashboxCategory} from '@/js/shared/cashboxCategories.js'
 import {ref, computed, onMounted, onUnmounted, watch} from 'vue'
 import {useToast} from 'primevue/usetoast'
 import Toast from 'primevue/toast'
@@ -154,7 +155,8 @@ const exporting = ref(false)
 const warehouseOptions = computed(() => warehouses.map(w => ({label: w.name, value: w.id})))
 const currencyOptions = computed(() => currencies.map(c => ({label: c.name, value: c.id})))
 const customerOptions = computed(() => [{label: '—', value: null}, ...customers.value.map(c => ({label: c.name, value: c.id}))])
-const cashboxOptions = computed(() => cashboxes.map(c => ({label: c.name, value: c.id})))
+const cashboxCategories = [{label: 'Все', value: null}, ...categoryOptions(props.mingleData.cashboxCategories || [])]
+const cashboxOptions = (categoryId) => cashboxesForCategory(cashboxes, categoryId)
 const categories = categoryOptions(props.mingleData.categories || [])
 const goodOptions = (item) => goodsForCategory(goods.value, item.category_id, item.item_id)
 const statusColors = {1: 'contrast', 2: 'warn', 3: 'success'}
@@ -316,8 +318,8 @@ onMounted(() => {
         }
         hasDelivery.value = !!String(od.delivery_information || '').trim()
         items.value = (od.items || []).map(i => ({...i, category_id: findGood(i.item_id)?.category_id ?? null}))
-        payments.value = (od.payments || []).map(p => ({...p, date: new Date(p.date)}))
-        changes.value = (od.changes || []).map(c => ({...c, date: new Date(c.date)}))
+        payments.value = (od.payments || []).map(p => ({...p, date: new Date(p.date), cashbox_category_id: categoryForCashbox(cashboxes, p.cashbox_id)}))
+        changes.value = (od.changes || []).map(c => ({...c, date: new Date(c.date), cashbox_category_id: categoryForCashbox(cashboxes, c.cashbox_id)}))
     }
 })
 
@@ -468,6 +470,7 @@ function addPayment() {
         amount: 0,
         currency_id: form.value.currency_id,
         cashbox_id: props.mingleData.defaultCashboxId,
+        cashbox_category_id: categoryForCashbox(cashboxes, props.mingleData.defaultCashboxId),
     })
 }
 
@@ -479,6 +482,7 @@ function addChange() {
         amount: 0,
         currency_id: form.value.currency_id,
         cashbox_id: props.mingleData.defaultCashboxId,
+        cashbox_category_id: categoryForCashbox(cashboxes, props.mingleData.defaultCashboxId),
     })
 }
 
@@ -723,9 +727,18 @@ async function save() {
             <!-- Right: Payments + Changes -->
             <div class="flex flex-col gap-4">
                 <Fieldset legend="Платежи">
-                    <div v-for="(payment, pi) in payments" :key="pi" class="mb-3 rounded-lg border border-gray-200 p-3 pt-2 dark:border-gray-700">
-                        <div style="margin-bottom: 12px !important" class="flex justify-end">
-                            <Button icon="pi pi-trash" severity="danger" text rounded size="small" @click="removePayment(pi)" />
+                    <div v-for="(payment, pi) in payments" :key="pi" class="mb-3 flex flex-col gap-3 rounded-lg border border-gray-200 p-3 pt-2 dark:border-gray-700">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex min-w-0 flex-wrap gap-1" role="group" aria-label="Категория кассы платежа">
+                                <Button v-for="category in cashboxCategories" :key="category.value ?? 'all'"
+                                        :label="category.label" size="small" rounded class="px-2! py-1! text-xs!"
+                                        :severity="payment.cashbox_category_id === category.value ? 'primary' : 'secondary'"
+                                        :outlined="payment.cashbox_category_id !== category.value"
+                                        :aria-pressed="payment.cashbox_category_id === category.value"
+                                        @click="selectCashboxCategory(payment, category.value, cashboxes)" />
+                            </div>
+                            <Button icon="pi pi-trash" severity="danger" text rounded size="small" class="shrink-0"
+                                    aria-label="Удалить платеж" @click="removePayment(pi)" />
                         </div>
                         <div class="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
                             <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
@@ -742,7 +755,7 @@ async function save() {
                             </div>
                             <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
                                 <label class="text-sm font-medium">Касса <span class="text-red-500">*</span></label>
-                                <Select v-model="payment.cashbox_id" :options="cashboxOptions" optionLabel="label" optionValue="value" fluid />
+                                <Select v-model="payment.cashbox_id" :options="cashboxOptions(payment.cashbox_category_id)" optionLabel="label" optionValue="value" placeholder="Выберите кассу" fluid />
                             </div>
                         </div>
                     </div>
@@ -752,9 +765,18 @@ async function save() {
                 </Fieldset>
 
                 <Fieldset legend="Сдача">
-                    <div v-for="(change, ci) in changes" :key="ci" class="mb-3 rounded-lg border border-gray-200 p-3 pt-2 dark:border-gray-700">
-                        <div style="margin-bottom: 12px !important" class="flex justify-end">
-                            <Button icon="pi pi-trash" severity="danger" text rounded size="small" @click="removeChange(ci)" />
+                    <div v-for="(change, ci) in changes" :key="ci" class="mb-3 flex flex-col gap-3 rounded-lg border border-gray-200 p-3 pt-2 dark:border-gray-700">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex min-w-0 flex-wrap gap-1" role="group" aria-label="Категория кассы сдачи">
+                                <Button v-for="category in cashboxCategories" :key="category.value ?? 'all'"
+                                        :label="category.label" size="small" rounded class="px-2! py-1! text-xs!"
+                                        :severity="change.cashbox_category_id === category.value ? 'primary' : 'secondary'"
+                                        :outlined="change.cashbox_category_id !== category.value"
+                                        :aria-pressed="change.cashbox_category_id === category.value"
+                                        @click="selectCashboxCategory(change, category.value, cashboxes)" />
+                            </div>
+                            <Button icon="pi pi-trash" severity="danger" text rounded size="small" class="shrink-0"
+                                    aria-label="Удалить сдачу" @click="removeChange(ci)" />
                         </div>
                         <div class="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
                             <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
@@ -771,7 +793,7 @@ async function save() {
                             </div>
                             <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
                                 <label class="text-sm font-medium">Касса <span class="text-red-500">*</span></label>
-                                <Select v-model="change.cashbox_id" :options="cashboxOptions" optionLabel="label" optionValue="value" fluid />
+                                <Select v-model="change.cashbox_id" :options="cashboxOptions(change.cashbox_category_id)" optionLabel="label" optionValue="value" placeholder="Выберите кассу" fluid />
                             </div>
                         </div>
                     </div>
