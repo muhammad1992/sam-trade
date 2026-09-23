@@ -196,6 +196,10 @@ class OrderTable
                     ->label('Статус')
                     ->options(OrderStatusesEnum::getAllAsOptions())
                     ->sortable(),
+
+                TextColumn::make('note')
+                    ->label('Примечание')
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 GoodCategoryFields::filter('items.item'),
