@@ -131,7 +131,7 @@ class WarehouseBalanceResource extends Resource
 
                         return $query->where('warehouse_id', $data['warehouse_id']);
                     }),
-            ], FiltersLayout::AboveContent)
+            ], FiltersLayout::AboveContent)->deferFilters(false)
             ->defaultSort(fn ($query) => $query->orderBy('item_sort_order', 'asc')->orderBy('item_name', 'asc')->orderBy('warehouse_name', 'asc'))
             ->defaultKeySort(false)
             ->paginated(false);

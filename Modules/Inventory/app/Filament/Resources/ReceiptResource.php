@@ -99,7 +99,7 @@ class ReceiptResource extends Resource
                     ->label('Склад')
                     ->default(Warehouse::MainId)
                     ->relationship('warehouse', 'name')
-                    ->columnSpan(2)
+                    ->columnSpan(1)
                     ->required(),
 
                 DatePicker::make('date')
@@ -108,13 +108,13 @@ class ReceiptResource extends Resource
                     ->default(now()),
 
                 Grid::make(1)
-                    ->columnSpan(3)
+                    ->columnSpan(2)
                     ->schema([
                         Textarea::make('note')
                             ->label('Примечание'),
                     ]),
             ])
-            ->columns(3);
+            ->columns(2);
     }
 
     public static function table(Table $table): Table
