@@ -651,13 +651,11 @@ async function save() {
             <!-- Left: Items -->
             <Fieldset legend="Товары">
                 <div v-for="(item, index) in items" :key="index" class="relative mb-4 rounded-lg border border-gray-200 p-4 pt-2 dark:border-gray-700">
-                    <div class="flex items-end gap-3 pb-4">
-                        <div class="flex min-w-0 flex-1 flex-col gap-1">
-                            <label :for="`order-good-category-${index}`" class="text-sm font-medium">Категория товаров</label>
-                            <Select :inputId="`order-good-category-${index}`" :modelValue="item.category_id" :options="categories"
-                                    optionLabel="label" optionValue="value" placeholder="Все категории" filter showClear fluid
-                                    @update:modelValue="changeItemCategory(item, $event, goods)" />
-                        </div>
+                    <div class="flex items-center justify-between gap-2 pb-2">
+                        <Select :inputId="`order-good-category-${index}`" :modelValue="item.category_id" :options="categories"
+                                optionLabel="label" optionValue="value" placeholder="Все категории" filter showClear
+                                size="small" class="w-48 min-w-0" aria-label="Категория товара"
+                                @update:modelValue="changeItemCategory(item, $event, goods)" />
                         <Button icon="pi pi-trash" severity="danger" text rounded size="small" class="shrink-0"
                                 aria-label="Удалить товар" @click="removeItem(index)" />
                     </div>
@@ -668,7 +666,6 @@ async function save() {
                             <label class="text-sm font-medium">Товар <span class="text-red-500">*</span></label>
                             <Select v-model="item.item_id" :options="goodOptions(item)" optionLabel="label" optionValue="value"
                                     placeholder="Выбрать вариант" filter fluid @change="onItemChange(item, $event)" />
-                            <span class="text-sm text-gray-500 dark:text-gray-400">Категория: {{ findGood(item.item_id)?.category_name || '—' }}</span>
                         </div>
                         <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
                             <label class="text-sm font-medium">Кол-во <span class="text-red-500">*</span></label>
