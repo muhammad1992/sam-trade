@@ -57,7 +57,8 @@ class CashboxCategoryResource extends Resource
                     ->sortable(),
             ])
             ->recordActions([
-                EditAction::make(),
+                EditAction::make()
+                    ->modalHeading('Редактировать категорию'),
                 DeleteAction::make()
                     ->disabled(fn (CashboxCategory $record): bool => (int) $record->getAttribute('cashboxes_count') > 0)
                     ->tooltip(fn (CashboxCategory $record): ?string => (int) $record->getAttribute('cashboxes_count') > 0

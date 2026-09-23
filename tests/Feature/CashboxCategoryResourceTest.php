@@ -6,6 +6,7 @@ use Filament\Facades\Filament;
 use Livewire\Livewire;
 use Modules\Cash\Filament\Resources\CashboxCategories\CashboxCategoryResource;
 use Modules\Cash\Filament\Resources\CashboxCategories\Pages\ManageCashboxCategories;
+use Modules\Cash\Filament\Resources\CashboxesResource\Pages\ManageCashboxes;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\CashboxCategory;
 use Spatie\Permission\Models\Permission;
@@ -98,4 +99,57 @@ it('requires separate permissions for category mutations', function () {
         ->assertActionHidden('create')
         ->assertActionHidden(TestAction::make('edit')->table($category))
         ->assertActionHidden(TestAction::make('delete')->table($category));
+});
+
+it('opens category management in a modal from the cashboxes page', function () {
+    auth()->user()->givePermissionTo(Permission::findOrCreate('ViewAny:Cashbox', 'web'));
+    Livewire::test(ManageCashboxes::class)
+        ->assertActionVisible('categories')
+        ->assertActionExists('categories', fn ($action): bool => $action->getLabel() === 'Категории'
+            && $action->getModalHeading() === 'Категории касс'
+            && $action->getUrl() === null
+            && ! $action->hasFormWrapper())
+        ->mountAction('categories')
+        ->assertActionMounted('categories')
+        ->assertSeeLivewire(ManageCashboxCategories::class);
+});
+
+it('creates edits and deletes categories inside the embedded modal', function () {
+    $component = Livewire::test(ManageCashboxCategories::class, ['inModal' => true])
+        ->assertViewIs('cash::filament.resources.cashbox-categories.modal')
+        ->mountAction('create')
+        ->assertActionMounted('create')
+        ->fillForm(['name' => 'Retail'])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    $category = CashboxCategory::query()->sole();
+    $component
+        ->assertCanSeeTableRecords([$category])
+        ->mountAction(TestAction::make('edit')->table($category))
+        ->assertActionMounted(TestAction::make('edit')->table($category))
+        ->assertSchemaStateSet(['name' => 'Retail'])
+        ->fillForm(['name' => 'Wholesale'])
+        ->callMountedAction()
+        ->assertHasNoActionErrors();
+
+    expect($category->fresh()->name)->toBe('Wholesale');
+
+    $component
+        ->callAction(TestAction::make('delete')->table($category))
+        ->assertHasNoActionErrors()
+        ->assertCanNotSeeTableRecords([$category]);
+
+    expect($category->fresh())->toBeNull();
+});
+
+it('hides category management from cashbox users without category access', function () {
+    $user = User::factory()->create();
+    $user->givePermissionTo(Permission::findOrCreate('ViewAny:Cashbox', 'web'));
+    $this->actingAs($user);
+
+    Livewire::test(ManageCashboxes::class)
+        ->assertActionHidden('categories');
+
+    Livewire::test(ManageCashboxCategories::class, ['inModal' => true])->assertForbidden();
 });
