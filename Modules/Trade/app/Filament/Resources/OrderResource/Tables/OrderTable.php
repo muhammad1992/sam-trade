@@ -47,13 +47,15 @@ class OrderTable
                     ->badge()
                     ->placeholder('—')
                     ->state(fn (Order $record): array => $record->items
-                        ->pluck('item.category.name')->filter()->unique()->values()->all()),
+                        ->pluck('item.category.name')->filter()->unique()->values()->all())
+                    ->toggleable(),
 
                 TextColumn::make('customer.name')
                     ->label('Клиент')
                     ->searchable()
                     ->sortable()
-                    ->url(fn (Order $record) => $record->customer_id ? CustomerResource::getUrl('view', ['record' => $record->customer_id]) : null),
+                    ->url(fn (Order $record) => $record->customer_id ? CustomerResource::getUrl('view', ['record' => $record->customer_id]) : null)
+                    ->toggleable(),
 
                 //                TextColumn::make('items_sum_amount')
                 //                    ->label('Количество товаров')
@@ -80,7 +82,8 @@ class OrderTable
                             })->numeric(),
                     ])
                     ->suffix(fn (Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
-                    ->numeric(),
+                    ->numeric()
+                    ->toggleable(),
 
                 TextColumn::make('paid_amount')
                     ->label('Оплачено')
@@ -100,7 +103,8 @@ class OrderTable
                             })->numeric(),
                     ])
                     ->suffix(fn (Order $record) => $record->currency_id ? " {$record->currency->name}" : '')
-                    ->numeric(),
+                    ->numeric()
+                    ->toggleable(),
 
                 TextColumn::make('remaining_amount')
                     ->label('Долг')
@@ -121,7 +125,8 @@ class OrderTable
                                 return $query->where('currency_id', Currency::USD_ID)->sum('remaining_amount');
                             })->numeric(),
                     ])
-                    ->numeric(),
+                    ->numeric()
+                    ->toggleable(),
 
                 //                TextColumn::make('products')
                 //                    ->label('Товары')
@@ -180,7 +185,15 @@ class OrderTable
 
                                 return new HtmlString($lines.'<br><strong>Всего: '.$total.' шт</strong>');
                             }),
-                    ]),
+                    ])
+                    ->toggleable(),
+
+                TextColumn::make('note')
+                    ->label('Примечание')
+                    ->wrap()
+                    ->lineClamp(5)
+                    ->extraAttributes(['class' => 'max-w-xs wrap-anywhere'])
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('warehouses')
                     ->label('Склад')
@@ -192,18 +205,13 @@ class OrderTable
                         ->filter()
                         ->unique()
                         ->values()
-                        ->all()),
+                        ->all())
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 SelectColumn::make('status')
                     ->label('Статус')
                     ->options(OrderStatusesEnum::getAllAsOptions())
-                    ->sortable(),
-
-                TextColumn::make('note')
-                    ->label('Примечание')
-                    ->wrap()
-                    ->lineClamp(5)
-                    ->extraAttributes(['class' => 'max-w-xs wrap-anywhere'])
+                    ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
