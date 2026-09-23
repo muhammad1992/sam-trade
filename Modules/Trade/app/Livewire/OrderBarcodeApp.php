@@ -11,6 +11,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Modules\Cash\Models\Cashbox;
+use Modules\Cash\Models\CashboxCategory;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
 use Modules\Inventory\Models\Warehouse;
@@ -66,7 +67,8 @@ class OrderBarcodeApp extends Component implements HasMingles
             'warehouses' => Warehouse::query()->get(['id', 'name'])->toArray(),
             'currencies' => Currency::query()->get(['id', 'name'])->toArray(),
             'customers' => Customer::query()->orderBy('name')->get(['id', 'name'])->toArray(),
-            'cashboxes' => Cashbox::query()->get(['id', 'name'])->toArray(),
+            'cashboxes' => Cashbox::query()->get(['id', 'name', 'category_id'])->toArray(),
+            'cashboxCategories' => CashboxCategory::query()->orderBy('name')->get(['id', 'name'])->toArray(),
             'statuses' => OrderStatusesEnum::getAllAsOptions(),
             'defaultWarehouseId' => Warehouse::MainId,
             'defaultCurrencyId' => Currency::UZS_ID,
