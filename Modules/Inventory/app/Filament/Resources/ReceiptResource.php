@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
+use App\Filament\GoodCategoryFields;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -22,6 +23,7 @@ use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Inventory\Filament\Resources\ReceiptResource\Pages\BatchReceipt;
 use Modules\Inventory\Filament\Resources\ReceiptResource\Pages\ListReceipts;
 use Modules\Inventory\Models\Receipt;
@@ -48,10 +50,10 @@ class ReceiptResource extends Resource
     {
         return $schema
             ->schema([
+                GoodCategoryFields::select(),
+
                 Select::make('item_id')
-                    ->relationship('item', 'name', function ($query) {
-                        $query->orderBy('sort_order');
-                    })
+                    ->relationship('item', 'name', modifyQueryUsing: fn (Builder $query, Get $get): Builder => GoodCategoryFields::constrainGoods($query, $get))
                     ->label('Товар')
                     ->searchable()
                     ->preload()
@@ -139,6 +141,12 @@ class ReceiptResource extends Resource
                     ->searchable()
                     ->sortable(),
 
+                TextColumn::make('item.category.name')
+                    ->label('Категория')
+                    ->placeholder('—')
+                    ->searchable()
+                    ->sortable(),
+
                 TextColumn::make('item.name')
                     ->label('Товар')
                     ->wrap()
@@ -175,6 +183,7 @@ class ReceiptResource extends Resource
                     ->sortable(),
             ])
             ->filters([
+                GoodCategoryFields::filter(),
                 Filter::make('item')
                     ->schema([
                         Select::make('item_id')

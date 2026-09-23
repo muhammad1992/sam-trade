@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
+use App\Filament\GoodCategoryFields;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -14,30 +15,32 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Inventory\Filament\Resources\WarehouseTransferResource\Pages\ListWarehouseTransfers;
-use Modules\Inventory\Filament\Resources\WarehouseTransferResource\RelationManagers;
-use Modules\Inventory\Models\Item;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Inventory\Models\WarehouseTransfer;
-use Modules\Repair\Models\DeviceType;
 
 class WarehouseTransferResource extends Resource
 {
     protected static ?string $model = WarehouseTransfer::class;
 
-    protected static ?string $navigationLabel = "Перевозки между складами";
+    protected static ?string $navigationLabel = 'Перевозки между складами';
+
     protected static ?string $breadcrumb = 'Перевозки между складами';
+
     protected static ?string $label = 'Перевозки между складами';
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Склад';
+
     protected static ?int $navigationSort = 4;
 
     public static function form(Schema $schema): Schema
@@ -55,7 +58,7 @@ class WarehouseTransferResource extends Resource
                                     ->schema([
                                         Radio::make('from_warehouse_id')
                                             ->label('Из склада')
-                                            ->options(fn() => Warehouse::query()->pluck('name', 'id'))
+                                            ->options(fn () => Warehouse::query()->pluck('name', 'id'))
                                             ->reactive()
                                             ->required()
                                             ->rules(['different:to_warehouse_id'])
@@ -66,7 +69,7 @@ class WarehouseTransferResource extends Resource
                                             }),
                                         Radio::make('to_warehouse_id')
                                             ->label('На склад')
-                                            ->options(fn() => Warehouse::query()->pluck('name', 'id'))
+                                            ->options(fn () => Warehouse::query()->pluck('name', 'id'))
                                             ->reactive()
                                             ->required()
                                             ->rules(['different:from_warehouse_id'])
@@ -92,8 +95,10 @@ class WarehouseTransferResource extends Resource
                         Repeater::make('items')
                             ->label('Добавить элементы')
                             ->schema([
-                                Grid::make(3)
+                                Grid::make(4)
                                     ->schema([
+
+                                        GoodCategoryFields::select(),
 
                                         Select::make('item_id')
                                             ->label('Товар')
@@ -101,8 +106,8 @@ class WarehouseTransferResource extends Resource
                                             ->searchable()
                                             ->preload()
                                             ->columnSpan(2)
-                                            ->relationship('item', 'name')
-                                            ->default(fn($record) => $record?->item_id),
+                                            ->relationship('item', 'name', modifyQueryUsing: fn (Builder $query, Get $get): Builder => GoodCategoryFields::constrainGoods($query, $get))
+                                            ->default(fn ($record) => $record?->item_id),
 
                                         TextInput::make('amount')
                                             ->label('Количество')
@@ -127,7 +132,7 @@ class WarehouseTransferResource extends Resource
 //                                                }
 //                                            })
                                             ->numeric(),
-                                    ])
+                                    ]),
                             ])
                             ->visible(function ($operation) {
                                 if ($operation == 'create') {
@@ -140,17 +145,19 @@ class WarehouseTransferResource extends Resource
                             ->addActionLabel('Добавить новый элемент') // Tugma nomi
                             ->required(),
 
-                        Grid::make(3)
+                        Grid::make(4)
                             ->columnSpanFull()
                             ->schema([
+                                GoodCategoryFields::select(),
+
                                 Select::make('item_id')
                                     ->label('Товар')
                                     ->reactive()
                                     ->searchable()
                                     ->preload()
                                     ->columnSpan(2)
-                                    ->relationship('item', 'name')
-                                    ->default(fn($record) => $record?->item_id),
+                                    ->relationship('item', 'name', modifyQueryUsing: fn (Builder $query, Get $get): Builder => GoodCategoryFields::constrainGoods($query, $get))
+                                    ->default(fn ($record) => $record?->item_id),
 
                                 TextInput::make('amount')
                                     ->label('Сумма')
@@ -180,8 +187,8 @@ class WarehouseTransferResource extends Resource
                                 } else {
                                     return false;
                                 }
-                            })
-                    ])
+                            }),
+                    ]),
             ]);
     }
 
@@ -205,17 +212,17 @@ class WarehouseTransferResource extends Resource
                 TextColumn::make('warehouse_transfer')
                     ->label('Складской трансфер')
                     ->getStateUsing(function ($record) {
-                        return '<span style="color: red;">' . $record->fromWarehouse->name . '</span>' . ' -> ' . '<span style="color: green;">' . $record->toWarehouse->name . '</span>';
+                        return '<span style="color: red;">'.$record->fromWarehouse->name.'</span>'.' -> '.'<span style="color: green;">'.$record->toWarehouse->name.'</span>';
                     })
                     ->html()
                     ->numeric()
                     ->sortable(),
-                TextColumn::make('item.types.name')
-                    ->label('Тип устройства')
-                    ->numeric()
-                    ->wrap()
-                    ->badge()
+                TextColumn::make('item.category.name')
+                    ->label('Категория')
+                    ->placeholder('—')
+                    ->searchable()
                     ->sortable(),
+
                 TextColumn::make('item.name')
                     ->label('Товар')
                     ->numeric()
@@ -226,6 +233,7 @@ class WarehouseTransferResource extends Resource
                     ->sortable(),
             ])
             ->filters([
+                GoodCategoryFields::filter(),
                 Filter::make('warehouse_transfer')
                     ->label('Складской трансфер')
                     ->schema([
@@ -239,10 +247,10 @@ class WarehouseTransferResource extends Resource
                             ->searchable(),
                     ])->columns(2)
                     ->query(function ($query, $data) {
-                        if (!empty($data['from_warehouse_id'])) {
+                        if (! empty($data['from_warehouse_id'])) {
                             $query->where('from_warehouse_id', $data['from_warehouse_id']);
                         }
-                        if (!empty($data['to_warehouse_id'])) {
+                        if (! empty($data['to_warehouse_id'])) {
                             $query->where('to_warehouse_id', $data['to_warehouse_id']);
                         }
                     }),
@@ -252,19 +260,19 @@ class WarehouseTransferResource extends Resource
                             ->label('Товар')
                             ->searchable()
                             ->preload()
-                            ->relationship('item', 'name')
+                            ->relationship('item', 'name'),
                     ])->columns(1)
                     ->query(function ($query, $data) {
                         if ($data['item_id']) {
                             $query->where('item_id', $data['item_id']);
                         }
                     }),
-//                Filter::make('date')
-//                    ->form([
-//                        DatePicker::make('date')->default(Carbon::today())->locale('uz'),
-//                    ])->query(function ($query, array $data) {
-//                        return $query->where('date', $data);
-//                    })->columns(2),
+                //                Filter::make('date')
+                //                    ->form([
+                //                        DatePicker::make('date')->default(Carbon::today())->locale('uz'),
+                //                    ])->query(function ($query, array $data) {
+                //                        return $query->where('date', $data);
+                //                    })->columns(2),
             ], FiltersLayout::AboveContent)
             ->filtersFormColumns(3)
             ->recordActions([
@@ -276,7 +284,7 @@ class WarehouseTransferResource extends Resource
                     DeleteBulkAction::make(),
                 ]),
             ])
-            ->defaultSort(fn($query) => $query->orderBy('date', 'desc')->orderBy('created_at', 'desc'))
+            ->defaultSort(fn ($query) => $query->orderBy('date', 'desc')->orderBy('created_at', 'desc'))
             ->defaultKeySort(false);
     }
 
@@ -291,9 +299,8 @@ class WarehouseTransferResource extends Resource
     {
         return [
             'index' => ListWarehouseTransfers::route('/'),
-//            'create' => Pages\CreateWarehouseTransfer::route('/create'),
-//            'edit' => Pages\EditWarehouseTransfer::route('/{record}/edit'),
+            //            'create' => Pages\CreateWarehouseTransfer::route('/create'),
+            //            'edit' => Pages\EditWarehouseTransfer::route('/{record}/edit'),
         ];
     }
-
 }

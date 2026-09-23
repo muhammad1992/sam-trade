@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
 use Modules\Cash\Models\Cashbox;
@@ -11,6 +12,7 @@ use Modules\Trade\Livewire\OrderBarcodeApp;
 use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\Good;
 use Modules\Trade\Models\Order;
+use Spatie\Permission\Models\Permission;
 
 function barcodeCurrencies(): void
 {
@@ -97,6 +99,10 @@ it('rejects inline customer creation without a name', function () {
 });
 
 it('creates a good inline and returns it converted-ready', function () {
+    $user = User::factory()->create();
+    $user->givePermissionTo(Permission::findOrCreate('Create:Good', 'web'));
+    $this->actingAs($user);
+
     $component = Livewire::test(OrderBarcodeApp::class)
         ->call('createItem', [
             'name' => 'Новый счётчик',

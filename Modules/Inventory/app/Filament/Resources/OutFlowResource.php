@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
+use App\Filament\GoodCategoryFields;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -12,6 +13,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
@@ -22,8 +24,6 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Inventory\Filament\Resources\OutFlowResource\Pages\ListOutFlows;
-use Modules\Inventory\Filament\Resources\OutFlowResource\RelationManagers;
-use Modules\Inventory\Models\Item;
 use Modules\Inventory\Models\OutFlow;
 use Modules\Trade\Models\OrderItem;
 
@@ -40,6 +40,7 @@ class OutFlowResource extends Resource
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
     protected static string|\UnitEnum|null $navigationGroup = 'Склад';
+
     protected static ?int $navigationSort = 2;
 
     public static function form(Schema $schema): Schema
@@ -47,13 +48,15 @@ class OutFlowResource extends Resource
         return $schema
             ->schema([
 
+                GoodCategoryFields::select(),
+
                 Select::make('item_id')
-                    ->label('Запчасть')
+                    ->label('Товар')
                     ->reactive()
                     ->searchable()
-                    ->relationship('item', 'name')
+                    ->relationship('item', 'name', modifyQueryUsing: fn (Builder $query, Get $get): Builder => GoodCategoryFields::constrainGoods($query, $get))
                     ->preload()
-                    ->default(fn($record) => $record?->item_id),
+                    ->default(fn ($record) => $record?->item_id),
 
                 TextInput::make('amount')
                     ->label('Количество')
@@ -70,7 +73,7 @@ class OutFlowResource extends Resource
                 Textarea::make('note')
                     ->label('Примечание')
                     ->rows(4)
-                    ->columnSpan(2)
+                    ->columnSpan(2),
             ])
             ->columns(2);
     }
@@ -97,15 +100,14 @@ class OutFlowResource extends Resource
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('item.types.name')
-                    ->label('Тип устройства')
-                    ->wrap()
-                    ->badge()
+                TextColumn::make('item.category.name')
+                    ->label('Категория')
+                    ->placeholder('—')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('item.name')
-                    ->label('Запчасть')
+                    ->label('Товар')
                     ->wrap()
                     ->searchable()
                     ->sortable(),
@@ -122,55 +124,50 @@ class OutFlowResource extends Resource
                     ->sortable(),
             ])
             ->filters([
+                GoodCategoryFields::filter(),
                 Filter::make('type_item')
                     ->schema([
 
                         Select::make('item_id')
                             ->relationship('item', 'name')
-                            ->label('Запчасть')
+                            ->label('Товар')
                             ->searchable()
                             ->preload(),
                     ])->columns(2)
                     ->query(function ($query, $data) {
                         if ($data['item_id']) {
-                            $query->where('item_id', $data['item_id'])
-                                ->whereHas('item', function ($q) use ($data) {
-                                    $q->where('type_id', $data['type_id']);
-                                });
+                            $query->where('item_id', $data['item_id']);
                         }
                     }),
-//                Filter::make('type')
-//                    ->form([
-//                        Toggle::make('type')
-//                            ->label('Ремонт')
-//                            ->reactive()
-//                            ->afterStateUpdated(function ($state, callable $set) {
-//                                if ($state) {
-//                                    $set('type', true); // Agar o‘chirib qo‘yilsa, qiymatni tozalang
-//                                }
-//                            }),
-//                    ])->query(function ($query, $data) {
-//                        if ($data['type']) {
-//                            $query->where('type', 'repair');
-//                        }
-//                    })
-//                Filter::make('date')
-//                    ->form([
-//                        DatePicker::make('date')
-//                            ->default(Carbon::today())
-//                            ->locale('uz'),
-//                    ])->query(function ($query, array $data) {
-//                        return $query->where('date', $data);
-//                    })->columns(2),
+                //                Filter::make('type')
+                //                    ->form([
+                //                        Toggle::make('type')
+                //                            ->label('Ремонт')
+                //                            ->reactive()
+                //                            ->afterStateUpdated(function ($state, callable $set) {
+                //                                if ($state) {
+                //                                    $set('type', true); // Agar o‘chirib qo‘yilsa, qiymatni tozalang
+                //                                }
+                //                            }),
+                //                    ])->query(function ($query, $data) {
+                //                        if ($data['type']) {
+                //                            $query->where('type', 'repair');
+                //                        }
+                //                    })
+                //                Filter::make('date')
+                //                    ->form([
+                //                        DatePicker::make('date')
+                //                            ->default(Carbon::today())
+                //                            ->locale('uz'),
+                //                    ])->query(function ($query, array $data) {
+                //                        return $query->where('date', $data);
+                //                    })->columns(2),
             ], FiltersLayout::AboveContent)
             ->persistSortInSession(false)
             ->filtersFormColumns(2)
             ->recordActions([
                 EditAction::make()
-                    ->mutateRecordDataUsing(function (array $data): array {
-                        $data['type_id'] = Item::whereId($data['item_id'])->first()->type_id;
-                        return $data;
-                    })->visible(function ($record) {
+                    ->visible(function ($record) {
                         return $record->type == 'outflow';
                     }),
                 DeleteAction::make()
@@ -180,13 +177,13 @@ class OutFlowResource extends Resource
 
                 Action::make('order')
                     ->label('Продажа')
-                    ->url(fn($record) => url('trade/orders/' . str_replace('oi', '', $record->type_id)))
+                    ->url(fn ($record) => url('trade/orders/'.str_replace('oi', '', $record->type_id)))
                     ->openUrlInNewTab()
                     ->visible(function ($record) {
                         return $record->type == 'order';
-                    })
+                    }),
             ])
-            ->defaultSort(fn($query) => $query->orderBy('date', 'desc')->orderBy('created_at', 'desc'))
+            ->defaultSort(fn ($query) => $query->orderBy('date', 'desc')->orderBy('created_at', 'desc'))
             ->defaultKeySort(false)
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -206,8 +203,8 @@ class OutFlowResource extends Resource
     {
         return [
             'index' => ListOutFlows::route('/'),
-//            'create' => Pages\CreateOutFlow::route('/create'),
-//            'edit' => Pages\EditOutFlow::route('/{record}/edit'),
+            //            'create' => Pages\CreateOutFlow::route('/create'),
+            //            'edit' => Pages\EditOutFlow::route('/{record}/edit'),
         ];
     }
 
@@ -222,7 +219,7 @@ class OutFlowResource extends Resource
             'note as note',
             DB::raw("'outflow' as type"),
             'id as type_id',
-            'outflow.created_at'
+            'outflow.created_at',
         ]);
 
         $modelBQuery = OrderItem::query()
@@ -238,7 +235,7 @@ class OutFlowResource extends Resource
                 DB::raw('orders.note as note'),
                 DB::raw("'order' as type"),
                 'orders.id as type_id',
-                'orders.created_at'
+                'orders.created_at',
             ]);
         $unionQuery = $modelAQuery->unionAll($modelBQuery);
 

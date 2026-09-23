@@ -1,4 +1,5 @@
 <script setup>
+import {categoryOptions, goodsForCategory} from '../../../../../resources/js/shared/goodCategories.js'
 import {ref, computed, onMounted, onUnmounted, watch} from 'vue'
 import {useToast} from 'primevue/usetoast'
 import Toast from 'primevue/toast'
@@ -97,10 +98,10 @@ async function submitCustomer() {
 
 const showGoodDialog = ref(false)
 const savingGood = ref(false)
-const goodForm = ref({name: '', currency_id: props.mingleData.defaultCurrencyId, cost: 0, price: 0, sort_order: 1000, units_per_package: null, status: true})
+const goodForm = ref({name: '', category_id: null, currency_id: props.mingleData.defaultCurrencyId, cost: 0, price: 0, sort_order: 1000, units_per_package: null, status: true})
 
 function openGoodDialog() {
-    goodForm.value = {name: '', currency_id: form.value.currency_id || props.mingleData.defaultCurrencyId, cost: 0, price: 0, sort_order: 1000, units_per_package: null, status: true}
+    goodForm.value = {name: '', category_id: selectedCategoryId.value, currency_id: form.value.currency_id || props.mingleData.defaultCurrencyId, cost: 0, price: 0, sort_order: 1000, units_per_package: null, status: true}
     showGoodDialog.value = true
 }
 
@@ -153,7 +154,9 @@ const warehouseOptions = computed(() => warehouses.map(w => ({label: w.name, val
 const currencyOptions = computed(() => currencies.map(c => ({label: c.name, value: c.id})))
 const customerOptions = computed(() => [{label: '—', value: null}, ...customers.value.map(c => ({label: c.name, value: c.id}))])
 const cashboxOptions = computed(() => cashboxes.map(c => ({label: c.name, value: c.id})))
-const goodOptions = computed(() => goods.value.map(g => ({label: g.name, value: g.id})))
+const selectedCategoryId = ref(null)
+const categories = categoryOptions(props.mingleData.categories || [])
+const goodOptions = (itemId) => goodsForCategory(goods.value, selectedCategoryId.value, itemId)
 const statusColors = {1: 'contrast', 2: 'warn', 3: 'success'}
 const statusOptions = computed(() => Object.entries(statuses).map(([value, label]) => ({
     label, value: parseInt(value), color: statusColors[parseInt(value)] || 'secondary'
@@ -639,6 +642,11 @@ async function save() {
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <!-- Left: Items -->
             <Fieldset legend="Товары">
+                <div class="flex flex-col gap-1 pb-4">
+                    <label for="order-good-category" class="text-sm font-medium">Категория товаров</label>
+                    <Select inputId="order-good-category" v-model="selectedCategoryId" :options="categories"
+                            optionLabel="label" optionValue="value" placeholder="Все категории" filter showClear fluid />
+                </div>
                 <div v-for="(item, index) in items" :key="index" class="relative mb-4 rounded-lg border border-gray-200 p-4 pt-2 dark:border-gray-700">
                     <div style="margin-bottom: 16px !important" class="flex justify-end">
                         <Button icon="pi pi-trash" severity="danger" text rounded size="small" @click="removeItem(index)" />
@@ -648,8 +656,9 @@ async function save() {
                     <div style="margin-bottom: 16px !important" class="flex flex-col gap-3 sm:flex-row sm:flex-nowrap sm:items-start">
                         <div class="flex min-w-0 flex-1 flex-col gap-1" style="flex: 3">
                             <label class="text-sm font-medium">Товар <span class="text-red-500">*</span></label>
-                            <Select v-model="item.item_id" :options="goodOptions" optionLabel="label" optionValue="value"
+                            <Select v-model="item.item_id" :options="goodOptions(item.item_id)" optionLabel="label" optionValue="value"
                                     placeholder="Выбрать вариант" filter fluid @change="onItemChange(item, $event)" />
+                            <span class="text-sm text-gray-500 dark:text-gray-400">Категория: {{ findGood(item.item_id)?.category_name || '—' }}</span>
                         </div>
                         <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
                             <label class="text-sm font-medium">Кол-во <span class="text-red-500">*</span></label>
@@ -700,7 +709,7 @@ async function save() {
                 <div class="mt-2 flex justify-center gap-2">
                     <Button label="Добавить товар" icon="pi pi-plus" severity="secondary" outlined
                             @click="items.push({item_id: null, item_name: '', amount: 1, price: 0, warehouse_id: form.warehouse_id, barcodes: ''})" />
-                    <Button label="Создать товар" icon="pi pi-box" severity="secondary" outlined @click="openGoodDialog" />
+                    <Button v-if="props.mingleData.canCreateGood" label="Создать товар" icon="pi pi-box" severity="secondary" outlined @click="openGoodDialog" />
                 </div>
             </Fieldset>
 
@@ -816,6 +825,11 @@ async function save() {
                     <div class="flex flex-col gap-1">
                         <label class="text-sm font-medium">Название <span class="text-red-500">*</span></label>
                         <InputText v-model="goodForm.name" fluid autofocus />
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label for="new-good-category" class="text-sm font-medium">Категория</label>
+                        <Select inputId="new-good-category" v-model="goodForm.category_id" :options="categories"
+                                optionLabel="label" optionValue="value" placeholder="Без категории" filter showClear fluid />
                     </div>
                     <div class="flex flex-col gap-1">
                         <label class="text-sm font-medium">Валюта <span class="text-red-500">*</span></label>

@@ -2,34 +2,33 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
-use Filament\Schemas\Schema;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
-use Modules\Inventory\Filament\Resources\RepairUsedPartResource\Pages\ListRepairUsedParts;
-use Filament\Forms;
 use Filament\Resources\Resource;
-use Filament\Tables;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Modules\Inventory\Filament\Resources\RepairUsedPartResource\Pages;
-use Modules\Inventory\Filament\Resources\RepairUsedPartResource\RelationManagers;
+use Modules\Inventory\Filament\Resources\RepairUsedPartResource\Pages\ListRepairUsedParts;
 use Modules\Repair\Models\RepairUsedPart;
 
 class RepairUsedPartResource extends Resource
 {
     protected static ?string $model = RepairUsedPart::class;
 
-    protected static ?string $navigationLabel = "Ремонт б/у запчастей";
-    protected static ?string $breadcrumb = 'Ремонт б/у запчастей';
-    protected static ?string $label = 'Ремонт б/у детали';
+    protected static ?string $navigationLabel = 'Ремонт б/у товаров';
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $breadcrumb = 'Ремонт б/у товаров';
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Склад';
+    protected static ?string $label = 'Ремонт б/у товара';
+
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Склад';
 
     protected static bool $shouldRegisterNavigation = false;
 
@@ -42,7 +41,7 @@ class RepairUsedPartResource extends Resource
                     ->relationship('repair', 'id')
                     ->required(),
                 Select::make('part_id')
-                    ->label('Часть')
+                    ->label('Товар')
                     ->relationship('part', 'name')
                     ->required(),
                 TextInput::make('amount')
@@ -67,7 +66,7 @@ class RepairUsedPartResource extends Resource
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('part.name')
-                    ->label('Часть')
+                    ->label('Товар')
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('amount')
@@ -104,8 +103,8 @@ class RepairUsedPartResource extends Resource
     {
         return [
             'index' => ListRepairUsedParts::route('/'),
-//            'create' => Pages\CreateRepairUsedPart::route('/create'),
-//            'edit' => Pages\EditRepairUsedPart::route('/{record}/edit'),
+            //            'create' => Pages\CreateRepairUsedPart::route('/create'),
+            //            'edit' => Pages\EditRepairUsedPart::route('/{record}/edit'),
         ];
     }
 }

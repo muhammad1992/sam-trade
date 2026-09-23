@@ -2,39 +2,37 @@
 
 namespace Modules\Inventory\Filament\Resources;
 
-use Filament\Schemas\Schema;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Schemas\Components\Utilities\Get;
-use Modules\Repair\Models\Item;
-use Modules\Inventory\Filament\Resources\RemainderResource\Pages\ListRemainders;
 use Filament\Forms\Components\Select;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
 use Filament\Tables\Columns\Summarizers\Sum;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
-use Illuminate\Support\Facades\DB;
-use Modules\Inventory\Filament\Resources\RemainderResource\Pages;
-use Modules\Inventory\Filament\Resources\RemainderResource\RelationManagers;
-use Filament\Forms;
-use Filament\Resources\Resource;
-use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Facades\DB;
+use Modules\Inventory\Filament\Resources\RemainderResource\Pages;
+use Modules\Inventory\Filament\Resources\RemainderResource\Pages\ListRemainders;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Repair\Models\DeviceType;
+use Modules\Repair\Models\Item;
 
 class RemainderResource extends Resource
 {
     protected static ?string $model = Warehouse::class;
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static ?string $navigationLabel = "Остаток1";
+    protected static ?string $navigationLabel = 'Остаток1';
+
     protected static ?string $breadcrumb = 'Остаток1';
+
     protected static ?string $label = 'Остаток1';
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Склад';
+    protected static string|\UnitEnum|null $navigationGroup = 'Склад';
 
     protected static bool $shouldRegisterNavigation = false;
 
@@ -58,7 +56,7 @@ class RemainderResource extends Resource
                 TextColumn::make('type_name')
                     ->label('Тип устройства'),
                 TextColumn::make('item_name')
-                    ->label('Запчасть'),
+                    ->label('Товар'),
                 TextColumn::make('prixod')
                     ->label('Приход')
                     ->summarize(Sum::make()->label('Общий')),
@@ -95,10 +93,10 @@ class RemainderResource extends Resource
                             ->searchable()
                             ->options(DeviceType::all()->pluck('name', 'id'))
                             ->reactive()
-                            ->afterStateUpdated(fn($state, callable $set) => $set('item_id', null)),
+                            ->afterStateUpdated(fn ($state, callable $set) => $set('item_id', null)),
 
                         Select::make('item_id')
-                            ->label('Запчасть')
+                            ->label('Товар')
                             ->searchable()
                             ->optionsLimit(200)
                             ->options(function (Get $get) {
@@ -106,11 +104,12 @@ class RemainderResource extends Resource
                                 if ($typeId) {
                                     return Item::where('type_id', $typeId)->pluck('name', 'id');
                                 }
+
                                 return [];
-                            })
+                            }),
                     ])->columns(2)
                     ->query(function ($query, $data) {
-                        if ($data['type_id'] && !$data['item_id']) {
+                        if ($data['type_id'] && ! $data['item_id']) {
                             $query->where('type_id', $data['type_id']);
                         }
                         if ($data['item_id']) {
@@ -138,8 +137,8 @@ class RemainderResource extends Resource
     {
         return [
             'index' => ListRemainders::route('/'),
-//            'create' => Pages\CreateRemainder::route('/create'),
-//            'edit' => Pages\EditRemainder::route('/{record}/edit'),
+            //            'create' => Pages\CreateRemainder::route('/create'),
+            //            'edit' => Pages\EditRemainder::route('/{record}/edit'),
         ];
     }
 
@@ -163,13 +162,13 @@ class RemainderResource extends Resource
 
         $repairUsedTotal = DB::table('repair_used_parts')
             ->select('warehouse_id', 'part_id as item_id', DB::raw('SUM(amount) as total_used'))
-            ->join('repairs as rp', 'rp.id','=','repair_used_parts.repair_id')
+            ->join('repairs as rp', 'rp.id', '=', 'repair_used_parts.repair_id')
             ->whereNotNull('rp.repaired_at')
             ->groupBy('warehouse_id', 'part_id');
 
         $ostatkaQuery = DB::table('warehouses as w')
             ->join('goods as i', DB::raw('1'), '=', DB::raw('1'))
-            ->join('device_types as dt', 'dt.id','=','i.type_id')
+            ->join('device_types as dt', 'dt.id', '=', 'i.type_id')
             ->leftJoinSub($receiptsTotal, 'rt', function ($join) {
                 $join->on('w.id', '=', 'rt.warehouse_id')
                     ->on('i.id', '=', 'rt.item_id');
@@ -210,6 +209,7 @@ class RemainderResource extends Resource
                         COALESCE(rut.total_used, 0) as ostatka
                     ')
             )->where('i.status', 1);
+
         return Warehouse::query()->fromSub($ostatkaQuery, 'ostatka');
     }
 }
