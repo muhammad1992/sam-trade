@@ -121,6 +121,8 @@ class OutFlowResource extends Resource
                 TextColumn::make('note')
                     ->label('Примечание')
                     ->wrap()
+                    ->lineClamp(5)
+                    ->extraAttributes(['class' => 'max-w-xs wrap-anywhere'])
                     ->sortable(),
             ])
             ->filters([
