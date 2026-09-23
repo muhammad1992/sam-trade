@@ -5,11 +5,12 @@ namespace Modules\Cash\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 use Modules\Cash\Database\Factories\CashboxFactory;
 use Modules\Repair\Models\RepairPayment;
-use Modules\Trade\Models\OrderPayment;
 use Modules\Trade\Models\OrderChange;
+use Modules\Trade\Models\OrderPayment;
 
 /**
  * @mixin IdeHelperCashbox
@@ -20,14 +21,20 @@ class Cashbox extends Model
 
     const int DEFAULT_ID = 1;
 
-     protected static function newFactory(): CashboxFactory
-     {
-          return CashboxFactory::new();
-     }
+    protected static function newFactory(): CashboxFactory
+    {
+        return CashboxFactory::new();
+    }
 
     protected $fillable = [
         'name',
+        'category_id',
     ];
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(CashboxCategory::class, 'category_id');
+    }
 
     public static function incomesQuery($date_from, $date_to, $cashboxId = null): Builder
     {
@@ -99,7 +106,6 @@ class Cashbox extends Model
             'created_at',
             DB::raw("'currency_exchange' as type"),
         ])->whereBetween('date', [$date_from, $date_to]);
-
 
         $orderPaymentQuery = OrderPayment::query();
         if ($cashboxId) {

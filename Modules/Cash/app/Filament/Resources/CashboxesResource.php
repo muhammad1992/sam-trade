@@ -2,19 +2,21 @@
 
 namespace Modules\Cash\Filament\Resources;
 
-use Filament\Schemas\Schema;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
-use Modules\Cash\Filament\Resources\CashboxesResource\Pages\ManageCashboxes;
-use Modules\Cash\Filament\Resources\CashboxesResource\Pages;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\Placeholder;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Modules\Cash\Filament\Resources\CashboxesResource\Pages\ManageCashboxes;
 use Modules\Cash\Models\Cashbox;
+use Modules\Cash\Models\CashboxCategory;
 
 class CashboxesResource extends Resource
 {
@@ -23,12 +25,15 @@ class CashboxesResource extends Resource
     protected static ?string $slug = 'cashboxes';
 
     protected static ?string $label = 'Касса';
+
     protected static ?string $pluralLabel = 'Кассы';
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Касса';
+    protected static string|\UnitEnum|null $navigationGroup = 'Касса';
+
     protected static ?int $navigationSort = 4;
+
     protected static ?string $navigationLabel = 'Кассы';
 
     public static function form(Schema $schema): Schema
@@ -39,13 +44,26 @@ class CashboxesResource extends Resource
                     ->label('Название кассы')
                     ->required(),
 
-//                Placeholder::make('created_at')
-//                    ->label('Created Date')
-//                    ->content(fn(?Cashbox $record): string => $record?->created_at?->diffForHumans() ?? '-'),
-//
-//                Placeholder::make('updated_at')
-//                    ->label('Last Modified Date')
-//                    ->content(fn(?Cashbox $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
+                Select::make('category_id')
+                    ->label('Категория')
+                    ->relationship('category', 'name')
+                    ->searchable()
+                    ->preload()
+                    ->createOptionForm([
+                        TextInput::make('name')
+                            ->label('Название категории')
+                            ->required()
+                            ->maxLength(255)
+                            ->unique(CashboxCategory::class, 'name'),
+                    ]),
+
+                //                Placeholder::make('created_at')
+                //                    ->label('Created Date')
+                //                    ->content(fn(?Cashbox $record): string => $record?->created_at?->diffForHumans() ?? '-'),
+                //
+                //                Placeholder::make('updated_at')
+                //                    ->label('Last Modified Date')
+                //                    ->content(fn(?Cashbox $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
     }
 
@@ -57,9 +75,17 @@ class CashboxesResource extends Resource
                     ->label('Название кассы')
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('category.name')
+                    ->label('Категория')
+                    ->searchable()
+                    ->sortable(),
             ])
             ->filters([
-                //
+                SelectFilter::make('category_id')
+                    ->label('Категория')
+                    ->relationship('category', 'name')
+                    ->searchable()
+                    ->preload(),
             ])
             ->recordActions([
                 EditAction::make(),
