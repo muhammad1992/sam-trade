@@ -132,3 +132,34 @@ it('restores and filters categories independently in existing sale rows', functi
         ->assertSet("data.items.{$first}.price", null)
         ->assertSet("data.items.{$second}.item_id", $this->otherGood->id);
 });
+
+it('limits sale product filter choices and keeps only selections from the new category', function () {
+    $uncategorized = GoodFactory::new()->create(['category_id' => null]);
+    $component = Livewire::test(ListOrders::class);
+    $statePath = $component->instance()->getTableFiltersForm()->getStatePath();
+    $options = fn (): array => array_keys($component->instance()->getTableFiltersForm()
+        ->getComponentByStatePath('item_ids.item_ids')->getOptions());
+    $allIds = [$this->good->id, $this->otherGood->id, $uncategorized->id];
+
+    expect($options())->toEqualCanonicalizing($allIds);
+
+    $component
+        ->set("{$statePath}.item_ids.item_ids", [$this->good->id, $this->otherGood->id, $uncategorized->id])
+        ->set("{$statePath}.category_id.value", $this->category->id)
+        ->assertSet("{$statePath}.item_ids.item_ids", [$this->good->id]);
+    expect($options())->toBe([$this->good->id]);
+
+    $component
+        ->set("{$statePath}.category_id.value", null)
+        ->assertSet("{$statePath}.item_ids.item_ids", [$this->good->id]);
+    expect($options())->toEqualCanonicalizing($allIds);
+
+    $component
+        ->set("{$statePath}.category_id.value", $this->otherCategory->id)
+        ->assertSet("{$statePath}.item_ids.item_ids", []);
+    expect($options())->toBe([$this->otherGood->id]);
+
+    $emptyCategory = GoodCategory::factory()->create();
+    $component->set("{$statePath}.category_id.value", $emptyCategory->id);
+    expect($options())->toBe([]);
+});

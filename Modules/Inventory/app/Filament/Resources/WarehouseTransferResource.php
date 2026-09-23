@@ -233,7 +233,7 @@ class WarehouseTransferResource extends Resource
                     ->sortable(),
             ])
             ->filters([
-                GoodCategoryFields::filter(),
+                GoodCategoryFields::filter(productFilterPath: 'type_item.item_id'),
                 Filter::make('warehouse_transfer')
                     ->label('Складской трансфер')
                     ->schema([
@@ -260,7 +260,7 @@ class WarehouseTransferResource extends Resource
                             ->label('Товар')
                             ->searchable()
                             ->preload()
-                            ->relationship('item', 'name'),
+                            ->relationship('item', 'name', modifyQueryUsing: fn (Builder $query, Get $get): Builder => GoodCategoryFields::constrainGoods($query, $get, '../category_id.value')),
                     ])->columns(1)
                     ->query(function ($query, $data) {
                         if ($data['item_id']) {

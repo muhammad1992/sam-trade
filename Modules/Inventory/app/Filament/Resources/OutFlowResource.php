@@ -124,12 +124,12 @@ class OutFlowResource extends Resource
                     ->sortable(),
             ])
             ->filters([
-                GoodCategoryFields::filter(),
+                GoodCategoryFields::filter(productFilterPath: 'type_item.item_id'),
                 Filter::make('type_item')
                     ->schema([
 
                         Select::make('item_id')
-                            ->relationship('item', 'name')
+                            ->relationship('item', 'name', modifyQueryUsing: fn (Builder $query, Get $get): Builder => GoodCategoryFields::constrainGoods($query, $get, '../category_id.value'))
                             ->label('Товар')
                             ->searchable()
                             ->preload(),

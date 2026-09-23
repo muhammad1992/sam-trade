@@ -164,3 +164,41 @@ it('uses product terminology for the legacy warehouse repair screens', function 
     expect(RepairUsedPartResource::getNavigationLabel())->toBe('Ремонт б/у товаров')
         ->and(RepairUsedPartResource::getModelLabel())->toBe('Ремонт б/у товара');
 });
+
+it('limits the product table filter to its category and restores all choices when cleared', function (string $page, string $productPath) {
+    $component = Livewire::test($page);
+    $statePath = $component->instance()->getTableFiltersForm()->getStatePath();
+    $options = fn (): array => array_keys($component->instance()->getTableFiltersForm()
+        ->getComponentByStatePath($productPath)->getOptions());
+    $allIds = [$this->good->id, $this->otherGood->id, $this->uncategorizedGood->id];
+
+    expect($options())->toEqualCanonicalizing($allIds);
+
+    $component->set("{$statePath}.category_id.value", $this->category->id);
+    expect($options())->toBe([$this->good->id]);
+
+    $component
+        ->set("{$statePath}.{$productPath}", $this->good->id)
+        ->set("{$statePath}.category_id.value", null)
+        ->assertSet("{$statePath}.{$productPath}", $this->good->id);
+    expect($options())->toEqualCanonicalizing($allIds);
+
+    $component
+        ->set("{$statePath}.category_id.value", $this->category->id)
+        ->assertSet("{$statePath}.{$productPath}", $this->good->id)
+        ->set("{$statePath}.category_id.value", $this->otherCategory->id)
+        ->assertSet("{$statePath}.{$productPath}", null);
+    expect($options())->toBe([$this->otherGood->id]);
+
+    $emptyCategory = GoodCategory::factory()->create();
+    $component->set("{$statePath}.category_id.value", $emptyCategory->id);
+    expect($options())->toBe([]);
+
+    $component->set("{$statePath}.category_id.value", null);
+    expect($options())->toEqualCanonicalizing($allIds);
+})->with([
+    'receipts' => [ListReceipts::class, 'item.item_id'],
+    'outflows' => [ListOutFlows::class, 'type_item.item_id'],
+    'transfers' => [ListWarehouseTransfers::class, 'type_item.item_id'],
+    'balances' => [ListWarehouseBalances::class, 'item_id.item_id'],
+]);
