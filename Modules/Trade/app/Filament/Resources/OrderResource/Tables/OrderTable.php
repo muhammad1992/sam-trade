@@ -217,6 +217,8 @@ class OrderTable
             ->filters([
                 GoodCategoryFields::filter('items.item', productFilterPath: 'item_ids.item_ids'),
                 Filter::make('date')
+                    ->columns(2)
+                    ->columnSpan(2)
                     ->schema([
                         DatePicker::make('date_from')
                             ->label('Дата с')
