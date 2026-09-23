@@ -6,6 +6,7 @@ use App\Filament\GoodCategoryFields;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Columns\TextColumn;
@@ -83,7 +84,7 @@ class WarehouseBalanceResource extends Resource
                     ->label('Склад'),
             ])
             ->filters([
-                GoodCategoryFields::filter(),
+                GoodCategoryFields::filter(productFilterPath: 'item_id.item_id'),
                 // date
                 //                Tables\Filters\Filter::make('date')
                 //                    ->form([
@@ -102,7 +103,7 @@ class WarehouseBalanceResource extends Resource
                 Filter::make('item_id')
                     ->schema([
                         Select::make('item_id')
-                            ->relationship('item', 'name')
+                            ->relationship('item', 'name', modifyQueryUsing: fn (Builder $query, Get $get): Builder => GoodCategoryFields::constrainGoods($query, $get, '../category_id.value'))
                             ->label('Товар')
                             ->placeholder('Выберите товар'),
                     ])

@@ -32,23 +32,44 @@ class GoodCategoryFields
             });
     }
 
-    public static function filter(string $relationship = 'item'): SelectFilter
+    public static function filter(string $relationship = 'item', ?string $productFilterPath = null): SelectFilter
     {
         return SelectFilter::make('category_id')
             ->label('Категория')
             ->options(fn (): array => self::options())
             ->searchable()
+            ->modifyFormFieldUsing(fn (Select $field): Select => $field
+                ->live()
+                ->afterStateUpdated(function (mixed $state, Get $get, Set $set) use ($productFilterPath): void {
+                    if ($productFilterPath === null || blank($state)) {
+                        return;
+                    }
+
+                    $path = '../'.$productFilterPath;
+                    $selected = $get($path);
+
+                    if (blank($selected)) {
+                        return;
+                    }
+
+                    $selectedIds = is_array($selected) ? $selected : [$selected];
+                    $matchingIds = Good::query()->whereKey($selectedIds)
+                        ->where('category_id', $state)->pluck('id')->all();
+                    $remainingIds = array_values(array_filter($selectedIds, fn ($id): bool => in_array($id, $matchingIds)));
+
+                    $set($path, is_array($selected) ? $remainingIds : ($remainingIds[0] ?? null));
+                }))
             ->query(fn (Builder $query, array $data): Builder => $query
                 ->when(filled($data['value'] ?? null), fn (Builder $query): Builder => $query
                     ->whereHas($relationship, fn (Builder $query): Builder => $query
                         ->where('category_id', $data['value']))));
     }
 
-    public static function constrainGoods(Builder $query, Get $get): Builder
+    public static function constrainGoods(Builder $query, Get $get, string $categoryPath = 'category_id'): Builder
     {
         return $query
-            ->when(filled($get('category_id')), fn (Builder $query): Builder => $query
-                ->where('category_id', $get('category_id')))
+            ->when(filled($get($categoryPath)), fn (Builder $query): Builder => $query
+                ->where('category_id', $get($categoryPath)))
             ->orderBy('sort_order')
             ->orderBy('name');
     }

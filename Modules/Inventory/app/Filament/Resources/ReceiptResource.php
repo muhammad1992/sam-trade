@@ -183,13 +183,13 @@ class ReceiptResource extends Resource
                     ->sortable(),
             ])
             ->filters([
-                GoodCategoryFields::filter(),
+                GoodCategoryFields::filter(productFilterPath: 'item.item_id'),
                 Filter::make('item')
                     ->schema([
                         Select::make('item_id')
                             ->label('Товар')
                             ->searchable()
-                            ->options(Good::all()->pluck('name', 'id')),
+                            ->options(fn (Get $get): array => GoodCategoryFields::constrainGoods(Good::query(), $get, '../category_id.value')->pluck('name', 'id')->all()),
                     ])
                     ->query(function ($query, $data) {
                         if ($data['item_id']) {

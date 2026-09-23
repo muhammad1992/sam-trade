@@ -11,6 +11,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\Summarizers\Summarizer;
 use Filament\Tables\Columns\TextColumn;
@@ -18,6 +19,7 @@ use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Support\HtmlString;
@@ -202,7 +204,7 @@ class OrderTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                GoodCategoryFields::filter('items.item'),
+                GoodCategoryFields::filter('items.item', productFilterPath: 'item_ids.item_ids'),
                 Filter::make('date')
                     ->schema([
                         DatePicker::make('date_from')
@@ -244,7 +246,7 @@ class OrderTable
                 Filter::make('item_ids')
                     ->schema([
                         Select::make('item_ids')
-                            ->relationship('items.item', 'name')
+                            ->relationship('items.item', 'name', modifyQueryUsing: fn (EloquentBuilder $query, Get $get): EloquentBuilder => GoodCategoryFields::constrainGoods($query, $get, '../category_id.value'))
                             ->label('Товар')
                             ->multiple()
                             ->preload()
