@@ -4,6 +4,7 @@ namespace Modules\Inventory\Filament\Resources;
 
 use App\Filament\GoodCategoryFields;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -11,6 +12,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
@@ -24,6 +26,9 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\ValidationException;
+use Modules\Inventory\Actions\MergeReceipts;
 use Modules\Inventory\Filament\Resources\ReceiptResource\Pages\BatchReceipt;
 use Modules\Inventory\Filament\Resources\ReceiptResource\Pages\ListReceipts;
 use Modules\Inventory\Models\Receipt;
@@ -207,6 +212,26 @@ class ReceiptResource extends Resource
                 DeleteAction::make(),
             ])
             ->toolbarActions([
+                BulkAction::make('merge')
+                    ->label('Объединить')
+                    ->icon('heroicon-o-squares-plus')
+                    ->color('warning')
+                    ->authorize(fn (): bool => auth()->user()->can('Update:Receipt') && auth()->user()->can('Delete:Receipt'))
+                    ->requiresConfirmation()
+                    ->modalHeading('Объединить приходы')
+                    ->modalDescription('Выберите минимум два прихода одного товара с одинаковыми складом, датой и ценой. Количество, примечания и заводские номера будут объединены в первый приход.')
+                    ->modalSubmitActionLabel('Объединить')
+                    ->deselectRecordsAfterCompletion()
+                    ->action(function (Collection $records, BulkAction $action): void {
+                        try {
+                            MergeReceipts::run($records);
+                        } catch (ValidationException $exception) {
+                            Notification::make()->danger()->title($exception->getMessage())->send();
+                            $action->halt();
+                        }
+
+                        Notification::make()->success()->title('Приходы объединены')->send();
+                    }),
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                 ]),
