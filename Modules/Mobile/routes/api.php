@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Mobile\Http\Controllers\AuthController;
+use Modules\Mobile\Http\Controllers\CatalogController;
 use Modules\Mobile\Http\Controllers\ModuleReplacementController;
 use Modules\Mobile\Http\Controllers\OrderController;
 use Modules\Mobile\Http\Controllers\ReceiptController;
@@ -26,6 +27,8 @@ Route::prefix('mobile/v1')->group(function () {
         Route::get('auth/me', [AuthController::class, 'me']);
 
         Route::get('warehouses', [ReferenceController::class, 'warehouses']);
+        Route::get('catalog/packages', [CatalogController::class, 'packages']);
+        Route::get('catalog/devices', [CatalogController::class, 'devices']);
         Route::get('goods', [ReferenceController::class, 'goods']);
         Route::get('customers', [ReferenceController::class, 'customers']);
         Route::post('customers', [ReferenceController::class, 'storeCustomer']);

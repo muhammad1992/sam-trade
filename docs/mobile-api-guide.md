@@ -558,6 +558,34 @@ Ayni `request_key` va payload takrori oldingi natijani qaytaradi, qayta status y
 
 ---
 
+### 4.8 Offline katalog — Bearer, storekeeper/director
+
+`GET /catalog/packages` va `GET /catalog/devices` barcha statusdagi yozuvlarni beradi.
+Parametrlar: `since` nullable ISO-8601 sana-vaqt (offset yoki Z bilan), `after_id`
+integer ≥0 (default 0), `limit` integer 1..10000 (default 5000). Noto'g'ri parametr →422;
+tokensiz →401; boshqa rol →403.
+
+```json
+{"success":true,"data":{"server_time":"2026-09-25T15:04:05+05:00","next_after_id":5000,
+"items":[{"id":1,"barcode":"C13A01610006827","model_id":7}]}}
+```
+
+Devices elementi: `{"id":1,"barcode":"021000001","model_id":7,"status":1,"package_id":null}`.
+Barcha sonlar integer, package_id nullable (devices.device_package_id).
+
+Full: since yuborilmaydi. Delta: oldingi muvaffaqiyatli roundning birinchi
+javobidagi server_time aynan qaytariladi; telefon uni parse/qayta formatlamaydi.
+Server since'ni app timezone'ga o'tkazadi va `updated_at >= since − 10 daqiqa`
+filtrini ishlatadi (soniya aniqligi va parallel o'zgarishlar uchun overlap).
+Sahifalar `id > after_id`, id bo'yicha o'sish tartibida. Keyingi sahifa bo'lsa
+next_after_id shu sahifaning oxirgi id'si; aks holda null. Server_time har
+so'rov boshida olinadi; round uchun faqat birinchi javob kursori saqlanadi.
+Avval barcha packages, keyin devices sahifalari olinadi. Full natija atomik
+almashtiriladi, delta upsert qilinadi. Hard delete delta'da yo'q: client har
+24 soatda full bilan tozalaydi. Delta intervali 5 daqiqa, faqat ilova ochiq/onlayn.
+
+---
+
 ## 5. Barcode turlari va scan kontrakti
 
 ### 5.1 Barcode turlari
