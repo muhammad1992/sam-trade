@@ -25,6 +25,7 @@ const currencies = props.mingleData.currencies;
 const cashboxes = props.mingleData.cashboxes;
 const categories = props.mingleData.categories;
 const cashbox_id = props.mingleData.cashbox_id;
+const attachmentRules = props.mingleData.attachment_rules;
 
 const form = ref({
     cashbox_id: cashbox_id,
@@ -380,7 +381,8 @@ const months = ref([
             <Divider layout="vertical"/>
 
             <Expenses :cashbox_id="cashbox_id" :date="form.date" :wire="wire" @loadBalances="fetchBalances()"
-                      :currencies="currencies" :cashboxes="cashboxes" :categories="categories"/>
+                      :currencies="currencies" :cashboxes="cashboxes" :categories="categories"
+                      :attachmentRules="attachmentRules"/>
         </div>
     </div>
 
