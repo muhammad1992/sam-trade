@@ -122,23 +122,26 @@ services:
     depends_on:
       - pgsql
 
-  minio:
-    image: 'minio/minio:latest'
+  rustfs:
+    image: 'rustfs/rustfs:latest'
     restart: unless-stopped
     ports:
-      - '${DOCKER_MINIO_PORT:-9001}:9000'
-      - '${DOCKER_MINIO_CONSOLE_PORT:-8900}:8900'
+      - '${DOCKER_RUSTFS_PORT:-9147}:9000'
+      - '${DOCKER_RUSTFS_CONSOLE_PORT:-8947}:9001'
     environment:
-      MINIO_ROOT_USER: 'tradeuser'
-      MINIO_ROOT_PASSWORD: 'password'
+      RUSTFS_VOLUMES: '/data'
+      RUSTFS_ADDRESS: '0.0.0.0:9000'
+      RUSTFS_CONSOLE_ADDRESS: '0.0.0.0:9001'
+      RUSTFS_CONSOLE_ENABLE: 'true'
+      RUSTFS_ACCESS_KEY: '${AWS_ACCESS_KEY_ID:-rustfsadmin}'
+      RUSTFS_SECRET_KEY: '${AWS_SECRET_ACCESS_KEY:-rustfsadmin}'
     volumes:
-      - 'trade-minio:/data/minio'
+      - 'trade-rustfs:/data'
     networks:
       trade:
         ipv4_address: '${DOCKER_IP_BEGIN:-172.136.0}.8'
-    command: minio server /data/minio --console-address ":8900"
     healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:9000/minio/health/live" ]
+      test: [ "CMD", "curl", "-f", "http://localhost:9000/health" ]
       retries: 3
       timeout: 5s
 
@@ -185,7 +188,7 @@ volumes:
   #    driver: local
   trade-pgsql:
     driver: local
-  trade-minio:
+  trade-rustfs:
     driver: local
   trade-redis:
     driver: local
