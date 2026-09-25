@@ -12,6 +12,7 @@ use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
@@ -70,6 +71,20 @@ class ExpenseResource extends Resource
                 Textarea::make('note')
                     ->label('Примечание'),
 
+                SpatieMediaLibraryFileUpload::make('attachments')
+                    ->label('Файлы')
+                    ->collection(Expense::ATTACHMENTS_COLLECTION)
+                    ->disk(fn (): string => config('cash.expense_attachments_disk'))
+                    ->visibility('private')
+                    ->multiple()
+                    ->maxFiles(Expense::MAX_ATTACHMENTS)
+                    ->maxSize(Expense::MAX_ATTACHMENT_SIZE_KB)
+                    ->acceptedFileTypes(Expense::ATTACHMENT_MIME_TYPES)
+                    ->preserveFilenames()
+                    ->openable()
+                    ->downloadable()
+                    ->columnSpanFull(),
+
                 Select::make('category_id')
                     ->label('Категория')
                     ->relationship('category', 'name'),
@@ -124,6 +139,13 @@ class ExpenseResource extends Resource
                     ->label('Касса')
                     ->searchable()
                     ->sortable(),
+
+                TextColumn::make('media_count')
+                    ->label('Файлы')
+                    ->counts(['media' => fn (Builder $query): Builder => $query->where('collection_name', Expense::ATTACHMENTS_COLLECTION)])
+                    ->formatStateUsing(fn (int $state): string => $state > 0 ? (string) $state : '')
+                    ->icon(fn (int $state): ?string => $state > 0 ? 'heroicon-o-paper-clip' : null)
+                    ->alignCenter(),
             ])
             ->filters([
                 TrashedFilter::make(),

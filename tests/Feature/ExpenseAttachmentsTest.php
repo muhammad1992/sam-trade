@@ -5,8 +5,12 @@ use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 use Modules\Cash\Actions\CalculateCashboxBalanceFromDate;
 use Modules\Cash\Actions\SyncExpenseAttachments;
+use Modules\Cash\Filament\Resources\ExpenseResource\Pages\CreateExpense;
+use Modules\Cash\Filament\Resources\ExpenseResource\Pages\EditExpense;
+use Modules\Cash\Filament\Resources\ExpenseResource\Pages\ListExpenses;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\Expense;
@@ -139,4 +143,53 @@ it('does not recalculate cashbox balances when only attachments change', functio
     SyncExpenseAttachments::run($expense->fresh(), [], [$expense->fresh()->getFirstMedia(Expense::ATTACHMENTS_COLLECTION)->id]);
 
     expect($expense->fresh()->getMedia(Expense::ATTACHMENTS_COLLECTION))->toBeEmpty();
+});
+
+it('attaches files when creating an expense in the admin panel', function () {
+    Livewire::test(CreateExpense::class)
+        ->fillForm([
+            'amount' => 1500,
+            'currency_id' => $this->currency->id,
+            'date' => '2026-09-10',
+            'category_id' => $this->expenseCategory->id,
+            'cashbox_id' => $this->cashbox->id,
+            'attachments' => [UploadedFile::fake()->image('chek.jpg')],
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $attachment = Expense::query()->sole()->getFirstMedia(Expense::ATTACHMENTS_COLLECTION);
+
+    expect($attachment)->not->toBeNull()
+        ->and($attachment->file_name)->toBe('chek.jpg')
+        ->and($attachment->disk)->toBe('expense_attachments');
+    Storage::disk('expense_attachments')->assertExists($attachment->getPathRelativeToRoot());
+});
+
+it('deletes files removed from the admin edit form', function () {
+    $expense = makeAttachableExpense();
+    SyncExpenseAttachments::run($expense, [UploadedFile::fake()->image('keep.jpg'), UploadedFile::fake()->image('drop.jpg')]);
+    $attachments = $expense->fresh()->getMedia(Expense::ATTACHMENTS_COLLECTION);
+    $keep = $attachments->firstWhere('file_name', 'keep.jpg');
+    $drop = $attachments->firstWhere('file_name', 'drop.jpg');
+    $dropPath = $drop->getPathRelativeToRoot();
+
+    Livewire::test(EditExpense::class, ['record' => $expense->getRouteKey()])
+        ->assertFormSet(['attachments' => [$keep->uuid, $drop->uuid]])
+        ->set('data.attachments', [$keep->uuid => $keep->uuid])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($expense->fresh()->getMedia(Expense::ATTACHMENTS_COLLECTION)->pluck('id')->all())->toBe([$keep->id]);
+    Storage::disk('expense_attachments')->assertMissing($dropPath);
+});
+
+it('shows the attachment count in the admin table', function () {
+    $withFiles = makeAttachableExpense();
+    SyncExpenseAttachments::run($withFiles, [UploadedFile::fake()->image('a.jpg'), UploadedFile::fake()->image('b.jpg')]);
+    $withoutFiles = makeAttachableExpense();
+
+    Livewire::test(ListExpenses::class)
+        ->assertTableColumnStateSet('media_count', 2, $withFiles)
+        ->assertTableColumnStateSet('media_count', 0, $withoutFiles);
 });
