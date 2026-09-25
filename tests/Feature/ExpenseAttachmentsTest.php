@@ -18,6 +18,8 @@ use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\Expense;
 use Modules\Cash\Models\ExpenseCategory;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Spatie\Permission\Models\Permission;
 
@@ -82,6 +84,21 @@ it('stores new attachments on the configured disk with their original names', fu
         Storage::disk('expense_attachments')->assertExists($path);
     }
 });
+
+it('accepts real Excel workbooks', function (string $writerType, string $extension) {
+    $spreadsheet = new Spreadsheet;
+    $spreadsheet->getActiveSheet()->setCellValue('A1', 'Накладная');
+    $path = tempnam(sys_get_temp_dir(), 'expense-xl').'.'.$extension;
+    IOFactory::createWriter($spreadsheet, $writerType)->save($path);
+    $expense = makeAttachableExpense();
+
+    SyncExpenseAttachments::run($expense, [new UploadedFile($path, "nakladnaya.{$extension}", null, null, true)]);
+
+    expect($expense->fresh()->getFirstMedia(Expense::ATTACHMENTS_COLLECTION)->file_name)->toBe("nakladnaya.{$extension}");
+})->with([
+    'xlsx' => ['Xlsx', 'xlsx'],
+    'legacy xls' => ['Xls', 'xls'],
+]);
 
 it('removes only attachments that belong to the given expense', function () {
     $expense = makeAttachableExpense();

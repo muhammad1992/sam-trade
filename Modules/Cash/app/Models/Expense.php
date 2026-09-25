@@ -28,6 +28,8 @@ class Expense extends Model implements HasMedia
     public const MAX_ATTACHMENT_SIZE_KB = 10240;
 
     /**
+     * `application/vnd.ms-office` is how fileinfo reports some legacy .doc/.xls files (e.g. exported by 1C).
+     *
      * @var array<int, string>
      */
     public const ATTACHMENT_MIME_TYPES = [
@@ -39,6 +41,7 @@ class Expense extends Model implements HasMedia
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         'application/vnd.ms-excel',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'application/vnd.ms-office',
     ];
 
     protected static function newFactory(): ExpenseFactory

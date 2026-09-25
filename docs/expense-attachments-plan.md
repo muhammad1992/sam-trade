@@ -1,6 +1,6 @@
 # Расход'ga fayl biriktirish (S3) — amalga oshirish rejasi
 
-Holat: reja tayyor, kod hali yozilmagan. Branch: `kassa-rasxod-file-attach`.
+Holat: 1–5 bosqichlar amalga oshirildi (natijalar 11-bo'limda). Branch: `kassa-rasxod-file-attach`.
 
 Maqsad: kassadan rasxod kiritilayotganda (va keyin tahrirlanayotganda) unga fayllar (chek, nakladnoy va h.k.) biriktirish mumkin bo'lsin. Fayllar RustFS'da (S3-compatible, private bucket) saqlanadi.
 
@@ -153,6 +153,7 @@ public const ATTACHMENT_MIME_TYPES = [
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'application/vnd.ms-excel',
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.ms-office', // ba'zi eski .doc/.xls (masalan, 1C eksporti) fileinfo'da shunday aniqlanadi
 ];
 ```
 
@@ -350,11 +351,11 @@ Har bosqichdan keyin quyidagilar bajariladi:
 
 ## 8. Bosqichlar (har biri alohida commit, testlar yashil)
 
-1. [ ] **Infra**: composer paketlar, `expense_attachments` disk, `cash.expense_attachments_disk`, Livewire temp disk `local`, nginx/php limitlari, `.env.example`.
-2. [ ] **Model va action**: `Expense` `HasMedia` + konstantalar + kolleksiya, `SyncExpenseAttachments`. Testlar: 4 (action darajasida), 9, 10.
-3. [ ] **Filament**: `SpatieMediaLibraryFileUpload` va jadval ustuni. Testlar: 7, 8.
-4. [ ] **CashApp backend**: `WithFileUploads`, `addExpense`/`updateExpense`, `getExpenseAttachments`, `loadExpenses` soni, `mingleData`. Testlar: 1–6.
-5. [ ] **Vue**: yaratish formasi, jadval ustuni va fayllar oynasi, tahrirlash dialogi. Qo'lda tekshiriladi: `npm run build`, keyin «Касса» sahifasida jpg + pdf biriktirish, ochish, tahrirda bittasini olib tashlash va yangisini qo'shish.
+1. [x] **Infra**: composer paketlar, `expense_attachments` disk, `cash.expense_attachments_disk`, Livewire temp disk `local`, nginx/php limitlari, `.env.example`.
+2. [x] **Model va action**: `Expense` `HasMedia` + konstantalar + kolleksiya, `SyncExpenseAttachments`. Testlar: 4 (action darajasida), 9, 10.
+3. [x] **Filament**: `SpatieMediaLibraryFileUpload` va jadval ustuni. Testlar: 7, 8.
+4. [x] **CashApp backend**: `WithFileUploads`, `addExpense`/`updateExpense`, `getExpenseAttachments`, `loadExpenses` soni, `mingleData`. Testlar: 1–6.
+5. [x] **Vue**: yaratish formasi, jadval ustuni va fayllar oynasi, tahrirlash dialogi. Brauzerda hali tekshirilmagan (11-bo'limga qarang). Qo'lda tekshiriladi: `npm run build`, keyin «Касса» sahifasida jpg + pdf biriktirish, ochish, tahrirda bittasini olib tashlash va yangisini qo'shish.
 
 ## 9. Deploy tartibi
 
@@ -376,3 +377,25 @@ Har bosqichdan keyin quyidagilar bajariladi:
 - Mavjud fayllarni boshqa diskdan ko'chirish yo'q (hozir rasxodlarda fayl yo'q).
 - `CashApp`ning mavjud metodlarida (`addExpense`, `updateExpense`, `deleteExpense`) avtorizatsiya yo'q. Bu reja faqat yangi `getExpenseAttachments`ga `view` tekshiruvini qo'shadi. Qolganlari alohida vazifa. Dev bazada `director` rolida `View:Expense` va `Update:Expense` borligi tekshirildi. Prod'da ham shunday bo'lishi kerak, aks holda fayllar oynasi 403 qaytaradi.
 - S3'ga yuklash DB tranzaksiyasi ichida bajariladi (5 × 10 MB gacha). Past yuklamali oqim uchun qabul qilinadi. Tranzaksiya fayl yuklangandan keyin yiqilsa, bucket'da yetim obyekt qolishi mumkin; bu kam uchraydigan holat va ma'lumotga zarar yetkazmaydi.
+
+## 11. Amalga oshirilgan ishlar (2026-09-25)
+
+Commitlar (`kassa-rasxod-file-attach`):
+
+1. Infra: paketlar, `expense_attachments` disk, Livewire `local` temp disk, limitlar, docker'da MinIO → RustFS.
+2. `Expense` `HasMedia` + `SyncExpenseAttachments`.
+3. Filament: `SpatieMediaLibraryFileUpload` (`preserveFilenames()` bilan, shunda Filament va Vue'da fayl nomi bir xil saqlanadi) va `media_count` ustuni.
+4. `CashApp` backend. S3/RustFS xatosi (`FileCannotBeAdded`, `FilesystemException`) `report()` qilinadi va `{errors: {attachments: [...]}}` bo'lib qaytadi. Tranzaksiya tufayli faylsiz rasxod qolmaydi.
+5. Vue: umumiy yordamchi [attachments.js](../Modules/Cash/resources/js/CashApp/expenses/attachments.js), yaratish formasi, jadval ustuni, ko'rish oynasi va tahrirlash dialogi.
+
+Tekshiruvlar:
+
+- `tests/Feature/ExpenseAttachmentsTest.php` — 23 test yashil (haqiqiy `.xls`/`.xlsx` fayllar ham). To'liq test to'plami: 488 passed.
+- `npm run build` muvaffaqiyatli.
+- Haqiqiy RustFS (`rustfs/rustfs:latest`, vaqtinchalik konteyner) bilan qo'lda tekshirildi:
+  - path-style yuklash ishladi;
+  - presigned GET `200 application/pdf` qaytardi;
+  - anonim GET `403` qaytardi (bucket default holatda private);
+  - kirillcha nomli fayl (`Накладная-№5.pdf`) saqlandi va presigned havola orqali ochildi;
+  - `forceDelete` obyektni RustFS'dan o'chirdi.
+- **Brauzerda tekshirilmagan:** vaqtinchalik muhitda (alohida test bazasi, `php -S`) «Касса» sahifasining o'zi ochilishda qotib qoldi. Bu o'zgarishsiz HEAD kodida ham takrorlandi, ya'ni fayl biriktirish bilan bog'liq emas. Vue oqimi ishchi dev muhitda qo'lda tekshirilishi kerak (5-bosqichdagi qadamlar).
