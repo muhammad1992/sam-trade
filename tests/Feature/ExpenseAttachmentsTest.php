@@ -2,15 +2,18 @@
 
 use App\Models\User;
 use Filament\Facades\Filament;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use League\Flysystem\UnableToWriteFile;
 use Livewire\Livewire;
 use Modules\Cash\Actions\CalculateCashboxBalanceFromDate;
 use Modules\Cash\Actions\SyncExpenseAttachments;
 use Modules\Cash\Filament\Resources\ExpenseResource\Pages\CreateExpense;
 use Modules\Cash\Filament\Resources\ExpenseResource\Pages\EditExpense;
 use Modules\Cash\Filament\Resources\ExpenseResource\Pages\ListExpenses;
+use Modules\Cash\Livewire\CashApp;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\Expense;
@@ -192,4 +195,160 @@ it('shows the attachment count in the admin table', function () {
     Livewire::test(ListExpenses::class)
         ->assertTableColumnStateSet('media_count', 2, $withFiles)
         ->assertTableColumnStateSet('media_count', 0, $withoutFiles);
+});
+
+function cashAppExpensePayload(array $overrides = []): array
+{
+    return $overrides + [
+        'amount' => 2500,
+        'currency_id' => test()->currency->id,
+        'category_id' => test()->expenseCategory->id,
+        'cashbox_id' => test()->cashbox->id,
+        'date' => '2026-09-10',
+        'note' => 'Канцтовары',
+    ];
+}
+
+it('stores files uploaded from the cash page together with a new expense', function () {
+    Livewire::test(CashApp::class)
+        ->set('attachments', [UploadedFile::fake()->image('chek.jpg'), fakePdf('nakladnaya.pdf')])
+        ->call('addExpense', cashAppExpensePayload())
+        ->assertReturned('success')
+        ->assertSet('attachments', []);
+
+    $expense = Expense::query()->sole();
+
+    expect($expense->note)->toBe('Канцтовары')
+        ->and($expense->getMedia(Expense::ATTACHMENTS_COLLECTION)->pluck('file_name')->all())->toEqualCanonicalizing(['chek.jpg', 'nakladnaya.pdf']);
+});
+
+it('creates an expense from the cash page without files', function () {
+    Livewire::test(CashApp::class)
+        ->call('addExpense', cashAppExpensePayload())
+        ->assertReturned('success');
+
+    expect(Expense::query()->sole()->getMedia(Expense::ATTACHMENTS_COLLECTION))->toBeEmpty();
+});
+
+it('rejects invalid attachments from the cash page without creating anything', function (Closure $files) {
+    Livewire::test(CashApp::class)
+        ->set('attachments', $files())
+        ->call('addExpense', cashAppExpensePayload())
+        ->assertReturned(fn ($result): bool => is_array($result) && filled(array_filter(
+            array_keys($result['errors'] ?? []),
+            fn (string $key): bool => str_starts_with($key, 'attachments'),
+        )))
+        ->assertSet('attachments', []);
+
+    expect(Expense::query()->count())->toBe(0)
+        ->and(Media::query()->count())->toBe(0);
+})->with([
+    'more than five files' => fn (): array => array_map(
+        fn (int $index): UploadedFile => UploadedFile::fake()->image("chek-{$index}.jpg"),
+        range(1, 6),
+    ),
+    'html file' => fn (): array => [UploadedFile::fake()->create('page.html', 10, 'text/html')],
+    'svg image' => fn (): array => [UploadedFile::fake()->create('logo.svg', 10, 'image/svg+xml')],
+    'executable' => fn (): array => [UploadedFile::fake()->create('setup.exe', 10, 'application/x-msdownload')],
+    'larger than 10 MB' => fn (): array => [UploadedFile::fake()->create('scan.pdf', 11 * 1024, 'application/pdf')],
+]);
+
+it('adds and removes files when an expense is edited on the cash page', function () {
+    $expense = makeAttachableExpense();
+    $otherExpense = makeAttachableExpense();
+    SyncExpenseAttachments::run($expense, [UploadedFile::fake()->image('old-1.jpg'), UploadedFile::fake()->image('old-2.jpg')]);
+    SyncExpenseAttachments::run($otherExpense, [UploadedFile::fake()->image('foreign.jpg')]);
+    $removed = $expense->fresh()->getMedia(Expense::ATTACHMENTS_COLLECTION)->firstWhere('file_name', 'old-1.jpg');
+    $foreign = $otherExpense->fresh()->getFirstMedia(Expense::ATTACHMENTS_COLLECTION);
+
+    Livewire::test(CashApp::class)
+        ->set('attachments', [fakePdf('new.pdf')])
+        ->call('updateExpense', cashAppExpensePayload([
+            'id' => (string) $expense->id,
+            'amount' => 3000,
+            'removed_attachment_ids' => [$removed->id, $foreign->id],
+        ]))
+        ->assertReturned('success')
+        ->assertSet('attachments', []);
+
+    expect((float) $expense->fresh()->amount)->toBe(3000.0)
+        ->and($expense->fresh()->getMedia(Expense::ATTACHMENTS_COLLECTION)->pluck('file_name')->all())->toEqualCanonicalizing(['old-2.jpg', 'new.pdf'])
+        ->and(Media::query()->whereKey($foreign->id)->exists())->toBeTrue();
+});
+
+it('rejects an edit that would exceed the attachment limit without changing the expense', function () {
+    $expense = makeAttachableExpense(['amount' => 1000]);
+    SyncExpenseAttachments::run($expense, array_map(
+        fn (int $index): UploadedFile => UploadedFile::fake()->image("existing-{$index}.jpg"),
+        range(1, 4),
+    ));
+
+    Livewire::test(CashApp::class)
+        ->set('attachments', [UploadedFile::fake()->image('new-1.jpg'), UploadedFile::fake()->image('new-2.jpg')])
+        ->call('updateExpense', cashAppExpensePayload(['id' => $expense->id, 'amount' => 5000]))
+        ->assertReturned(fn ($result): bool => isset($result['errors']['attachments']));
+
+    expect((float) $expense->fresh()->amount)->toBe(1000.0)
+        ->and($expense->fresh()->getMedia(Expense::ATTACHMENTS_COLLECTION))->toHaveCount(4);
+});
+
+it('reports a storage failure instead of creating an expense without its files', function () {
+    $failingDisk = Mockery::mock(FilesystemAdapter::class)->shouldIgnoreMissing();
+    $failingDisk->shouldReceive('put')->andThrow(UnableToWriteFile::atLocation('chek.jpg', 'RustFS is unavailable'));
+    Storage::set('expense_attachments', $failingDisk);
+    $this->withoutExceptionHandling();
+
+    Livewire::test(CashApp::class)
+        ->set('attachments', [UploadedFile::fake()->image('chek.jpg')])
+        ->call('addExpense', cashAppExpensePayload())
+        ->assertReturned(['errors' => ['attachments' => ['Не удалось сохранить файлы. Попробуйте ещё раз.']]])
+        ->assertSet('attachments', []);
+
+    expect(Expense::query()->count())->toBe(0)
+        ->and(Media::query()->count())->toBe(0);
+});
+
+it('returns temporary links for the attachments of an expense', function () {
+    $expense = makeAttachableExpense();
+    SyncExpenseAttachments::run($expense, [fakePdf('nakladnaya.pdf')]);
+    $media = $expense->fresh()->getFirstMedia(Expense::ATTACHMENTS_COLLECTION);
+
+    Livewire::test(CashApp::class)
+        ->call('getExpenseAttachments', $expense->id)
+        ->assertReturned(fn (array $attachments): bool => count($attachments) === 1
+            && $attachments[0]['id'] === $media->id
+            && $attachments[0]['name'] === 'nakladnaya.pdf'
+            && $attachments[0]['mime_type'] === 'application/pdf'
+            && str_starts_with($attachments[0]['url'], 'https://s3.test/'.$media->getPathRelativeToRoot().'?expires='));
+});
+
+it('forbids reading attachment links without the view permission', function () {
+    $expense = makeAttachableExpense();
+    SyncExpenseAttachments::run($expense, [fakePdf('nakladnaya.pdf')]);
+
+    $this->actingAs(User::factory()->create());
+
+    Livewire::test(CashApp::class)
+        ->call('getExpenseAttachments', $expense->id)
+        ->assertForbidden();
+});
+
+it('includes the attachment count in the cash page expense rows', function () {
+    $withFiles = makeAttachableExpense();
+    SyncExpenseAttachments::run($withFiles, [UploadedFile::fake()->image('a.jpg'), UploadedFile::fake()->image('b.jpg')]);
+    $withoutFiles = makeAttachableExpense();
+
+    $app = app(CashApp::class);
+    $app->cashbox_id = -1;
+    $app->setFilters(2026, 9, '2026-09-01', '2026-09-30');
+
+    $rows = $app->loadExpenses()['expenses']->where('source', 'expenses')->keyBy(fn ($row): int => (int) $row->id);
+
+    expect($rows[$withFiles->id]->attachments_count)->toBe(2)
+        ->and($rows[$withoutFiles->id]->attachments_count)->toBe(0)
+        ->and($app->mingleData()['attachment_rules'])->toBe([
+            'max_files' => Expense::MAX_ATTACHMENTS,
+            'max_size_kb' => Expense::MAX_ATTACHMENT_SIZE_KB,
+            'mime_types' => Expense::ATTACHMENT_MIME_TYPES,
+        ]);
 });
