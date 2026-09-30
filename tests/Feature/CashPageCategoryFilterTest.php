@@ -78,7 +78,7 @@ it('scopes balances summaries transactions and expense totals to the selected ca
     $expectedIds = array_map(fn (int $index): int => $this->cashboxes[$index]->id, $expectedIndexes);
 
     expect($app->getBalances()->pluck('cashbox_id')->all())->toBe($expectedIds)
-        ->and(array_column($app->getSummaries(), 'cashbox_id'))->toBe($expectedIds)
+        ->and(array_column($app->getSummaries(), 'cashbox_id'))->toEqualCanonicalizing($expectedIds)
         ->and($app->loadIncomes()['incomes']->pluck('cashbox_id')->all())->toEqualCanonicalizing($expectedIds)
         ->and($app->loadExpenses()['expenses']->pluck('cashbox_id')->all())->toEqualCanonicalizing($expectedIds);
 

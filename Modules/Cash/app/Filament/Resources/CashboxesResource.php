@@ -57,6 +57,15 @@ class CashboxesResource extends Resource
                             ->unique(CashboxCategory::class, 'name'),
                     ]),
 
+                TextInput::make('sort_order')
+                    ->label('Порядок сортировки')
+                    ->helperText('Меньшие значения отображаются выше.')
+                    ->default(1000)
+                    ->integer()
+                    ->minValue(0)
+                    ->maxValue(2147483647)
+                    ->required(),
+
                 //                Placeholder::make('created_at')
                 //                    ->label('Created Date')
                 //                    ->content(fn(?Cashbox $record): string => $record?->created_at?->diffForHumans() ?? '-'),
@@ -78,6 +87,9 @@ class CashboxesResource extends Resource
                 TextColumn::make('name')
                     ->label('Название кассы')
                     ->searchable()
+                    ->sortable(),
+                TextColumn::make('sort_order')
+                    ->label('Порядок сортировки')
                     ->sortable(),
             ])
             ->filters([

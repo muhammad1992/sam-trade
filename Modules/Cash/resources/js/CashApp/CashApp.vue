@@ -57,6 +57,13 @@ onBeforeMount(() => {
 
 const summaries = ref([]);
 const totalExpenses = ref([]);
+const sortBy = ref('balance_uzs');
+const sortOptions = [
+    {value: 'balance_uzs', label: 'Баланс в сумах: по убыванию'},
+    {value: 'balance_usd', label: 'Баланс в долларах: по убыванию'},
+    {value: 'name', label: 'Название кассы: А–Я'},
+    {value: 'sort_order', label: 'Порядок сортировки: по возрастанию'},
+];
 
 const fetchBalances = async () => {
     try {
@@ -66,7 +73,7 @@ const fetchBalances = async () => {
             moment(dates.date_to).format('YYYY-MM-DD')
         );
 
-        summaries.value = await wire.getSummaries();
+        summaries.value = await wire.getSummaries(sortBy.value);
         totalExpenses.value = await wire.getTotalExpenses();
 
         // console.log(summaries.value);
@@ -75,6 +82,8 @@ const fetchBalances = async () => {
         console.error('Error fetching balances:', error);
     }
 };
+
+watch(sortBy, fetchBalances);
 
 const formatDate = (value) => {
     return moment(value).format('DD.MM.YYYY');
@@ -237,6 +246,12 @@ const months = ref([
 
                 <div class="grid gap-y-1">
 
+                    <div v-if="cashbox_id < 1" class="grid gap-1 justify-self-start">
+                        <label for="cashbox-sort" class="font-bold">Сортировка касс</label>
+                        <Select v-model="sortBy" :options="sortOptions" option-label="label" option-value="value"
+                                input-id="cashbox-sort" size="small"/>
+                    </div>
+
                     <div class="p-datatable p-component p-datatable-gridlines">
                         <div class="p-datatable-table-container">
 
@@ -282,7 +297,7 @@ const months = ref([
 
                                 </thead>
                                 <tbody class="p-datatable-tbody">
-                                <tr v-for="(row, index) in summaries" :key="index">
+                                <tr v-for="row in summaries" :key="row.cashbox_id">
                                     <td v-if="cashbox_id < 1">
                                         {{ row.cashbox_name }}
                                     </td>

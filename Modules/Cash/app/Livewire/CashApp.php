@@ -90,7 +90,7 @@ class CashApp extends Component implements HasMingles
             ->get();
     }
 
-    public function getSummaries()
+    public function getSummaries(string $sortBy = 'balance_uzs'): array
     {
         $cashboxId = $this->cashbox_id > 0 ? $this->cashbox_id : null;
 
@@ -118,13 +118,14 @@ class CashApp extends Component implements HasMingles
 
         $cashboxes = $this->cashboxesQuery()->whereIn('id', $cashboxIds)
             ->orderBy('id')
-            ->select(['id', 'name'])
+            ->select(['id', 'name', 'sort_order'])
             ->get()->toArray();
 
         foreach ($cashboxes as $cashbox) {
             $row = [
                 'cashbox_id' => $cashbox['id'],
                 'cashbox_name' => $cashbox['name'],
+                'sort_order' => $cashbox['sort_order'],
             ];
 
             $row['balance_begin'] = $balancesBegin[$cashbox['id']] ?? [];
@@ -135,7 +136,18 @@ class CashApp extends Component implements HasMingles
             $table[] = $row;
         }
 
-        return $table;
+        $currencyId = $sortBy === 'balance_usd' ? Currency::USD_ID : Currency::UZS_ID;
+        $sorting = match ($sortBy) {
+            'name' => [],
+            'sort_order' => [['sort_order', 'asc']],
+            default => [fn (array $first, array $second): int => ($second['balance_end'][$currencyId] ?? 0) <=> ($first['balance_end'][$currencyId] ?? 0)],
+        };
+
+        return collect($table)->sortBy([
+            ...$sorting,
+            ['cashbox_name', 'asc'],
+            ['cashbox_id', 'asc'],
+        ])->values()->all();
     }
 
     public function getTotalExpenses()

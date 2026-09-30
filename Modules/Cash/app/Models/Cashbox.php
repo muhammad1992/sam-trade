@@ -29,7 +29,15 @@ class Cashbox extends Model
     protected $fillable = [
         'name',
         'category_id',
+        'sort_order',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'sort_order' => 'integer',
+        ];
+    }
 
     public function category(): BelongsTo
     {
