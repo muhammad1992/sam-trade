@@ -323,6 +323,16 @@ trade:
 
 sync: trade permissions-php
 
+icon-cache:
+	@php artisan icons:cache
+clearc:
+	@php artisan optimize:clear
+cachec:
+	@php artisan optimize:clear
+
+cc: clearc icon-cache
+cc2: cachec icon-cache
+
 command-payments:
 	@php artisan module:seed Repair --class=SeedFakeRepairPaymentsSeeder
 
