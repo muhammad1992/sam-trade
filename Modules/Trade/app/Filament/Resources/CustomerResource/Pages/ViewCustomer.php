@@ -36,51 +36,51 @@ class ViewCustomer extends ViewRecord
         return [
             EditAction::make(),
 
-            EditOpeningBalanceAction::make($this->record),
+            Action::make('add_payment')
+                ->label('Добавить оплату')
+                ->icon('heroicon-o-banknotes')
+                ->color('success')
+                ->modalHeading('Добавить оплату')
+                ->modalDescription('Введите сумму оплаты от клиента')
+                ->modalSubmitActionLabel('Сохранить')
+                ->schema([
+                    Grid::make(2)
+                        ->schema([
+                            \Filament\Forms\Components\TextInput::make('amount')
+                                ->label('Сумма')
+                                ->numeric()
+                                ->required()
+                                ->placeholder('0.00'),
+                            \Filament\Forms\Components\Select::make('currency_id')
+                                ->label('Валюта')
+                                ->required()
+                                ->options(Currency::all()->pluck('name', 'id'))
+                                ->default(Currency::UZS_ID),
+                        ]),
+                    Grid::make(2)
+                        ->schema([
+                            DatePicker::make('payment_date')
+                                ->label('Дата')
+                                ->required()
+                                ->default(now()),
+                            \Filament\Forms\Components\Select::make('cashbox_id')
+                                ->label('Касса')
+                                ->required()
+                                ->options(Cashbox::all()->pluck('name', 'id'))
+                                ->searchable(),
+                        ]),
+                    \Filament\Forms\Components\Textarea::make('note')
+                        ->label('Описание')
+                        ->placeholder('')
+                        ->rows(2),
+                ])
+                ->action(function (array $data) {
+                    $this->addPayment($data);
+                }),
 
             ActionGroup::make([
 
-                Action::make('add_payment')
-                    ->label('Добавить оплату')
-                    ->icon('heroicon-o-banknotes')
-                    ->color('success')
-                    ->modalHeading('Добавить оплату')
-                    ->modalDescription('Введите сумму оплаты от клиента')
-                    ->modalSubmitActionLabel('Сохранить')
-                    ->schema([
-                        Grid::make(2)
-                            ->schema([
-                                \Filament\Forms\Components\TextInput::make('amount')
-                                    ->label('Сумма')
-                                    ->numeric()
-                                    ->required()
-                                    ->placeholder('0.00'),
-                                \Filament\Forms\Components\Select::make('currency_id')
-                                    ->label('Валюта')
-                                    ->required()
-                                    ->options(Currency::all()->pluck('name', 'id'))
-                                    ->default(Currency::UZS_ID),
-                            ]),
-                        Grid::make(2)
-                            ->schema([
-                                DatePicker::make('payment_date')
-                                    ->label('Дата')
-                                    ->required()
-                                    ->default(now()),
-                                \Filament\Forms\Components\Select::make('cashbox_id')
-                                    ->label('Касса')
-                                    ->required()
-                                    ->options(Cashbox::all()->pluck('name', 'id'))
-                                    ->searchable(),
-                            ]),
-                        \Filament\Forms\Components\Textarea::make('note')
-                            ->label('Описание')
-                            ->placeholder('')
-                            ->rows(2),
-                    ])
-                    ->action(function (array $data) {
-                        $this->addPayment($data);
-                    }),
+                EditOpeningBalanceAction::make($this->record),
 
                 Action::make('recalculate_balance')
                     ->label('Пересчитать баланс')
