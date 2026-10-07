@@ -26,7 +26,7 @@ beforeEach(function () {
     $this->toCashbox = Cashbox::factory()->create(['name' => 'Reserve']);
 });
 
-it('shows the latest balance for each currency on the transfer date in both cashbox choices', function () {
+it('keeps cashbox choices as names and shows the selected cashbox balance below the field', function () {
     $euro = Currency::query()->forceCreate(['id' => 3, 'name' => 'евро', 'code' => 'EUR']);
 
     foreach ([
@@ -45,15 +45,47 @@ it('shows the latest balance for each currency on the transfer date in both cash
     }
 
     $options = [
-        $this->fromCashbox->id => 'Main — 1 250 000,75 UZS · -150,25 USD · 35,50 EUR',
-        $this->toCashbox->id => 'Reserve — 0,00 UZS · 0,00 USD · 0,00 EUR',
+        $this->fromCashbox->id => 'Main',
+        $this->toCashbox->id => 'Reserve',
     ];
 
     Livewire::test(CreateCashboxTransfer::class)
         ->assertFormFieldExists('from_cashbox_id', fn (Select $field): bool => $field->getOptions() === $options)
         ->assertFormFieldExists('to_cashbox_id', fn (Select $field): bool => $field->getOptions() === $options)
-        ->assertSee($options[$this->fromCashbox->id]);
+        ->assertDontSee('Баланс:')
+        ->fillForm(['from_cashbox_id' => $this->fromCashbox->id])
+        ->assertFormFieldExists('from_cashbox_id', fn (Select $field): bool => $field->getHelperTextId() !== null)
+        ->assertFormFieldExists('to_cashbox_id', fn (Select $field): bool => $field->getHelperTextId() === null)
+        ->assertSee('Баланс: 1 250 000,75 UZS · -150,25 USD · 35,50 EUR')
+        ->assertDontSee('Баланс: 0,00 UZS · 0,00 USD · 0,00 EUR')
+        ->fillForm(['to_cashbox_id' => $this->toCashbox->id])
+        ->assertFormFieldExists('to_cashbox_id', fn (Select $field): bool => $field->getHelperTextId() !== null)
+        ->assertSee('Баланс: 0,00 UZS · 0,00 USD · 0,00 EUR');
 });
+
+it('refreshes the balance when a cashbox is selected and hides it when cleared', function (string $field) {
+    foreach ([$this->fromCashbox->id => 100, $this->toCashbox->id => 200] as $cashboxId => $amount) {
+        CashboxBalance::query()->create([
+            'cashbox_id' => $cashboxId,
+            'currency_id' => Currency::UZS_ID,
+            'date' => '2026-10-07',
+            'amount' => $amount,
+        ]);
+    }
+
+    Livewire::test(CreateCashboxTransfer::class)
+        ->assertFormFieldExists($field, fn (Select $select): bool => $select->isLive())
+        ->assertDontSee('Баланс:')
+        ->fillForm([$field => $this->fromCashbox->id])
+        ->assertSee('Баланс: 100,00 UZS · 0,00 USD')
+        ->assertDontSee('Баланс: 200,00 UZS · 0,00 USD')
+        ->fillForm([$field => $this->toCashbox->id])
+        ->assertSee('Баланс: 200,00 UZS · 0,00 USD')
+        ->assertDontSee('Баланс: 100,00 UZS · 0,00 USD')
+        ->fillForm([$field => null])
+        ->assertFormFieldExists($field, fn (Select $select): bool => $select->getHelperTextId() === null)
+        ->assertDontSee('Баланс:');
+})->with(['from_cashbox_id', 'to_cashbox_id']);
 
 it('shows zero for cashboxes without balances on or before the date', function () {
     CashboxBalance::query()->create([
@@ -63,16 +95,16 @@ it('shows zero for cashboxes without balances on or before the date', function (
         'amount' => 1000,
     ]);
 
-    $options = [
-        $this->fromCashbox->id => 'Main — 0,00 UZS · 0,00 USD',
-        $this->toCashbox->id => 'Reserve — 0,00 UZS · 0,00 USD',
-    ];
-
     Livewire::test(CreateCashboxTransfer::class)
-        ->assertFormFieldExists('from_cashbox_id', fn (Select $field): bool => $field->getOptions() === $options)
-        ->assertFormFieldExists('to_cashbox_id', fn (Select $field): bool => $field->getOptions() === $options)
+        ->fillForm([
+            'from_cashbox_id' => $this->fromCashbox->id,
+            'to_cashbox_id' => $this->toCashbox->id,
+        ])
+        ->assertFormFieldExists('from_cashbox_id', fn (Select $field): bool => $field->getHelperTextId() !== null)
+        ->assertFormFieldExists('to_cashbox_id', fn (Select $field): bool => $field->getHelperTextId() !== null)
+        ->assertSee('Баланс: 0,00 UZS · 0,00 USD')
         ->fillForm(['date' => null])
-        ->assertFormFieldExists('from_cashbox_id', fn (Select $field): bool => $field->getOptions() === $options);
+        ->assertSee('Баланс: 0,00 UZS · 0,00 USD');
 });
 
 it('refreshes both balances when the date changes and preserves selected cashboxes', function () {
@@ -94,18 +126,20 @@ it('refreshes both balances when the date changes and preserves selected cashbox
             'to_cashbox_id' => $this->toCashbox->id,
             'date' => '2026-10-06',
         ])
-        ->assertFormFieldExists('from_cashbox_id', fn (Select $field): bool => $field->getOptionLabel() === 'Main — 100,00 UZS · 0,00 USD')
-        ->assertFormFieldExists('to_cashbox_id', fn (Select $field): bool => $field->getOptionLabel() === 'Reserve — 100,00 UZS · 0,00 USD')
+        ->assertFormFieldExists('from_cashbox_id', fn (Select $field): bool => $field->getHelperTextId() !== null)
+        ->assertFormFieldExists('to_cashbox_id', fn (Select $field): bool => $field->getHelperTextId() !== null)
+        ->assertSee('Баланс: 100,00 UZS · 0,00 USD')
+        ->assertDontSee('Баланс: 200,00 UZS · 0,00 USD')
         ->fillForm(['date' => '2026-10-07'])
-        ->assertFormFieldExists('from_cashbox_id', fn (Select $field): bool => $field->getOptionLabel() === 'Main — 200,00 UZS · 0,00 USD')
-        ->assertFormFieldExists('to_cashbox_id', fn (Select $field): bool => $field->getOptionLabel() === 'Reserve — 200,00 UZS · 0,00 USD')
+        ->assertSee('Баланс: 200,00 UZS · 0,00 USD')
+        ->assertDontSee('Баланс: 100,00 UZS · 0,00 USD')
         ->assertSchemaStateSet([
             'from_cashbox_id' => $this->fromCashbox->id,
             'to_cashbox_id' => $this->toCashbox->id,
         ]);
 });
 
-it('creates transfers with cashbox balance choices', function (string $page) {
+it('creates transfers with balances below the selected cashboxes', function (string $page) {
     $data = [
         'date' => '2026-10-07',
         'from_cashbox_id' => $this->fromCashbox->id,
@@ -120,27 +154,32 @@ it('creates transfers with cashbox balance choices', function (string $page) {
         $component->mountAction('create');
     }
 
-    $component->assertFormFieldExists('from_cashbox_id', fn (Select $field): bool => $field->getOptions()[$this->fromCashbox->id] === 'Main — 0,00 UZS · 0,00 USD')
-        ->fillForm($data);
+    $component->assertFormFieldExists('from_cashbox_id', fn (Select $field): bool => $field->getOptions()[$this->fromCashbox->id] === 'Main')
+        ->fillForm($data)
+        ->assertFormFieldExists('from_cashbox_id', fn (Select $field): bool => $field->getHelperTextId() !== null)
+        ->assertFormFieldExists('to_cashbox_id', fn (Select $field): bool => $field->getHelperTextId() !== null);
 
     if ($page === ManageCashboxTransfer::class) {
         $component->callMountedAction()->assertHasNoActionErrors();
     } else {
-        $component->call('create')->assertHasNoFormErrors();
+        $component->assertSee('Баланс: 0,00 UZS · 0,00 USD')
+            ->call('create')->assertHasNoFormErrors();
     }
 
     $this->assertDatabaseHas('cashbox_transfers', $data);
 })->with([
     'create page' => [CreateCashboxTransfer::class],
-    'create modal' => [ManageCashboxTransfer::class],
+    'manage create action' => [ManageCashboxTransfer::class],
 ]);
 
 it('shows balances for selected cashboxes when editing and saves their ids', function () {
     $transfer = CashboxTransfer::factory()->create(['date' => '2026-10-07', 'amount' => 100, 'currency_id' => Currency::UZS_ID]);
 
     Livewire::test(EditCashboxTransfer::class, ['record' => $transfer->id])
-        ->assertFormFieldExists('from_cashbox_id', fn (Select $field): bool => $field->getOptionLabel() === $transfer->fromCashbox->name.' — -100,00 UZS · 0,00 USD')
-        ->assertFormFieldExists('to_cashbox_id', fn (Select $field): bool => $field->getOptionLabel() === $transfer->toCashbox->name.' — 100,00 UZS · 0,00 USD')
+        ->assertFormFieldExists('from_cashbox_id', fn (Select $field): bool => $field->getOptionLabel() === $transfer->fromCashbox->name && $field->getHelperTextId() !== null)
+        ->assertFormFieldExists('to_cashbox_id', fn (Select $field): bool => $field->getOptionLabel() === $transfer->toCashbox->name && $field->getHelperTextId() !== null)
+        ->assertSee('Баланс: -100,00 UZS · 0,00 USD')
+        ->assertSee('Баланс: 100,00 UZS · 0,00 USD')
         ->fillForm([
             'from_cashbox_id' => $transfer->to_cashbox_id,
             'to_cashbox_id' => $transfer->from_cashbox_id,
