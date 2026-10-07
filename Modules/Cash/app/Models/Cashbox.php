@@ -21,6 +21,10 @@ class Cashbox extends Model
 
     const int DEFAULT_ID = 1;
 
+    const string STATUS_ACTIVE = 'active';
+
+    const string STATUS_ARCHIVE = 'archive';
+
     protected static function newFactory(): CashboxFactory
     {
         return CashboxFactory::new();
@@ -30,6 +34,7 @@ class Cashbox extends Model
         'name',
         'category_id',
         'sort_order',
+        'status',
     ];
 
     protected function casts(): array
@@ -37,6 +42,22 @@ class Cashbox extends Model
         return [
             'sort_order' => 'integer',
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function statusOptions(): array
+    {
+        return [
+            self::STATUS_ACTIVE => 'Активная',
+            self::STATUS_ARCHIVE => 'Архивная',
+        ];
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_ACTIVE);
     }
 
     public function category(): BelongsTo

@@ -44,6 +44,12 @@ class CashboxesResource extends Resource
                     ->label('Название кассы')
                     ->required(),
 
+                Select::make('status')
+                    ->label('Статус')
+                    ->options(Cashbox::statusOptions())
+                    ->default(Cashbox::STATUS_ACTIVE)
+                    ->required(),
+
                 Select::make('category_id')
                     ->label('Категория')
                     ->relationship('category', 'name')
@@ -88,11 +94,20 @@ class CashboxesResource extends Resource
                     ->label('Название кассы')
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('status')
+                    ->label('Статус')
+                    ->formatStateUsing(fn (string $state): string => Cashbox::statusOptions()[$state])
+                    ->badge()
+                    ->color(fn (string $state): string => $state === Cashbox::STATUS_ACTIVE ? 'success' : 'gray')
+                    ->sortable(),
                 TextColumn::make('sort_order')
                     ->label('Порядок сортировки')
                     ->sortable(),
             ])
             ->filters([
+                SelectFilter::make('status')
+                    ->label('Статус')
+                    ->options(Cashbox::statusOptions()),
                 SelectFilter::make('category_id')
                     ->label('Категория')
                     ->relationship('category', 'name')

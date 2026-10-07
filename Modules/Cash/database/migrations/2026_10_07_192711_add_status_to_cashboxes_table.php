@@ -1,0 +1,30 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+use Modules\Cash\Models\Cashbox;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::table('cashboxes', function (Blueprint $table): void {
+            $table->enum('status', [Cashbox::STATUS_ACTIVE, Cashbox::STATUS_ARCHIVE])
+                ->default(Cashbox::STATUS_ACTIVE);
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::table('cashboxes', function (Blueprint $table): void {
+            $table->dropColumn('status');
+        });
+    }
+};
