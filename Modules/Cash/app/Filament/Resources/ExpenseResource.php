@@ -91,8 +91,8 @@ class ExpenseResource extends Resource
 
                 Select::make('cashbox_id')
                     ->label('Касса')
-                    ->default(Cashbox::min('id'))
-                    ->relationship('cashbox', 'name')
+                    ->default(fn (): ?int => Cashbox::query()->active()->min('id'))
+                    ->relationship('cashbox', 'name', modifyQueryUsing: fn (Builder $query): Builder => $query->active())
                     ->required(),
 
                 //                Placeholder::make('created_at')
