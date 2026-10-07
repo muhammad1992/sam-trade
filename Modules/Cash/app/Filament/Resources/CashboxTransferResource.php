@@ -25,7 +25,6 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\CreateCashboxTransfer;
 use Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\EditCashboxTransfer;
 use Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\ManageCashboxTransfer;
-use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\CashboxBalance;
 use Modules\Cash\Models\CashboxTransfer;
 use Modules\Cash\Models\Currency;
@@ -59,13 +58,17 @@ class CashboxTransferResource extends Resource
                     ->required(),
 
                 Select::make('from_cashbox_id')
-                    ->options(fn (Get $get): array => static::getCashboxOptions($get('date')))
+                    ->relationship('fromCashbox', 'name')
                     ->label('От касса')
+                    ->live()
+                    ->helperText(fn (Get $get): ?string => static::getCashboxBalanceLabel($get('from_cashbox_id'), $get('date')))
                     ->required(),
 
                 Select::make('to_cashbox_id')
-                    ->options(fn (Get $get): array => static::getCashboxOptions($get('date')))
+                    ->relationship('toCashbox', 'name')
                     ->label('До касса')
+                    ->live()
+                    ->helperText(fn (Get $get): ?string => static::getCashboxBalanceLabel($get('to_cashbox_id'), $get('date')))
                     ->required(),
 
                 TextInput::make('amount')
@@ -91,23 +94,19 @@ class CashboxTransferResource extends Resource
             ]);
     }
 
-    /**
-     * @return array<int, string>
-     */
-    private static function getCashboxOptions(?string $date): array
+    private static function getCashboxBalanceLabel(int|string|null $cashboxId, ?string $date): ?string
     {
-        $cashboxBalances = CashboxBalance::getBalancesByCashbox($date ?: today()->toDateString())
-            ->groupBy('cashbox_id');
-        $currencies = Currency::query()->orderBy('id')->get();
+        if (! $cashboxId) {
+            return null;
+        }
 
-        return Cashbox::query()->orderBy('name')->get()
-            ->mapWithKeys(function (Cashbox $cashbox) use ($cashboxBalances, $currencies): array {
-                $balances = $cashboxBalances->get($cashbox->id, collect())->pluck('amount', 'currency_id');
-                $balanceLabel = $currencies->map(fn (Currency $currency): string => number_format((float) ($balances[$currency->id] ?? 0), 2, ',', ' ').' '.$currency->code
-                )->implode(' · ');
+        $balances = CashboxBalance::getBalancesByCashbox($date ?: today()->toDateString(), $cashboxId)
+            ->pluck('amount', 'currency_id');
+        $balanceLabel = Currency::query()->orderBy('id')->get()
+            ->map(fn (Currency $currency): string => number_format((float) ($balances[$currency->id] ?? 0), 2, ',', ' ').' '.$currency->code)
+            ->implode(' · ');
 
-                return [$cashbox->id => $cashbox->name.' — '.$balanceLabel];
-            })->all();
+        return 'Баланс: '.$balanceLabel;
     }
 
     public static function table(Table $table): Table
