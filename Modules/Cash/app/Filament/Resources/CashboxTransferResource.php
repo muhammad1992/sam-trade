@@ -51,11 +51,6 @@ class CashboxTransferResource extends Resource
     {
         return $schema
             ->components([
-                DatePicker::make('date')
-                    ->label('Дата')
-                    ->default(date('Y-m-d'))
-                    ->live()
-                    ->required(),
 
                 Select::make('from_cashbox_id')
                     ->relationship('fromCashbox', 'name')
@@ -79,6 +74,12 @@ class CashboxTransferResource extends Resource
                 Select::make('currency_id')
                     ->relationship('currency', 'name')
                     ->label('Валюта')
+                    ->required(),
+
+                DatePicker::make('date')
+                    ->label('Дата')
+                    ->default(date('Y-m-d'))
+                    ->live()
                     ->required(),
 
                 TextInput::make('note')
