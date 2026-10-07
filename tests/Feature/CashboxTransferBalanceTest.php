@@ -30,12 +30,12 @@ it('keeps cashbox choices as names and shows the selected cashbox balance below 
     $euro = Currency::query()->forceCreate(['id' => 3, 'name' => 'евро', 'code' => 'EUR']);
 
     foreach ([
-        [Currency::UZS_ID, '2026-10-01', 100],
-        [Currency::UZS_ID, '2026-10-06', 1250000.75],
-        [Currency::UZS_ID, '2026-10-08', 9999999],
-        [Currency::USD_ID, '2026-10-07', -150.25],
-        [$euro->id, '2026-10-05', 35.5],
-    ] as [$currencyId, $date, $amount]) {
+                 [Currency::UZS_ID, '2026-10-01', 100],
+                 [Currency::UZS_ID, '2026-10-06', 1250000.75],
+                 [Currency::UZS_ID, '2026-10-08', 9999999],
+                 [Currency::USD_ID, '2026-10-07', -150.25],
+                 [$euro->id, '2026-10-05', 35.5],
+             ] as [$currencyId, $date, $amount]) {
         CashboxBalance::query()->create([
             'cashbox_id' => $this->fromCashbox->id,
             'currency_id' => $currencyId,
@@ -50,6 +50,7 @@ it('keeps cashbox choices as names and shows the selected cashbox balance below 
     ];
 
     Livewire::test(CreateCashboxTransfer::class)
+        ->assertSchemaStateSet(['date' => '2026-10-07'])
         ->assertFormFieldExists('from_cashbox_id', fn (Select $field): bool => $field->getOptions() === $options)
         ->assertFormFieldExists('to_cashbox_id', fn (Select $field): bool => $field->getOptions() === $options)
         ->assertDontSee('Баланс:')

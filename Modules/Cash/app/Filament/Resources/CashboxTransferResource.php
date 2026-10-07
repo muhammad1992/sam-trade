@@ -78,7 +78,7 @@ class CashboxTransferResource extends Resource
 
                 DatePicker::make('date')
                     ->label('Дата')
-                    ->default(date('Y-m-d'))
+                    ->default(fn (): string => today()->toDateString())
                     ->live()
                     ->required(),
 
