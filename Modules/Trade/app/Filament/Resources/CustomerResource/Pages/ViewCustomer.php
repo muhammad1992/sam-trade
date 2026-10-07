@@ -6,12 +6,19 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Cash\Models\Cashbox;
+use Modules\Cash\Models\CashboxCategory;
 use Modules\Cash\Models\Currency;
 use Modules\Trade\Actions\RecalculateCustomerPayments;
 use Modules\Trade\Filament\Actions\EditOpeningBalanceAction;
@@ -46,30 +53,45 @@ class ViewCustomer extends ViewRecord
                 ->schema([
                     Grid::make(2)
                         ->schema([
-                            \Filament\Forms\Components\TextInput::make('amount')
+                            TextInput::make('amount')
                                 ->label('Сумма')
                                 ->numeric()
                                 ->required()
                                 ->placeholder('0.00'),
-                            \Filament\Forms\Components\Select::make('currency_id')
+                            Select::make('currency_id')
                                 ->label('Валюта')
                                 ->required()
                                 ->options(Currency::all()->pluck('name', 'id'))
                                 ->default(Currency::UZS_ID),
                         ]),
-                    Grid::make(2)
+                    Grid::make(3)
                         ->schema([
                             DatePicker::make('payment_date')
                                 ->label('Дата')
                                 ->required()
                                 ->default(now()),
-                            \Filament\Forms\Components\Select::make('cashbox_id')
+                            Select::make('cashbox_category_id')
+                                ->label('Категория кассы')
+                                ->placeholder('Все категории')
+                                ->options(fn (): array => CashboxCategory::query()->orderBy('name')->pluck('name', 'id')->all())
+                                ->searchable()
+                                ->live()
+                                ->dehydrated(false)
+                                ->afterStateUpdated(function (mixed $state, Get $get, Set $set): void {
+                                    if (filled($state) && filled($get('cashbox_id'))
+                                        && ! Cashbox::query()->whereKey($get('cashbox_id'))->where('category_id', $state)->exists()) {
+                                        $set('cashbox_id', null);
+                                    }
+                                }),
+                            Select::make('cashbox_id')
                                 ->label('Касса')
                                 ->required()
-                                ->options(Cashbox::all()->pluck('name', 'id'))
+                                ->options(fn (Get $get): array => Cashbox::query()
+                                    ->when(filled($get('cashbox_category_id')), fn (Builder $query): Builder => $query->where('category_id', $get('cashbox_category_id')))
+                                    ->pluck('name', 'id')->all())
                                 ->searchable(),
                         ]),
-                    \Filament\Forms\Components\Textarea::make('note')
+                    Textarea::make('note')
                         ->label('Описание')
                         ->placeholder('')
                         ->rows(2),
@@ -162,7 +184,7 @@ class ViewCustomer extends ViewRecord
                 'customer_id' => $this->record->id,
                 'order_id' => null, // Umumiy to'lov (orderga tegishli emas)
                 'currency_id' => $data['currency_id'],
-                'amount' => (float)$data['amount'],
+                'amount' => (float) $data['amount'],
                 'date' => $data['payment_date'],
                 'cashbox_id' => $data['cashbox_id'],
                 'note' => $data['note'] ?? null,
