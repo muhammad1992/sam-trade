@@ -5,20 +5,35 @@ namespace Modules\Cash\Livewire;
 use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
 use Ijpatricio\Mingle\Contracts\HasMingles;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+use League\Flysystem\FilesystemException;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
+use Modules\Cash\Actions\SyncExpenseAttachments;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\CashboxBalance;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\Expense;
 use Modules\Cash\Models\ExpenseCategory;
 use Modules\Cash\Models\Income;
+use Spatie\MediaLibrary\MediaCollections\Exceptions\FileCannotBeAdded;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class CashApp extends Component implements HasMingles
 {
-    use InteractsWithMingles;
+    use InteractsWithMingles, WithFileUploads;
+
+    /**
+     * Files uploaded from the Vue expense forms right before addExpense/updateExpense is called.
+     *
+     * @var array<int, TemporaryUploadedFile>
+     */
+    public array $attachments = [];
 
     public $cashbox_id = null;
 
@@ -59,6 +74,11 @@ class CashApp extends Component implements HasMingles
             'cashbox_id' => $this->cashbox_id,
             'begin_year' => (int) $beginYear,
             'current_year' => (int) now()->year,
+            'attachment_rules' => [
+                'max_files' => Expense::MAX_ATTACHMENTS,
+                'max_size_kb' => Expense::MAX_ATTACHMENT_SIZE_KB,
+                'mime_types' => Expense::ATTACHMENT_MIME_TYPES,
+            ],
         ];
     }
 
@@ -313,7 +333,11 @@ class CashApp extends Component implements HasMingles
             ->keyBy('id')
             ->toArray();
 
-        $expenses = $results->map(function ($row) use ($currencies, $categories, $cashboxes) {
+        $attachmentCounts = $this->countExpenseAttachments(
+            $results->where('source', 'expenses')->pluck('id')->map(fn ($id): int => (int) $id)->all()
+        );
+
+        $expenses = $results->map(function ($row) use ($currencies, $categories, $cashboxes, $attachmentCounts) {
             if ($row->currency_id) {
                 $row->currency = $currencies[$row->currency_id];
             } else {
@@ -330,6 +354,7 @@ class CashApp extends Component implements HasMingles
                 $row->cashbox = null;
             }
             $row->amount = (float) $row->amount;
+            $row->attachments_count = $row->source === 'expenses' ? ($attachmentCounts[(int) $row->id] ?? 0) : 0;
 
             return $row;
         });
@@ -337,6 +362,73 @@ class CashApp extends Component implements HasMingles
         return [
             'expenses' => $expenses,
         ];
+    }
+
+    /**
+     * @param  array<int, int>  $expenseIds
+     * @return array<int, int> attachment count keyed by expense id
+     */
+    private function countExpenseAttachments(array $expenseIds): array
+    {
+        if ($expenseIds === []) {
+            return [];
+        }
+
+        return Media::query()
+            ->where('model_type', (new Expense)->getMorphClass())
+            ->where('collection_name', Expense::ATTACHMENTS_COLLECTION)
+            ->whereIn('model_id', $expenseIds)
+            ->groupBy('model_id')
+            ->selectRaw('model_id, count(*) as aggregate')
+            ->pluck('aggregate', 'model_id')
+            ->map(fn ($count): int => (int) $count)
+            ->all();
+    }
+
+    /**
+     * @return array<int, array{id: int, name: string, mime_type: ?string, size: int, url: string}>
+     */
+    public function getExpenseAttachments(int $expenseId): array
+    {
+        $expense = Expense::query()->findOrFail($expenseId);
+
+        $this->authorize('view', $expense);
+
+        return $expense->getMedia(Expense::ATTACHMENTS_COLLECTION)
+            ->map(fn (Media $media): array => [
+                'id' => $media->id,
+                'name' => $media->file_name,
+                'mime_type' => $media->mime_type,
+                'size' => (int) $media->size,
+                'url' => $media->getTemporaryUrl(now()->addMinutes(15)),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<string, array<int, string>>
+     */
+    private function attachmentRules(): array
+    {
+        return [
+            'attachments' => ['array', 'max:'.Expense::MAX_ATTACHMENTS],
+            'attachments.*' => [
+                'file',
+                'max:'.Expense::MAX_ATTACHMENT_SIZE_KB,
+                'mimetypes:'.implode(',', Expense::ATTACHMENT_MIME_TYPES),
+            ],
+        ];
+    }
+
+    /**
+     * @return array{errors: array<string, array<int, string>>}
+     */
+    private function attachmentStorageFailed(\Throwable $exception): array
+    {
+        report($exception);
+
+        return ['errors' => ['attachments' => ['Не удалось сохранить файлы. Попробуйте ещё раз.']]];
     }
 
     public function addIncome($data)
@@ -405,7 +497,6 @@ class CashApp extends Component implements HasMingles
 
     public function addExpense($data)
     {
-
         $rules = [
             'amount' => 'required',
             'currency_id' => 'required',
@@ -413,19 +504,28 @@ class CashApp extends Component implements HasMingles
             'cashbox_id' => 'required',
             'date' => 'required',
             'note' => 'nullable|string',
+            ...$this->attachmentRules(),
         ];
 
-        $validator = Validator::make($data, $rules);
+        try {
+            $validator = Validator::make([...$data, 'attachments' => $this->attachments], $rules);
 
-        if ($validator->fails()) {
-            return response()->json([
-                'errors' => $validator->errors(),
-            ], 422);
+            if ($validator->fails()) {
+                return ['errors' => $validator->errors()->toArray()];
+            }
+
+            $validated = $validator->validated();
+
+            DB::transaction(function () use ($validated): void {
+                $expense = Expense::create(Arr::except($validated, ['attachments']));
+
+                SyncExpenseAttachments::run($expense, $this->attachments);
+            });
+        } catch (FileCannotBeAdded|FilesystemException $exception) {
+            return $this->attachmentStorageFailed($exception);
+        } finally {
+            $this->reset('attachments');
         }
-
-        $validated = $validator->validated();
-
-        Expense::create($validated);
 
         return 'success';
     }
@@ -440,19 +540,34 @@ class CashApp extends Component implements HasMingles
             'cashbox_id' => 'required',
             'date' => 'required',
             'note' => 'nullable|string',
+            'removed_attachment_ids' => ['nullable', 'array'],
+            'removed_attachment_ids.*' => ['integer'],
+            ...$this->attachmentRules(),
         ];
 
-        $validator = Validator::make($data, $rules);
+        try {
+            $validator = Validator::make([...$data, 'attachments' => $this->attachments], $rules);
 
-        if ($validator->fails()) {
-            return response()->json([
-                'errors' => $validator->errors(),
-            ], 422);
+            if ($validator->fails()) {
+                return ['errors' => $validator->errors()->toArray()];
+            }
+
+            $validated = $validator->validated();
+
+            $expense = Expense::query()->findOrFail($validated['id']);
+
+            DB::transaction(function () use ($expense, $validated): void {
+                $expense->update(Arr::except($validated, ['id', 'attachments', 'removed_attachment_ids']));
+
+                SyncExpenseAttachments::run($expense, $this->attachments, $validated['removed_attachment_ids'] ?? []);
+            });
+        } catch (ValidationException $exception) {
+            return ['errors' => $exception->errors()];
+        } catch (FileCannotBeAdded|FilesystemException $exception) {
+            return $this->attachmentStorageFailed($exception);
+        } finally {
+            $this->reset('attachments');
         }
-
-        $validated = $validator->validated();
-
-        Expense::find($data['id'])->update($validated);
 
         return 'success';
     }

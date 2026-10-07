@@ -10,6 +10,9 @@ import moment from "moment";
 import {ref, watch, computed, toRaw} from "vue";
 import {useToast} from "primevue/usetoast";
 import Dialog from "primevue/dialog";
+import FileUpload from "primevue/fileupload";
+import ProgressBar from "primevue/progressbar";
+import {attachmentErrorFrom, fileUploadMessages, formatFileSize, uploadAttachments} from "./attachments.js";
 
 const props = defineProps({
     expenses: {
@@ -29,6 +32,10 @@ const props = defineProps({
         default: [],
     },
     cashbox_id: Number | String,
+    attachmentRules: {
+        type: Object,
+        required: true,
+    },
     wire: Object
 });
 
@@ -123,21 +130,103 @@ const confirmDeleteRow = (prod) => {
     deleteDialog.value = true;
 };
 
-const editExpense = (prod) => {
+const attachmentsDialog = ref(false);
+const attachmentsLoading = ref(false);
+const viewedAttachments = ref([]);
+
+const editAttachments = ref([]);
+const removedAttachmentIds = ref([]);
+const newAttachmentFiles = ref([]);
+const editFileUpload = ref(null);
+const attachmentsError = ref(null);
+const saving = ref(false);
+const uploadProgress = ref(null);
+
+const remainingAttachmentSlots = computed(() =>
+    props.attachmentRules.max_files - (editAttachments.value.length - removedAttachmentIds.value.length)
+);
+
+const attachmentIcon = (attachment) => {
+    if (attachment.mime_type?.startsWith('image/')) {
+        return 'pi pi-image';
+    }
+    if (attachment.mime_type === 'application/pdf') {
+        return 'pi pi-file-pdf';
+    }
+    if (attachment.mime_type?.includes('sheet') || attachment.mime_type === 'application/vnd.ms-excel') {
+        return 'pi pi-file-excel';
+    }
+    if (attachment.mime_type?.includes('word')) {
+        return 'pi pi-file-word';
+    }
+
+    return 'pi pi-file';
+};
+
+const fetchAttachments = (expenseId) => props.wire.getExpenseAttachments(Number(expenseId));
+
+const openAttachments = async (row) => {
+    viewedAttachments.value = [];
+    attachmentsDialog.value = true;
+    attachmentsLoading.value = true;
+
+    try {
+        viewedAttachments.value = await fetchAttachments(row.id);
+    } catch (error) {
+        console.error(error);
+        toast.add({severity: 'error', summary: 'Ошибка', detail: 'Не удалось получить файлы', life: 3000});
+    } finally {
+        attachmentsLoading.value = false;
+    }
+};
+
+const toggleAttachmentRemoval = (attachmentId) => {
+    removedAttachmentIds.value = removedAttachmentIds.value.includes(attachmentId)
+        ? removedAttachmentIds.value.filter((id) => id !== attachmentId)
+        : [...removedAttachmentIds.value, attachmentId];
+};
+
+const onNewFilesChanged = (event) => {
+    newAttachmentFiles.value = [...event.files];
+    attachmentsError.value = null;
+};
+
+const onNewFilesCleared = () => {
+    newAttachmentFiles.value = [];
+};
+
+const editExpense = async (prod) => {
     const data = JSON.parse(JSON.stringify(toRaw(prod)));
     // Convert date string to Date object for DatePicker
     if (data.date) {
         data.date = new Date(data.date);
     }
     cashFlow.value = data;
+    editAttachments.value = [];
+    removedAttachmentIds.value = [];
+    newAttachmentFiles.value = [];
+    attachmentsError.value = null;
     editDialog.value = true;
+
+    if (data.attachments_count > 0) {
+        try {
+            editAttachments.value = await fetchAttachments(data.id);
+        } catch (error) {
+            console.error(error);
+            attachmentsError.value = 'Не удалось получить файлы';
+        }
+    }
 };
 
 watch(cashFlow, () => {
     validateForm();
 }, {deep: true});
 
-const saveEditedExpense = () => {
+const saveEditedExpense = async () => {
+    if (saving.value) {
+        return;
+    }
+
     validateForm();
 
     if (!isValidForm.value) {
@@ -145,23 +234,37 @@ const saveEditedExpense = () => {
         return;
     }
 
-    const dataToSend = {...cashFlow.value};
+    const dataToSend = {...cashFlow.value, removed_attachment_ids: removedAttachmentIds.value};
     if (dataToSend.date) {
         dataToSend.date = moment(dataToSend.date).format('YYYY-MM-DD');
     }
 
-    props.wire.updateExpense(dataToSend)
-        .then(data => {
-            if (data === 'success') {
-                emit('loadExpenses');
-                editDialog.value = false;
-                toast.add({severity: 'success', summary: 'Успешный', detail: 'Данные сохранены', life: 3000});
-            }
-        })
-        .catch(error => {
-            console.log(error);
-            toast.add({severity: 'error', summary: 'Ошибка', detail: 'Данные не сохранены', life: 3000});
-        });
+    saving.value = true;
+
+    try {
+        if (newAttachmentFiles.value.length > 0) {
+            uploadProgress.value = 0;
+            await uploadAttachments(props.wire, newAttachmentFiles.value, (progress) => uploadProgress.value = progress);
+        }
+
+        const data = await props.wire.updateExpense(dataToSend);
+
+        if (data === 'success') {
+            emit('loadExpenses');
+            editDialog.value = false;
+            editFileUpload.value?.clear();
+            toast.add({severity: 'success', summary: 'Успешный', detail: 'Данные сохранены', life: 3000});
+        } else if (data?.errors) {
+            attachmentsError.value = attachmentErrorFrom(data.errors);
+            toast.add({severity: 'error', summary: 'Ошибка', detail: attachmentsError.value ?? 'Данные не сохранены', life: 5000});
+        }
+    } catch (error) {
+        console.log(error);
+        toast.add({severity: 'error', summary: 'Ошибка', detail: 'Данные не сохранены', life: 3000});
+    } finally {
+        saving.value = false;
+        uploadProgress.value = null;
+    }
 };
 </script>
 
@@ -236,6 +339,19 @@ const saveEditedExpense = () => {
                     </Select>
                 </template>
             </Column>
+            <Column header="Файлы" bodyStyle="text-align:center">
+                <template #body="{ data }">
+                    <Button
+                        v-if="data.source === 'expenses' && data.attachments_count > 0"
+                        icon="pi pi-paperclip"
+                        :label="String(data.attachments_count)"
+                        variant="text"
+                        size="small"
+                        severity="secondary"
+                        @click="openAttachments(data)"
+                    />
+                </template>
+            </Column>
             <column field="link">
                 <template #body="{ data }">
 
@@ -293,7 +409,24 @@ const saveEditedExpense = () => {
         </template>
     </Dialog>
 
-    <Dialog v-model:visible="editDialog" :style="{ width: '450px' }" header="Редактировать" :modal="true">
+    <Dialog v-model:visible="attachmentsDialog" :style="{ width: '520px' }" header="Файлы" :modal="true">
+        <div v-if="attachmentsLoading" class="text-sm text-gray-500">Загрузка...</div>
+        <div v-else-if="viewedAttachments.length === 0" class="text-sm text-gray-500">Файлов нет</div>
+        <ul v-else class="flex flex-col gap-2">
+            <li v-for="attachment in viewedAttachments" :key="attachment.id"
+                class="flex items-center justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-2">
+                    <i :class="attachmentIcon(attachment)"/>
+                    <span class="truncate">{{ attachment.name }}</span>
+                    <span class="whitespace-nowrap text-xs text-gray-500">{{ formatFileSize(attachment.size) }}</span>
+                </div>
+                <Button as="a" :href="attachment.url" target="_blank" rel="noopener" label="Открыть"
+                        icon="pi pi-external-link" variant="text" size="small"/>
+            </li>
+        </ul>
+    </Dialog>
+
+    <Dialog v-model:visible="editDialog" :style="{ width: '560px' }" header="Редактировать" :modal="true">
         <div class="flex flex-col gap-4">
             <div class="grid grid-cols-2 gap-4">
                 <div>
@@ -330,11 +463,66 @@ const saveEditedExpense = () => {
                 <label for="note" class="block font-bold mb-2">Примечание</label>
                 <Textarea id="note" v-model="cashFlow.note" rows="3" cols="20" size="small" fluid/>
             </div>
+
+            <div>
+                <label class="block font-bold mb-2">Файлы</label>
+                <ul v-if="editAttachments.length > 0" class="mb-3 flex flex-col gap-1">
+                    <li v-for="attachment in editAttachments" :key="attachment.id"
+                        class="flex items-center justify-between gap-3">
+                        <div class="flex min-w-0 items-center gap-2"
+                             :class="{'line-through text-gray-400': removedAttachmentIds.includes(attachment.id)}">
+                            <i :class="attachmentIcon(attachment)"/>
+                            <a :href="attachment.url" target="_blank" rel="noopener" class="truncate hover:underline">
+                                {{ attachment.name }}
+                            </a>
+                        </div>
+                        <Button
+                            :icon="removedAttachmentIds.includes(attachment.id) ? 'pi pi-undo' : 'pi pi-times'"
+                            :title="removedAttachmentIds.includes(attachment.id) ? 'Вернуть' : 'Убрать'"
+                            variant="text"
+                            rounded
+                            size="small"
+                            :severity="removedAttachmentIds.includes(attachment.id) ? 'secondary' : 'danger'"
+                            :disabled="saving"
+                            @click="toggleAttachmentRemoval(attachment.id)"
+                        />
+                    </li>
+                </ul>
+                <FileUpload
+                    ref="editFileUpload"
+                    mode="advanced"
+                    :multiple="true"
+                    :auto="false"
+                    :showUploadButton="false"
+                    :showCancelButton="false"
+                    :fileLimit="Math.max(remainingAttachmentSlots, 1)"
+                    :maxFileSize="attachmentRules.max_size_kb * 1024"
+                    :accept="attachmentRules.mime_types.join(',')"
+                    :disabled="saving || remainingAttachmentSlots <= 0"
+                    :chooseLabel="fileUploadMessages.chooseLabel"
+                    :invalidFileSizeMessage="fileUploadMessages.invalidFileSizeMessage"
+                    :invalidFileTypeMessage="fileUploadMessages.invalidFileTypeMessage"
+                    :invalidFileLimitMessage="fileUploadMessages.invalidFileLimitMessage"
+                    :chooseButtonProps="{size: 'small', severity: 'secondary'}"
+                    @select="onNewFilesChanged"
+                    @remove="onNewFilesChanged"
+                    @clear="onNewFilesCleared"
+                >
+                    <template #empty>
+                        <span class="text-sm text-gray-500">
+                            Можно добавить ещё {{ Math.max(remainingAttachmentSlots, 0) }} (до
+                            {{ attachmentRules.max_size_kb / 1024 }} МБ каждый)
+                        </span>
+                    </template>
+                </FileUpload>
+                <ProgressBar v-if="uploadProgress !== null" :value="uploadProgress" class="mt-2 h-2"/>
+                <small v-if="attachmentsError" class="text-red-500">{{ attachmentsError }}</small>
+            </div>
         </div>
 
         <template #footer>
-            <Button label="Отмена" icon="pi pi-times" severity="secondary" @click="editDialog = false"/>
-            <Button label="Сохранять" icon="pi pi-check" severity="primary" @click="saveEditedExpense"/>
+            <Button label="Отмена" icon="pi pi-times" severity="secondary" :disabled="saving" @click="editDialog = false"/>
+            <Button label="Сохранять" icon="pi pi-check" severity="primary" :loading="saving" @click="saveEditedExpense"/>
         </template>
     </Dialog>
 </template>

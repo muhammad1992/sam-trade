@@ -4,9 +4,13 @@ import Select from "primevue/select";
 import DatePicker from "primevue/datepicker";
 import Textarea from "primevue/textarea";
 import InputNumber from "primevue/inputnumber";
+import FileUpload from "primevue/fileupload";
+import ProgressBar from "primevue/progressbar";
+import {useToast} from "primevue/usetoast";
 
-import {computed, reactive} from "vue";
+import {computed, reactive, ref} from "vue";
 import moment from "moment";
+import {attachmentErrorFrom, fileUploadMessages, uploadAttachments} from "./attachments.js";
 
 const props = defineProps({
     currencies: {
@@ -18,8 +22,18 @@ const props = defineProps({
         default: [],
     },
     cashbox_id: Number | String,
+    attachmentRules: {
+        type: Object,
+        required: true,
+    },
     wire: Object
 });
+
+const toast = useToast();
+const fileUpload = ref(null);
+const selectedFiles = ref([]);
+const submitting = ref(false);
+const uploadProgress = ref(null);
 
 const emit = defineEmits(['loadExpenses']);
 
@@ -48,6 +62,7 @@ const errors = reactive({
     cashbox_id: null,
     date: null,
     note: null,
+    attachments: null,
 });
 
 const clearErrors = () => {
@@ -57,6 +72,23 @@ const clearErrors = () => {
     errors.cashbox_id = null;
     errors.date = null;
     errors.note = null;
+    errors.attachments = null;
+};
+
+const applyServerErrors = (serverErrors) => {
+    for (const field of ['amount', 'currency_id', 'category_id', 'cashbox_id', 'date', 'note']) {
+        errors[field] = serverErrors[field]?.[0] ?? null;
+    }
+    errors.attachments = attachmentErrorFrom(serverErrors);
+};
+
+const onFilesChanged = (event) => {
+    selectedFiles.value = [...event.files];
+    errors.attachments = null;
+};
+
+const onFilesCleared = () => {
+    selectedFiles.value = [];
 };
 
 const currencyOptions = computed(() =>
@@ -74,6 +106,10 @@ const categoryOptions = computed(() =>
 );
 
 async function submitForm() {
+    if (submitting.value) {
+        return;
+    }
+
     errors.amount = form.amount ? null : 'Сумма обязательна';
     errors.currency_id = form.currency_id ? null : 'Валюта обязательна';
     errors.category_id = form.category_id ? null : 'Валюта обязательна';
@@ -86,17 +122,31 @@ async function submitForm() {
         dataToSend.date = moment(dataToSend.date).format('YYYY-MM-DD');
     }
 
-    props.wire.addExpense(dataToSend)
-        .then(data => {
-            console.log(data)
+    submitting.value = true;
 
-            if (data === 'success') {
-                clearForm({date: form.date, currency_id: form.currency_id, category_id: form.category_id})
-                clearErrors()
-                emit('loadExpenses')
-            }
+    try {
+        if (selectedFiles.value.length > 0) {
+            uploadProgress.value = 0;
+            await uploadAttachments(props.wire, selectedFiles.value, (progress) => uploadProgress.value = progress);
+        }
 
-        })
+        const data = await props.wire.addExpense(dataToSend);
+
+        if (data === 'success') {
+            clearForm({date: form.date, currency_id: form.currency_id, category_id: form.category_id})
+            clearErrors()
+            fileUpload.value?.clear()
+            emit('loadExpenses')
+        } else if (data?.errors) {
+            applyServerErrors(data.errors)
+        }
+    } catch (error) {
+        console.error(error)
+        toast.add({severity: 'error', summary: 'Ошибка', detail: 'Не удалось загрузить файлы', life: 5000});
+    } finally {
+        submitting.value = false;
+        uploadProgress.value = null;
+    }
 }
 </script>
 
@@ -148,11 +198,44 @@ async function submitForm() {
                 />
                 <div v-if="errors.category_id" class="text-red-600 text-sm mt-1">{{ errors.category_id }}</div>
             </div>
+
+            <div class="col-span-3 grid gap-y-1">
+                <label class="font-bold block text-sm"> Файлы</label>
+                <FileUpload
+                    ref="fileUpload"
+                    mode="advanced"
+                    :multiple="true"
+                    :auto="false"
+                    :showUploadButton="false"
+                    :showCancelButton="false"
+                    :fileLimit="attachmentRules.max_files"
+                    :maxFileSize="attachmentRules.max_size_kb * 1024"
+                    :accept="attachmentRules.mime_types.join(',')"
+                    :disabled="submitting"
+                    :chooseLabel="fileUploadMessages.chooseLabel"
+                    :invalidFileSizeMessage="fileUploadMessages.invalidFileSizeMessage"
+                    :invalidFileTypeMessage="fileUploadMessages.invalidFileTypeMessage"
+                    :invalidFileLimitMessage="fileUploadMessages.invalidFileLimitMessage"
+                    :chooseButtonProps="{size: 'small', severity: 'secondary'}"
+                    @select="onFilesChanged"
+                    @remove="onFilesChanged"
+                    @clear="onFilesCleared"
+                >
+                    <template #empty>
+                        <span class="text-sm text-gray-500">
+                            Перетащите файлы сюда: до {{ attachmentRules.max_files }} файлов, каждый до
+                            {{ attachmentRules.max_size_kb / 1024 }} МБ (фото, PDF, Word, Excel)
+                        </span>
+                    </template>
+                </FileUpload>
+                <ProgressBar v-if="uploadProgress !== null" :value="uploadProgress" class="h-2"/>
+                <div v-if="errors.attachments" class="text-red-600 text-sm mt-1">{{ errors.attachments }}</div>
+            </div>
         </div>
 
         <div class="text-right mt-4">
             <Button type="button" @click="submitForm" label="Добавить" icon="pi pi-plus" size="small"
-                    severity="info"/>
+                    severity="info" :loading="submitting"/>
         </div>
 
     </form>

@@ -18,6 +18,10 @@ const props = defineProps({
     },
     date: Array,
     cashbox_id: Number | String,
+    attachmentRules: {
+        type: Object,
+        required: true,
+    },
     wire: Object
 });
 
@@ -61,6 +65,7 @@ onMounted(() => {
                 :currencies="currencies"
                 :categories="categories"
                 :cashbox_id="cashbox_id"
+                :attachmentRules="attachmentRules"
                 :wire="wire"
                 @loadExpenses="loadExpenses()"
             />
@@ -73,6 +78,7 @@ onMounted(() => {
                 :cashboxes="cashboxes"
                 :categories="categories"
                 :cashbox_id="cashbox_id"
+                :attachmentRules="attachmentRules"
                 :wire="wire"
                 @loadExpenses="loadExpenses()"
             />
