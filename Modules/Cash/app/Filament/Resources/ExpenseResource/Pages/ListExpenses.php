@@ -55,8 +55,8 @@ class ListExpenses extends ListRecords
                         Grid::make(2)->schema([
                             Select::make('cashbox_id')
                                 ->label('Касса')
-                                ->options(fn () => Cashbox::query()->orderBy('id')->pluck('name', 'id')->all())
-                                ->default(Cashbox::min('id'))
+                                ->options(fn (): array => Cashbox::query()->active()->orderBy('id')->pluck('name', 'id')->all())
+                                ->default(fn (): ?int => Cashbox::query()->active()->min('id'))
                                 ->required()
                                 ->live(),
 
