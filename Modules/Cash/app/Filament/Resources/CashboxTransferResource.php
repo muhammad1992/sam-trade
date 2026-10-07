@@ -2,30 +2,33 @@
 
 namespace Modules\Cash\Filament\Resources;
 
-use Filament\Schemas\Schema;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\RestoreAction;
-use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\RestoreBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\ForceDeleteBulkAction;
-use Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\ManageCashboxTransfer;
-use Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\CreateCashboxTransfer;
-use Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\EditCashboxTransfer;
-use App\Filament\Resources\CashboxTransferResource\Pages;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\CreateCashboxTransfer;
+use Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\EditCashboxTransfer;
+use Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\ManageCashboxTransfer;
+use Modules\Cash\Models\Cashbox;
+use Modules\Cash\Models\CashboxBalance;
 use Modules\Cash\Models\CashboxTransfer;
+use Modules\Cash\Models\Currency;
 
 class CashboxTransferResource extends Resource
 {
@@ -34,12 +37,15 @@ class CashboxTransferResource extends Resource
     protected static ?string $slug = 'cashbox-transfers';
 
     protected static ?string $label = 'Перевод между кассами';
+
     protected static ?string $pluralLabel = 'Переводы между кассами';
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Касса';
+    protected static string|\UnitEnum|null $navigationGroup = 'Касса';
+
     protected static ?int $navigationSort = 3;
+
     protected static ?string $navigationLabel = 'Переводы между кассами';
 
     public static function form(Schema $schema): Schema
@@ -49,15 +55,16 @@ class CashboxTransferResource extends Resource
                 DatePicker::make('date')
                     ->label('Дата')
                     ->default(date('Y-m-d'))
+                    ->live()
                     ->required(),
 
                 Select::make('from_cashbox_id')
-                    ->relationship('fromCashbox', 'name')
+                    ->options(fn (Get $get): array => static::getCashboxOptions($get('date')))
                     ->label('От касса')
                     ->required(),
 
                 Select::make('to_cashbox_id')
-                    ->relationship('toCashbox', 'name')
+                    ->options(fn (Get $get): array => static::getCashboxOptions($get('date')))
                     ->label('До касса')
                     ->required(),
 
@@ -74,14 +81,33 @@ class CashboxTransferResource extends Resource
                 TextInput::make('note')
                     ->label('Примечание'),
 
-//                Placeholder::make('created_at')
-//                    ->label('Created Date')
-//                    ->content(fn(?CashboxTransfer $record): string => $record?->created_at?->diffForHumans() ?? '-'),
-//
-//                Placeholder::make('updated_at')
-//                    ->label('Last Modified Date')
-//                    ->content(fn(?CashboxTransfer $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
+                //                Placeholder::make('created_at')
+                //                    ->label('Created Date')
+                //                    ->content(fn(?CashboxTransfer $record): string => $record?->created_at?->diffForHumans() ?? '-'),
+                //
+                //                Placeholder::make('updated_at')
+                //                    ->label('Last Modified Date')
+                //                    ->content(fn(?CashboxTransfer $record): string => $record?->updated_at?->diffForHumans() ?? '-'),
             ]);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function getCashboxOptions(?string $date): array
+    {
+        $cashboxBalances = CashboxBalance::getBalancesByCashbox($date ?: today()->toDateString())
+            ->groupBy('cashbox_id');
+        $currencies = Currency::query()->orderBy('id')->get();
+
+        return Cashbox::query()->orderBy('name')->get()
+            ->mapWithKeys(function (Cashbox $cashbox) use ($cashboxBalances, $currencies): array {
+                $balances = $cashboxBalances->get($cashbox->id, collect())->pluck('amount', 'currency_id');
+                $balanceLabel = $currencies->map(fn (Currency $currency): string => number_format((float) ($balances[$currency->id] ?? 0), 2, ',', ' ').' '.$currency->code
+                )->implode(' · ');
+
+                return [$cashbox->id => $cashbox->name.' — '.$balanceLabel];
+            })->all();
     }
 
     public static function table(Table $table): Table
@@ -132,14 +158,14 @@ class CashboxTransferResource extends Resource
                     ForceDeleteBulkAction::make(),
                 ]),
             ])
-            ->defaultSort(fn($query) => $query->orderBy('date', 'desc')->orderBy('created_at', 'desc'))
+            ->defaultSort(fn ($query) => $query->orderBy('date', 'desc')->orderBy('created_at', 'desc'))
             ->defaultKeySort(false);
     }
 
     public static function getPages(): array
     {
         return [
-//            'index' => \Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\ListCashboxTransfers::route('/'),
+            //            'index' => \Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\ListCashboxTransfers::route('/'),
             'index' => ManageCashboxTransfer::route('/'),
             'create' => CreateCashboxTransfer::route('/create'),
             'edit' => EditCashboxTransfer::route('/{record}/edit'),
