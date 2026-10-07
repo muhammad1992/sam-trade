@@ -90,6 +90,7 @@ class CashApp extends Component implements HasMingles
     private function cashboxesQuery(): Builder
     {
         return Cashbox::query()
+            ->active()
             ->when($this->cashbox_category_id > 0, fn (Builder $query): Builder => $query->where('category_id', $this->cashbox_category_id));
     }
 

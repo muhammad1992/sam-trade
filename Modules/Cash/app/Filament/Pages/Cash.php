@@ -53,6 +53,7 @@ class Cash extends Page
             SelectAction::make('cashbox_id')
                 ->options(function (): array {
                     $options = Cashbox::query()
+                        ->active()
                         ->when($this->cashbox_category_id > 0, fn (Builder $query): Builder => $query->where('category_id', $this->cashbox_category_id))
                         ->pluck('name', 'id');
 
@@ -68,6 +69,7 @@ class Cash extends Page
     public function updatedCashboxCategoryId(): void
     {
         if ($this->cashbox_category_id > 0 && ! Cashbox::query()
+            ->active()
             ->whereKey($this->cashbox_id)
             ->where('category_id', $this->cashbox_category_id)
             ->exists()) {
