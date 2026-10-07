@@ -4,13 +4,13 @@ import Select from "primevue/select";
 import DatePicker from "primevue/datepicker";
 import Textarea from "primevue/textarea";
 import InputNumber from "primevue/inputnumber";
-import FileUpload from "primevue/fileupload";
 import ProgressBar from "primevue/progressbar";
 import {useToast} from "primevue/usetoast";
 
 import {computed, reactive, ref} from "vue";
 import moment from "moment";
-import {attachmentErrorFrom, fileUploadMessages, uploadAttachments} from "./attachments.js";
+import AttachmentsPicker from "./AttachmentsPicker.vue";
+import {attachmentErrorFrom, uploadAttachments} from "./attachments.js";
 
 const props = defineProps({
     currencies: {
@@ -82,13 +82,9 @@ const applyServerErrors = (serverErrors) => {
     errors.attachments = attachmentErrorFrom(serverErrors);
 };
 
-const onFilesChanged = (event) => {
-    selectedFiles.value = [...event.files];
+const onFilesChanged = (files) => {
+    selectedFiles.value = files;
     errors.attachments = null;
-};
-
-const onFilesCleared = () => {
-    selectedFiles.value = [];
 };
 
 const currencyOptions = computed(() =>
@@ -201,25 +197,11 @@ async function submitForm() {
 
             <div class="col-span-3 grid gap-y-1">
                 <label class="font-bold block text-sm"> Файлы</label>
-                <FileUpload
+                <AttachmentsPicker
                     ref="fileUpload"
-                    mode="advanced"
-                    :multiple="true"
-                    :auto="false"
-                    :showUploadButton="false"
-                    :showCancelButton="false"
-                    :fileLimit="attachmentRules.max_files"
-                    :maxFileSize="attachmentRules.max_size_kb * 1024"
-                    :accept="attachmentRules.mime_types.join(',')"
+                    :attachmentRules="attachmentRules"
                     :disabled="submitting"
-                    :chooseLabel="fileUploadMessages.chooseLabel"
-                    :invalidFileSizeMessage="fileUploadMessages.invalidFileSizeMessage"
-                    :invalidFileTypeMessage="fileUploadMessages.invalidFileTypeMessage"
-                    :invalidFileLimitMessage="fileUploadMessages.invalidFileLimitMessage"
-                    :chooseButtonProps="{size: 'small', severity: 'secondary'}"
-                    @select="onFilesChanged"
-                    @remove="onFilesChanged"
-                    @clear="onFilesCleared"
+                    @change="onFilesChanged"
                 >
                     <template #empty>
                         <span class="text-sm text-gray-500">
@@ -227,7 +209,7 @@ async function submitForm() {
                             {{ attachmentRules.max_size_kb / 1024 }} МБ (фото, PDF, Word, Excel)
                         </span>
                     </template>
-                </FileUpload>
+                </AttachmentsPicker>
                 <ProgressBar v-if="uploadProgress !== null" :value="uploadProgress" class="h-2"/>
                 <div v-if="errors.attachments" class="text-red-600 text-sm mt-1">{{ errors.attachments }}</div>
             </div>
