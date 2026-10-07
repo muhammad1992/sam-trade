@@ -10,9 +10,9 @@ import moment from "moment";
 import {ref, watch, computed, toRaw} from "vue";
 import {useToast} from "primevue/usetoast";
 import Dialog from "primevue/dialog";
-import FileUpload from "primevue/fileupload";
 import ProgressBar from "primevue/progressbar";
-import {attachmentErrorFrom, fileUploadMessages, formatFileSize, uploadAttachments} from "./attachments.js";
+import AttachmentsPicker from "./AttachmentsPicker.vue";
+import {attachmentErrorFrom, attachmentIcon, formatFileSize, uploadAttachments} from "./attachments.js";
 
 const props = defineProps({
     expenses: {
@@ -146,23 +146,6 @@ const remainingAttachmentSlots = computed(() =>
     props.attachmentRules.max_files - (editAttachments.value.length - removedAttachmentIds.value.length)
 );
 
-const attachmentIcon = (attachment) => {
-    if (attachment.mime_type?.startsWith('image/')) {
-        return 'pi pi-image';
-    }
-    if (attachment.mime_type === 'application/pdf') {
-        return 'pi pi-file-pdf';
-    }
-    if (attachment.mime_type?.includes('sheet') || attachment.mime_type === 'application/vnd.ms-excel') {
-        return 'pi pi-file-excel';
-    }
-    if (attachment.mime_type?.includes('word')) {
-        return 'pi pi-file-word';
-    }
-
-    return 'pi pi-file';
-};
-
 const fetchAttachments = (expenseId) => props.wire.getExpenseAttachments(Number(expenseId));
 
 const openAttachments = async (row) => {
@@ -186,13 +169,9 @@ const toggleAttachmentRemoval = (attachmentId) => {
         : [...removedAttachmentIds.value, attachmentId];
 };
 
-const onNewFilesChanged = (event) => {
-    newAttachmentFiles.value = [...event.files];
+const onNewFilesChanged = (files) => {
+    newAttachmentFiles.value = files;
     attachmentsError.value = null;
-};
-
-const onNewFilesCleared = () => {
-    newAttachmentFiles.value = [];
 };
 
 const editExpense = async (prod) => {
@@ -416,7 +395,7 @@ const saveEditedExpense = async () => {
             <li v-for="attachment in viewedAttachments" :key="attachment.id"
                 class="flex items-center justify-between gap-3">
                 <div class="flex min-w-0 items-center gap-2">
-                    <i :class="attachmentIcon(attachment)"/>
+                    <i :class="attachmentIcon(attachment.mime_type)"/>
                     <span class="truncate">{{ attachment.name }}</span>
                     <span class="whitespace-nowrap text-xs text-gray-500">{{ formatFileSize(attachment.size) }}</span>
                 </div>
@@ -471,7 +450,7 @@ const saveEditedExpense = async () => {
                         class="flex items-center justify-between gap-3">
                         <div class="flex min-w-0 items-center gap-2"
                              :class="{'line-through text-gray-400': removedAttachmentIds.includes(attachment.id)}">
-                            <i :class="attachmentIcon(attachment)"/>
+                            <i :class="attachmentIcon(attachment.mime_type)"/>
                             <a :href="attachment.url" target="_blank" rel="noopener" class="truncate hover:underline">
                                 {{ attachment.name }}
                             </a>
@@ -488,25 +467,12 @@ const saveEditedExpense = async () => {
                         />
                     </li>
                 </ul>
-                <FileUpload
+                <AttachmentsPicker
                     ref="editFileUpload"
-                    mode="advanced"
-                    :multiple="true"
-                    :auto="false"
-                    :showUploadButton="false"
-                    :showCancelButton="false"
+                    :attachmentRules="attachmentRules"
                     :fileLimit="Math.max(remainingAttachmentSlots, 1)"
-                    :maxFileSize="attachmentRules.max_size_kb * 1024"
-                    :accept="attachmentRules.mime_types.join(',')"
                     :disabled="saving || remainingAttachmentSlots <= 0"
-                    :chooseLabel="fileUploadMessages.chooseLabel"
-                    :invalidFileSizeMessage="fileUploadMessages.invalidFileSizeMessage"
-                    :invalidFileTypeMessage="fileUploadMessages.invalidFileTypeMessage"
-                    :invalidFileLimitMessage="fileUploadMessages.invalidFileLimitMessage"
-                    :chooseButtonProps="{size: 'small', severity: 'secondary'}"
-                    @select="onNewFilesChanged"
-                    @remove="onNewFilesChanged"
-                    @clear="onNewFilesCleared"
+                    @change="onNewFilesChanged"
                 >
                     <template #empty>
                         <span class="text-sm text-gray-500">
@@ -514,7 +480,7 @@ const saveEditedExpense = async () => {
                             {{ attachmentRules.max_size_kb / 1024 }} МБ каждый)
                         </span>
                     </template>
-                </FileUpload>
+                </AttachmentsPicker>
                 <ProgressBar v-if="uploadProgress !== null" :value="uploadProgress" class="mt-2 h-2"/>
                 <small v-if="attachmentsError" class="text-red-500">{{ attachmentsError }}</small>
             </div>

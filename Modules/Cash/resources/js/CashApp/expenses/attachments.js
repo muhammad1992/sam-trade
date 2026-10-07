@@ -31,6 +31,23 @@ export function formatFileSize(bytes) {
     return `${Math.max(1, Math.round(bytes / 1024))} КБ`;
 }
 
+export function attachmentIcon(mimeType) {
+    if (mimeType?.startsWith('image/')) {
+        return 'pi pi-image';
+    }
+    if (mimeType === 'application/pdf') {
+        return 'pi pi-file-pdf';
+    }
+    if (mimeType?.includes('sheet') || mimeType === 'application/vnd.ms-excel') {
+        return 'pi pi-file-excel';
+    }
+    if (mimeType?.includes('word')) {
+        return 'pi pi-file-word';
+    }
+
+    return 'pi pi-file';
+}
+
 export const fileUploadMessages = {
     chooseLabel: 'Выбрать файлы',
     invalidFileSizeMessage: '{0}: размер файла должен быть не больше {1}',
