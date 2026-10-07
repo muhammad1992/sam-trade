@@ -64,12 +64,8 @@ class ViewCustomer extends ViewRecord
                                 ->options(Currency::all()->pluck('name', 'id'))
                                 ->default(Currency::UZS_ID),
                         ]),
-                    Grid::make(3)
+                    Grid::make(2)
                         ->schema([
-                            DatePicker::make('payment_date')
-                                ->label('Дата')
-                                ->required()
-                                ->default(now()),
                             Select::make('cashbox_category_id')
                                 ->label('Категория кассы')
                                 ->placeholder('Все категории')
@@ -91,10 +87,18 @@ class ViewCustomer extends ViewRecord
                                     ->pluck('name', 'id')->all())
                                 ->searchable(),
                         ]),
-                    Textarea::make('note')
-                        ->label('Описание')
-                        ->placeholder('')
-                        ->rows(2),
+
+                    Grid::make(2)
+                        ->schema([
+                            DatePicker::make('payment_date')
+                                ->label('Дата')
+                                ->required()
+                                ->default(now()),
+                            Textarea::make('note')
+                                ->label('Описание')
+                                ->placeholder('')
+                                ->rows(2),
+                        ]),
                 ])
                 ->action(function (array $data) {
                     $this->addPayment($data);
