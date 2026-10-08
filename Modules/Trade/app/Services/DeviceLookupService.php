@@ -6,8 +6,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Modules\Inventory\Models\Receipt;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
+use Modules\Trade\Models\DeviceStatusOperation;
 use Modules\Trade\Models\Good;
 
 class DeviceLookupService
@@ -68,6 +70,22 @@ class DeviceLookupService
                 'receipts' => fn (Builder|Relation $query): Builder|Relation => $query->latest('date'),
             ]),
         ]);
+
+        $receiptOperations = DeviceStatusOperation::query()
+            ->whereIn('device_id', $package->devices->modelKeys())
+            ->where('source_type', (new Receipt)->getMorphClass())
+            ->where('operation_type', 'receipt')
+            ->get(['device_id', 'source_id', 'cancelled_at'])
+            ->groupBy('device_id');
+
+        foreach ($package->devices as $device) {
+            $operations = $receiptOperations->get($device->id, collect())->groupBy('source_id');
+            $device->setRelation('receipts', $device->receipts->filter(function (Receipt $receipt) use ($operations): bool {
+                $known = $operations->get($receipt->id, collect());
+
+                return $known->isEmpty() || $known->whereNull('cancelled_at')->isNotEmpty();
+            })->values());
+        }
 
         return $package;
     }

@@ -1,6 +1,6 @@
 # Qurilma va korobka bo'yicha qidiruv («Поиск устройства») — amalga oshirish rejasi
 
-Holat: implementatsiya davom etmoqda; 1–2-bosqich yakunlandi (20 test, 69 assertion). Branch: `search-by-device-and-package-number`.
+Holat: 1–3-bosqich yakunlandi; yangi servislar va sahifaning 35 testi o'tdi (138 assertion). Branch: `search-by-device-and-package-number`.
 
 Maqsad: bitta qidiruv maydoniga Заводской номер yoki Коробка barcode'i kiritilganda (yoki skanlanganda) shu Устройство / Коробка haqida ma'lumot chiqsin: qachon keldi, kimga va qachon sotildi, Приход va Продажа'ni qaysi foydalanuvchi bajardi hamda to'liq История устройства. Sahifa faqat o'qiydi; hech qanday yozuvni o'zgartirmaydi.
 
@@ -19,9 +19,9 @@ Atamalar [CONTEXT.md](../CONTEXT.md) bo'yicha ishlatiladi: Устройство,
 
 - **Q4.** Sahifa uchun alohida ruxsat kerak emas. Sahifani Trade paneliga kirgan har bir foydalanuvchi ochadi; ruxsat tekshiruvi qo'yilmaydi.
 
-### 0.3 Tasdiqlanishi kerak bo'lgan qarorlar
+### 0.3 Qabul qilingan qarorlar
 
-Bu savollarga javob olinmagan; quyida Claude tavsiyasi qabul qilingan. Foydalanuvchi raqam bo'yicha o'zgartirishi mumkin.
+Foydalanuvchining ushbu reja bo'yicha amalga oshirish topshirig'i bilan quyidagi tavsiyalar qabul qilindi.
 
 | № | Savol | Qabul qilingan tavsiya | Alternativa |
 |---|---|---|---|
@@ -39,6 +39,8 @@ Bu savollarga javob olinmagan; quyida Claude tavsiyasi qabul qilingan. Foydalanu
 - Bekor qilingan amallar tarixdan yashirilmaydi: xira ko'rinishda, «Отменено» belgisi, kim va qachon bekor qilgani bilan chiqadi.
 - Soft-delete qilingan hujjatga tegishli qator ham ko'rinadi, «документ удалён» belgisi bilan; havola berilmaydi.
 - Qidirilgan qiymat URL'da saqlanadi (`?q=...`): sahifani yangilash natijani yo'qotmaydi, boshqa sahifalardan to'g'ridan-to'g'ri havola berish mumkin.
+- Qurilma va korobka barcode'i bir xil bo'lsa, tanlangan tur URL'dagi `kind=device|package` orqali saqlanadi.
+- Kiritish uzunligi sahifada 255 belgi bilan cheklanadi va serverda tekshiriladi.
 - Konteyner raqami (`device_packages.container_number`) bo'yicha qidiruv yo'q: talabda faqat ikki qiymat bor.
 
 ### 0.5 Ma'lumot cheklovi (qaror emas, fakt)
@@ -108,7 +110,7 @@ Interfeys matni rus tilida (loyiha odati).
 **«Устройство» kartasi:** Заводской номер; Штрих-код (faqat zavod raqamidan farq qilsa); Товар; Статус (rangli belgi); Коробка (bosilsa shu korobka qidiriladi) yoki «Без коробки»; Контейнер.
 
 **«Приход» kartasi** (ma'lumot bo'lmasa karta ko'rinmaydi): Дата прихода (`receipts.date`); Склад; Принял (foydalanuvchi) va amal vaqti; «Открыть приход».
-Manba: bekor qilinmagan oxirgi `receipt` amali. U bo'lmasa — `receipt_devices` bo'yicha sanasi eng keyingi Приход (foydalanuvchi «—»).
+Manba: bekor qilinmagan oxirgi `receipt` amali. U bo'lmasa — amal qatori bo'lmagan eski `receipt_devices` bog'lanishlari bo'yicha sanasi eng keyingi Приход (foydalanuvchi «—»). Bekor qilingan amal pivot orqali qayta faol приход sifatida ko'rsatilmaydi; korobka jadvalidagi sana ham shu qoida bilan filtrlanadi.
 
 **«Продажа» kartasi** (faqat `active_order_id` bo'lsa): Клиент; Дата продажи (`orders.date`); holat — «Зарезервирован» yoki «Продано» (Статус устройства'dan); Продал (foydalanuvchi) va amal vaqti; «Открыть заказ».
 Foydalanuvchi manbasi: shu buyurtmaning bekor qilinmagan oxirgi `sale` amali; u bo'lmasa `reservation` amali.
@@ -129,7 +131,7 @@ Ikki ro'yxat: Устройства (Заводской номер, Товар, �
 
 ### 3.4 Hujjat havolalari
 
-Havola faqat joriy foydalanuvchi hujjatni ko'ra olsa chiqadi (`OrderResource::canView($order)` va h.k.); aks holda oddiy matn. Mijoz nomi, sanalar va foydalanuvchi ismlari Trade paneliga kirgan har bir foydalanuvchiga ko'rinadi (Q4).
+Havola faqat joriy foydalanuvchi hujjat ro'yxatini va yozuvni ko'ra olsa chiqadi (`canViewAny()` va `canView($record)`); aks holda oddiy matn. Приход havolasi tahrirlash sahifasiga olib borgani uchun `canEdit($receipt)` ham talab qilinadi. Mijoz nomi, sanalar va foydalanuvchi ismlari Trade paneliga kirgan har bir foydalanuvchiga ko'rinadi (Q4).
 
 ## 4. История устройства qatorlari
 
@@ -286,6 +288,14 @@ Har bosqich alohida commit; har birida testlar o'tadi va `vendor/bin/pint --dirt
 - Topilmadi va nomzodlar holatlari.
 
 **4-bosqich — yakun.** Brauzerda qo'lda tekshiruv: apparat skaner (maydon fokusda va fokussiz), telefon kamerasi, qorong'i rejim, tor ekran; rollar interfeysida `View:DeviceLookup` katakchasi yo'qligi.
+
+### 7.1 Amalga oshirilgan qo'shimcha tekshiruvlar
+
+- Korobka tarkibidagi ma'lumotni o'qish qo'shimcha qator so'rovlarini bajarmaydi; bekor qilingan приход sanasi ko'rsatilmaydi.
+- Bir xil barcode'li qurilma va korobka orasidan tanlash va `kind` orqali qayta ochish tekshirildi.
+- Qidiruv qurilma, amal va hujjat pivotlarini o'zgartirmasligi tekshirildi.
+- Kamera va apparat skanerining mavjud integratsiyasi sahifa markup'ida tekshirildi.
+- Apostrofli eski barcode'lar uchun tugma JavaScript qiymatlari to'g'ri ekranlanishi regressiya testi bilan tekshirildi.
 
 ## 8. Qabul ssenariylari
 

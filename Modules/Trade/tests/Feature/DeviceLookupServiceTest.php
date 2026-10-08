@@ -1,9 +1,13 @@
 <?php
 
+use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Database\Events\QueryExecuted;
+use Modules\Inventory\Models\Receipt;
+use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Database\Factories\GoodFactory;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
+use Modules\Trade\Models\DeviceStatusOperation;
 use Modules\Trade\Services\DeviceLookupService;
 
 require_once __DIR__.'/../../../Mobile/tests/Feature/Helpers.php';
@@ -64,7 +68,7 @@ it('treats wildcard and escape characters literally during partial searches', fu
 
 it('limits each kind of candidate and asks for a more specific query', function (): void {
     $good = GoodFactory::new()->create();
-    Device::factory()->count(21)->sequence(fn ($sequence): array => ['barcode' => 'MATCH-'.$sequence->index])->create(['model_id' => $good->id]);
+    Device::factory()->count(21)->sequence(fn (Sequence $sequence): array => ['barcode' => 'MATCH-'.$sequence->index])->create(['model_id' => $good->id]);
     foreach (range(1, 21) as $index) {
         DevicePackage::create(['barcode' => 'C-MATCH-'.$index, 'model_id' => $good->id]);
     }
@@ -108,4 +112,25 @@ it('loads package rows without queries when their displayed relations are read',
         $recording = false;
     }
     expect($queries)->toBe([]);
+});
+
+it('omits cancelled receipt membership from package rows while retaining legacy receipts', function (): void {
+    $good = GoodFactory::new()->create();
+    $warehouse = Warehouse::factory()->create();
+    $package = DevicePackage::create(['barcode' => 'C-RECEIPTS', 'model_id' => $good->id]);
+    $device = Device::factory()->create(['device_package_id' => $package->id, 'model_id' => $good->id]);
+    $legacy = Receipt::withoutEvents(fn (): Receipt => Receipt::factory()->create([
+        'date' => '2026-09-01', 'warehouse_id' => $warehouse->id, 'item_id' => $good->id,
+    ]));
+    $cancelled = Receipt::withoutEvents(fn (): Receipt => Receipt::factory()->create([
+        'date' => '2026-09-02', 'warehouse_id' => $warehouse->id, 'item_id' => $good->id,
+    ]));
+    $legacy->devices()->attach($device);
+    $cancelled->devices()->attach($device);
+    DeviceStatusOperation::factory()->create([
+        'device_id' => $device->id, 'operation_type' => 'receipt', 'source_type' => $cancelled->getMorphClass(),
+        'source_id' => $cancelled->id, 'cancelled_at' => now(),
+    ]);
+    $row = $this->lookup->search($package->barcode)['package']->devices->first();
+    expect($row->receipts->pluck('id')->all())->toBe([$legacy->id]);
 });

@@ -51,7 +51,7 @@ it('combines the receipt reservation sale and return operations without duplicat
     $receipt->devices()->attach($this->device);
     $this->statuses->receive($this->device, $receipt, 'receipt');
     $order = historyOrder();
-    $item = OrderItem::withoutEvents(fn () => $order->items()->create([
+    $item = OrderItem::withoutEvents(fn (): OrderItem => $order->items()->create([
         'item_id' => $this->device->model_id, 'warehouse_id' => $order->warehouse_id, 'amount' => 1, 'price' => 100,
     ]));
     $item->devices()->attach($this->device);
@@ -79,7 +79,7 @@ it('retains legacy links including soft deleted orders and uses document dates f
     $receipt->devices()->attach($this->device);
     $receipt->devices()->updateExistingPivot($this->device->id, ['created_at' => null]);
     $order = historyOrder();
-    $item = OrderItem::withoutEvents(fn () => $order->items()->create([
+    $item = OrderItem::withoutEvents(fn (): OrderItem => $order->items()->create([
         'item_id' => $this->device->model_id, 'warehouse_id' => $order->warehouse_id, 'amount' => 1, 'price' => 100,
     ]));
     $item->devices()->attach($this->device);
