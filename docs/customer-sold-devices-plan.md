@@ -1,6 +1,6 @@
 # Mijoz statistikasida «Продано устройств» va sotilgan qurilmalar modali
 
-Holat: reja 2026-10-08 da Q1–Q12 savollari asosida kelishildi. 1 va 2-bosqichlar amalga oshirildi; 3-bosqich navbatda.
+Holat: reja 2026-10-08 da Q1–Q12 savollari asosida kelishildi. Uchala bosqich amalga oshirildi, tegishli testlar va brauzer tekshiruvi bajarildi.
 
 Bu hujjat chat kontekstisiz o'qiladi: kerakli qoidalar, fayllar va tekshiruvlar shu yerda. Atamalar [CONTEXT.md](../CONTEXT.md) bo'yicha ishlatiladi.
 
@@ -178,3 +178,5 @@ Har bir bosqichda tegishli fayl `php artisan test --compact <fayl>` bilan, oxiri
 - 1-bosqich: resolver identifikatorlari, `OrderItemDevice` modeli va yagona hisoblash servisi tayyor. Servis testlari va `vendor/bin/pint --dirty` bajarildi. Testlar parallel ishlar bilan to'qnashmasligi uchun `DB_DATABASE=sam_trade_customer_devices_test` muhitida ishga tushiriladi.
 
 - 2-bosqich: Livewire jadvali va view tayyor; ustunlar, tarixiy tartib, registrga bog'liq bo'lmagan qidiruv, uch filtr va barcha sahifalar bo'yicha topilgan raqamlar hisobi tekshirildi. `CustomerSoldDevicesTableTest.php`: 19 test (90 assertion) o'tdi; `vendor/bin/pint --dirty` bajarildi.
+
+- 3-bosqich: mijoz sahifasidagi to'rtinchi ko'rsatkich va modal ulandi. `ViewCustomerSoldDevicesTest.php`: 3 test (40 assertion); mavjud `tests/Feature/ViewCustomerPaymentCategoryTest.php`: 11 test (74 assertion) o'tdi. `vendor/bin/pint --dirty` va `npm run build` muvaffaqiyatli bajarildi. Chrome'da 5-mijoz uchun 7 352 / 2 144 / 5 208, jami 2 144 jadval qatori, qisman qidiruv va ko'p raqamli filtr tekshirildi.
