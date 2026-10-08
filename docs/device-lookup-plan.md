@@ -1,6 +1,6 @@
 # Qurilma va korobka bo'yicha qidiruv («Поиск устройства») — amalga oshirish rejasi
 
-Holat: 1–3-bosqich yakunlandi; yangi servislar va sahifaning 35 testi o'tdi (138 assertion). Branch: `search-by-device-and-package-number`.
+Holat: implementatsiya va brauzer tekshiruvi yakunlandi; yangi servislar va sahifaning 35 testi o'tdi (138 assertion). Fizik skaner va telefon kamerasi bilan sinov qoladi. Branch: `search-by-device-and-package-number`.
 
 Maqsad: bitta qidiruv maydoniga Заводской номер yoki Коробка barcode'i kiritilganda (yoki skanlanganda) shu Устройство / Коробка haqida ma'lumot chiqsin: qachon keldi, kimga va qachon sotildi, Приход va Продажа'ni qaysi foydalanuvchi bajardi hamda to'liq История устройства. Sahifa faqat o'qiydi; hech qanday yozuvni o'zgartirmaydi.
 
@@ -296,6 +296,18 @@ Har bosqich alohida commit; har birida testlar o'tadi va `vendor/bin/pint --dirt
 - Qidiruv qurilma, amal va hujjat pivotlarini o'zgartirmasligi tekshirildi.
 - Kamera va apparat skanerining mavjud integratsiyasi sahifa markup'ida tekshirildi.
 - Apostrofli eski barcode'lar uchun tugma JavaScript qiymatlari to'g'ri ekranlanishi regressiya testi bilan tekshirildi.
+
+### 7.2 Yakuniy tekshiruv natijalari
+
+- `DeviceHistoryServiceTest`, `DeviceLookupServiceTest`, `DeviceLookupPageTest`: **35 test, 138 assertion o'tdi**.
+- Mavjud `DeviceStatusServiceTest` va `ModuleReplacementTest` regressiya testlari ham o'tdi.
+- Umumiy test bazasi parallel ishlarga xizmat qilgani uchun testlar alohida vaqtinchalik PostgreSQL bazasida bajarildi; ilovaning DB konfiguratsiyasi o'zgartirilmadi.
+- `vendor/bin/pint --dirty`, yangi servislar va sahifaning PHP sintaksis tekshiruvi, `npm run build` va `git diff --check` muvaffaqiyatli yakunlandi.
+- Haqiqiy Trade ma'lumotlari bilan brauzerda qurilma kartalari va tarixi, korobka tarkibi, qisman qidiruvdan nomzod tanlash, qurilma–korobka o'tishlari va URL orqali qayta ochish ishladi.
+- Fokusdagi va fokussiz maydonga apparat skaneriga o'xshash tez klaviatura kiritishi yuborildi: qidiruv avtomatik bajarildi.
+- Qorong'i rejim va 390 px tor ekran tekshirildi; sahifa bo'ylab gorizontal overflow kuzatilmadi. Tekshiruvdan keyin tema va viewport tiklandi.
+- Rollarning «Страницы» bo'limida «Поиск устройства» / `View:DeviceLookup` katakchasi yo'q; rol ruxsatlari o'zgartirilmadi.
+- Telefon kamerasi va haqiqiy apparat skaneri bu muhitda mavjud emas. Ular bilan fizik sinov bajarilmadi; mavjud umumiy skaner integratsiyasi ulandi va avtomatik test bilan qoplandi.
 
 ## 8. Qabul ssenariylari
 
