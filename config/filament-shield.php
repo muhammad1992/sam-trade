@@ -1,5 +1,15 @@
 <?php
 
+use BezhanSalleh\FilamentShield\Resources\Roles\RoleResource;
+use Filament\Pages\Dashboard;
+use Filament\Widgets\AccountWidget;
+use Filament\Widgets\FilamentInfoWidget;
+use Modules\Cash\Filament\Clusters\Cash;
+use Modules\Inventory\Filament\Clusters\Inventory;
+use Modules\Salary\Filament\Clusters\Salary;
+use Modules\Trade\Filament\Clusters\Trade;
+use Modules\Trade\Filament\Pages\DeviceLookup;
+
 return [
 
     /*
@@ -163,7 +173,7 @@ return [
     'resources' => [
         'subject' => 'model',
         'manage' => [
-            \BezhanSalleh\FilamentShield\Resources\Roles\RoleResource::class => [
+            RoleResource::class => [
                 'viewAny',
                 'view',
                 'create',
@@ -191,12 +201,13 @@ return [
         'subject' => 'class',
         'prefix' => 'view',
         'exclude' => [
-            \Filament\Pages\Dashboard::class,
+            Dashboard::class,
+            DeviceLookup::class,
             // Clusters (ular page emas, shuning uchun exclude qilinadi)
-            \Modules\Cash\Filament\Clusters\Cash::class,
-            \Modules\Inventory\Filament\Clusters\Inventory::class,
-            \Modules\Salary\Filament\Clusters\Salary::class,
-            \Modules\Trade\Filament\Clusters\Trade::class,
+            Cash::class,
+            Inventory::class,
+            Salary::class,
+            Trade::class,
         ],
     ],
 
@@ -215,8 +226,8 @@ return [
         'subject' => 'class',
         'prefix' => 'view',
         'exclude' => [
-            \Filament\Widgets\AccountWidget::class,
-            \Filament\Widgets\FilamentInfoWidget::class,
+            AccountWidget::class,
+            FilamentInfoWidget::class,
         ],
     ],
 
