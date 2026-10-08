@@ -1,6 +1,6 @@
 # Qurilma va korobka bo'yicha qidiruv («Поиск устройства») — amalga oshirish rejasi
 
-Holat: implementatsiya davom etmoqda; 1-bosqich yakunlandi (7 test, 38 assertion). Branch: `search-by-device-and-package-number`.
+Holat: implementatsiya davom etmoqda; 1–2-bosqich yakunlandi (20 test, 69 assertion). Branch: `search-by-device-and-package-number`.
 
 Maqsad: bitta qidiruv maydoniga Заводской номер yoki Коробка barcode'i kiritilganda (yoki skanlanganda) shu Устройство / Коробка haqida ma'lumot chiqsin: qachon keldi, kimga va qachon sotildi, Приход va Продажа'ni qaysi foydalanuvchi bajardi hamda to'liq История устройства. Sahifa faqat o'qiydi; hech qanday yozuvni o'zgartirmaydi.
 
