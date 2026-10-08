@@ -19,7 +19,7 @@ Zavod raqami bilan kuzatiladigan qurilmaning umumiy joriy holati; aniq skladga a
 _Avoid_: qoldiq, tovar miqdori
 
 **Товар**:
-Sklad qoldig'i va narx yuritiladigan qurilma turi (masalan «1-Фазный MA110U-GPRS»). Bir Товар ko'plab Устройство'larni birlashtiradi.
+Sklad qoldig'i va narx yuritiladigan mahsulot turi: qurilma turlari (masalan «1-Фазный MA110U-GPRS») ham, modul va avtomat kabi butlovchilar ham kiradi. Qurilma turi bo'lgan bir Товар ko'plab Устройство'larni birlashtiradi.
 _Avoid_: модель, item, good (matnda)
 
 **Категория товара**:
@@ -75,3 +75,9 @@ _Avoid_: модификация, переоборудование, конвер�
 **Возврат**:
 Ro'yxatda mavjud qurilmani mijozdan qaytarib olish hujjati; oldingi holati va sotuv hujjati mavjudligi qabul qilishni cheklamaydi. Yaroqli qurilma skladda mavjud, nosozi brak holatiga o'tadi.
 _Avoid_: возврат товара, refund
+
+### Mijoz statistikasi
+
+**Продано устройств**:
+Mijozning yakunlangan sotuvlaridagi hisoblagich va konsentrator tovarlari miqdori; zavod raqamisiz sotilganlari ham kiradi, modul va boshqa butlovchi tovarlar kirmaydi. Sotuv tarixini ifodalaydi: keyingi qaytarish yoki qurilmaning joriy holati uni kamaytirmaydi.
+_Avoid_: mijozdagi qurilmalar, joriy sotilganlar, sotilgan tovarlar
