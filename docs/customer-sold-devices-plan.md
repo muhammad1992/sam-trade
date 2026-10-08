@@ -1,6 +1,6 @@
 # Mijoz statistikasida «Продано устройств» va sotilgan qurilmalar modali
 
-Holat: reja 2026-10-08 da Q1–Q12 savollari asosida kelishildi. 1-bosqich amalga oshirildi; 2 va 3-bosqichlar navbatda.
+Holat: reja 2026-10-08 da Q1–Q12 savollari asosida kelishildi. 1 va 2-bosqichlar amalga oshirildi; 3-bosqich navbatda.
 
 Bu hujjat chat kontekstisiz o'qiladi: kerakli qoidalar, fayllar va tekshiruvlar shu yerda. Atamalar [CONTEXT.md](../CONTEXT.md) bo'yicha ishlatiladi.
 
@@ -176,3 +176,5 @@ Har bir bosqichda tegishli fayl `php artisan test --compact <fayl>` bilan, oxiri
 ## Amalga oshirish holati
 
 - 1-bosqich: resolver identifikatorlari, `OrderItemDevice` modeli va yagona hisoblash servisi tayyor. Servis testlari va `vendor/bin/pint --dirty` bajarildi. Testlar parallel ishlar bilan to'qnashmasligi uchun `DB_DATABASE=sam_trade_customer_devices_test` muhitida ishga tushiriladi.
+
+- 2-bosqich: Livewire jadvali va view tayyor; ustunlar, tarixiy tartib, registrga bog'liq bo'lmagan qidiruv, uch filtr va barcha sahifalar bo'yicha topilgan raqamlar hisobi tekshirildi. `CustomerSoldDevicesTableTest.php`: 19 test (90 assertion) o'tdi; `vendor/bin/pint --dirty` bajarildi.
