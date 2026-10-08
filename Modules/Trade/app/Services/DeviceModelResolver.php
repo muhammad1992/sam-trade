@@ -21,6 +21,15 @@ class DeviceModelResolver
 
     private const int CONCENTRATOR_MODEL_ID = 2;
 
+    /** @return list<int> */
+    public function deviceModelIds(): array
+    {
+        return array_values(array_unique([
+            ...array_merge(...array_values(self::MODEL_MAP)),
+            self::CONCENTRATOR_MODEL_ID,
+        ]));
+    }
+
     /**
      * Barcode bo'yicha Стандарт Товар identifikatorini aniqlaydi.
      *
