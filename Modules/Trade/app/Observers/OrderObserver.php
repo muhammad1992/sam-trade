@@ -32,6 +32,8 @@ class OrderObserver
     {
         $statusChanged = $order->wasChanged('status');
         $previousStatus = (int) $order->getRawOriginal('status');
+        $previousCustomerId = $order->getOriginal('customer_id');
+        $previousDate = $order->getOriginal('date');
 
         if ($statusChanged && ! $order->processingDeviceLifecycle) {
             $devices = Device::query()->where('active_order_id', $order->id)->orderBy('id')->lockForUpdate()->get();
@@ -58,7 +60,7 @@ class OrderObserver
         }
 
         $this->orderService->updateCachedFields($order);
-        $this->customerAccountingService->handleOrderUpdated($order);
+        $this->customerAccountingService->handleOrderUpdated($order, $previousCustomerId, $previousDate);
 
         if ($statusChanged) {
             CalculateWarehouseBalanceFromDate::run($order->date);

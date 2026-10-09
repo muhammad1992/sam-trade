@@ -3,6 +3,7 @@
 namespace Modules\Trade\Services;
 
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\Order;
@@ -17,19 +18,15 @@ class CustomerAccountingService
         protected PaymentAllocationService $paymentAllocationService,
         protected OrderService $orderService,
         protected PaymentService $paymentService
-    ) {
-    }
+    ) {}
 
     /**
      * Order yaratilganda
-     *
-     * @param Order $order
-     * @return void
      */
     public function handleOrderCreated(Order $order): void
     {
         // Agar customer_id null bo'lsa, hech narsa qilmaymiz
-        if (!$order->customer_id) {
+        if (! $order->customer_id) {
             return;
         }
 
@@ -40,35 +37,32 @@ class CustomerAccountingService
     /**
      * Order yangilanganda
      *
-     * @param Order $order
-     * @return void
+     * Eski mijoz va eski sana chaqiruvchidan olinadi: observer avval updateCachedFields
+     * (saveQuietly) ni chaqiradi, shundan keyin modelning original qiymatlari yo'qoladi.
+     *
+     * @param  Carbon|string|null  $previousDate
      */
-    public function handleOrderUpdated(Order $order): void
+    public function handleOrderUpdated(Order $order, ?int $previousCustomerId, $previousDate): void
     {
-        // Customer o'zgargan bo'lsa
-        $customerChanged = $order->isDirty('customer_id');
-        $oldCustomerId = $order->getOriginal('customer_id');
+        $recalculateDate = $previousDate && $previousDate < $order->date ? $previousDate : $order->date;
 
         // Eski customer uchun qayta hisoblash
-        if ($customerChanged && $oldCustomerId) {
-            $this->recalculateCustomerAccountingFromDate($oldCustomerId, $order->date);
+        if ($previousCustomerId && $previousCustomerId !== (int) $order->customer_id) {
+            $this->recalculateCustomerAccountingFromDate($previousCustomerId, $recalculateDate);
         }
 
         // Yangi customer uchun qayta hisoblash
         if ($order->customer_id) {
-            $this->recalculateCustomerAccountingFromDate($order->customer_id, $order->date);
+            $this->recalculateCustomerAccountingFromDate($order->customer_id, $recalculateDate);
         }
     }
 
     /**
      * Order o'chirilganda
-     *
-     * @param Order $order
-     * @return void
      */
     public function handleOrderDeleted(Order $order): void
     {
-        if (!$order->customer_id) {
+        if (! $order->customer_id) {
             return;
         }
 
@@ -78,15 +72,12 @@ class CustomerAccountingService
 
     /**
      * OrderItem yaratilganda/yangilanganda/o'chirilganda
-     *
-     * @param OrderItem $orderItem
-     * @return void
      */
     public function handleOrderItemChanged(OrderItem $orderItem): void
     {
         $orderItem->load('order');
 
-        if (!$orderItem->order || !$orderItem->order->customer_id) {
+        if (! $orderItem->order || ! $orderItem->order->customer_id) {
             return;
         }
 
@@ -99,15 +90,12 @@ class CustomerAccountingService
 
     /**
      * Payment yaratilganda
-     *
-     * @param OrderPayment $payment
-     * @return void
      */
     public function handlePaymentCreated(OrderPayment $payment): void
     {
         $customerId = $this->paymentService->getCustomerId($payment);
 
-        if (!$customerId) {
+        if (! $customerId) {
             return;
         }
 
@@ -117,9 +105,6 @@ class CustomerAccountingService
 
     /**
      * Payment yangilanganda
-     *
-     * @param OrderPayment $payment
-     * @return void
      */
     public function handlePaymentUpdated(OrderPayment $payment): void
     {
@@ -129,7 +114,15 @@ class CustomerAccountingService
         $oldDate = $payment->getOriginal('date');
         $recalculateDate = $oldDate && $oldDate < $payment->date ? $oldDate : $payment->date;
 
-        if (!$customerId) {
+        // To'lov boshqa mijozga yoki boshqa mijozning sotuviga ko'chirilgan bo'lsa, eski mijoz ham qayta hisoblanadi
+        $oldCustomerId = $payment->getOriginal('customer_id')
+            ?? Order::withTrashed()->whereKey($payment->getOriginal('order_id'))->value('customer_id');
+
+        if ($oldCustomerId && (int) $oldCustomerId !== (int) $customerId) {
+            $this->recalculateCustomerAccountingFromDate($oldCustomerId, $recalculateDate);
+        }
+
+        if (! $customerId) {
             return;
         }
 
@@ -139,15 +132,12 @@ class CustomerAccountingService
 
     /**
      * Payment o'chirilganda
-     *
-     * @param OrderPayment $payment
-     * @return void
      */
     public function handlePaymentDeleted(OrderPayment $payment): void
     {
         $customerId = $this->paymentService->getCustomerId($payment);
 
-        if (!$customerId) {
+        if (! $customerId) {
             return;
         }
 
@@ -157,15 +147,12 @@ class CustomerAccountingService
 
     /**
      * OrderChange (qaytim) yaratilganda
-     *
-     * @param OrderChange $orderChange
-     * @return void
      */
     public function handleOrderChangeCreated(OrderChange $orderChange): void
     {
         $orderChange->load('order');
 
-        if (!$orderChange->order || !$orderChange->order->customer_id) {
+        if (! $orderChange->order || ! $orderChange->order->customer_id) {
             return;
         }
 
@@ -178,15 +165,12 @@ class CustomerAccountingService
 
     /**
      * OrderChange yangilanganda
-     *
-     * @param OrderChange $orderChange
-     * @return void
      */
     public function handleOrderChangeUpdated(OrderChange $orderChange): void
     {
         $orderChange->load('order');
 
-        if (!$orderChange->order || !$orderChange->order->customer_id) {
+        if (! $orderChange->order || ! $orderChange->order->customer_id) {
             return;
         }
 
@@ -203,15 +187,12 @@ class CustomerAccountingService
 
     /**
      * OrderChange o'chirilganda
-     *
-     * @param OrderChange $orderChange
-     * @return void
      */
     public function handleOrderChangeDeleted(OrderChange $orderChange): void
     {
         $orderChange->load('order');
 
-        if (!$orderChange->order || !$orderChange->order->customer_id) {
+        if (! $orderChange->order || ! $orderChange->order->customer_id) {
             return;
         }
 
@@ -226,44 +207,36 @@ class CustomerAccountingService
      * Mijoz accounting'ini ma'lum sanadan boshlab qayta hisoblash
      * Bu yerda asosiy business logic
      *
-     * @param int $customerId
-     * @param Carbon|string|null $fromDate - null bo'lsa eng boshidan qayta hisoblaydi
-     * @return void
+     * @param  Carbon|string|null  $fromDate  - null bo'lsa eng boshidan qayta hisoblaydi
      */
     public function recalculateCustomerAccountingFromDate(int $customerId, $fromDate = null): void
     {
         DB::transaction(function () use ($customerId, $fromDate) {
             // Agar fromDate null bo'lsa, barcha ma'lumotlarni tozalash
             if ($fromDate === null) {
-                // 1. Barcha eski debt ledger va allocation'larni tozalash
+                // 1. Barcha eski debt ledger yozuvlarini tozalash
                 $this->clearAllCustomerAccounting($customerId);
             } else {
-                // 1. Ma'lum sanadan boshlab eski debt ledger va allocation'larni tozalash
+                // 1. Ma'lum sanadan boshlab eski debt ledger yozuvlarini tozalash
                 $this->clearAccountingFromDate($customerId, $fromDate);
             }
 
-            // 2. Opening balance'larni olish (agar mavjud bo'lsa)
-            $openingBalances = $this->getCustomerOpeningBalances($customerId, $fromDate);
-
-            // 3. Orderlarni sanasi bo'yicha olish
+            // 2. Orderlarni sanasi bo'yicha olish
             $orders = $this->getCustomerOrdersFromDate($customerId, $fromDate);
 
-            // 4. Paymentlarni sanasi bo'yicha olish
+            // 3. Paymentlarni sanasi bo'yicha olish
             $payments = $this->getCustomerPaymentsFromDate($customerId, $fromDate);
 
-            // 5. Order change'larni sanasi bo'yicha olish
+            // 4. Order change'larni sanasi bo'yicha olish
             $changes = $this->getCustomerChangesFromDate($customerId, $fromDate);
 
-            // 6. Barcha operatsiyalarni sana bo'yicha saralash va qayta ishlash
-            $this->processAccountingOperations($customerId, $openingBalances, $orders, $payments, $changes);
+            // 5. Barcha operatsiyalarni sana bo'yicha saralash va qayta ishlash
+            $this->processAccountingOperations($customerId, $orders, $payments, $changes);
         });
     }
 
     /**
      * Mijozning barcha accounting'ini to'liq qayta hisoblash
-     *
-     * @param int $customerId
-     * @return void
      */
     public function rebuildCustomerAccounting(int $customerId): void
     {
@@ -282,11 +255,11 @@ class CustomerAccountingService
     }
 
     /**
-     * Ma'lum sanadan boshlab accounting ma'lumotlarini tozalash
+     * Ma'lum sanadan boshlab qarz daftari yozuvlarini tozalash
      *
-     * @param int $customerId
-     * @param Carbon|string $fromDate
-     * @return void
+     * Taqsimot bu yerda tozalanmaydi: uni PaymentAllocationService har safar to'liq qayta quradi.
+     *
+     * @param  Carbon|string  $fromDate
      */
     protected function clearAccountingFromDate(int $customerId, $fromDate): void
     {
@@ -298,19 +271,10 @@ class CustomerAccountingService
             ->where('date', '>=', $dateString)
             ->where('is_opening_balance', false)
             ->delete();
-
-        // Payment allocations'ni o'chirish
-        DB::table('payment_allocations')
-            ->where('customer_id', $customerId)
-            ->where('allocation_date', '>=', $dateString)
-            ->delete();
     }
 
     /**
-     * Barcha customer accounting ma'lumotlarini tozalash
-     *
-     * @param int $customerId
-     * @return void
+     * Mijozning barcha qarz daftari yozuvlarini tozalash
      */
     protected function clearAllCustomerAccounting(int $customerId): void
     {
@@ -319,48 +283,14 @@ class CustomerAccountingService
             ->where('customer_id', $customerId)
             ->where('is_opening_balance', false)
             ->delete();
-
-        // Barcha payment allocations'ni o'chirish
-        DB::table('payment_allocations')
-            ->where('customer_id', $customerId)
-            ->delete();
-    }
-
-    /**
-     * Mijozning opening balance'larini olish
-     *
-     * @param int $customerId
-     * @param Carbon|string|null $fromDate
-     * @return \Illuminate\Support\Collection
-     */
-    protected function getCustomerOpeningBalances(int $customerId, $fromDate = null): \Illuminate\Support\Collection
-    {
-        $query = DB::table('debt_ledgers')
-            ->where('customer_id', $customerId)
-            ->where('is_opening_balance', true);
-
-        if ($fromDate !== null) {
-            $dateString = $fromDate instanceof Carbon ? $fromDate->toDateString() : $fromDate;
-            $query->where('date', '>=', $dateString);
-        }
-
-        return $query->orderBy('date')
-            ->orderBy('id')
-            ->get()
-            ->map(function ($entry) {
-                $entry->operation_type = 'opening_balance';
-                return $entry;
-            });
     }
 
     /**
      * Mijozning ma'lum sanadan keyingi orderlarini olish
      *
-     * @param int $customerId
-     * @param Carbon|string|null $fromDate
-     * @return \Illuminate\Support\Collection
+     * @param  Carbon|string|null  $fromDate
      */
-    protected function getCustomerOrdersFromDate(int $customerId, $fromDate = null): \Illuminate\Support\Collection
+    protected function getCustomerOrdersFromDate(int $customerId, $fromDate = null): Collection
     {
         $query = DB::table('orders')
             ->where('customer_id', $customerId)
@@ -393,18 +323,14 @@ class CustomerAccountingService
     /**
      * Mijozning ma'lum sanadan keyingi paymentlarini olish
      *
-     * @param int $customerId
-     * @param Carbon|string|null $fromDate
-     * @return \Illuminate\Support\Collection
+     * @param  Carbon|string|null  $fromDate
      */
-    protected function getCustomerPaymentsFromDate(int $customerId, $fromDate = null): \Illuminate\Support\Collection
+    protected function getCustomerPaymentsFromDate(int $customerId, $fromDate = null): Collection
     {
+        // To'lov bitta mijozga tegishli: avval o'zining customer_id'si, bo'lmasa sotuvniki (PaymentService::getCustomerId kabi)
         $query = DB::table('order_payments')
             ->leftJoin('orders', 'order_payments.order_id', '=', 'orders.id')
-            ->where(function ($q) use ($customerId) {
-                $q->where('order_payments.customer_id', $customerId)
-                  ->orWhere('orders.customer_id', $customerId);
-            })
+            ->whereRaw('COALESCE(order_payments.customer_id, orders.customer_id) = ?', [$customerId])
             ->whereNull('order_payments.deleted_at')
             ->select('order_payments.*', 'orders.customer_id as order_customer_id');
 
@@ -420,6 +346,7 @@ class CustomerAccountingService
                 $payment->operation_type = 'payment';
                 // Customer ID ni aniqlash (payment'dan yoki order'dan)
                 $payment->resolved_customer_id = $payment->customer_id ?? $payment->order_customer_id;
+
                 return $payment;
             });
     }
@@ -427,11 +354,9 @@ class CustomerAccountingService
     /**
      * Mijozning ma'lum sanadan keyingi change'larini olish
      *
-     * @param int $customerId
-     * @param Carbon|string|null $fromDate
-     * @return \Illuminate\Support\Collection
+     * @param  Carbon|string|null  $fromDate
      */
-    protected function getCustomerChangesFromDate(int $customerId, $fromDate = null): \Illuminate\Support\Collection
+    protected function getCustomerChangesFromDate(int $customerId, $fromDate = null): Collection
     {
         $query = DB::table('order_changes')
             ->join('orders', 'order_changes.order_id', '=', 'orders.id')
@@ -449,15 +374,13 @@ class CustomerAccountingService
             ->get()
             ->map(function ($change) {
                 $change->operation_type = 'change';
+
                 return $change;
             });
     }
 
     /**
      * Mijozning eng birinchi operatsiya sanasini topish
-     *
-     * @param int $customerId
-     * @return Carbon|null
      */
     protected function getFirstOperationDate(int $customerId): ?Carbon
     {
@@ -484,10 +407,7 @@ class CustomerAccountingService
         // Eng birinchi payment sanasi
         $firstPaymentDate = DB::table('order_payments')
             ->leftJoin('orders', 'order_payments.order_id', '=', 'orders.id')
-            ->where(function ($q) use ($customerId) {
-                $q->where('order_payments.customer_id', $customerId)
-                  ->orWhere('orders.customer_id', $customerId);
-            })
+            ->whereRaw('COALESCE(order_payments.customer_id, orders.customer_id) = ?', [$customerId])
             ->whereNull('order_payments.deleted_at')
             ->min('order_payments.date');
         if ($firstPaymentDate) {
@@ -504,125 +424,41 @@ class CustomerAccountingService
             $dates[] = $firstChangeDate;
         }
 
-        return !empty($dates) ? Carbon::parse(min($dates)) : null;
+        return ! empty($dates) ? Carbon::parse(min($dates)) : null;
     }
 
     /**
-     * Barcha accounting operatsiyalarini qayta ishlash
-     * ASOSIY BUSINESS LOGIC
-     *
-     * @param int $customerId
-     * @param \Illuminate\Support\Collection $openingBalances
-     * @param \Illuminate\Support\Collection $orders
-     * @param \Illuminate\Support\Collection $payments
-     * @param \Illuminate\Support\Collection $changes
-     * @return void
+     * Operatsiyalarni qarz daftariga yozadi, keyin mijozning taqsimotini qayta quradi
      */
     protected function processAccountingOperations(
         int $customerId,
-        \Illuminate\Support\Collection $openingBalances,
-        \Illuminate\Support\Collection $orders,
-        \Illuminate\Support\Collection $payments,
-        \Illuminate\Support\Collection $changes
+        Collection $orders,
+        Collection $payments,
+        Collection $changes
     ): void {
         // 1. Barcha operatsiyalarni birlashtirib, sana bo'yicha saralash
         $allOperations = collect()
-            ->merge($openingBalances)
             ->merge($orders)
             ->merge($payments)
             ->merge($changes)
             ->sortBy([
                 ['date', 'asc'],
-                ['id', 'asc']
+                ['id', 'asc'],
             ]);
 
-        // Running credit balance tracking (for automatic allocation)
-        $creditBalances = [];  // currency_id => amount
-
-        // 2. Har bir operatsiya uchun tegishli service'ni chaqirish
+        // 2. Har bir operatsiyani qarz daftariga yozish
         foreach ($allOperations as $operation) {
-            switch ($operation->operation_type) {
-                case 'opening_balance':
-                    // Track opening balance credit for automatic allocation
-                    if ($operation->type === 'credit') {
-                        $currencyId = $operation->currency_id;
-                        if (!isset($creditBalances[$currencyId])) {
-                            $creditBalances[$currencyId] = 0;
-                        }
-                        $creditBalances[$currencyId] += $operation->amount;
-                    }
-                    break;
-
-                case 'order':
-                    // Debt ledger'ga order uchun debit yozish
-                    $this->debtLedgerService->handleOrderCreated($operation);
-
-                    // AUTO CREDIT ALLOCATION DISABLED
-                    // Reason: Prevents automatic allocation of overpayment credits to unrelated orders
-                    // Example: Payment #178 overpayment should not be auto-allocated to order #205
-                    // Credits should only be allocated when explicitly intended
-
-                    // // Check if we have credit balance to allocate
-                    // $currencyId = $operation->currency_id;
-                    // // Net order amount = total_amount - discount
-                    // $orderAmount = ($operation->total_amount ?? $operation->calculated_total ?? 0) - ($operation->discount ?? 0);
-
-                    // if (isset($creditBalances[$currencyId]) && $creditBalances[$currencyId] > 0 && $orderAmount > 0) {
-                    //     // Allocate existing credit to this order
-                    //     $amountToAllocate = min($creditBalances[$currencyId], $orderAmount);
-
-                    //     // Create virtual payment for allocation
-                    //     $virtualPayment = (object)[
-                    //         'id' => null,  // No actual payment
-                    //         'customer_id' => $customerId,
-                    //         'resolved_customer_id' => $customerId,
-                    //         'order_id' => $operation->id,
-                    //         'amount' => $amountToAllocate,
-                    //         'currency_id' => $currencyId,
-                    //         'date' => $operation->date,
-                    //         'is_credit_allocation' => true  // Flag for credit allocation
-                    //     ];
-
-                    //     // Allocate credit to order
-                    //     $this->paymentAllocationService->allocateCreditToOrder(
-                    //         $customerId,
-                    //         $operation->id,
-                    //         $amountToAllocate,
-                    //         $currencyId,
-                    //         $operation->date
-                    //     );
-
-                    //     // Reduce credit balance
-                    //     $creditBalances[$currencyId] -= $amountToAllocate;
-                    // }
-                    break;
-
-                case 'payment':
-                    // Payment'ni qayta ishlash va allocation qilish
-                    $this->debtLedgerService->handlePaymentCreated($operation);
-
-                    // Allocate payment and get any overpayment
-                    $overpayment = $this->paymentAllocationService->allocatePayment($operation);
-
-                    // Track overpayment as credit for future orders
-                    if ($overpayment > 0) {
-                        $currencyId = $operation->currency_id;
-                        if (!isset($creditBalances[$currencyId])) {
-                            $creditBalances[$currencyId] = 0;
-                        }
-                        $creditBalances[$currencyId] += $overpayment;
-                    }
-                    break;
-
-                case 'change':
-                    // Order change (qaytim) uchun debit yozish
-                    $this->debtLedgerService->handleOrderChangeCreated($operation);
-                    $this->paymentAllocationService->allocateOrderChange($operation);
-                    break;
-            }
+            match ($operation->operation_type) {
+                'order' => $this->debtLedgerService->handleOrderCreated($operation),
+                'payment' => $this->debtLedgerService->handlePaymentCreated($operation),
+                'change' => $this->debtLedgerService->handleOrderChangeCreated($operation),
+            };
         }
 
         // 3. Running balance'larni qayta hisoblash
         $this->debtLedgerService->recalculateRunningBalances($customerId);
+
+        // 4. Taqsimot va sotuvlarning to'lov holati qarz daftaridan to'liq qayta quriladi
+        $this->paymentAllocationService->rebuildForCustomer($customerId);
     }
 }

@@ -4,14 +4,11 @@ namespace Modules\Trade\Services;
 
 use Modules\Cash\Services\CurrencyRateService;
 use Modules\Trade\Models\Order;
-use Modules\Trade\Models\OrderPayment;
 use Modules\Trade\Models\PaymentAllocation;
 
 class OrderService
 {
-    public function __construct(public CurrencyRateService $currencyRateService)
-    {
-    }
+    public function __construct(public CurrencyRateService $currencyRateService) {}
 
     /**
      * Total amount hisoblash (oddiy sum)
@@ -35,12 +32,12 @@ class OrderService
      */
     public function calculatePaidAmount(Order $order): float
     {
-        $order->load(['payments', 'changes']);
+        $order->load('payments');
         $paid = 0.0;
 
         // Payments qo'shish
         foreach ($order->payments as $payment) {
-            $amount = (float)($payment->amount ?? 0);
+            $amount = (float) ($payment->amount ?? 0);
             if ($amount > 0) {
                 // Agar payment valyutasi order valyutasidan farq qilsa, konversiya
                 if ($payment->currency_id !== $order->currency_id) {
@@ -56,25 +53,35 @@ class OrderService
             }
         }
 
-        // Changes (qaytimlar) ayirish
+        return $paid - $this->calculateChangesAmount($order);
+    }
+
+    /**
+     * Sotuv bo'yicha berilgan qaytimlar (сдача) yig'indisi, order valyutasida
+     */
+    public function calculateChangesAmount(Order $order): float
+    {
+        $order->load('changes');
+        $changes = 0.0;
+
         foreach ($order->changes as $change) {
-            $amount = (float)($change->amount ?? 0);
+            $amount = (float) ($change->amount ?? 0);
             if ($amount > 0) {
                 // Agar change valyutasi order valyutasidan farq qilsa, konversiya
                 if ($change->currency_id !== $order->currency_id) {
-                    $paid -= $this->convertToOrderCurrency(
+                    $changes += $this->convertToOrderCurrency(
                         $amount,
                         $change->currency_id,
                         $order->currency_id,
                         $change->date
                     );
                 } else {
-                    $paid -= $amount;
+                    $changes += $amount;
                 }
             }
         }
 
-        return $paid;
+        return $changes;
     }
 
     /**
@@ -98,12 +105,28 @@ class OrderService
     }
 
     /**
-     * PaymentAllocation'lardan paid amount hisoblash
+     * PaymentAllocation'lardan paid amount hisoblash: taqsimlangan pul − qaytimlar
      */
     public function calculatePaidFromAllocations(Order $order): float
     {
-        return PaymentAllocation::where('order_id', $order->id)
-            ->sum('amount_in_order_currency') ?: 0;
+        $allocated = (float) PaymentAllocation::query()
+            ->where('order_id', $order->id)
+            ->whereIn('allocation_type', ['payment', 'credit'])
+            ->sum('amount');
+
+        return $allocated - $this->calculateChangesAmount($order);
+    }
+
+    /**
+     * Sotuvga mijoz hisobidan (shu sotuvga bog'lanmagan puldan) yopilgan summa
+     */
+    public function calculatePaidFromCustomerAccount(Order $order): float
+    {
+        return (float) PaymentAllocation::query()
+            ->where('order_id', $order->id)
+            ->whereIn('allocation_type', ['payment', 'credit'])
+            ->whereDoesntHave('payment', fn ($query) => $query->where('order_id', $order->id))
+            ->sum('amount');
     }
 
     /**
@@ -164,11 +187,10 @@ class OrderService
      */
     private function convertToOrderCurrency(
         float $amount,
-        int   $fromCurrencyId,
-        int   $toCurrencyId,
-              $date
-    ): float
-    {
+        int $fromCurrencyId,
+        int $toCurrencyId,
+        $date
+    ): float {
         // Agar currency bir xil bo'lsa
         if ($fromCurrencyId === $toCurrencyId) {
             return $amount;
