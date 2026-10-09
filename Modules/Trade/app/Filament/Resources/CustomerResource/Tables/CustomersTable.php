@@ -10,6 +10,9 @@ use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
+use Modules\Trade\Filament\Actions\AddCustomerPaymentAction;
+use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
+use Modules\Trade\Models\Customer;
 
 class CustomersTable
 {
@@ -48,6 +51,9 @@ class CustomersTable
                 //
             ])
             ->recordActions([
+                AddCustomerPaymentAction::make()
+                    ->label('Оплата')
+                    ->visible(fn (Customer $record): bool => CustomerResource::canView($record)),
                 ViewAction::make(),
                 EditAction::make(),
                 DeleteAction::make(),

@@ -5,28 +5,17 @@ namespace Modules\Trade\Filament\Resources\CustomerResource\Pages;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
-use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
-use Modules\Cash\Models\Cashbox;
-use Modules\Cash\Models\CashboxCategory;
 use Modules\Cash\Models\Currency;
 use Modules\Trade\Actions\RecalculateCustomerPayments;
+use Modules\Trade\Filament\Actions\AddCustomerPaymentAction;
 use Modules\Trade\Filament\Actions\EditOpeningBalanceAction;
 use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
 use Modules\Trade\Filament\Resources\CustomerResource\Schemas\CustomerInfoList;
 use Modules\Trade\Filament\Resources\CustomerResource\Widgets\DebtLedgerTable;
 use Modules\Trade\Models\DebtLedger;
-use Modules\Trade\Models\OrderPayment;
 use Modules\Trade\Services\DebtLedgerService;
 
 class ViewCustomer extends ViewRecord
@@ -43,66 +32,7 @@ class ViewCustomer extends ViewRecord
         return [
             EditAction::make(),
 
-            Action::make('add_payment')
-                ->label('Добавить оплату')
-                ->icon('heroicon-o-banknotes')
-                ->color('success')
-                ->modalHeading('Добавить оплату')
-                ->modalDescription('Введите сумму оплаты от клиента')
-                ->modalSubmitActionLabel('Сохранить')
-                ->schema([
-                    Grid::make(2)
-                        ->schema([
-                            TextInput::make('amount')
-                                ->label('Сумма')
-                                ->numeric()
-                                ->required()
-                                ->placeholder('0.00'),
-                            Select::make('currency_id')
-                                ->label('Валюта')
-                                ->required()
-                                ->options(Currency::all()->pluck('name', 'id'))
-                                ->default(Currency::UZS_ID),
-                        ]),
-                    Grid::make(2)
-                        ->schema([
-                            Select::make('cashbox_category_id')
-                                ->label('Категория кассы')
-                                ->placeholder('Все категории')
-                                ->options(fn (): array => CashboxCategory::query()->orderBy('name')->pluck('name', 'id')->all())
-                                ->searchable()
-                                ->live()
-                                ->dehydrated(false)
-                                ->afterStateUpdated(function (mixed $state, Get $get, Set $set): void {
-                                    if (filled($state) && filled($get('cashbox_id'))
-                                        && ! Cashbox::query()->whereKey($get('cashbox_id'))->where('category_id', $state)->exists()) {
-                                        $set('cashbox_id', null);
-                                    }
-                                }),
-                            Select::make('cashbox_id')
-                                ->label('Касса')
-                                ->required()
-                                ->options(fn (Get $get): array => Cashbox::query()
-                                    ->when(filled($get('cashbox_category_id')), fn (Builder $query): Builder => $query->where('category_id', $get('cashbox_category_id')))
-                                    ->pluck('name', 'id')->all())
-                                ->searchable(),
-                        ]),
-
-                    Grid::make(2)
-                        ->schema([
-                            DatePicker::make('payment_date')
-                                ->label('Дата')
-                                ->required()
-                                ->default(now()),
-                            Textarea::make('note')
-                                ->label('Описание')
-                                ->placeholder('')
-                                ->rows(2),
-                        ]),
-                ])
-                ->action(function (array $data) {
-                    $this->addPayment($data);
-                }),
+            AddCustomerPaymentAction::make(),
 
             ActionGroup::make([
 
@@ -177,28 +107,6 @@ class ViewCustomer extends ViewRecord
             ->success()
             ->title('Готово!')
             ->body('Баланс клиента успешно пересчитан.')
-            ->send();
-    }
-
-    public function addPayment(array $data): void
-    {
-        DB::transaction(function () use ($data) {
-            // OrderPayment yaratish - observer avtomatik DebtLedger yaratadi
-            OrderPayment::create([
-                'customer_id' => $this->record->id,
-                'order_id' => null, // Umumiy to'lov (orderga tegishli emas)
-                'currency_id' => $data['currency_id'],
-                'amount' => (float) $data['amount'],
-                'date' => $data['payment_date'],
-                'cashbox_id' => $data['cashbox_id'],
-                'note' => $data['note'] ?? null,
-            ]);
-        });
-
-        Notification::make()
-            ->success()
-            ->title('Сохранено!')
-            ->body('Оплата успешно добавлена.')
             ->send();
     }
 
