@@ -45,7 +45,8 @@ class OrderService
                         $amount,
                         $payment->currency_id,
                         $order->currency_id,
-                        $payment->date
+                        $payment->date,
+                        $payment->exchange_rate
                     );
                 } else {
                     $paid += $amount;
@@ -73,7 +74,8 @@ class OrderService
                         $amount,
                         $change->currency_id,
                         $order->currency_id,
-                        $change->date
+                        $change->date,
+                        $change->exchange_rate
                     );
                 } else {
                     $changes += $amount;
@@ -189,7 +191,8 @@ class OrderService
         float $amount,
         int $fromCurrencyId,
         int $toCurrencyId,
-        $date
+        $date,
+        ?float $rate = null
     ): float {
         // Agar currency bir xil bo'lsa
         if ($fromCurrencyId === $toCurrencyId) {
@@ -203,7 +206,8 @@ class OrderService
             $amount,
             $fromCurrencyId,
             $toCurrencyId,
-            $dateString
+            $dateString,
+            $rate
         );
     }
 }

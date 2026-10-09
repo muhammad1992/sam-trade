@@ -6,6 +6,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
@@ -38,19 +39,19 @@ class PaymentsTable
 
                 TextColumn::make('customer.name')
                     ->label('Клиент')
-                    ->getStateUsing(fn(OrderPayment $record) => $record->customer ? $record->customer->name : $record->order?->customer?->name)
+                    ->getStateUsing(fn (OrderPayment $record) => $record->customer ? $record->customer->name : $record->order?->customer?->name)
 //                    ->sortable()
 //                    ->searchable()
-                    ->url(fn($record) => $record->customer_id ? CustomerResource::getUrl('view', ['record' => $record->customer_id]) : null)
+                    ->url(fn ($record) => $record->customer_id ? CustomerResource::getUrl('view', ['record' => $record->customer_id]) : null)
                     ->color('primary'),
 
                 TextColumn::make('order_id')
                     ->label('Заказ')
                     ->sortable()
                     ->searchable()
-                    ->formatStateUsing(fn($state) => $state ? "Заказ #{$state}" : '—')
-                    ->url(fn($record) => $record->order_id ? OrderResource::getUrl('view', ['record' => $record->order_id]) : null)
-                    ->color(fn($state) => $state ? 'info' : 'gray'),
+                    ->formatStateUsing(fn ($state) => $state ? "Заказ #{$state}" : '—')
+                    ->url(fn ($record) => $record->order_id ? OrderResource::getUrl('view', ['record' => $record->order_id]) : null)
+                    ->color(fn ($state) => $state ? 'info' : 'gray'),
 
                 TextColumn::make('amount')
                     ->label('Сумма')
@@ -60,13 +61,19 @@ class PaymentsTable
                     ->summarize([
                         Sum::make()
                             ->label('Итого')
-                            ->numeric()
+                            ->numeric(),
                     ]),
 
                 TextColumn::make('currency.name')
                     ->label('Валюта')
                     ->badge()
                     ->sortable(),
+
+                TextColumn::make('exchange_rate')
+                    ->label('Курс')
+                    ->numeric()
+                    ->placeholder('—')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('cashbox.name')
                     ->label('Касса')
@@ -89,12 +96,12 @@ class PaymentsTable
             ->filters([
                 SelectFilter::make('customer_id')
                     ->label('Клиент')
-                    ->options(fn() => Customer::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->options(fn () => Customer::query()->orderBy('name')->pluck('name', 'id')->all())
                     ->searchable()
                     ->multiple()
                     ->preload()
                     ->query(function (Builder $query, array $data): Builder {
-                        if (!isset($data['values']) || empty($data['values'])) {
+                        if (! isset($data['values']) || empty($data['values'])) {
                             return $query;
                         }
 
@@ -108,12 +115,12 @@ class PaymentsTable
 
                 SelectFilter::make('currency_id')
                     ->label('Валюта')
-                    ->options(fn() => Currency::all()->pluck('name', 'id'))
+                    ->options(fn () => Currency::all()->pluck('name', 'id'))
                     ->multiple(),
 
                 SelectFilter::make('cashbox_id')
                     ->label('Касса')
-                    ->options(fn() => Cashbox::all()->pluck('name', 'id'))
+                    ->options(fn () => Cashbox::all()->pluck('name', 'id'))
                     ->searchable()
                     ->multiple()
                     ->preload(),
@@ -121,20 +128,20 @@ class PaymentsTable
                 Filter::make('date_range')
                     ->label('Диапазон дат')
                     ->form([
-                        \Filament\Forms\Components\DatePicker::make('date_from')
+                        DatePicker::make('date_from')
                             ->label('От'),
-                        \Filament\Forms\Components\DatePicker::make('date_to')
+                        DatePicker::make('date_to')
                             ->label('До'),
                     ])
                     ->query(function (Builder $query, array $data): Builder {
                         return $query
                             ->when(
                                 $data['date_from'],
-                                fn(Builder $query, $date): Builder => $query->whereDate('date', '>=', $date),
+                                fn (Builder $query, $date): Builder => $query->whereDate('date', '>=', $date),
                             )
                             ->when(
                                 $data['date_to'],
-                                fn(Builder $query, $date): Builder => $query->whereDate('date', '<=', $date),
+                                fn (Builder $query, $date): Builder => $query->whereDate('date', '<=', $date),
                             );
                     }),
 
@@ -145,7 +152,7 @@ class PaymentsTable
                         'without_order' => 'Без заказа',
                     ])
                     ->query(function (Builder $query, array $data): Builder {
-                        if (!isset($data['value'])) {
+                        if (! isset($data['value'])) {
                             return $query;
                         }
 

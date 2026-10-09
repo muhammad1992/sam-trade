@@ -47,25 +47,26 @@ class ViewPayment extends ViewRecord
                         Grid::make(2)
                             ->schema([
                                 TextEntry::make('customer.name')
-                                    ->getStateUsing(fn(OrderPayment $record) => $record->customer ? $record->customer->name : $record->order?->customer?->name)
+                                    ->getStateUsing(fn (OrderPayment $record) => $record->customer ? $record->customer->name : $record->order?->customer?->name)
                                     ->label('Клиент')
                                     ->url(function ($record) {
                                         $customerId = $record->customer_id ?: $record->order?->customer_id;
+
                                         return $customerId ? CustomerResource::getUrl('view', ['record' => $customerId]) : null;
                                     })
                                     ->color('primary'),
 
                                 TextEntry::make('order_id')
                                     ->label('Заказ')
-                                    ->formatStateUsing(fn($state) => $state ? "Заказ #{$state}" : 'Общий платеж')
-                                    ->url(fn($record) => $record->order_id ? OrderResource::getUrl('view', ['record' => $record->order_id]) : null)
-                                    ->color(fn($state) => $state ? 'info' : 'gray'),
+                                    ->formatStateUsing(fn ($state) => $state ? "Заказ #{$state}" : 'Общий платеж')
+                                    ->url(fn ($record) => $record->order_id ? OrderResource::getUrl('view', ['record' => $record->order_id]) : null)
+                                    ->color(fn ($state) => $state ? 'info' : 'gray'),
                             ]),
                     ]),
 
                 Section::make('Финансовая информация')
                     ->schema([
-                        Grid::make(3)
+                        Grid::make(4)
                             ->schema([
                                 TextEntry::make('amount')
                                     ->label('Сумма')
@@ -74,6 +75,11 @@ class ViewPayment extends ViewRecord
                                 TextEntry::make('currency.name')
                                     ->label('Валюта')
                                     ->badge(),
+
+                                TextEntry::make('exchange_rate')
+                                    ->label('Курс')
+                                    ->numeric()
+                                    ->placeholder('—'),
 
                                 TextEntry::make('cashbox.name')
                                     ->label('Касса')
@@ -90,7 +96,7 @@ class ViewPayment extends ViewRecord
                             ->columnSpanFull(),
                     ])
                     ->collapsible()
-                    ->collapsed(fn($record) => empty($record->note)),
+                    ->collapsed(fn ($record) => empty($record->note)),
             ]);
     }
 }

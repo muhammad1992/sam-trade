@@ -13,7 +13,7 @@ use Livewire\Component;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\CashboxCategory;
 use Modules\Cash\Models\Currency;
-use Modules\Cash\Models\CurrencyRate;
+use Modules\Cash\Services\CurrencyRateService;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Enums\OrderStatusesEnum;
@@ -152,28 +152,17 @@ class OrderBarcodeApp extends Component implements HasMingles
         ];
     }
 
-    public function convertPrice(float $price, int $fromCurrencyId, int $toCurrencyId, string $date): float
+    public function convertPrice(float $price, int $fromCurrencyId, int $toCurrencyId, string $date, ?float $rate = null): float
     {
-        if ($fromCurrencyId === $toCurrencyId) {
-            return $price;
-        }
+        return app(CurrencyRateService::class)->convert($price, $fromCurrencyId, $toCurrencyId, $date, $rate);
+    }
 
-        $date = substr($date, 0, 10);
-        $rate = (float) (CurrencyRate::getRate($date, Currency::USD_ID) ?? 0);
-
-        if ($rate <= 0) {
-            return 0.0;
-        }
-
-        if ($fromCurrencyId === Currency::UZS_ID && $toCurrencyId === Currency::USD_ID) {
-            return $price / $rate;
-        }
-
-        if ($fromCurrencyId === Currency::USD_ID && $toCurrencyId === Currency::UZS_ID) {
-            return $price * $rate;
-        }
-
-        return $price;
+    /**
+     * To'lov yoki qaytim qatoridagi kurs maydonining boshlang'ich qiymati
+     */
+    public function usdRate(string $date): ?float
+    {
+        return app(CurrencyRateService::class)->usdRate($date);
     }
 
     /**
@@ -459,6 +448,7 @@ class OrderBarcodeApp extends Component implements HasMingles
                         'amount' => (float) $paymentData['amount'],
                         'currency_id' => $paymentData['currency_id'] ?? $data['currency_id'],
                         'cashbox_id' => $paymentData['cashbox_id'] ?? Cashbox::DEFAULT_ID,
+                        'exchange_rate' => $this->enteredRate($paymentData),
                     ]);
                 }
 
@@ -469,12 +459,14 @@ class OrderBarcodeApp extends Component implements HasMingles
                     }
                     $changeDate = $changeData['date'] ?? $data['date'];
                     $changeCurrencyId = (int) ($changeData['currency_id'] ?? $data['currency_id']);
+                    $changeRate = $this->enteredRate($changeData);
                     $order->changes()->create([
                         'date' => $changeDate,
                         'amount' => (float) $changeData['amount'],
-                        'amount_uzs' => $this->convertPrice((float) $changeData['amount'], $changeCurrencyId, Currency::UZS_ID, (string) $changeDate),
+                        'amount_uzs' => $this->convertPrice((float) $changeData['amount'], $changeCurrencyId, Currency::UZS_ID, (string) $changeDate, $changeRate),
                         'currency_id' => $changeCurrencyId,
                         'cashbox_id' => $changeData['cashbox_id'] ?? Cashbox::DEFAULT_ID,
+                        'exchange_rate' => $changeRate,
                     ]);
                 }
 
@@ -524,6 +516,18 @@ class OrderBarcodeApp extends Component implements HasMingles
         )));
     }
 
+    /**
+     * Qatorda qo'lda kiritilgan kurs; bo'sh bo'lsa null (saqlashda jadval kursi yoziladi)
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function enteredRate(array $row): ?float
+    {
+        $rate = (float) ($row['exchange_rate'] ?? 0);
+
+        return $rate > 0 ? $rate : null;
+    }
+
     private function loadOrder(int $orderId): ?array
     {
         $order = Order::with(['items.devices', 'items.item', 'items.warehouse', 'payments', 'changes'])->find($orderId);
@@ -555,12 +559,14 @@ class OrderBarcodeApp extends Component implements HasMingles
                 'amount' => $p->amount,
                 'currency_id' => $p->currency_id,
                 'cashbox_id' => $p->cashbox_id,
+                'exchange_rate' => $p->exchange_rate,
             ])->toArray(),
             'changes' => $order->changes->map(fn ($c) => [
                 'date' => $c->date->format('Y-m-d'),
                 'amount' => $c->amount,
                 'currency_id' => $c->currency_id,
                 'cashbox_id' => $c->cashbox_id,
+                'exchange_rate' => $c->exchange_rate,
             ])->toArray(),
         ];
     }

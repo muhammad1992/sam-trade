@@ -3,132 +3,22 @@
 use App\Models\User;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
-use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
-use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Actions\RecalculateCustomerPayments;
-use Modules\Trade\Database\Factories\GoodFactory;
-use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\ViewOrder;
-use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\DebtLedger;
 use Modules\Trade\Models\Order;
-use Modules\Trade\Models\OrderChange;
-use Modules\Trade\Models\OrderItem;
 use Modules\Trade\Models\OrderPayment;
 use Modules\Trade\Models\PaymentAllocation;
-use Modules\Trade\Observers\OrderObserver;
 use Modules\Trade\Services\DebtLedgerService;
 use Modules\Trade\Services\OrderService;
 use Spatie\Permission\Models\Permission;
 
-function prepayCustomer(string $name = 'Mijoz'): Customer
-{
-    return Customer::query()->create(['name' => $name, 'status' => true]);
-}
-
-/**
- * Sotuv va bitta qatorini hodisalarsiz yaratib, OrderObserver::created ishini bajaradi.
- */
-function prepaySale(Customer $customer, float $total, string $date, int $currencyId = Currency::UZS_ID): Order
-{
-    $order = Order::withoutEvents(fn (): Order => Order::query()->create([
-        'customer_id' => $customer->id,
-        'warehouse_id' => test()->warehouse->id,
-        'currency_id' => $currencyId,
-        'status' => OrderStatusesEnum::COMPLETED,
-        'date' => $date,
-    ]));
-
-    OrderItem::withoutEvents(fn (): OrderItem => OrderItem::query()->create([
-        'order_id' => $order->id,
-        'item_id' => test()->good->id,
-        'warehouse_id' => $order->warehouse_id,
-        'amount' => 1,
-        'price' => $total,
-    ]));
-
-    app(OrderObserver::class)->created($order);
-
-    return $order->refresh();
-}
-
-function prepayPayment(Customer $customer, float $amount, string $date, ?Order $order = null, int $currencyId = Currency::UZS_ID): OrderPayment
-{
-    return OrderPayment::query()->create([
-        'customer_id' => $order ? null : $customer->id,
-        'order_id' => $order?->id,
-        'currency_id' => $currencyId,
-        'amount' => $amount,
-        'date' => $date,
-        'cashbox_id' => test()->cashbox->id,
-    ]);
-}
-
-function prepayChange(Order $order, float $amount, string $date): OrderChange
-{
-    return $order->changes()->create([
-        'date' => $date,
-        'amount' => $amount,
-        'amount_uzs' => $amount,
-        'currency_id' => $order->currency_id,
-        'cashbox_id' => test()->cashbox->id,
-    ]);
-}
-
-function prepayBalance(Customer $customer, int $currencyId = Currency::UZS_ID): float
-{
-    return (float) app(DebtLedgerService::class)->getLatestBalanceByCurrency($customer->id, $currencyId);
-}
-
-/**
- * @return array{paid: float, remaining: float, status: string}
- */
-function prepayState(Order $order): array
-{
-    $order->refresh();
-
-    return [
-        'paid' => (float) $order->paid_amount,
-        'remaining' => (float) $order->remaining_amount,
-        'status' => $order->payment_status,
-    ];
-}
-
-/**
- * Ochiq sotuvlar qoldig'i = max(balans − boshlang'ich qarz, 0).
- */
-function expectSalesMatchBalance(Customer $customer): void
-{
-    foreach ([Currency::UZS_ID, Currency::USD_ID] as $currencyId) {
-        $openingDebt = (float) DebtLedger::query()
-            ->where('customer_id', $customer->id)
-            ->where('currency_id', $currencyId)
-            ->where('is_opening_balance', true)
-            ->where('type', 'debit')
-            ->sum('amount');
-
-        $openRemaining = (float) Order::query()
-            ->where('customer_id', $customer->id)
-            ->where('currency_id', $currencyId)
-            ->where('remaining_amount', '>', 0)
-            ->sum('remaining_amount');
-
-        expect($openRemaining)->toEqualWithDelta(max(prepayBalance($customer, $currencyId) - $openingDebt, 0), 0.01);
-    }
-}
+require_once __DIR__.'/CustomerAccountingHelpers.php';
 
 beforeEach(function () {
-    foreach ([Currency::UZS_ID => 'UZS', Currency::USD_ID => 'USD'] as $id => $code) {
-        $currency = new Currency(['name' => $code, 'code' => $code]);
-        $currency->id = $id;
-        $currency->save();
-    }
-
-    $this->warehouse = Warehouse::factory()->create();
-    $this->good = GoodFactory::new()->create();
-    $this->cashbox = Cashbox::factory()->create();
+    prepayFixtures();
     $this->customer = prepayCustomer();
 });
 

@@ -260,7 +260,7 @@ async function recalcSummary() {
     for (const p of payments.value) {
         const amount = parseFloat(p.amount) || 0
         if (amount > 0) {
-            paid += await wire.convertPrice(amount, p.currency_id || orderCurrencyId, orderCurrencyId, formatDate(p.date) || orderDate)
+            paid += await wire.convertPrice(amount, p.currency_id || orderCurrencyId, orderCurrencyId, formatDate(p.date) || orderDate, p.exchange_rate || null)
         }
     }
     paidAmount.value = paid
@@ -269,7 +269,7 @@ async function recalcSummary() {
     for (const c of changes.value) {
         const amount = parseFloat(c.amount) || 0
         if (amount > 0) {
-            returned += await wire.convertPrice(amount, c.currency_id || orderCurrencyId, orderCurrencyId, formatDate(c.date) || orderDate)
+            returned += await wire.convertPrice(amount, c.currency_id || orderCurrencyId, orderCurrencyId, formatDate(c.date) || orderDate, c.exchange_rate || null)
         }
     }
     changesAmount.value = returned
@@ -464,6 +464,15 @@ async function onItemChange(item, event) {
 
 function removeItem(index) { items.value.splice(index, 1) }
 
+// To'lov / sdacha qatoriga sanasidagi jadval kursini qo'yadi; kassir uni qo'lda o'zgartirishi mumkin
+async function fillDefaultRate(row) {
+    row.exchange_rate = await wire.usdRate(formatDate(row.date))
+}
+
+function isCrossCurrency(row) {
+    return !!row.currency_id && row.currency_id !== form.value.currency_id
+}
+
 function addPayment() {
     payments.value.push({
         date: new Date(form.value.date),
@@ -471,7 +480,9 @@ function addPayment() {
         currency_id: form.value.currency_id,
         cashbox_id: props.mingleData.defaultCashboxId,
         cashbox_category_id: categoryForCashbox(cashboxes, props.mingleData.defaultCashboxId),
+        exchange_rate: null,
     })
+    fillDefaultRate(payments.value[payments.value.length - 1])
 }
 
 function removePayment(index) { payments.value.splice(index, 1) }
@@ -483,7 +494,9 @@ function addChange() {
         currency_id: form.value.currency_id,
         cashbox_id: props.mingleData.defaultCashboxId,
         cashbox_category_id: categoryForCashbox(cashboxes, props.mingleData.defaultCashboxId),
+        exchange_rate: null,
     })
+    fillDefaultRate(changes.value[changes.value.length - 1])
 }
 
 function removeChange(index) { changes.value.splice(index, 1) }
@@ -535,12 +548,14 @@ async function save() {
                 amount: parseFloat(p.amount) || 0,
                 currency_id: p.currency_id,
                 cashbox_id: p.cashbox_id,
+                exchange_rate: p.exchange_rate || null,
             })),
             changes: changes.value.map(c => ({
                 date: formatDate(c.date),
                 amount: parseFloat(c.amount) || 0,
                 currency_id: c.currency_id,
                 cashbox_id: c.cashbox_id,
+                exchange_rate: c.exchange_rate || null,
             })),
         }
 
@@ -743,7 +758,7 @@ async function save() {
                         <div class="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
                             <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
                                 <label class="text-sm font-medium">Дата <span class="text-red-500">*</span></label>
-                                <DatePicker v-model="payment.date" dateFormat="dd/mm/yy" showIcon fluid />
+                                <DatePicker v-model="payment.date" dateFormat="dd/mm/yy" showIcon fluid @update:modelValue="fillDefaultRate(payment)" />
                             </div>
                             <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
                                 <label class="text-sm font-medium">Сумма <span class="text-red-500">*</span></label>
@@ -756,6 +771,10 @@ async function save() {
                             <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
                                 <label class="text-sm font-medium">Касса <span class="text-red-500">*</span></label>
                                 <Select v-model="payment.cashbox_id" :options="cashboxOptions(payment.cashbox_category_id)" optionLabel="label" optionValue="value" placeholder="Выберите кассу" fluid />
+                            </div>
+                            <div v-if="isCrossCurrency(payment)" class="flex min-w-0 flex-col gap-1" style="flex: 1">
+                                <label class="text-sm font-medium">Курс</label>
+                                <InputNumber v-model="payment.exchange_rate" :minFractionDigits="0" :maxFractionDigits="4" :min="0" fluid mode="decimal" locale="ru-RU" />
                             </div>
                         </div>
                     </div>
@@ -781,7 +800,7 @@ async function save() {
                         <div class="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
                             <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
                                 <label class="text-sm font-medium">Дата <span class="text-red-500">*</span></label>
-                                <DatePicker v-model="change.date" dateFormat="dd/mm/yy" showIcon fluid />
+                                <DatePicker v-model="change.date" dateFormat="dd/mm/yy" showIcon fluid @update:modelValue="fillDefaultRate(change)" />
                             </div>
                             <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
                                 <label class="text-sm font-medium">Сумма <span class="text-red-500">*</span></label>
@@ -794,6 +813,10 @@ async function save() {
                             <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
                                 <label class="text-sm font-medium">Касса <span class="text-red-500">*</span></label>
                                 <Select v-model="change.cashbox_id" :options="cashboxOptions(change.cashbox_category_id)" optionLabel="label" optionValue="value" placeholder="Выберите кассу" fluid />
+                            </div>
+                            <div v-if="isCrossCurrency(change)" class="flex min-w-0 flex-col gap-1" style="flex: 1">
+                                <label class="text-sm font-medium">Курс</label>
+                                <InputNumber v-model="change.exchange_rate" :minFractionDigits="0" :maxFractionDigits="4" :min="0" fluid mode="decimal" locale="ru-RU" />
                             </div>
                         </div>
                     </div>

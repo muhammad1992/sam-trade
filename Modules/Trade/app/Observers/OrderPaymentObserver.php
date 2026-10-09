@@ -3,6 +3,7 @@
 namespace Modules\Trade\Observers;
 
 use Modules\Cash\Actions\CalculateCashboxBalanceFromDate;
+use Modules\Cash\Services\CurrencyRateService;
 use Modules\Trade\Models\Order;
 use Modules\Trade\Models\OrderPayment;
 use Modules\Trade\Services\CustomerAccountingService;
@@ -12,18 +13,25 @@ class OrderPaymentObserver
 {
     public function __construct(
         protected OrderService $orderService,
-        protected CustomerAccountingService $customerAccountingService
-    ) {
+        protected CustomerAccountingService $customerAccountingService,
+        protected CurrencyRateService $currencyRateService
+    ) {}
+
+    /**
+     * Kurs kiritilmagan bo'lsa, to'lov sanasidagi jadval kursi yoziladi.
+     */
+    public function saving(OrderPayment $orderPayment): void
+    {
+        if (blank($orderPayment->exchange_rate)) {
+            $orderPayment->exchange_rate = $this->currencyRateService->usdRate($orderPayment->date->toDateString());
+        }
     }
 
     /**
      * Handle the OrderPayment "creating" event.
      * This runs before the payment is saved to database.
      */
-    public function creating(OrderPayment $orderPayment): void
-    {
-
-    }
+    public function creating(OrderPayment $orderPayment): void {}
 
     /**
      * Handle the OrderPayment "created" event.
@@ -112,5 +120,4 @@ class OrderPaymentObserver
         // Same as deleted but permanent
         $this->deleted($orderPayment);
     }
-
 }

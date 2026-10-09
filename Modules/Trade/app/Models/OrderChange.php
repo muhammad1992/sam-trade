@@ -20,12 +20,14 @@ class OrderChange extends Model
         'date',
         'amount',
         'amount_uzs',
+        'exchange_rate',
         'currency_id',
         'cashbox_id',
     ];
 
     protected $casts = [
         'amount_uzs' => 'float',
+        'exchange_rate' => 'float',
         'date' => 'date:Y-m-d',
     ];
 

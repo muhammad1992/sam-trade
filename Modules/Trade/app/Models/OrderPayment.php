@@ -3,8 +3,8 @@
 namespace Modules\Trade\Models;
 
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -33,11 +33,13 @@ class OrderPayment extends Model
         'amount',
         'cashbox_id',
         'amount_uzs',
+        'exchange_rate',
         'note',
     ];
 
     protected $casts = [
         'amount_uzs' => 'float',
+        'exchange_rate' => 'float',
         'amount' => 'decimal:2',
         'date' => 'date:Y-m-d',
     ];

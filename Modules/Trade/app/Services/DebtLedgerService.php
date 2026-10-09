@@ -2,25 +2,18 @@
 
 namespace Modules\Trade\Services;
 
-use Carbon\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Services\CurrencyRateService;
-use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\DebtLedger;
 use Modules\Trade\Models\Order;
-use Modules\Trade\Models\OrderChange;
-use Modules\Trade\Models\OrderPayment;
-use Modules\Trade\Models\PaymentAllocation;
 
 class DebtLedgerService
 {
     public function __construct(
         protected CurrencyRateService $currencyRateService,
         protected PaymentService $paymentService
-    ) {
-    }
+    ) {}
 
     /**
      * Opening balance yaratish
@@ -28,13 +21,12 @@ class DebtLedgerService
      * Bu mijozning boshlang'ich qarzi yoki predoplatasi uchun
      */
     public function createOpeningBalance(
-        int     $customerId,
-        float   $amount,
-        int     $currencyId,
-        string  $date,
+        int $customerId,
+        float $amount,
+        int $currencyId,
+        string $date,
         ?string $description = null
-    ): DebtLedger
-    {
+    ): DebtLedger {
         return DebtLedger::create([
             'customer_id' => $customerId,
             'date' => $date,
@@ -46,7 +38,7 @@ class DebtLedgerService
             'is_opening_balance' => true,
             'reference_type' => 'opening',
             'order_id' => null,
-            'payment_id' => null
+            'payment_id' => null,
         ]);
     }
 
@@ -68,9 +60,6 @@ class DebtLedgerService
 
     /**
      * Order yaratilganda debt ledger'ga debit yozish
-     *
-     * @param object $order
-     * @return void
      */
     public function handleOrderCreated(object $order): void
     {
@@ -95,16 +84,13 @@ class DebtLedgerService
             'reference_type' => 'order',
             'order_id' => $order->id,
             'payment_id' => null,
-            'is_opening_balance' => false
+            'is_opening_balance' => false,
         ]);
     }
 
     /**
      * Payment yaratilganda debt ledger'ga credit yozish
      * Currency conversion logikasi bu yerda amalga oshiriladi
-     *
-     * @param object $payment
-     * @return void
      */
     public function handlePaymentCreated(object $payment): void
     {
@@ -125,7 +111,8 @@ class DebtLedgerService
                     $amount,
                     $payment->currency_id,
                     $order->currency_id,
-                    $payment->date
+                    $payment->date,
+                    isset($payment->exchange_rate) ? (float) $payment->exchange_rate : null
                 );
 
                 $currencyId = $order->currency_id;
@@ -147,15 +134,12 @@ class DebtLedgerService
             'reference_type' => 'payment',
             'order_id' => $payment->order_id,
             'payment_id' => $payment->id,
-            'is_opening_balance' => false
+            'is_opening_balance' => false,
         ]);
     }
 
     /**
      * Order change (qaytim) yaratilganda debt ledger'ga debit yozish
-     *
-     * @param object $change
-     * @return void
      */
     public function handleOrderChangeCreated(object $change): void
     {
@@ -165,8 +149,24 @@ class DebtLedgerService
             return;
         }
 
-        // Order change currency'si order currency'si bilan bir xil
+        // Qaytim boshqa valyutada berilgan bo'lsa, order valyutasiga o'z kursi bilan o'giriladi
         $currencyId = $change->order_currency_id ?? $change->currency_id;
+        $description = "Refund/Change for Order #{$change->order_id}";
+
+        if ($change->currency_id != $currencyId) {
+            $convertedAmount = $this->currencyRateService->convert(
+                $amount,
+                $change->currency_id,
+                $currencyId,
+                $change->date,
+                isset($change->exchange_rate) ? (float) $change->exchange_rate : null
+            );
+
+            $fromCurrency = Currency::find($change->currency_id);
+            $toCurrency = Currency::find($currencyId);
+            $description .= " (Converted from {$amount}{$fromCurrency->name} to {$convertedAmount}{$toCurrency->name})";
+            $amount = $convertedAmount;
+        }
 
         DebtLedger::create([
             'customer_id' => $change->customer_id,
@@ -175,19 +175,16 @@ class DebtLedgerService
             'amount' => $amount,
             'balance' => 0, // Will be recalculated later
             'currency_id' => $currencyId,
-            'description' => "Refund/Change for Order #{$change->order_id}",
+            'description' => $description,
             'reference_type' => 'change',
             'order_id' => $change->order_id,
             'payment_id' => null,
-            'is_opening_balance' => false
+            'is_opening_balance' => false,
         ]);
     }
 
     /**
      * Running balance'larni qayta hisoblash
-     *
-     * @param int $customerId
-     * @return void
      */
     public function recalculateRunningBalances(int $customerId): void
     {

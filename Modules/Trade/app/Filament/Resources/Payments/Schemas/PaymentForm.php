@@ -11,6 +11,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
+use Modules\Cash\Services\CurrencyRateService;
 use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\Order;
 
@@ -29,9 +30,9 @@ class PaymentForm
                                     ->required()
                                     ->searchable()
                                     ->preload()
-                                    ->options(fn() => Customer::query()->orderBy('name')->pluck('name', 'id'))
+                                    ->options(fn () => Customer::query()->orderBy('name')->pluck('name', 'id'))
                                     ->reactive()
-                                    ->afterStateUpdated(fn(callable $set) => $set('order_id', null)),
+                                    ->afterStateUpdated(fn (callable $set) => $set('order_id', null)),
 
                                 Select::make('order_id')
                                     ->label('Заказ (необязательно)')
@@ -39,14 +40,15 @@ class PaymentForm
                                     ->preload()
                                     ->options(function (callable $get) {
                                         $customerId = $get('customer_id');
-                                        if (!$customerId) {
+                                        if (! $customerId) {
                                             return [];
                                         }
+
                                         return Order::where('customer_id', $customerId)
                                             ->orderBy('date', 'desc')
                                             ->get()
-                                            ->mapWithKeys(fn($order) => [
-                                                $order->id => "Заказ #{$order->id} ({$order->date->format('d.m.Y')})"
+                                            ->mapWithKeys(fn ($order) => [
+                                                $order->id => "Заказ #{$order->id} ({$order->date->format('d.m.Y')})",
                                             ]);
                                     })
                                     ->placeholder('Общий платеж (без привязки к заказу)'),
@@ -58,14 +60,19 @@ class PaymentForm
                                     ->label('Дата')
                                     ->required()
                                     ->default(now())
-                                    ->native(false),
+                                    ->native(false)
+                                    ->live()
+                                    ->afterStateUpdated(fn ($state, callable $set) => $set(
+                                        'exchange_rate',
+                                        filled($state) ? app(CurrencyRateService::class)->usdRate((string) $state) : null
+                                    )),
 
                                 TextInput::make('amount')
                                     ->label('Сумма')
                                     ->required()
                                     ->numeric()
                                     ->debounce()
-                                    ->hint(fn($state) => $state ? number_format($state, 0, '.', ' ') : '')
+                                    ->hint(fn ($state) => $state ? number_format($state, 0, '.', ' ') : '')
                                     ->minValue(0)
                                     ->step(0.01)
                                     ->placeholder('0.00'),
@@ -73,18 +80,25 @@ class PaymentForm
                                 Select::make('currency_id')
                                     ->label('Валюта')
                                     ->required()
-                                    ->options(fn() => Currency::all()->pluck('name', 'id'))
+                                    ->options(fn () => Currency::all()->pluck('name', 'id'))
                                     ->default(Currency::UZS_ID),
                             ]),
 
-                        Grid::make(1)
+                        Grid::make(2)
                             ->schema([
                                 Select::make('cashbox_id')
                                     ->label('Касса')
                                     ->required()
                                     ->searchable()
                                     ->preload()
-                                    ->options(fn() => Cashbox::all()->pluck('name', 'id')),
+                                    ->options(fn () => Cashbox::all()->pluck('name', 'id')),
+
+                                TextInput::make('exchange_rate')
+                                    ->label('Курс')
+                                    ->numeric()
+                                    ->minValue(0)
+                                    ->default(fn () => app(CurrencyRateService::class)->usdRate(now()->toDateString()))
+                                    ->helperText('Курс доллара для этого платежа. Применяется, если валюта платежа отличается от валюты заказа. Пустое поле — курс на дату платежа.'),
                             ]),
 
                         Textarea::make('note')
