@@ -12,7 +12,6 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Maatwebsite\Excel\Facades\Excel;
 use Modules\Trade\Import\DevicePackageImport;
 use RuntimeException;
 use Throwable;
@@ -51,7 +50,7 @@ class ImportDevicePackagesJob implements ShouldQueue
         Auth::setUser($user);
 
         try {
-            Excel::import($import, $this->filePath, 'public');
+            $import->import(Storage::disk('public')->path($this->filePath));
         } finally {
             Auth::forgetGuards();
         }

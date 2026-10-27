@@ -17,11 +17,17 @@ use Modules\Trade\Database\Factories\GoodFactory;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\DeviceResource\Pages\ListDevices;
+use Modules\Trade\Import\DevicePackageSpreadsheet;
 use Modules\Trade\Jobs\ImportDevicePackagesJob;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
 use Modules\Trade\Models\DeviceStatusOperation;
 use Modules\Trade\Models\Order;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Exception\IOException;
+use OpenSpout\Writer\CSV\Writer as CsvWriter;
+use OpenSpout\Writer\XLSX\Options as XlsxWriterOptions;
+use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
 use Spatie\Permission\Models\Permission;
 
 beforeEach(function (): void {
@@ -87,7 +93,7 @@ it('requires a file before queuing the import', function (): void {
 });
 
 it('processes the import and its notification using the database import queue worker', function (): void {
-    $path = 'imports/worker.csv';
+    $path = 'imports/worker.xlsx';
     storeDeviceImport($path, [[null, null, '021260000001', 'C-WORKER']]);
     $job = (new ImportDevicePackagesJob($path, $this->user->id))->beforeCommit();
     Queue::connection('database-imports')->push($job);
@@ -126,7 +132,7 @@ it('imports new devices from a serialized background job with an optional contai
         ->and($this->user->notifications()->sole()->data['title'])->toBe('Импорт устройств завершён')
         ->and(Auth::check())->toBeFalse();
     Storage::disk('public')->assertMissing($path);
-})->with(['csv', 'xlsx']);
+})->with(['csv', 'xlsx', 'xls']);
 
 it('preserves existing statuses and active orders when attaching imported devices to a box', function (DeviceStatusEnum $status): void {
     $device = Device::factory()->create(['model_id' => $this->good->id, 'status' => $status]);
@@ -198,8 +204,8 @@ it('retains the file for retries and reports a failed import without changing th
     Storage::disk('public')->assertExists($path);
 });
 
-it('processes files spanning several chunks and retries completed chunks without duplicate history', function (): void {
-    $path = 'imports/chunks.csv';
+it('processes files spanning several chunks and retries completed chunks without duplicate history', function (string $extension): void {
+    $path = 'imports/chunks.'.$extension;
     $rows = array_fill(0, 500, [null, null, '021260000001', 'C-CHUNKS']);
     $rows[] = [null, null, '021260000001', 'C-CONFLICT'];
     storeDeviceImport($path, $rows);
@@ -212,6 +218,103 @@ it('processes files spanning several chunks and retries completed chunks without
             ->and($this->user->notifications()->count())->toBe(0);
     }
 
+    Storage::disk('public')->assertExists($path);
+})->with(['csv', 'xlsx']);
+
+it('streams xlsx and csv imports without using the PhpSpreadsheet importer', function (string $extension): void {
+    $path = 'imports/stream.'.$extension;
+    storeDeviceImport($path, [[null, null, '021260000001', 'C-STREAM']]);
+    Excel::shouldReceive('import')->never();
+
+    app()->call([new ImportDevicePackagesJob($path, $this->user->id), 'handle']);
+
+    expect(Device::query()->sole()->barcode)->toBe('021260000001');
+})->with(['csv', 'xlsx']);
+
+it('preserves leading zeroes and optional headers in BOM encoded csv and plain text uploads', function (string $delimiter, string $extension): void {
+    $path = 'imports/delimiter.'.$extension;
+    $headers = ['Контейнер', 'Серийный номер', 'Штрих-код устройства', 'Штрих-код коробки'];
+    $values = ['"CONTAINER,2;3"', '', '021260000001', 'C-CSV'];
+    Storage::disk('public')->put($path, "\xEF\xBB\xBF".implode($delimiter, $headers)."\n\n".implode($delimiter, $values)."\n");
+
+    app()->call([new ImportDevicePackagesJob($path, $this->user->id), 'handle']);
+
+    expect(Device::query()->sole()->barcode)->toBe('021260000001')
+        ->and(DevicePackage::query()->sole()->container_number)->toBe('CONTAINER,2;3');
+})->with([
+    'comma' => [',', 'csv'],
+    'semicolon' => [';', 'csv'],
+    'tab' => ["\t", 'csv'],
+    'pipe' => ['|', 'csv'],
+    'plain text csv' => [',', 'txt'],
+]);
+
+it('imports all worksheets and flushes a final partial batch', function (): void {
+    $path = 'imports/sheets.xlsx';
+    Storage::disk('public')->makeDirectory('imports');
+    $writer = new XlsxWriter;
+    $writer->openToFile(Storage::disk('public')->path($path));
+    $writer->addRow(Row::fromValues(['Контейнер', 'Серийный номер', 'Штрих-код устройства', 'Штрих-код коробки']));
+    $writer->addRow(Row::fromValues([null, null, '021260000001', 'C-SHEET-1']));
+    $writer->addNewSheetAndMakeItCurrent();
+    $writer->addRow(Row::fromValues([null, null, '021260000002', 'C-SHEET-2']));
+    $writer->close();
+
+    app()->call([new ImportDevicePackagesJob($path, $this->user->id), 'handle']);
+
+    expect(Device::query()->orderBy('barcode')->pluck('barcode')->all())->toBe(['021260000001', '021260000002'])
+        ->and(DevicePackage::query()->count())->toBe(2);
+});
+
+it('keeps memory bounded when streaming a large spreadsheet', function (string $extension, bool $inlineStrings): void {
+    $path = 'imports/large.'.$extension;
+    Storage::disk('public')->makeDirectory('imports');
+    $options = new XlsxWriterOptions;
+    $options->SHOULD_USE_INLINE_STRINGS = $inlineStrings;
+    $writer = $extension === 'xlsx' ? new XlsxWriter($options) : new CsvWriter;
+    $writer->openToFile(Storage::disk('public')->path($path));
+
+    for ($index = 1; $index <= 20000; $index++) {
+        $writer->addRow(Row::fromValues(['CONTAINER-'.$index, null, sprintf('021260%06d', $index), 'C-'.$index]));
+    }
+
+    $writer->close();
+    $initialMemory = memory_get_usage();
+    $maximumGrowth = 0;
+    $count = 0;
+    $lastRow = [];
+
+    foreach ((new DevicePackageSpreadsheet)->rows(Storage::disk('public')->path($path)) as $row) {
+        $count++;
+        $lastRow = $row;
+        $maximumGrowth = max($maximumGrowth, memory_get_usage() - $initialMemory);
+    }
+
+    expect($count)->toBe(20000)
+        ->and($lastRow[2])->toBe('021260020000')
+        ->and($maximumGrowth)->toBeLessThan(8 * 1024 * 1024);
+})->with([
+    'csv' => ['csv', true],
+    'xlsx inline strings' => ['xlsx', true],
+    'xlsx shared strings' => ['xlsx', false],
+]);
+
+it('retains a corrupt xlsx for retries and reports the reader error without importing rows', function (): void {
+    $path = 'imports/corrupt.xlsx';
+    Storage::disk('public')->put($path, 'This is not an Excel workbook.');
+    $job = new ImportDevicePackagesJob($path, $this->user->id);
+
+    try {
+        app()->call([$job, 'handle']);
+        test()->fail('A corrupt workbook must fail the import.');
+    } catch (IOException $exception) {
+        expect($this->user->notifications()->count())->toBe(0);
+        $job->failed($exception);
+    }
+
+    expect($this->user->notifications()->sole()->data['title'])->toBe('Ошибка импорта устройств')
+        ->and(Auth::check())->toBeFalse();
+    $this->assertDatabaseCount('devices', 0);
     Storage::disk('public')->assertExists($path);
 });
 

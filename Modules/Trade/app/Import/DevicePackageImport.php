@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
+use Maatwebsite\Excel\Facades\Excel;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
 use Modules\Trade\Services\DeviceModelResolver;
@@ -18,7 +19,32 @@ class DevicePackageImport implements ToCollection, WithChunkReading
     public function __construct(
         private readonly DeviceModelResolver $deviceModelResolver,
         private readonly DeviceStatusService $statuses,
+        private readonly DevicePackageSpreadsheet $spreadsheet,
     ) {}
+
+    public function import(string $filePath): void
+    {
+        if (strtolower(pathinfo($filePath, PATHINFO_EXTENSION)) === 'xls') {
+            Excel::import($this, $filePath);
+
+            return;
+        }
+
+        $rows = [];
+
+        foreach ($this->spreadsheet->rows($filePath) as $row) {
+            $rows[] = $row;
+
+            if (count($rows) === $this->chunkSize()) {
+                $this->collection(collect($rows));
+                $rows = [];
+            }
+        }
+
+        if ($rows !== []) {
+            $this->collection(collect($rows));
+        }
+    }
 
     public function collection(Collection $rows): void
     {
