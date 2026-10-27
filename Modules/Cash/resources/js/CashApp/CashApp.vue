@@ -1,7 +1,7 @@
 <script setup>
 import Expenses from "./expenses/Expenses.vue";
 import Incomes from "./incomes/Incomes.vue";
-import {onBeforeMount, onMounted, reactive, ref, watch} from "vue";
+import {computed, onBeforeMount, onMounted, reactive, ref, watch} from "vue";
 import DatePicker from "primevue/datepicker";
 import Select from "primevue/select";
 import Divider from 'primevue/divider';
@@ -58,6 +58,12 @@ onBeforeMount(() => {
 
 const summaries = ref([]);
 const totalExpenses = ref([]);
+const expenseGrandTotals = computed(() => Object.values(totalExpenses.value).reduce((totals, amounts) => {
+    totals[1] += Number(amounts[1] ?? 0);
+    totals[2] += Number(amounts[2] ?? 0);
+
+    return totals;
+}, {1: 0, 2: 0}));
 const sortBy = ref('balance_uzs');
 const sortOptions = [
     {value: 'balance_uzs', label: 'Баланс в сумах: по убыванию'},
@@ -371,7 +377,7 @@ const months = ref([
                                     </template>
                                 </tr>
                                 <tr v-if="totalExpenses['']">
-                                    <td></td>
+                                    <td>Без категории</td>
                                     <td class="whitespace-nowrap !text-right">
                                         {{ formatCurrency(totalExpenses['']?.[1] ?? 0, 0) }} sum
                                     </td>
@@ -381,6 +387,17 @@ const months = ref([
                                 </tr>
 
                                 </tbody>
+                                <tfoot class="p-datatable-tfoot">
+                                <tr>
+                                    <td class="font-bold">Итого</td>
+                                    <td class="whitespace-nowrap !text-right font-bold">
+                                        {{ formatCurrency(expenseGrandTotals[1], 0) }} sum
+                                    </td>
+                                    <td class="whitespace-nowrap !text-right font-bold">
+                                        {{ formatCurrency(expenseGrandTotals[2], 0) }}$
+                                    </td>
+                                </tr>
+                                </tfoot>
                             </table>
                         </div>
                     </div>

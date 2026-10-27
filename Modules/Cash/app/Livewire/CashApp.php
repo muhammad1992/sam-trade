@@ -217,15 +217,14 @@ class CashApp extends Component implements HasMingles
 
     private function getExpensesTotalByCategories($date_from, $date_to, $cashboxId): Collection
     {
-        $unionQuery = Cashbox::expensesQuery($date_from, $date_to, $cashboxId);
-
-        $expensesQuery = DB::table(DB::raw("({$unionQuery->toRawSql()}) as sub"))
+        return Expense::query()
             ->whereIn('cashbox_id', $this->cashboxesQuery()->select('id'))
+            ->when($cashboxId, fn (Builder $query): Builder => $query->where('cashbox_id', $cashboxId))
+            ->whereBetween('date', [$date_from, $date_to])
             ->select(['category_id', 'currency_id'])
             ->selectRaw('SUM(amount) as amount')
-            ->groupBy('category_id', 'currency_id');
-
-        return $expensesQuery->get();
+            ->groupBy('category_id', 'currency_id')
+            ->get();
     }
 
     private function formatByCashboxAndCurrency(Collection $items)
