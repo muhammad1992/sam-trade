@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DevicePackageImportReportController;
 use App\Http\Controllers\OrderReceiptController;
 use App\Http\Controllers\QzTrayController;
 use Illuminate\Support\Facades\Route;
@@ -32,5 +33,10 @@ Route::get('/api/qz-tray/sign', [QzTrayController::class, 'signMessage']);
 Route::get('/orders/{order}/receipt', [OrderReceiptController::class, 'show'])
     ->middleware(['auth'])
     ->name('orders.receipt');
+
+Route::get('/device-imports/{importKey}/report', DevicePackageImportReportController::class)
+    ->where('importKey', '[a-f0-9]{64}')
+    ->middleware('auth')
+    ->name('device-imports.report');
 
 require __DIR__.'/auth.php';

@@ -3,6 +3,7 @@
 namespace Modules\Trade\Jobs;
 
 use App\Models\User;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Modules\Trade\Import\DevicePackageImport;
+use Modules\Trade\Models\DevicePackageImportBatch;
 use RuntimeException;
 use Throwable;
 
@@ -50,18 +52,24 @@ class ImportDevicePackagesJob implements ShouldQueue
         Auth::setUser($user);
 
         try {
-            $import->import(Storage::disk('public')->path($this->filePath));
+            $result = $import->import(Storage::disk('public')->path($this->filePath), $this->importKey());
         } finally {
             Auth::forgetGuards();
         }
 
-        $user->notifyNow(
-            Notification::make()
-                ->title('Импорт устройств завершён')
-                ->body('Файл обработан. Обновите список устройств, чтобы увидеть результат.')
-                ->success()
-                ->toDatabase(),
-        );
+        $hasWarnings = $result['failed'] > 0 || $result['moved'] > 0;
+        $body = "Сохранено строк: {$result['processed']}. Заменено коробок: {$result['moved']}. Привязано к коробке: {$result['attached']}. Ошибок: {$result['failed']}. Пропущено пустых строк и заголовков: {$result['skipped']}.";
+
+        if ($result['messages'] !== []) {
+            $body .= ' '.implode(' ', $result['messages']).' Полные сведения — в отчёте CSV.';
+        }
+
+        $user->notifyNow(Notification::make()
+            ->title($hasWarnings ? 'Импорт завершён с предупреждениями' : 'Импорт устройств завершён')
+            ->body(e($body))
+            ->status($hasWarnings ? 'warning' : 'success')
+            ->actions([$this->reportAction()])
+            ->toDatabase());
 
         if (! Storage::disk('public')->delete($this->filePath)) {
             Log::warning('Не удалось удалить обработанный файл импорта устройств.', [
@@ -85,12 +93,28 @@ class ImportDevicePackagesJob implements ShouldQueue
             return;
         }
 
-        $user->notifyNow(
-            Notification::make()
-                ->title('Ошибка импорта устройств')
-                ->body('Импорт остановлен. Часть строк могла быть обработана. '.$exception->getMessage())
-                ->danger()
-                ->toDatabase(),
-        );
+        $notification = Notification::make()
+            ->title('Ошибка импорта устройств')
+            ->body(e('Импорт остановлен. Ранее завершённые блоки сохранены. '.$exception->getMessage()))
+            ->danger();
+
+        if (DevicePackageImportBatch::query()->where('import_key', $this->importKey())->whereNotNull('result')->exists()) {
+            $notification->actions([$this->reportAction()]);
+        }
+
+        $user->notifyNow($notification->toDatabase());
+    }
+
+    public function importKey(): string
+    {
+        return hash('sha256', $this->userId.':'.$this->filePath);
+    }
+
+    private function reportAction(): Action
+    {
+        return Action::make('report')
+            ->label('Скачать отчёт CSV')
+            ->url(route('device-imports.report', ['importKey' => $this->importKey()]))
+            ->markAsRead();
     }
 }
