@@ -9,11 +9,12 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Enums\Size;
+use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
 use Modules\Trade\Export\DeviceExport;
 use Modules\Trade\Filament\Resources\DevicePackageResource\DevicePackageResource;
 use Modules\Trade\Filament\Resources\DeviceResource\DeviceResource;
-use Modules\Trade\Import\DevicePackageImport;
+use Modules\Trade\Jobs\ImportDevicePackagesJob;
 
 class ListDevices extends ListRecords
 {
@@ -74,22 +75,25 @@ class ListDevices extends ListRecords
     {
         return Action::make('import')
             ->label('Импортировать Excel/CSV')
-            ->action(function (array $data) {
+            ->action(function (array $data): void {
                 try {
-                    $filePath = storage_path('app/public/'.$data['file']);
+                    $filePath = $data['file'];
 
-                    if (! file_exists($filePath)) {
-                        return Notification::make()
+                    if (! Storage::disk('public')->exists($filePath)) {
+                        Notification::make()
                             ->title('Ошибка при импорте')
                             ->body('Файл не найден.')
                             ->danger()
                             ->send();
+
+                        return;
                     }
 
-                    Excel::import(app(DevicePackageImport::class), $filePath);
+                    ImportDevicePackagesJob::dispatch($filePath, auth()->id());
 
                     Notification::make()
-                        ->title('Импорт успешно завершен')
+                        ->title('Импорт добавлен в очередь')
+                        ->body('Файл будет обработан в фоновом режиме. По завершении вы получите уведомление.')
                         ->success()
                         ->send();
                 } catch (Exception $e) {
@@ -102,10 +106,14 @@ class ListDevices extends ListRecords
             })
             ->color('success')
             ->icon('heroicon-o-arrow-up-tray')
+            ->modalDescription('Импорт выполняется в фоновом режиме. A — контейнер (необязательно), C — штрих-код устройства, D — штрих-код коробки. Статусы существующих устройств сохраняются.')
+            ->modalSubmitActionLabel('Загрузить и добавить в очередь')
             ->schema([
                 FileUpload::make('file')
                     ->label('Выберите файл для импорта')
                     ->required()
+                    ->maxSize(204800)
+                    ->helperText('Excel/CSV, до 200 МБ. После загрузки окно можно закрыть.')
                     ->directory('imports')
                     ->disk('public')
                     ->acceptedFileTypes([

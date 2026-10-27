@@ -39,6 +39,7 @@ class TradePanelProvider extends PanelProvider
             ->brandName('Торговля')
             ->id('trade')
             ->path('trade')
+            ->databaseNotifications()
             ->colors([
                 'primary' => Color::Indigo,
             ])
