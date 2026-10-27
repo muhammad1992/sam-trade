@@ -71,6 +71,15 @@ class DeviceManagementService
                 $this->statuses->recordPlacement($device, $device, 'model:'.Str::uuid(), $device->device_package_id, $modelId);
             }
 
+            if (array_key_exists('device_package_id', $data)) {
+                $packageId = filled($data['device_package_id']) ? (int) $data['device_package_id'] : null;
+                $currentPackageId = $device->device_package_id === null ? null : (int) $device->device_package_id;
+
+                if ($packageId !== $currentPackageId) {
+                    $this->statuses->moveToPackage($device, $packageId, 'placement:'.Str::uuid());
+                }
+            }
+
             $status = DeviceStatusEnum::from((int) ($data['status'] ?? $device->status->value));
 
             if ($status !== $device->status) {

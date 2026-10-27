@@ -8,8 +8,10 @@ use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Modules\Inventory\Filament\Resources\ReceiptResource;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Filament\Resources\DeviceResource\Pages\ListDevices;
@@ -51,6 +53,7 @@ class DeviceResource extends Resource
                 Select::make('model_id')
                     ->label('Товар')
                     ->relationship('model', 'name')
+                    ->live()
                     ->disabled(fn (?Device $record): bool => $record !== null && $record->status !== DeviceStatusEnum::Pending)
                     ->helperText('Товар меняется документом «Замена модуля»')
                     ->required()
@@ -68,6 +71,21 @@ class DeviceResource extends Resource
                     ->disableOptionWhen(fn (int|string $value, ?Device $record): bool => in_array((int) $value, [DeviceStatusEnum::Reserved->value, DeviceStatusEnum::Sold->value], true)
                         && $record?->status->value !== (int) $value)
                     ->required(),
+
+                Select::make('device_package_id')
+                    ->label('Коробка')
+                    ->relationship(
+                        name: 'package',
+                        titleAttribute: 'barcode',
+                        modifyQueryUsing: fn (Builder $query, Get $get, ?Device $record): Builder => $query
+                            ->where('model_id', $get('model_id') ?? $record?->model_id),
+                    )
+                    ->saveRelationshipsUsing(null)
+                    ->searchable()
+                    ->preload()
+                    ->placeholder('Без коробки')
+                    ->helperText('Выберите коробку того же товара. Перемещение сохраняется в истории устройства.')
+                    ->columnSpanFull(),
             ]);
     }
 

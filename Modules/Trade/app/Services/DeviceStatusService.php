@@ -364,6 +364,27 @@ class DeviceStatusService
         });
     }
 
+    public function moveToPackage(Device $device, ?int $packageId, string $operationKey): DeviceStatusOperation
+    {
+        return $this->apply($device, $device, $operationKey, 'placement', function (Device $locked, array $state) use ($packageId): array {
+            if ($packageId !== null) {
+                $package = DevicePackage::query()->lockForUpdate()->find($packageId);
+
+                if ($package === null) {
+                    throw ValidationException::withMessages(['device_package_id' => 'Выбранная коробка не найдена.']);
+                }
+
+                if ((int) $package->model_id !== (int) $locked->model_id) {
+                    throw ValidationException::withMessages(['device_package_id' => 'Устройство должно относиться к товару коробки.']);
+                }
+            }
+
+            $state['device_package_id'] = $packageId;
+
+            return $state;
+        });
+    }
+
     /** @param list<int>|null $deviceIds */
     public function cancelSource(Model $source, ?array $deviceIds = null, string $reason = 'cancelled', ?array $operationIds = null): void
     {
