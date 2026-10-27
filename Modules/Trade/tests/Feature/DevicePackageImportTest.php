@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Queue;
@@ -570,3 +571,45 @@ it('rejects a date cell in a barcode column without stopping valid rows', functi
         ->and($result['issues'][0]['device'])->toBe('2026-10-27 00:00:00')
         ->and(Device::query()->sole()->barcode)->toBe('021260000001');
 });
+
+it('renders import totals and warnings on separate lines with escaped spreadsheet text', function (array $messages): void {
+    $path = 'imports/notification-layout.csv';
+    Storage::disk('public')->put($path, 'queued file');
+    $job = new ImportDevicePackagesJob($path, $this->user->id);
+    $result = [
+        'processed' => 92011, 'moved' => 146, 'attached' => 26053,
+        'failed' => 7, 'skipped' => 0, 'messages' => $messages,
+    ];
+    $this->mock(DevicePackageImport::class)
+        ->shouldReceive('import')
+        ->once()
+        ->with(Storage::disk('public')->path($path), $job->importKey())
+        ->andReturn($result);
+
+    app()->call([$job, 'handle']);
+
+    $notification = $this->user->notifications()->sole()->data;
+    $html = Notification::fromArray($notification)->toHtml();
+    $body = str($html)->between('<div class="fi-no-notification-body">', '</div>')->toString();
+    $text = html_entity_decode(strip_tags($body), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+    expect($text)->toContain('Сохранено строк: 92 011', 'Привязано к коробке: 26 053');
+    expect(substr_count($body, '<br'))->toBeGreaterThanOrEqual(7)
+        ->and($body)->not->toContain('<script>', '<img');
+
+    if ($messages !== []) {
+        expect($notification['body'])->toContain(
+            '<strong>Предупреждения (первые 2)</strong><br>',
+            e($messages[0]).'<br><br>'.e($messages[1]),
+        );
+        expect($text)->toContain($messages[0], $messages[1]);
+    } else {
+        expect($notification['body'])->not->toContain('Предупреждения');
+    }
+})->with([
+    'warnings' => [[
+        'Строка 1: Не удалось определить товар устройства 表号.',
+        'Строка 2: коробка <script>alert(1)</script> заменена на C-NEW.',
+    ]],
+    'totals only' => [[]],
+]);
