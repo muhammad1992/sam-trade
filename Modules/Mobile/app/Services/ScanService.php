@@ -53,6 +53,7 @@ class ScanService
         }
 
         $good = Good::find($package->model_id);
+        $devices = $package->devices->values();
 
         return [
             'found' => true,
@@ -61,8 +62,13 @@ class ScanService
             'item_id' => $package->model_id,
             'item_name' => $good?->name ?? '',
             'units_per_package' => $good?->units_per_package,
-            'barcodes' => $package->devices->pluck('barcode')->values()->all(),
-            'amount' => $package->devices->count() ?: 1,
+            'barcodes' => $devices->pluck('barcode')->all(),
+            // Приход Korobka rejimi qaysi donani belgilashni holatga qarab hal qiladi; tartib `barcodes` bilan bir xil.
+            'devices' => $devices->map(fn (Device $device): array => [
+                'barcode' => $device->barcode,
+                'status' => $device->status?->value,
+            ])->all(),
+            'amount' => $devices->count() ?: 1,
         ];
     }
 

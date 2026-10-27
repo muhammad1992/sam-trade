@@ -171,7 +171,9 @@ Mijozlar ro'yxati. `q` — ism yoki telefon bo'yicha (ixtiyoriy, bo'lmasa hammas
 ```json
 { "success": true, "data": { "found": true, "isPackage": true, "barcode": "C13A01610006827",
   "item_id": 11, "item_name": "3 Фазный MA309P 80A", "units_per_package": 6,
-  "barcodes": ["023250110125","023250110126"], "amount": 2 } }
+  "barcodes": ["023250110125","023250110126"],
+  "devices": [{"barcode":"023250110125","status":0},{"barcode":"023250110126","status":1}],
+  "amount": 2 } }
 ```
 
 #### `POST /scan/batch` — ko'p barcode (ML Kit foto natijasi)
@@ -599,13 +601,13 @@ almashtiriladi, delta upsert qilinadi. Hard delete delta'da yo'q: client har
 
 | # | Holat | JSON | Client harakati |
 |---|---|---|---|
-| 1 | **Quti topildi** | `{found:true, isPackage:true, barcode, item_id, item_name, units_per_package, barcodes:[...], amount}` | Quti kartasi + barcha donalarni qo'sh |
+| 1 | **Quti topildi** | `{found:true, isPackage:true, barcode, item_id, item_name, units_per_package, barcodes:[...], devices:[{barcode,status}], amount}` | Quti kartasi + barcha donalarni qo'sh. `devices` — `barcodes` bilan bir xil tartibda, har donaning `status`i (3-holatdagi qiymatlar); Приход Korobka rejimi 0 va 5 ni belgilaydi |
 | 2 | **Quti topilmadi** | `{found:false, isPackage:true, barcode}` | "Noma'lum quti" — ogohlantirish |
-| 3 | **Dona topildi** | `{found:true, isPackage:false, device_id, barcode, factory_number, item_id, item_name, units_per_package, status}` | Donani "Без коробки"ga qo'sh. `status`: 0=Ожидается, **1=InStock** (sotsa bo'ladi), **2=Reserved** (band), **3=Sold**, 4=Брак, 5=Возврат. Faqat InStock sotiladi |
+| 3 | **Dona topildi** | `{found:true, isPackage:false, device_id, barcode, factory_number, package_barcode, item_id, item_name, units_per_package, status}` | Donani "Без коробки"ga qo'sh. `status`: 0=Ожидается, **1=InStock** (sotsa bo'ladi), **2=Reserved** (band), **3=Sold**, 4=Брак, 5=Возврат. Faqat InStock sotiladi |
 | 4 | **Dona topilmadi, model aniqlandi** | `{found:false, isPackage:false, barcode, item_id, item_name, units_per_package}` | "Без коробки"ga (model bo'yicha) qo'sh |
 | 5 | **Umuman tanilmadi** | `{found:false, isPackage:false, barcode}` | Xato ko'rsatiladi; qo'lda tovar tanlab raqamni yaratish mumkin emas |
 
-> **Maydon mavjudligi:** `item_id` / `item_name` / `units_per_package` faqat 1,3,4-holatlarda bor (`units_per_package` korobkasiz turlarda `null`). `barcodes`/`amount` faqat 1-holatda. `device_id`/`factory_number` faqat 3-holatda. Client mavjud bo'lmagan maydonni `null` deb qabul qilsin.
+> **Maydon mavjudligi:** `item_id` / `item_name` / `units_per_package` faqat 1,3,4-holatlarda bor (`units_per_package` korobkasiz turlarda `null`). `barcodes`/`devices`/`amount` faqat 1-holatda (bo'sh korobkada `[]`). `device_id`/`factory_number`/`package_barcode` faqat 3-holatda (`package_barcode` korobkasiz donada `null`). Client mavjud bo'lmagan maydonni `null` deb qabul qilsin.
 
 ### 5.3 detectModelId (barcode → tovar)
 Dona barcode `02XYYZ...`: `[2]` = faza (`1`/`3`/`4`/`9`), `[5]` = modul (`0`=PLC, `8`=RF, `9`=GPRS). Server bu mantiq orqali noma'lum barcode'dan ham `item_id` aniqlaydi (4-holat). Client buni o'zi hisoblamaydi — serverga ishonadi.

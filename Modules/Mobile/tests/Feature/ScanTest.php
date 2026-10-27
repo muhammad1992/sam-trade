@@ -149,3 +149,50 @@ it('returns each devices own box in a mixed scan batch', function () {
         ->assertJsonPath('data.results.3.found', false)
         ->assertJsonMissingPath('data.results.3.package_barcode');
 });
+
+it('returns every package device with its status in the same order as barcodes', function () {
+    $good = mobileGood(['units_per_package' => 6]);
+    $package = DevicePackage::create(['model_id' => $good->id, 'barcode' => 'C100']);
+    $statuses = [
+        '023250120001' => DeviceStatusEnum::Pending,
+        '023250120002' => DeviceStatusEnum::InStock,
+        '023250120003' => DeviceStatusEnum::Sold,
+        '023250120004' => DeviceStatusEnum::Returned,
+    ];
+
+    foreach ($statuses as $barcode => $status) {
+        mobileStockDevice($good->id, $barcode, $status)->update(['device_package_id' => $package->id]);
+    }
+
+    $data = $this->postJson('/api/mobile/v1/scan', ['barcode' => 'C100'])
+        ->assertOk()
+        ->assertJsonPath('data.found', true)
+        ->assertJsonCount(4, 'data.devices')
+        ->json('data');
+
+    expect(array_column($data['devices'], 'barcode'))->toBe($data['barcodes'])
+        ->and(array_column($data['devices'], 'status', 'barcode'))
+        ->toEqual(array_map(fn (DeviceStatusEnum $status): int => $status->value, $statuses));
+});
+
+it('returns an empty device list for a package without devices', function () {
+    $good = mobileGood();
+    DevicePackage::create(['model_id' => $good->id, 'barcode' => 'C100']);
+
+    $this->postJson('/api/mobile/v1/scan', ['barcode' => 'C100'])
+        ->assertOk()
+        ->assertJsonPath('data.found', true)
+        ->assertJsonPath('data.barcodes', [])
+        ->assertJsonPath('data.devices', []);
+});
+
+it('returns package device statuses inside a scan batch', function () {
+    $good = mobileGood();
+    $package = DevicePackage::create(['model_id' => $good->id, 'barcode' => 'C100']);
+    mobileStockDevice($good->id, '023250120001', DeviceStatusEnum::Pending)->update(['device_package_id' => $package->id]);
+
+    $this->postJson('/api/mobile/v1/scan/batch', ['barcodes' => ['C100', 'C999']])
+        ->assertOk()
+        ->assertJsonPath('data.results.0.devices', [['barcode' => '023250120001', 'status' => 0]])
+        ->assertJsonMissingPath('data.results.1.devices');
+});
