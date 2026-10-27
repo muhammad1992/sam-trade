@@ -30,7 +30,7 @@ class ImportDevicePackagesJob implements ShouldQueue
         public readonly string $filePath,
         public readonly int $userId,
     ) {
-        $this->onConnection('database-imports');
+        $this->onConnection('redis-imports');
         $this->onQueue('imports');
     }
 

@@ -280,6 +280,7 @@ deploy:
 #	@/usr/bin/php8.4 artisan opcache:clear
 	@/usr/bin/php8.4 artisan octane:reload
 	@/usr/bin/php8.4 artisan queue:restart
+	@/usr/bin/php8.4 artisan horizon:terminate
 	@npm install
 	@npm run build
 	@#/usr/bin/php8.4 artisan lighthouse:cache
@@ -308,7 +309,7 @@ schedule-run:
 	@$(ARTISAN) schedule:run
 
 queue-imports:
-	@$(ARTISAN) queue:work database-imports --queue=imports --timeout=7200 --memory=1024
+	@$(ARTISAN) horizon
 
 horizon:
 	@$(ARTISAN) horizon

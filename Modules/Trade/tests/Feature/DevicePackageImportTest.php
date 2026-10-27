@@ -5,9 +5,13 @@ use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Laravel\Horizon\Contracts\JobRepository;
+use Laravel\Horizon\Horizon;
 use Livewire\Livewire;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Facades\Excel;
@@ -73,7 +77,7 @@ it('queues the uploaded file without importing devices during the web request', 
 
     Queue::assertPushed(ImportDevicePackagesJob::class, function (ImportDevicePackagesJob $job): bool {
         return $job->userId === $this->user->id
-            && $job->connection === 'database-imports'
+            && $job->connection === 'redis-imports'
             && $job->queue === 'imports'
             && Storage::disk('public')->exists($job->filePath);
     });
@@ -92,27 +96,55 @@ it('requires a file before queuing the import', function (): void {
     Queue::assertNothingPushed();
 });
 
-it('processes the import and its notification using the database import queue worker', function (): void {
+it('processes the import on Redis and records its completion in Horizon', function (): void {
     $path = 'imports/worker.xlsx';
     storeDeviceImport($path, [[null, null, '021260000001', 'C-WORKER']]);
+    $prefix = 'samtrade_import_test_'.Str::uuid().':';
+    $connection = config('database.redis.default');
+    $connection['options']['prefix'] = $prefix.'queues:';
+    config([
+        'database.redis.import-tests' => $connection,
+        'queue.connections.redis-imports.connection' => 'import-tests',
+        'horizon.prefix' => $prefix.'horizon:',
+    ]);
+    Horizon::use(config('horizon.use'));
+    Redis::purge('horizon');
+    $queue = Queue::connection('redis-imports');
     $job = (new ImportDevicePackagesJob($path, $this->user->id))->beforeCommit();
-    Queue::connection('database-imports')->push($job);
 
-    $this->assertDatabaseCount('devices', 0);
-    $this->assertDatabaseCount('jobs', 1);
+    try {
+        $id = $queue->push($job);
+        $repository = app(JobRepository::class);
+        expect($queue->size('imports'))->toBe(1)
+            ->and($repository->getJobs([$id])->sole()->status)->toBe('pending');
+        $this->assertDatabaseCount('devices', 0);
 
-    $this->artisan('queue:work', [
-        'connection' => 'database-imports',
-        '--queue' => 'imports',
-        '--once' => true,
-        '--no-interaction' => true,
-    ])->assertSuccessful();
+        $this->artisan('queue:work', [
+            'connection' => 'redis-imports',
+            '--queue' => 'imports',
+            '--once' => true,
+            '--no-interaction' => true,
+        ])->assertSuccessful();
 
-    expect(Device::query()->sole()->package->barcode)->toBe('C-WORKER')
-        ->and($this->user->notifications()->sole()->data['title'])->toBe('Импорт устройств завершён');
-    $this->assertDatabaseCount('jobs', 0);
-    $this->assertDatabaseCount('failed_jobs', 0);
-    Storage::disk('public')->assertMissing($path);
+        expect(Device::query()->sole()->package->barcode)->toBe('C-WORKER')
+            ->and($this->user->notifications()->sole()->data['title'])->toBe('Импорт устройств завершён')
+            ->and($queue->size('imports'))->toBe(0)
+            ->and($repository->getJobs([$id])->sole()->status)->toBe('completed');
+        $this->assertDatabaseCount('failed_jobs', 0);
+        Storage::disk('public')->assertMissing($path);
+    } finally {
+        $queue->clear('imports');
+        $metadata = Redis::connection('horizon');
+
+        foreach ($metadata->keys('*') as $key) {
+            if (str_starts_with($key, $prefix.'horizon:')) {
+                $metadata->del(substr($key, strlen($prefix.'horizon:')));
+            }
+        }
+
+        Redis::purge('import-tests');
+        Redis::purge('horizon');
+    }
 });
 
 it('imports new devices from a serialized background job with an optional container', function (string $extension): void {
