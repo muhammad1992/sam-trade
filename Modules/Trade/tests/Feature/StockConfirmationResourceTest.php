@@ -16,6 +16,10 @@ use Modules\Trade\Models\DevicePackage;
 use Modules\Trade\Models\Good;
 use Modules\Trade\Models\StockConfirmation;
 use Modules\Trade\Models\StockConfirmationDevice;
+use PhpOffice\PhpSpreadsheet\Cell\Cell;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -212,3 +216,72 @@ it('shows historical snapshots cancellation and rejection reasons after a device
         ->assertActionDoesNotExist('delete')
         ->assertActionDoesNotExist('cancel');
 });
+
+it('downloads the selected inventory snapshots as a real Excel file', function (bool $cancelled) {
+    ['confirmation' => $confirmation, 'device' => $device, 'good' => $good] = stockConfirmationResourceDocument();
+    $good->update(['name' => '=1+1']);
+    $device->update([
+        'model_id' => GoodFactory::new()->create(['name' => 'Новая модель'])->id,
+        'device_package_id' => null,
+        'status' => DeviceStatusEnum::Sold,
+    ]);
+    StockConfirmationDevice::factory()->create();
+    if ($cancelled) {
+        $confirmation->update(['cancelled_at' => now()]);
+    }
+
+    $component = Livewire::test(ViewStockConfirmation::class, ['record' => $confirmation->getRouteKey()])
+        ->callAction('exportExcel')
+        ->assertFileDownloaded('inventory_'.$confirmation->id.'.xlsx');
+
+    $path = tempnam(sys_get_temp_dir(), 'inventory-export-');
+    try {
+        file_put_contents($path, base64_decode($component->effects['download']['content'], true));
+        Cell::setValueBinder(new DefaultValueBinder);
+        $workbook = IOFactory::load($path);
+        $sheet = $workbook->getActiveSheet();
+
+        expect($sheet->toArray(formatData: false))->toBe([
+            ['№', 'Штрих-код', 'Заводской номер', 'Модель', 'Коробка', 'Статус'],
+            [1, '021250900001', '021250900001', '=1+1', 'C13A0161000601', 'На складе'],
+        ])
+            ->and($sheet->getCell('B2')->getDataType())->toBe(DataType::TYPE_STRING)
+            ->and($sheet->getCell('C2')->getDataType())->toBe(DataType::TYPE_STRING)
+            ->and($sheet->getCell('D2')->getDataType())->toBe(DataType::TYPE_STRING)
+            ->and($sheet->getFreezePane())->toBe('A2')
+            ->and($sheet->getAutoFilter()->getRange())->toBe('A1:F2')
+            ->and($sheet->getStyle('A1')->getFont()->getBold())->toBeTrue();
+        $workbook->disconnectWorksheets();
+    } finally {
+        unlink($path);
+    }
+})->with(['confirmed' => false, 'cancelled' => true]);
+
+it('exports an empty inventory with column headings', function () {
+    $confirmation = StockConfirmation::factory()->create();
+    $component = Livewire::test(ViewStockConfirmation::class, ['record' => $confirmation->getRouteKey()])
+        ->callAction('exportExcel')
+        ->assertFileDownloaded('inventory_'.$confirmation->id.'.xlsx');
+
+    $path = tempnam(sys_get_temp_dir(), 'inventory-export-');
+    try {
+        file_put_contents($path, base64_decode($component->effects['download']['content'], true));
+        Cell::setValueBinder(new DefaultValueBinder);
+        $workbook = IOFactory::load($path);
+        expect($workbook->getActiveSheet()->toArray())->toBe([
+            ['№', 'Штрих-код', 'Заводской номер', 'Модель', 'Коробка', 'Статус'],
+        ]);
+        $workbook->disconnectWorksheets();
+    } finally {
+        unlink($path);
+    }
+});
+
+it('blocks exports when director access is revoked after opening the document', function (RolesEnum $role) {
+    $confirmation = StockConfirmation::factory()->create();
+    $component = Livewire::test(ViewStockConfirmation::class, ['record' => $confirmation->getRouteKey()]);
+    $this->director->syncRoles(Role::findOrCreate($role->value, 'web'));
+    $this->actingAs($this->director->fresh());
+
+    $component->call('mountAction', 'exportExcel')->assertForbidden()->assertNoFileDownloaded();
+})->with([RolesEnum::STOREKEEPER, RolesEnum::ADMIN]);
