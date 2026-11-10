@@ -25,7 +25,7 @@ class StockConfirmationResource extends Resource
 
     protected static ?string $slug = 'stock-confirmations';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Торговля';
+    protected static string|\UnitEnum|null $navigationGroup = 'Данные';
 
     protected static ?int $navigationSort = 6;
 
