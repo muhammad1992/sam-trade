@@ -15,7 +15,9 @@ use Illuminate\Database\Eloquent\Collection;
 use Maatwebsite\Excel\Facades\Excel;
 use Modules\Trade\Export\StockConfirmationExport;
 use Modules\Trade\Filament\Resources\StockConfirmationResource\StockConfirmationResource;
+use Modules\Trade\Models\Good;
 use Modules\Trade\Models\StockConfirmation;
+use Modules\Trade\Models\StockConfirmationDevice;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class StockConfirmationTable
@@ -29,6 +31,14 @@ class StockConfirmationTable
                 TextColumn::make('confirmed_at')->label('Дата')->dateTime('d.m.Y H:i')->sortable(),
                 TextColumn::make('creator.name')->label('Сотрудник'),
                 TextColumn::make('package.barcode')->label('Коробка')->placeholder('Без коробки')->copyable(),
+                TextColumn::make('models')
+                    ->label('Модель')
+                    ->state(fn (StockConfirmation $record): array => $record->devices
+                        ->map(fn (StockConfirmationDevice $row): string => $row->snapshotModel?->name ?? (string) ($row->snapshot['model_id'] ?? '—'))
+                        ->unique()->values()->all())
+                    ->listWithLineBreaks()
+                    ->wrap()
+                    ->placeholder('—'),
                 TextColumn::make('devices_count')->label('Счётчиков')->counts('devices')->badge(),
                 TextColumn::make('status')
                     ->label('Статус')
@@ -57,6 +67,13 @@ class StockConfirmationTable
                         ->when($data['from'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('confirmed_at', '>=', $date))
                         ->when($data['until'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('confirmed_at', '<=', $date))),
                 SelectFilter::make('created_by')->label('Сотрудник')->relationship('creator', 'name')->searchable(),
+                SelectFilter::make('model_id')
+                    ->label('Модель')
+                    ->options(fn (): array => Good::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->searchable()
+                    ->query(fn (Builder $query, array $data): Builder => $query
+                        ->when($data['value'] ?? null, fn (Builder $query, string $modelId): Builder => $query
+                            ->whereHas('devices', fn (Builder $query): Builder => $query->where('snapshot->model_id', $modelId)))),
                 TernaryFilter::make('cancelled_at')
                     ->label('Статус')
                     ->nullable()
@@ -85,7 +102,7 @@ class StockConfirmationTable
                     })
                     ->deselectRecordsAfterCompletion(),
             ])
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['creator', 'package']))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['creator', 'package', 'devices.snapshotModel']))
             ->defaultSort('confirmed_at', 'desc');
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Modules\Trade\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +22,18 @@ class StockConfirmationDevice extends Model
     protected function casts(): array
     {
         return ['snapshot' => 'array'];
+    }
+
+    protected function snapshotModelId(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): ?int => isset($this->snapshot['model_id']) ? (int) $this->snapshot['model_id'] : null,
+        );
+    }
+
+    public function snapshotModel(): BelongsTo
+    {
+        return $this->belongsTo(Good::class, 'snapshot_model_id');
     }
 
     public function confirmation(): BelongsTo

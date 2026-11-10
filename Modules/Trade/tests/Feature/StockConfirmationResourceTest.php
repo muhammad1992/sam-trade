@@ -370,3 +370,60 @@ it('blocks selected inventory exports after director access is revoked', functio
 
     expect(StockConfirmationResource::canViewAny())->toBeFalse();
 })->with([RolesEnum::STOREKEEPER, RolesEnum::ADMIN]);
+
+it('lists distinct inventory models from snapshots after devices change', function () {
+    ['confirmation' => $confirmation, 'device' => $device] = stockConfirmationResourceDocument();
+    $otherModel = GoodFactory::new()->create(['name' => 'Вторая модель']);
+    $device->update(['model_id' => GoodFactory::new()->create(['name' => 'Текущая модель'])->id]);
+    $snapshot = $confirmation->devices()->firstOrFail()->snapshot;
+    StockConfirmationDevice::factory()->create([
+        'stock_confirmation_id' => $confirmation->id,
+        'snapshot' => $snapshot,
+    ]);
+    StockConfirmationDevice::factory()->create([
+        'stock_confirmation_id' => $confirmation->id,
+        'snapshot' => [...$snapshot, 'model_id' => $otherModel->id],
+    ]);
+    $empty = StockConfirmation::factory()->create();
+
+    Livewire::test(ListStockConfirmations::class)
+        ->assertTableColumnExists('models')
+        ->assertTableColumnStateSet('models', ['Исходная модель', 'Вторая модель'], record: $confirmation)
+        ->assertTableColumnStateSet('models', null, record: $empty)
+        ->assertSee('Исходная модель')
+        ->assertSee('Вторая модель')
+        ->assertDontSee('Текущая модель');
+});
+
+it('shows a model id when a historical model is no longer available', function () {
+    $confirmation = StockConfirmation::factory()->create();
+    StockConfirmationDevice::factory()->create([
+        'stock_confirmation_id' => $confirmation->id,
+        'snapshot' => ['model_id' => 987654321],
+    ]);
+
+    Livewire::test(ListStockConfirmations::class)
+        ->assertTableColumnStateSet('models', ['987654321'], record: $confirmation);
+});
+
+it('filters inventories by historical model together with barcode search', function () {
+    ['confirmation' => $confirmation, 'device' => $device, 'good' => $good] = stockConfirmationResourceDocument();
+    $currentModel = GoodFactory::new()->create(['name' => 'Текущая модель']);
+    $device->update(['model_id' => $currentModel->id]);
+    $other = StockConfirmation::factory()->create();
+    StockConfirmationDevice::factory()->create([
+        'stock_confirmation_id' => $other->id,
+        'snapshot' => ['model_id' => $currentModel->id, 'barcode' => '021250900001'],
+    ]);
+
+    Livewire::test(ListStockConfirmations::class)
+        ->searchTable('021250900001')
+        ->filterTable('model_id', $good->id)
+        ->assertCanSeeTableRecords([$confirmation])
+        ->assertCanNotSeeTableRecords([$other])
+        ->filterTable('model_id', $currentModel->id)
+        ->assertCanSeeTableRecords([$other])
+        ->assertCanNotSeeTableRecords([$confirmation])
+        ->resetTableFilters()
+        ->assertCanSeeTableRecords([$confirmation, $other]);
+});
