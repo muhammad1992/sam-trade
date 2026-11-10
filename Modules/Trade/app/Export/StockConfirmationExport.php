@@ -2,6 +2,7 @@
 
 namespace Modules\Trade\Export;
 
+use Illuminate\Database\Eloquent\Collection;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
@@ -16,27 +17,48 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class StockConfirmationExport extends DefaultValueBinder implements FromArray, ShouldAutoSize, WithCustomValueBinder, WithHeadings, WithStyles
 {
-    public function __construct(private readonly StockConfirmation $confirmation) {}
+    /** @param StockConfirmation|Collection<int, StockConfirmation> $confirmations */
+    public function __construct(private readonly StockConfirmation|Collection $confirmations) {}
 
-    /** @return list<array{int, string, string, string, string, string}> */
+    /** @return list<list<int|string>> */
     public function array(): array
     {
-        $rows = app(StockConfirmationDeviceRows::class)->handle($this->confirmation);
+        $isBulk = $this->confirmations instanceof Collection;
+        $confirmations = $isBulk ? $this->confirmations : new Collection([$this->confirmations]);
+        $confirmations->loadMissing(['devices', 'creator']);
+        $devices = $confirmations->flatMap(fn (StockConfirmation $confirmation): Collection => $confirmation->devices)->values();
+        $rows = app(StockConfirmationDeviceRows::class)->forDevices($devices);
+        $confirmationsById = $confirmations->keyBy('id');
 
-        return array_map(static fn (array $row, int $index): array => [
-            $index + 1,
-            $row['barcode'],
-            $row['factory_number'],
-            $row['model'],
-            $row['package'],
-            $row['status'],
-        ], $rows, array_keys($rows));
+        return array_map(static function (array $row, int $index) use ($isBulk, $devices, $confirmationsById): array {
+            $confirmation = $confirmationsById->get($devices[$index]->stock_confirmation_id);
+            $documentColumns = $isBulk ? [
+                $confirmation->id,
+                $confirmation->confirmed_at->format('d.m.Y H:i'),
+                $confirmation->creator?->name ?? '—',
+                $confirmation->cancelled_at === null ? 'Подтверждена' : 'Отменена',
+            ] : [];
+
+            return [
+                $index + 1,
+                ...$documentColumns,
+                $row['barcode'],
+                $row['factory_number'],
+                $row['model'],
+                $row['package'],
+                $row['status'],
+            ];
+        }, $rows, array_keys($rows));
     }
 
     /** @return list<string> */
     public function headings(): array
     {
-        return ['№', 'Штрих-код', 'Заводской номер', 'Модель', 'Коробка', 'Статус'];
+        $documentColumns = $this->confirmations instanceof Collection
+            ? ['Инвентаризация №', 'Дата инвентаризации', 'Сотрудник', 'Статус инвентаризации']
+            : [];
+
+        return ['№', ...$documentColumns, 'Штрих-код', 'Заводской номер', 'Модель', 'Коробка', 'Статус'];
     }
 
     /** @return array<int, array<string, mixed>> */

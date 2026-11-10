@@ -285,3 +285,88 @@ it('blocks exports when director access is revoked after opening the document', 
 
     $component->call('mountAction', 'exportExcel')->assertForbidden()->assertNoFileDownloaded();
 })->with([RolesEnum::STOREKEEPER, RolesEnum::ADMIN]);
+
+it('exports only checked inventories across pages with their document details', function () {
+    ['confirmation' => $confirmation] = stockConfirmationResourceDocument();
+    $cancelled = StockConfirmation::factory()->create([
+        'confirmed_at' => '2026-09-08 14:15:00',
+        'cancelled_at' => '2026-09-09',
+    ]);
+    $originalRow = $confirmation->devices()->firstOrFail();
+    StockConfirmationDevice::factory()->create([
+        'stock_confirmation_id' => $cancelled->id,
+        'device_id' => $originalRow->device_id,
+        'snapshot' => $originalRow->snapshot,
+    ]);
+    StockConfirmationDevice::factory()->create([
+        'stock_confirmation_id' => $cancelled->id,
+        'snapshot' => [...$originalRow->snapshot, 'barcode' => '021250900002', 'factory_number' => '021250900002'],
+    ]);
+    StockConfirmationDevice::factory()->create([
+        'snapshot' => [...$originalRow->snapshot, 'barcode' => 'UNSELECTED'],
+    ]);
+    StockConfirmation::factory()->count(12)->create(['confirmed_at' => '2026-09-07']);
+
+    $component = Livewire::test(ListStockConfirmations::class)
+        ->set('tableRecordsPerPage', 10)
+        ->assertCanSeeTableRecords([$cancelled])
+        ->assertCanNotSeeTableRecords([$confirmation])
+        ->selectTableRecords([$confirmation->id, $cancelled->id])
+        ->callAction(TestAction::make('exportExcel')->table()->bulk())
+        ->assertFileDownloaded('inventories.xlsx')
+        ->assertDispatched('deselectAllTableRecords');
+
+    $path = tempnam(sys_get_temp_dir(), 'inventories-export-');
+    try {
+        file_put_contents($path, base64_decode($component->effects['download']['content'], true));
+        Cell::setValueBinder(new DefaultValueBinder);
+        $workbook = IOFactory::load($path);
+        $sheet = $workbook->getActiveSheet();
+        $rows = $sheet->toArray(formatData: false);
+
+        expect(array_shift($rows))->toBe([
+            '№', 'Инвентаризация №', 'Дата инвентаризации', 'Сотрудник', 'Статус инвентаризации',
+            'Штрих-код', 'Заводской номер', 'Модель', 'Коробка', 'Статус',
+        ])
+            ->and($rows)->toHaveCount(3)
+            ->and(array_column($rows, 0))->toBe([1, 2, 3])
+            ->and(array_column($rows, 5))->not->toContain('UNSELECTED')
+            ->and(array_count_values(array_column($rows, 5))['021250900001'])->toBe(2)
+            ->and($sheet->getCell('F2')->getDataType())->toBe(DataType::TYPE_STRING)
+            ->and($sheet->getAutoFilter()->getRange())->toBe('A1:J4');
+
+        $grouped = collect($rows)->groupBy(fn (array $row): int => $row[1]);
+        expect($grouped[$confirmation->id]->all())->toHaveCount(1)
+            ->and(array_slice($grouped[$confirmation->id][0], 1))->toBe([
+                $confirmation->id, '06.09.2026 12:30', $confirmation->creator->name, 'Подтверждена',
+                '021250900001', '021250900001', 'Исходная модель', 'C13A0161000601', 'На складе',
+            ])
+            ->and($grouped[$cancelled->id]->all())->toHaveCount(2)
+            ->and(array_slice($grouped[$cancelled->id][0], 1, 4))->toBe([
+                $cancelled->id, '08.09.2026 14:15', $cancelled->creator->name, 'Отменена',
+            ]);
+        $workbook->disconnectWorksheets();
+    } finally {
+        unlink($path);
+    }
+});
+
+it('does not download a bulk export without selected inventories', function () {
+    StockConfirmation::factory()->create();
+
+    Livewire::test(ListStockConfirmations::class)
+        ->call('mountAction', 'exportExcel', [], ['table' => true, 'bulk' => true])
+        ->assertNoFileDownloaded();
+});
+
+it('blocks selected inventory exports after director access is revoked', function (RolesEnum $role) {
+    $confirmation = StockConfirmation::factory()->create();
+    $component = Livewire::test(ListStockConfirmations::class)->selectTableRecords([$confirmation->id]);
+    $this->director->syncRoles(Role::findOrCreate($role->value, 'web'));
+    $this->actingAs($this->director->fresh());
+
+    $component->call('mountAction', 'exportExcel', [], ['table' => true, 'bulk' => true])
+        ->assertNoFileDownloaded();
+
+    expect(StockConfirmationResource::canViewAny())->toBeFalse();
+})->with([RolesEnum::STOREKEEPER, RolesEnum::ADMIN]);

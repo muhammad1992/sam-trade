@@ -2,6 +2,7 @@
 
 namespace Modules\Trade\Filament\Resources\StockConfirmationResource\Tables;
 
+use Filament\Actions\BulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Tables\Columns\TextColumn;
@@ -10,7 +11,12 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Maatwebsite\Excel\Facades\Excel;
+use Modules\Trade\Export\StockConfirmationExport;
+use Modules\Trade\Filament\Resources\StockConfirmationResource\StockConfirmationResource;
 use Modules\Trade\Models\StockConfirmation;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class StockConfirmationTable
 {
@@ -58,6 +64,26 @@ class StockConfirmationTable
                     ->falseLabel('Подтверждена'),
             ])
             ->recordActions([ViewAction::make()])
+            ->toolbarActions([
+                BulkAction::make('exportExcel')
+                    ->label('Экспорт выбранных в Excel')
+                    ->icon('heroicon-o-arrow-down-tray')
+                    ->authorize(fn (): bool => StockConfirmationResource::canViewAny())
+                    ->action(function (Collection $records): ?BinaryFileResponse {
+                        StockConfirmationResource::authorizeViewAny();
+
+                        if ($records->isEmpty()) {
+                            return null;
+                        }
+
+                        foreach ($records as $record) {
+                            StockConfirmationResource::authorizeView($record);
+                        }
+
+                        return Excel::download(new StockConfirmationExport($records), 'inventories.xlsx');
+                    })
+                    ->deselectRecordsAfterCompletion(),
+            ])
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['creator', 'package']))
             ->defaultSort('confirmed_at', 'desc');
     }
