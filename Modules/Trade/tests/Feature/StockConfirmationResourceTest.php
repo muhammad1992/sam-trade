@@ -406,7 +406,7 @@ it('shows a model id when a historical model is no longer available', function (
         ->assertTableColumnStateSet('models', ['987654321'], record: $confirmation);
 });
 
-it('filters inventories by historical model together with barcode search', function () {
+it('filters inventories by multiple historical models together with barcode search', function () {
     ['confirmation' => $confirmation, 'device' => $device, 'good' => $good] = stockConfirmationResourceDocument();
     $currentModel = GoodFactory::new()->create(['name' => 'Текущая модель']);
     $device->update(['model_id' => $currentModel->id]);
@@ -416,14 +416,23 @@ it('filters inventories by historical model together with barcode search', funct
         'snapshot' => ['model_id' => $currentModel->id, 'barcode' => '021250900001'],
     ]);
 
+    $unrelated = StockConfirmation::factory()->create();
+    StockConfirmationDevice::factory()->create([
+        'stock_confirmation_id' => $unrelated->id,
+        'snapshot' => ['model_id' => GoodFactory::new()->create()->id, 'barcode' => '021250900001'],
+    ]);
+
     Livewire::test(ListStockConfirmations::class)
         ->searchTable('021250900001')
-        ->filterTable('model_id', $good->id)
+        ->filterTable('model_id', [$good->id])
         ->assertCanSeeTableRecords([$confirmation])
         ->assertCanNotSeeTableRecords([$other])
-        ->filterTable('model_id', $currentModel->id)
+        ->filterTable('model_id', [$currentModel->id])
         ->assertCanSeeTableRecords([$other])
         ->assertCanNotSeeTableRecords([$confirmation])
-        ->resetTableFilters()
-        ->assertCanSeeTableRecords([$confirmation, $other]);
+        ->filterTable('model_id', [$good->id, $currentModel->id])
+        ->assertCanSeeTableRecords([$confirmation, $other])
+        ->assertCanNotSeeTableRecords([$unrelated])
+        ->filterTable('model_id', [])
+        ->assertCanSeeTableRecords([$confirmation, $other, $unrelated]);
 });

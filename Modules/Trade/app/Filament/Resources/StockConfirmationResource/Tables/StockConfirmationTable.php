@@ -71,11 +71,12 @@ class StockConfirmationTable
                 SelectFilter::make('created_by')->label('Сотрудник')->relationship('creator', 'name')->searchable(),
                 SelectFilter::make('model_id')
                     ->label('Модель')
+                    ->multiple()
                     ->options(fn (): array => Good::query()->orderBy('name')->pluck('name', 'id')->all())
                     ->searchable()
                     ->query(fn (Builder $query, array $data): Builder => $query
-                        ->when($data['value'] ?? null, fn (Builder $query, string $modelId): Builder => $query
-                            ->whereHas('devices', fn (Builder $query): Builder => $query->where('snapshot->model_id', $modelId)))),
+                        ->when($data['values'] ?? [], fn (Builder $query, array $modelIds): Builder => $query
+                            ->whereHas('devices', fn (Builder $query): Builder => $query->whereIn('snapshot->model_id', $modelIds)))),
                 TernaryFilter::make('cancelled_at')
                     ->label('Статус')
                     ->nullable()
