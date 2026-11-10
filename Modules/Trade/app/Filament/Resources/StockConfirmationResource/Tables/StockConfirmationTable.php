@@ -6,6 +6,7 @@ use Filament\Actions\BulkAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -59,10 +60,11 @@ class StockConfirmationTable
             ->filters([
                 Filter::make('confirmed_at')
                     ->label('Дата')
-                    ->schema([
+                    ->columnSpan(2)
+                    ->form([
                         DatePicker::make('from')->label('Дата с'),
                         DatePicker::make('until')->label('Дата по'),
-                    ])
+                    ])->columns(2)
                     ->query(fn (Builder $query, array $data): Builder => $query
                         ->when($data['from'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('confirmed_at', '>=', $date))
                         ->when($data['until'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('confirmed_at', '<=', $date))),
@@ -80,7 +82,7 @@ class StockConfirmationTable
                     ->placeholder('Все')
                     ->trueLabel('Отменена')
                     ->falseLabel('Подтверждена'),
-            ])
+            ], FiltersLayout::AboveContent)
             ->recordActions([ViewAction::make()])
             ->toolbarActions([
                 BulkAction::make('exportExcel')
