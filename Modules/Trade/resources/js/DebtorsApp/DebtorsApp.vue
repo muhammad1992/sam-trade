@@ -126,7 +126,7 @@ async function exportDebtors() {
                     <InputText v-model="search" placeholder="Поиск по клиенту..." aria-label="Поиск по клиенту" class="w-full" />
                 </IconField>
                 <Select v-model="currency" :options="currencyOptions" option-label="label" option-value="value" aria-label="Валюта" class="w-full sm:w-40" />
-                <DatePicker v-model="period" selection-mode="range" date-format="dd.mm.yy" placeholder="Период первого долга" aria-label="Период первого долга" :manual-input="false" show-icon show-clear class="w-full sm:w-64" />
+                <DatePicker v-model="period" selection-mode="range" date-format="dd.mm.yy" placeholder="Период долга" aria-label="Период долга" :manual-input="false" show-icon show-clear class="w-full sm:w-64" />
                 <Select v-model="sort" :options="sortOptions" option-label="label" option-value="value" aria-label="Сортировка" class="w-full sm:w-48" />
                 <Button v-if="hasFilters" icon="pi pi-filter-slash" severity="secondary" text aria-label="Сбросить фильтры" title="Сбросить фильтры" @click="resetFilters" />
             </div>
@@ -156,8 +156,8 @@ async function exportDebtors() {
                 <Column field="last_payment_date" header="Последняя оплата">
                     <template #body="{data}">{{ date(data.last_payment_date) }}</template>
                 </Column>
-                <Column field="debt_date" header="Первый долг">
-                    <template #body="{data}"><span title="Дата первой записи о долге">{{ date(data.debt_date) }}</span></template>
+                <Column field="debt_date" header="Дата долга">
+                    <template #body="{data}"><span title="Дата последней записи о долге">{{ date(data.debt_date) }}</span></template>
                 </Column>
                 <Column header="Действия" style="width: 10rem">
                     <template #body="{data}">

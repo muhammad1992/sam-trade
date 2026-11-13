@@ -24,7 +24,7 @@ class DebtorsExport extends DefaultValueBinder implements FromArray, ShouldAutoS
 
     public function headings(): array
     {
-        return ['№', 'Клиент', 'Долг (UZS)', 'Долг (USD)', 'Последняя оплата', 'Первый долг'];
+        return ['№', 'Клиент', 'Долг (UZS)', 'Долг (USD)', 'Последняя оплата', 'Дата долга'];
     }
 
     public function bindValue(Cell $cell, $value): bool
