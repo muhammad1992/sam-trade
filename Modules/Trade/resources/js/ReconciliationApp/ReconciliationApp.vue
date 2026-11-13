@@ -12,9 +12,7 @@ import {useToast} from 'primevue/usetoast'
 const props = defineProps({wire: Object, mingleData: {type: Object, default: () => ({})}})
 const toast = useToast()
 const customers = props.mingleData.customers || []
-const currencies = props.mingleData.currencies || []
 const customerId = ref(null)
-const currencyId = ref(currencies.find(item => item.id === props.mingleData.defaultCurrencyId)?.id ?? currencies[0]?.id ?? null)
 const parseDate = value => value ? new Date(`${value}T00:00:00`) : null
 const period = ref([parseDate(props.mingleData.start), parseDate(props.mingleData.end)])
 const report = ref(null)
@@ -24,25 +22,28 @@ const error = ref('')
 const dateKey = value => value instanceof Date && !Number.isNaN(value.getTime()) ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}` : null
 const number = value => new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2}).format(value ?? 0)
 const date = value => value?.split('-').reverse().join('.') || '—'
-const currencyLabel = computed(() => report.value?.currency.code === 'UZS' ? 'сум' : report.value?.currency.code || '')
+const currencyLabel = code => code?.toUpperCase() || ''
 const customerInns = computed(() => (report.value?.customer.inn || []).map(value => value.trim()).filter(Boolean))
-const filters = computed(() => ({customer_id: customerId.value, currency_id: currencyId.value, start: dateKey(period.value?.[0]), end: dateKey(period.value?.[1])}))
-const canGenerate = computed(() => filters.value.customer_id && filters.value.currency_id && filters.value.start && filters.value.end && filters.value.start <= filters.value.end)
+const filters = computed(() => ({customer_id: customerId.value, start: dateKey(period.value?.[0]), end: dateKey(period.value?.[1])}))
+const canGenerate = computed(() => filters.value.customer_id && filters.value.start && filters.value.end && filters.value.start <= filters.value.end)
 const tabs = computed(() => [
     {value: 'all', label: 'Сверка (все операции)'},
     {value: 'order', label: `Продажи (${report.value?.rows.filter(row => row.kind === 'order').length || 0})`},
     {value: 'payment', label: `Оплаты (${report.value?.rows.filter(row => row.kind === 'payment').length || 0})`},
 ])
 const filteredRows = computed(() => (report.value?.rows || []).filter(row => activeTab.value === 'all' || row.kind === activeTab.value))
-const totals = computed(() => filteredRows.value.reduce((total, row) => {
-    const cents = Math.round((row.amount || 0) * 100)
-    if (cents > 0) total.debit += cents
-    if (cents < 0) total.credit -= cents
-    return total
-}, {debit: 0, credit: 0}))
+const totals = computed(() => (report.value?.summaries || []).map(summary => {
+    const amounts = filteredRows.value.filter(row => row.currency_id === summary.currency.id).reduce((total, row) => {
+        const cents = Math.round((row.amount || 0) * 100)
+        if (cents > 0) total.debit += cents
+        if (cents < 0) total.credit -= cents
+        return total
+    }, {debit: 0, credit: 0})
+    return {currency: summary.currency, ...amounts}
+}))
 const severity = kind => ({order: 'success', payment: 'info', opening: 'secondary', change: 'warn'}[kind] || 'secondary')
 const icon = kind => ({order: 'pi pi-shopping-cart', payment: 'pi pi-credit-card', opening: 'pi pi-database', change: 'pi pi-replay'}[kind] || 'pi pi-pencil')
-watch([customerId, currencyId, period], () => {
+watch([customerId, period], () => {
     report.value = null
     error.value = ''
     activeTab.value = 'all'
@@ -73,7 +74,7 @@ async function exportReport(format) {
             if (!printWindow) throw new Error('Разрешите всплывающие окна для печати.')
             printWindow.opener = null
         }
-        const applied = {customer_id: report.value.customer.id, currency_id: report.value.currency.id, start: report.value.start, end: report.value.end}
+        const applied = {customer_id: report.value.customer.id, start: report.value.start, end: report.value.end}
         if (format === 'print') {
             const html = await props.wire.printReport(applied)
             printWindow.document.write(html)
@@ -110,10 +111,6 @@ async function exportReport(format) {
                     <label for="reconciliation-period" class="filter-label">Период</label>
                     <DatePicker v-model="period" input-id="reconciliation-period" selection-mode="range" date-format="dd.mm.yy" :manual-input="false" show-icon :disabled="!!busy" class="w-64 max-w-full" />
                 </div>
-                <div class="flex flex-col gap-2">
-                    <label for="reconciliation-currency" class="filter-label">Валюта</label>
-                    <Select v-model="currencyId" input-id="reconciliation-currency" :options="currencies" option-label="code" option-value="id" :disabled="!!busy" class="w-28" />
-                </div>
                 <Button type="submit" label="Сформировать" :loading="busy === 'generate'" :disabled="!canGenerate || !!busy" />
             </form>
             <div class="flex flex-wrap gap-2" aria-label="Экспорт акта сверки">
@@ -137,15 +134,15 @@ async function exportReport(format) {
                 </div>
                 <div class="metric">
                     <span class="metric-icon bg-emerald-50 text-emerald-500 dark:bg-emerald-500/10"><i class="pi pi-shopping-cart" aria-hidden="true" /></span>
-                    <div><p class="metric-label">Продажи</p><p class="metric-value">{{ number(report.summary.sales) }} <small>{{ currencyLabel }}</small></p></div>
+                    <div><p class="metric-label">Продажи</p><p v-for="summary in report.summaries" :key="summary.currency.id" class="metric-value">{{ number(summary.sales) }} <small>{{ currencyLabel(summary.currency.code) }}</small></p><p v-if="!report.summaries.length" class="metric-value">—</p></div>
                 </div>
                 <div class="metric">
                     <span class="metric-icon bg-blue-50 text-blue-500 dark:bg-blue-500/10"><i class="pi pi-credit-card" aria-hidden="true" /></span>
-                    <div><p class="metric-label">Оплаты</p><p class="metric-value">{{ number(report.summary.payments) }} <small>{{ currencyLabel }}</small></p></div>
+                    <div><p class="metric-label">Оплаты</p><p v-for="summary in report.summaries" :key="summary.currency.id" class="metric-value">{{ number(summary.payments) }} <small>{{ currencyLabel(summary.currency.code) }}</small></p><p v-if="!report.summaries.length" class="metric-value">—</p></div>
                 </div>
                 <div class="metric rounded-lg bg-blue-50 p-3 dark:bg-blue-500/10">
                     <span class="metric-icon text-blue-500"><i class="pi pi-database" aria-hidden="true" /></span>
-                    <div><p class="metric-label">Сальдо</p><p class="metric-value">{{ number(report.summary.closing) }} <small>{{ currencyLabel }}</small></p></div>
+                    <div><p class="metric-label">Сальдо</p><p v-for="summary in report.summaries" :key="summary.currency.id" class="metric-value">{{ number(summary.closing) }} <small>{{ currencyLabel(summary.currency.code) }}</small></p><p v-if="!report.summaries.length" class="metric-value">—</p></div>
                 </div>
             </section>
 
@@ -160,30 +157,33 @@ async function exportReport(format) {
                     <Column field="label" header="Тип операции"><template #body="{data}"><Tag :value="data.label" :severity="severity(data.kind)" :icon="icon(data.kind)" class="whitespace-nowrap" /></template></Column>
                     <Column field="document" header="Документ" />
                     <Column field="description" header="Описание" />
-                    <Column :header="`Сумма (${currencyLabel})`" header-class="amount" body-class="amount">
+                    <Column header="Валюта"><template #body="{data}">{{ currencyLabel(data.currency_code) }}</template></Column>
+                    <Column header="Сумма" header-class="amount" body-class="amount">
                         <template #body="{data}"><span :class="{'text-red-500': data.amount < 0, 'font-semibold': data.amount !== null}">{{ data.amount === null ? '—' : number(data.amount) }}</span></template>
                     </Column>
-                    <Column :header="`Баланс (${currencyLabel})`" header-class="amount" body-class="amount"><template #body="{data}"><strong>{{ number(data.balance) }}</strong></template></Column>
+                    <Column header="Баланс" header-class="amount" body-class="amount"><template #body="{data}"><strong>{{ number(data.balance) }}</strong></template></Column>
                     <template #empty><div class="py-10 text-center text-slate-500">За выбранный период операций нет.</div></template>
                 </DataTable>
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 text-sm dark:border-slate-700 dark:bg-slate-800/60">
                     <strong>{{ activeTab === 'all' ? 'Итого за период:' : 'Итого по выбранным операциям:' }}</strong>
-                    <div class="flex flex-wrap gap-6 text-xs">
-                        <span>Дебет: <strong class="text-emerald-600 dark:text-emerald-400">{{ number(totals.debit / 100) }} {{ currencyLabel }}</strong></span>
-                        <span>Кредит: <strong class="text-red-500">{{ number(totals.credit / 100) }} {{ currencyLabel }}</strong></span>
+                    <div class="flex flex-col gap-2 text-xs">
+                        <div v-for="total in totals" :key="total.currency.id" class="flex flex-wrap gap-6">
+                            <span>Дебет: <strong class="text-emerald-600 dark:text-emerald-400">{{ number(total.debit / 100) }} {{ currencyLabel(total.currency.code) }}</strong></span>
+                            <span>Кредит: <strong class="text-red-500">{{ number(total.credit / 100) }} {{ currencyLabel(total.currency.code) }}</strong></span>
+                        </div>
                     </div>
                 </div>
             </section>
 
-            <section class="grid gap-6 rounded-xl border border-blue-200 bg-blue-50/60 p-5 dark:border-blue-900 dark:bg-slate-800/80 lg:grid-cols-2" aria-label="Сальдо на конец периода">
+            <section v-if="report.summaries.length" class="grid gap-6 rounded-xl border border-blue-200 bg-blue-50/60 p-5 dark:border-blue-900 dark:bg-slate-800/80 lg:grid-cols-2" aria-label="Сальдо на конец периода">
                 <div class="flex items-center gap-4">
                     <span class="metric-icon bg-blue-100 text-blue-500 dark:bg-blue-500/10"><i class="pi pi-database" aria-hidden="true" /></span>
-                    <div class="flex flex-col gap-2"><p class="text-sm">Сальдо на {{ date(report.end) }}:</p><p class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ number(report.summary.closing) }} <small class="text-base">{{ currencyLabel }}</small></p></div>
+                    <div class="flex flex-col gap-2"><p class="text-sm">Сальдо на {{ date(report.end) }}:</p><p v-for="summary in report.summaries" :key="summary.currency.id" class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ number(summary.closing) }} <small class="text-base">{{ currencyLabel(summary.currency.code) }}</small></p></div>
                 </div>
                 <dl class="flex flex-col divide-y divide-slate-200 text-sm dark:divide-slate-600">
-                    <div class="balance-line"><dt>Задолженность клиента перед нами:</dt><dd>{{ number(report.summary.customer_debt) }} {{ currencyLabel }}</dd></div>
-                    <div class="balance-line"><dt>Наша задолженность перед клиентом:</dt><dd>{{ number(report.summary.our_debt) }} {{ currencyLabel }}</dd></div>
-                    <div class="balance-line font-bold"><dt>Итого к оплате:</dt><dd>{{ number(report.summary.customer_debt) }} {{ currencyLabel }}</dd></div>
+                    <div class="balance-line"><dt>Задолженность клиента перед нами:</dt><dd class="flex flex-col gap-1 text-right"><span v-for="summary in report.summaries" :key="summary.currency.id">{{ number(summary.customer_debt) }} {{ currencyLabel(summary.currency.code) }}</span></dd></div>
+                    <div class="balance-line"><dt>Наша задолженность перед клиентом:</dt><dd class="flex flex-col gap-1 text-right"><span v-for="summary in report.summaries" :key="summary.currency.id">{{ number(summary.our_debt) }} {{ currencyLabel(summary.currency.code) }}</span></dd></div>
+                    <div class="balance-line font-bold"><dt>Итого к оплате:</dt><dd class="flex flex-col gap-1 text-right"><span v-for="summary in report.summaries" :key="summary.currency.id">{{ number(summary.customer_debt) }} {{ currencyLabel(summary.currency.code) }}</span></dd></div>
                 </dl>
             </section>
         </template>

@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
-use Modules\Cash\Models\Currency;
 use Modules\Trade\Export\ReconciliationExport;
 use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\DebtLedger;
@@ -30,8 +29,6 @@ class ReconciliationApp extends Component implements HasMingles
 
         return [
             'customers' => Customer::query()->orderBy('name')->get(['id', 'name']),
-            'currencies' => Currency::query()->orderBy('id')->get(['id', 'name', 'code']),
-            'defaultCurrencyId' => Currency::UZS_ID,
             'start' => today()->startOfMonth()->toDateString(),
             'end' => today()->toDateString(),
         ];
@@ -42,14 +39,11 @@ class ReconciliationApp extends Component implements HasMingles
         Gate::authorize('viewAny', DebtLedger::class);
         $data = Validator::make($filters, [
             'customer_id' => ['required', 'integer', 'exists:customers,id'],
-            'currency_id' => ['required', 'integer', 'exists:currencies,id'],
             'start' => ['required', 'date_format:Y-m-d'],
             'end' => ['required', 'date_format:Y-m-d', 'after_or_equal:start'],
         ], [
             'customer_id.required' => 'Выберите клиента.',
             'customer_id.exists' => 'Клиент не найден.',
-            'currency_id.required' => 'Выберите валюту.',
-            'currency_id.exists' => 'Валюта не найдена.',
             'start.required' => 'Укажите начало периода.',
             'start.date_format' => 'Укажите корректную дату начала периода.',
             'end.required' => 'Укажите конец периода.',
@@ -59,7 +53,6 @@ class ReconciliationApp extends Component implements HasMingles
 
         return app(ReconciliationService::class)->generate(
             Customer::query()->findOrFail($data['customer_id']),
-            Currency::query()->findOrFail($data['currency_id']),
             $data['start'],
             $data['end'],
         );

@@ -16,15 +16,21 @@ const server = await createServer({configFile: false, plugins: [vue()], server: 
 try {
     const {default: Component} = await server.ssrLoadModule('/Modules/Trade/resources/js/ReconciliationApp/ReconciliationApp.vue')
     const fixture = {
-        customer: {id: 1, name: 'Ozod aka sklad Ikar', address: 'Бухара'}, currency: {id: 1, code: 'UZS'},
+        customer: {id: 1, name: 'Ozod aka sklad Ikar', address: 'Бухара'},
         start: '2026-09-01', end: '2026-09-30',
         rows: [
-            {id: 'opening', kind: 'opening', label: 'Остаток', date: '2026-09-01', amount: null, balance: 100, description: 'Сальдо на начало периода'},
-            {id: '1', kind: 'order', label: 'Продажа', date: '2026-09-02', amount: 40, balance: 140, document: 'Заказ № 1'},
-            {id: '2', kind: 'payment', label: 'Оплата', date: '2026-09-03', amount: -20, balance: 120, document: 'Платёж № 2'},
-            {id: '3', kind: 'adjustment', label: 'Корректировка', date: '2026-09-04', amount: -5, balance: 115},
+            {id: 'opening-1', currency_id: 1, currency_code: 'UZS', kind: 'opening', label: 'Остаток', date: '2026-09-01', amount: null, balance: 100, description: 'Сальдо на начало периода'},
+            {id: 'opening-2', currency_id: 2, currency_code: 'USD', kind: 'opening', label: 'Остаток', date: '2026-09-01', amount: null, balance: -50, description: 'Сальдо на начало периода'},
+            {id: '1', currency_id: 1, currency_code: 'UZS', kind: 'order', label: 'Продажа', date: '2026-09-02', amount: 40, balance: 140, document: 'Заказ № 1'},
+            {id: '2', currency_id: 1, currency_code: 'UZS', kind: 'payment', label: 'Оплата', date: '2026-09-03', amount: -20, balance: 120, document: 'Платёж № 2'},
+            {id: '3', currency_id: 1, currency_code: 'UZS', kind: 'adjustment', label: 'Корректировка', date: '2026-09-04', amount: -5, balance: 115},
+            {id: '4', currency_id: 2, currency_code: 'USD', kind: 'order', label: 'Продажа', date: '2026-09-05', amount: 10, balance: -40},
+            {id: '5', currency_id: 2, currency_code: 'USD', kind: 'payment', label: 'Оплата', date: '2026-09-06', amount: -5, balance: -45},
         ],
-        summary: {opening: 100, sales: 40, payments: 20, debit: 40, credit: 25, closing: 115, customer_debt: 115, our_debt: 0},
+        summaries: [
+            {currency: {id: 1, code: 'UZS'}, opening: 100, sales: 40, payments: 20, debit: 40, credit: 25, closing: 115, customer_debt: 115, our_debt: 0},
+            {currency: {id: 2, code: 'USD'}, opening: -50, sales: 10, payments: 5, debit: 10, credit: 5, closing: -45, customer_debt: 0, our_debt: 45},
+        ],
     }
     let state
     let initialReport = null
@@ -42,13 +48,14 @@ try {
         printReport: async filters => { calls.push(['print', filters]); return '<h1>Акт сверки</h1>' },
     }
     const mount = () => {
-        const app = createSSRApp(Component, {wire, mingleData: {customers: [{id: 1, name: 'Ozod aka sklad Ikar'}], currencies: [{id: 1, code: 'UZS'}, {id: 2, code: 'USD'}], defaultCurrencyId: 1, start: fixture.start, end: fixture.end}})
+        const app = createSSRApp(Component, {wire, mingleData: {customers: [{id: 1, name: 'Ozod aka sklad Ikar'}], start: fixture.start, end: fixture.end}})
         app.use(PrimeVue)
         app.use(ToastService)
         return app
     }
     const empty = await renderToString(mount())
     assert.ok(empty.includes('Выберите клиента') && empty.includes('Сформировать'))
+    assert.ok(!empty.includes('reconciliation-currency'))
     assert.equal(state.report.value, null)
     await state.generate()
     assert.equal(calls.length, 0)
@@ -60,14 +67,21 @@ try {
     assert.ok(!state.canGenerate.value)
     state.period.value = [new Date(2026, 8, 1), new Date(2026, 8, 30)]
     await state.generate()
-    assert.deepEqual(calls[0], ['generate', {customer_id: 1, currency_id: 1, start: fixture.start, end: fixture.end}])
+    assert.deepEqual(calls[0], ['generate', {customer_id: 1, start: fixture.start, end: fixture.end}])
     assert.equal(state.report.value.customer.name, fixture.customer.name)
     assert.equal(state.busy.value, null)
-    assert.deepEqual(state.totals.value, {debit: 4000, credit: 2500})
+    assert.deepEqual(state.totals.value, [
+        {currency: {id: 1, code: 'UZS'}, debit: 4000, credit: 2500},
+        {currency: {id: 2, code: 'USD'}, debit: 1000, credit: 500},
+    ])
     state.activeTab.value = 'payment'
-    assert.deepEqual(state.filteredRows.value.map(row => row.id), ['2'])
+    assert.deepEqual(state.filteredRows.value.map(row => row.id), ['2', '5'])
     assert.equal(state.filteredRows.value[0].balance, 120)
-    assert.deepEqual(state.totals.value, {debit: 0, credit: 2000})
+    assert.deepEqual(state.totals.value, [
+        {currency: {id: 1, code: 'UZS'}, debit: 0, credit: 2000},
+        {currency: {id: 2, code: 'USD'}, debit: 0, credit: 500},
+    ])
+    assert.equal(state.filteredRows.value[1].balance, -45)
     await state.exportReport('excel')
     assert.deepEqual(calls[1][1], calls[0][1])
     let printed = false
@@ -85,10 +99,11 @@ try {
     assert.equal(state.busy.value, null)
     initialReport = fixture
     const html = await renderToString(mount())
-    for (const label of ['Акт сверки взаиморасчётов', 'Ozod aka sklad Ikar', 'Продажи (1)', 'Оплаты (1)', 'Сальдо на начало периода', 'Корректировка', 'Наша задолженность перед клиентом:', 'Итого к оплате:', 'Печать', 'Excel']) {
+    for (const label of ['Акт сверки взаиморасчётов', 'Ozod aka sklad Ikar', 'Продажи (2)', 'Оплаты (2)', 'UZS', 'USD', 'Сальдо на начало периода', 'Корректировка', 'Наша задолженность перед клиентом:', 'Итого к оплате:', 'Печать', 'Excel']) {
         assert.ok(html.includes(label), label)
     }
     assert.ok(!html.includes('ИНН') && !html.includes('ОКЭД'))
+    assert.ok(!html.includes('reconciliation-currency'))
     assert.ok(!html.includes('PDF') && !html.includes('pi-file-pdf'))
     assert.ok(html.includes('Адрес: Бухара'))
     assert.equal(state.tabs.value.length, 3)
@@ -103,6 +118,11 @@ try {
         const withoutDetails = await renderToString(mount())
         assert.ok(!withoutDetails.includes('ИНН:') && !withoutDetails.includes('Адрес:'))
     }
+    fixture.rows = []
+    fixture.summaries = []
+    const noHistory = await renderToString(mount())
+    assert.ok(noHistory.includes('За выбранный период операций нет.'))
+    assert.deepEqual(state.totals.value, [])
     console.log('Rendering, filters, balances, generation, all exports and failures passed')
 } finally {
     await server.close()

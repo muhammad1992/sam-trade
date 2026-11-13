@@ -20,7 +20,6 @@
     @php
         $number = fn ($value) => number_format($value, 2, ',', ' ');
         $date = fn ($value) => \Carbon\Carbon::parse($value)->format('d.m.Y');
-        $summary = $report['summary'];
     @endphp
     <h1>Акт сверки взаиморасчётов</h1>
     <p><strong>Клиент:</strong> {{ $report['customer']['name'] }}</p>
@@ -28,27 +27,29 @@
         <p><strong>Адрес:</strong> {{ $report['customer']['address'] }}</p>
     @endif
     <p><strong>Период:</strong> {{ $date($report['start']) }} — {{ $date($report['end']) }}</p>
-    <p><strong>Валюта:</strong> {{ $report['currency']['code'] }}</p>
     <table>
         <thead>
-            <tr><th>№</th><th>Дата</th><th>Тип операции</th><th>Документ</th><th>Описание</th><th class="amount">Сумма</th><th class="amount">Баланс</th></tr>
+            <tr><th>№</th><th>Дата</th><th>Тип операции</th><th>Документ</th><th>Описание</th><th>Валюта</th><th class="amount">Сумма</th><th class="amount">Баланс</th></tr>
         </thead>
         <tbody>
             @foreach($report['rows'] as $row)
                 <tr>
                     <td>{{ $loop->iteration }}</td><td>{{ $date($row['date']) }}</td><td>{{ $row['label'] }}</td>
-                    <td>{{ $row['document'] }}</td><td>{{ $row['description'] }}</td>
+                    <td>{{ $row['document'] }}</td><td>{{ $row['description'] }}</td><td>{{ $row['currency_code'] }}</td>
                     <td class="amount">{{ $row['amount'] === null ? '—' : $number($row['amount']) }}</td>
                     <td class="amount">{{ $number($row['balance']) }}</td>
                 </tr>
             @endforeach
         </tbody>
     </table>
-    <p>Дебет за период: <strong>{{ $number($summary['debit']) }}</strong> / Кредит за период: <strong>{{ $number($summary['credit']) }}</strong></p>
-    <p class="summary">Сальдо на {{ $date($report['end']) }}: {{ $number($summary['closing']) }} {{ $report['currency']['code'] }}</p>
-    <p>Задолженность клиента перед нами: {{ $number($summary['customer_debt']) }} {{ $report['currency']['code'] }}</p>
-    <p>Наша задолженность перед клиентом: {{ $number($summary['our_debt']) }} {{ $report['currency']['code'] }}</p>
-    <p class="summary">Итого к оплате: {{ $number($summary['customer_debt']) }} {{ $report['currency']['code'] }}</p>
+    @foreach($report['summaries'] as $summary)
+        <h2>{{ $summary['currency']['code'] }}</h2>
+        <p>Дебет за период: <strong>{{ $number($summary['debit']) }}</strong> / Кредит за период: <strong>{{ $number($summary['credit']) }}</strong></p>
+        <p class="summary">Сальдо на {{ $date($report['end']) }}: {{ $number($summary['closing']) }} {{ $summary['currency']['code'] }}</p>
+        <p>Задолженность клиента перед нами: {{ $number($summary['customer_debt']) }} {{ $summary['currency']['code'] }}</p>
+        <p>Наша задолженность перед клиентом: {{ $number($summary['our_debt']) }} {{ $summary['currency']['code'] }}</p>
+        <p class="summary">Итого к оплате: {{ $number($summary['customer_debt']) }} {{ $summary['currency']['code'] }}</p>
+    @endforeach
     <p class="signatures">От нас: ____________________ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; От клиента: ____________________</p>
 </body>
 </html>

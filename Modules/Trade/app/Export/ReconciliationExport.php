@@ -20,22 +20,23 @@ class ReconciliationExport extends DefaultValueBinder implements FromArray, Shou
             ['Акт сверки взаиморасчётов'],
             ['Клиент', $this->report['customer']['name']],
             ['Период', $this->report['start'], $this->report['end']],
-            ['Валюта', $this->report['currency']['code']],
-            ['№', 'Дата', 'Тип операции', 'Документ', 'Описание', 'Сумма', 'Баланс'],
+            ['№', 'Дата', 'Тип операции', 'Документ', 'Описание', 'Сумма', 'Баланс', 'Валюта'],
         ];
     }
 
     public function array(): array
     {
         $rows = collect($this->report['rows'])->map(fn (array $row, int $index): array => [
-            $index + 1, $row['date'], $row['label'], $row['document'], $row['description'], $row['amount'], $row['balance'],
+            $index + 1, $row['date'], $row['label'], $row['document'], $row['description'], $row['amount'], $row['balance'], $row['currency_code'],
         ])->all();
-        $summary = $this->report['summary'];
-        $rows[] = ['', '', '', '', 'Дебет за период', $summary['debit']];
-        $rows[] = ['', '', '', '', 'Кредит за период', $summary['credit']];
-        $rows[] = ['', '', '', '', 'Сальдо на конец периода', '', $summary['closing']];
-        $rows[] = ['', '', '', '', 'Задолженность клиента перед нами', '', $summary['customer_debt']];
-        $rows[] = ['', '', '', '', 'Наша задолженность перед клиентом', '', $summary['our_debt']];
+        foreach ($this->report['summaries'] as $summary) {
+            $code = $summary['currency']['code'];
+            $rows[] = ['', '', '', '', 'Дебет за период', $summary['debit'], '', $code];
+            $rows[] = ['', '', '', '', 'Кредит за период', $summary['credit'], '', $code];
+            $rows[] = ['', '', '', '', 'Сальдо на конец периода', '', $summary['closing'], $code];
+            $rows[] = ['', '', '', '', 'Задолженность клиента перед нами', '', $summary['customer_debt'], $code];
+            $rows[] = ['', '', '', '', 'Наша задолженность перед клиентом', '', $summary['our_debt'], $code];
+        }
 
         return $rows;
     }

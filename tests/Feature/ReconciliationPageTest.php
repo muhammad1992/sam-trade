@@ -30,7 +30,7 @@ beforeEach(function () {
         $currency->save();
     }
     $this->customer = Customer::query()->create(['name' => 'Ozod aka sklad Ikar', 'address' => 'Бухара, ул. Навои, 10']);
-    $this->filters = ['customer_id' => $this->customer->id, 'currency_id' => Currency::UZS_ID, 'start' => '2026-09-01', 'end' => '2026-09-30'];
+    $this->filters = ['customer_id' => $this->customer->id, 'start' => '2026-09-01', 'end' => '2026-09-30'];
     $this->ledger = fn (array $attributes = []) => DebtLedger::withoutEvents(fn () => DebtLedger::query()->create(array_merge([
         'customer_id' => $this->customer->id,
         'currency_id' => Currency::UZS_ID,
@@ -50,7 +50,7 @@ it('registers the Mingle reconciliation page in Finance', function () {
     expect(app(ReconciliationApp::class)->mingleData()['customers']->pluck('id')->all())->toBe([$this->customer->id]);
 });
 
-it('calculates chronological opening, turnover and closing balances for one client and currency', function () {
+it('calculates chronological balances independently for every customer currency', function () {
     ($this->ledger)(['date' => '2026-08-31', 'amount' => 920000000, 'is_opening_balance' => true, 'reference_type' => 'opening']);
     ($this->ledger)(['date' => '2026-09-30', 'type' => 'credit', 'amount' => 48275000, 'reference_type' => 'payment']);
     ($this->ledger)(['date' => '2026-09-01']);
@@ -63,9 +63,11 @@ it('calculates chronological opening, turnover and closing balances for one clie
 
     $report = app(ReconciliationApp::class)->generate($this->filters);
 
-    expect($report['rows'])->toHaveCount(5)
-        ->and(array_column($report['rows'], 'balance'))->toEqual([920000000, 1160000000, 860000000, 1124000000, 1075725000])
-        ->and($report['summary'])->toEqual([
+    expect($report['rows'])->toHaveCount(7)
+        ->and(collect($report['rows'])->where('currency_id', Currency::UZS_ID)->pluck('balance')->all())->toEqual([920000000, 1160000000, 860000000, 1124000000, 1075725000])
+        ->and(collect($report['rows'])->where('currency_id', Currency::USD_ID)->pluck('balance')->all())->toEqual([0, 888])
+        ->and($report['summaries'][1]['closing'])->toEqual(888)
+        ->and(collect($report['summaries'][0])->except('currency')->all())->toEqual([
             'opening' => 920000000, 'sales' => 504000000, 'payments' => 348275000,
             'debit' => 504000000, 'credit' => 348275000, 'closing' => 1075725000,
             'customer_debt' => 1075725000, 'our_debt' => 0,
@@ -81,25 +83,61 @@ it('preserves same-day order and includes adjustments, opening entries and chang
     $report = app(ReconciliationApp::class)->generate($this->filters);
 
     expect(array_column($report['rows'], 'balance'))->toEqual([0, 0.1, 0.3, 0.6, -0.4])
-        ->and($report['summary']['sales'])->toEqual(0)
-        ->and($report['summary']['payments'])->toEqual(1)
-        ->and($report['summary']['our_debt'])->toEqual(0.4)
-        ->and($report['summary']['customer_debt'])->toEqual(0);
+        ->and($report['summaries'][0]['sales'])->toEqual(0)
+        ->and($report['summaries'][0]['payments'])->toEqual(1)
+        ->and($report['summaries'][0]['our_debt'])->toEqual(0.4)
+        ->and($report['summaries'][0]['customer_debt'])->toEqual(0);
 });
 
 it('carries a historical prepayment through an empty period', function () {
     ($this->ledger)(['date' => '2026-08-01', 'amount' => 150, 'type' => 'credit', 'reference_type' => 'payment']);
     $report = app(ReconciliationApp::class)->generate($this->filters);
     expect($report['rows'])->toHaveCount(1)
-        ->and($report['summary']['opening'])->toEqual(-150)
-        ->and($report['summary']['closing'])->toEqual(-150)
-        ->and($report['summary']['debit'])->toEqual(0)
-        ->and($report['summary']['our_debt'])->toEqual(150);
+        ->and($report['summaries'][0]['opening'])->toEqual(-150)
+        ->and($report['summaries'][0]['closing'])->toEqual(-150)
+        ->and($report['summaries'][0]['debit'])->toEqual(0)
+        ->and($report['summaries'][0]['our_debt'])->toEqual(150);
 });
 
-it('returns zero balances for a customer without history', function () {
+it('keeps historical balances and prepayments separate across currencies in all exports', function () {
+    ($this->ledger)(['date' => '2026-08-31', 'amount' => 100]);
+    ($this->ledger)(['date' => '2026-08-31', 'currency_id' => Currency::USD_ID, 'type' => 'credit', 'amount' => 50, 'reference_type' => 'payment']);
+    ($this->ledger)(['amount' => 40]);
+    ($this->ledger)(['date' => '2026-09-30', 'amount' => 20, 'type' => 'credit', 'reference_type' => 'payment']);
+
     $report = app(ReconciliationApp::class)->generate($this->filters);
-    expect($report['rows'])->toHaveCount(1)->and($report['summary']['closing'])->toEqual(0);
+    $summaries = collect($report['summaries'])->keyBy('currency.id');
+
+    expect($summaries[Currency::UZS_ID]['closing'])->toEqual(120)
+        ->and($summaries[Currency::UZS_ID]['customer_debt'])->toEqual(120)
+        ->and($summaries[Currency::USD_ID]['closing'])->toEqual(-50)
+        ->and($summaries[Currency::USD_ID]['our_debt'])->toEqual(50)
+        ->and($summaries[Currency::USD_ID]['customer_debt'])->toEqual(0);
+
+    $rows = (new ReconciliationExport($report))->array();
+    expect($rows[0][7])->toBe('UZS')
+        ->and($rows[1][7])->toBe('USD')
+        ->and(collect($rows)->filter(fn (array $row): bool => $row[4] === 'Сальдо на конец периода')->map(fn (array $row): array => [$row[6], $row[7]])->values()->all())
+        ->toEqual([[120, 'UZS'], [-50, 'USD']])
+        ->and(app(ReconciliationApp::class)->printReport($this->filters))
+        ->toContain('120,00 UZS', '-50,00 USD', '50,00 USD');
+});
+
+it('does not include currencies belonging only to future operations or another client', function () {
+    ($this->ledger)(['amount' => 100]);
+    ($this->ledger)(['date' => '2026-10-01', 'currency_id' => Currency::USD_ID]);
+    $other = Customer::query()->create(['name' => 'Other']);
+    ($this->ledger)(['customer_id' => $other->id, 'currency_id' => Currency::USD_ID]);
+
+    $report = app(ReconciliationApp::class)->generate($this->filters);
+
+    expect(array_column($report['rows'], 'currency_code'))->toBe(['UZS', 'UZS'])
+        ->and($report['summaries'])->toHaveCount(1);
+});
+
+it('returns an empty report for a customer without history', function () {
+    $report = app(ReconciliationApp::class)->generate($this->filters);
+    expect($report['rows'])->toBeEmpty()->and($report['summaries'])->toBeEmpty();
 });
 
 it('includes available customer INNs and address in the reconciliation card data', function () {
@@ -180,7 +218,7 @@ it('validates filters for generating and every export', function (string $method
 })->with(['generate', 'exportExcel', 'printReport'])->with([
     'missing client' => [['customer_id' => null], 'customer_id'],
     'unknown client' => [['customer_id' => 999999], 'customer_id'],
-    'unknown currency' => [['currency_id' => 999999], 'currency_id'],
+    'missing end date' => [['end' => null], 'end'],
     'invalid date' => [['start' => '2026-02-30'], 'start'],
     'reversed period' => [['end' => '2026-08-31'], 'end'],
 ]);
