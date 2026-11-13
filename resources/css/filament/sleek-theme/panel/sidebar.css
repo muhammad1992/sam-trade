@@ -1,0 +1,106 @@
+.fi-tenant-menu-trigger {
+    @apply px-4 rounded-full;
+}
+
+.fi-sidebar-open .fi-sidebar-item .fi-sidebar-item-btn {
+    @apply px-4 rounded-full;
+}
+
+/* Prevent Sidebar Menu Items from bleeding wide across the screen */
+.fi-sidebar-item {
+    position: relative;
+    max-width: 100%;
+}
+
+.fi-sidebar-item .fi-sidebar-item-btn {
+    max-width: 100%;
+    width: 100%;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    @apply transition-all duration-300 rounded-full shadow-sm bg-primary-600 dark:bg-primary-500;
+}
+
+.fi-sidebar-item.fi-active .fi-sidebar-item-grouped-border-part {
+    @apply transition-all duration-300 bg-gray-50 dark:bg-gray-800;
+}
+
+/* Ensure Active items have high contrast pure white text and icon in both light & dark mode */
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label,
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-icon,
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn svg {
+    color: #ffffff !important;
+    font-weight: 600;
+}
+
+.fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-btn {
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 9999px !important;
+}
+
+.fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-btn:hover,
+.fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn {
+    background-color: var(--color-gray-100, #f3f4f6);
+    border-radius: 9999px !important;
+}
+
+.dark .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-btn:hover,
+.dark .fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn,
+html.dark .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-btn:hover,
+html.dark .fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn,
+body.dark .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-btn:hover,
+body.dark .fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    border-radius: 9999px !important;
+}
+
+.fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn .fi-sidebar-item-label {
+    color: #111827;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dark .fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn .fi-sidebar-item-label,
+html.dark .fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn .fi-sidebar-item-label,
+body.dark .fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn .fi-sidebar-item-label {
+    color: #ffffff !important;
+}
+
+.fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn .fi-icon,
+.fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn svg {
+    color: #374151;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dark .fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn .fi-icon,
+.dark .fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn svg,
+html.dark .fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn .fi-icon,
+html.dark .fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn svg,
+body.dark .fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn .fi-icon,
+body.dark .fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn svg {
+    color: #f1f5f9 !important;
+}
+
+.fi-sidebar-item:hover.fi-active > .fi-sidebar-item-btn {
+    @apply bg-primary-500 dark:bg-primary-600;
+}
+
+.fi-sidebar-item:hover.fi-active .fi-sidebar-item-grouped-border-part {
+    @apply transition-all duration-300 bg-gray-50 dark:bg-gray-800;
+}
+
+.fi-sidebar-item:hover.fi-active > .fi-sidebar-item-btn,
+.fi-sidebar-item:hover.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label,
+.fi-sidebar-item:hover.fi-active > .fi-sidebar-item-btn .fi-icon,
+.fi-sidebar-item:hover.fi-active > .fi-sidebar-item-btn svg {
+    color: #ffffff !important;
+    font-weight: 600;
+}
+
+.fi-sidebar-item .fi-sidebar-item-badge-ctn .fi-badge {
+    @apply text-white rounded-full bg-primary-600 dark:bg-primary-500;
+}
+
+.fi-sidebar-item.fi-active .fi-sidebar-item-badge-ctn .fi-badge {
+    @apply bg-primary-50 text-primary-900;
+}

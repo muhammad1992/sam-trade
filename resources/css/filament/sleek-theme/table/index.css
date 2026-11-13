@@ -1,0 +1,55 @@
+.fi-ta{
+    @apply bg-gray-50 dark:bg-gray-800 rounded-2xl;
+}
+.fi-ta-ctn {
+    @apply bg-white dark:bg-gray-800 rounded-[calc(var(--radius-2xl)-var(--spacing))]  border border-gray-300 dark:border-gray-700 ring-0 shadow-none
+}
+
+.fi-ta-ctn .fi-ta-header-toolbar,
+.fi-ta-ctn .fi-ta-header-ctn,
+.fi-ta-ctn .fi-ta-content-ctn {
+    border-top: 0 !important;
+    border-top-width: 0 !important;
+}
+
+.fi-ta-table thead th,
+.fi-ta-table thead .fi-ta-header-cell,
+.fi-ta-table thead .fi-ta-actions-header-cell,
+.fi-ta-table thead .fi-ta-empty-header-cell {
+    border-top: 0 !important;
+    border-top-width: 0 !important;
+}
+
+.fi-ta-header-ctn,
+.fi-ta-header-toolbar {
+    position: relative;
+    z-index: 25;
+}
+
+.fi-ta-header-ctn:has([aria-expanded="true"]),
+.fi-ta-header-toolbar:has([aria-expanded="true"]),
+.fi-ta-header-ctn:has(.fi-dropdown-open),
+.fi-ta-header-toolbar:has(.fi-dropdown-open),
+.fi-ta-header-ctn:has(.fi-dropdown-panel:not([style*="display: none"]):not([hidden])),
+.fi-ta-header-toolbar:has(.fi-dropdown-panel:not([style*="display: none"]):not([hidden])) {
+    position: relative;
+    z-index: 40;
+}
+
+.fi-dropdown .fi-icon-btn-badge-ctn {
+    @apply dark:bg-gray-800;
+}
+
+.fi-ta-selection-indicator {
+    @apply border-b border-gray-200 dark:border-gray-700 bg-gray-50/80 dark:bg-gray-800/80 transition-colors;
+}
+
+.fi-ta-group-header-row > td {
+    @apply bg-gray-50/80 dark:bg-gray-800/80 transition-colors;
+}
+
+/* Table Column Layout Panels */
+.fi-ta-panel {
+    @apply rounded-2xl border border-gray-300 dark:border-gray-700 shadow-none ring-0 bg-gray-50/80 dark:bg-gray-800/80;
+}
+

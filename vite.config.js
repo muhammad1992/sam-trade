@@ -21,7 +21,8 @@ async function getConfig() {
 
     const paths = [
         'resources/css/app.css',
-        'resources/css/filament/theme.css',
+        // 'resources/css/filament/theme.css',
+        'resources/css/filament/sleek-theme/theme.css',
         'resources/js/app.js',
         ...mingles,
     ];

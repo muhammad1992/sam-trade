@@ -1,0 +1,84 @@
+.fi-body {
+    @apply bg-white dark:bg-gray-800;
+}
+
+.fi-simple-main-ctn:not(:has(.custom-auth-wrapper)) {
+    @apply bg-gray-100 dark:bg-gray-900;
+}
+
+.fi-simple-main:not(:has(.custom-auth-wrapper)) {
+    @apply ring-0 shadow-none bg-gray-50 dark:bg-gray-800 rounded-2xl p-6 border border-gray-300 dark:border-gray-700 relative before:absolute before:inset-1 before:rounded-[calc(var(--radius-2xl)-var(--spacing))] before:border before:bg-white dark:before:bg-gray-800 before:border-gray-300 dark:before:border-gray-700;
+}
+
+.fi-simple-page-content:not(:has(.custom-auth-wrapper)) {
+    @apply relative z-10;
+}
+
+/* Auth Enhancer Plugins Isolation */
+.fi-simple-main-ctn:has(.custom-auth-wrapper),
+.fi-simple-main:has(.custom-auth-wrapper) {
+    @apply bg-transparent border-0 p-0 shadow-none ring-0 before:hidden;
+}
+
+/* Main Layout Container */
+.fi-main-ctn {
+    @apply bg-gray-100 dark:bg-gray-900 h-[calc(100vh-4rem)] border-s border-t lg:rounded-ss-4xl border-gray-300 dark:border-gray-700 overflow-y-auto justify-between relative;
+}
+
+/* Ensure container pops above sidebar when a modal is active */
+.fi-main-ctn:has(.fi-modal-open) {
+    z-index: 50;
+}
+
+.fi-body.fi-body-has-sidebar-fully-collapsible-on-desktop .fi-main-ctn:not(.fi-main-ctn-sidebar-open) {
+    @apply rounded-ss-none;
+}
+
+.fi-body:not(.fi-body-has-topbar) .fi-main-ctn,
+.fi-body.fi-body-has-top-navigation .fi-main-ctn {
+    @apply rounded-ss-none;
+}
+
+.fi-main {
+    @apply block min-h-auto h-auto;
+}
+
+/* Universal Pill Badges */
+.fi-badge {
+    @apply rounded-full;
+}
+
+/* Modern Rounded Buttons & Button Groups */
+.fi-btn {
+    @apply rounded-xl;
+}
+
+.fi-btn-group {
+    @apply rounded-xl;
+
+    & > .fi-btn {
+        @apply rounded-none;
+
+        &:nth-child(1 of .fi-btn) {
+            @apply rounded-s-xl;
+        }
+
+        &:nth-last-child(1 of .fi-btn) {
+            @apply rounded-e-xl;
+        }
+    }
+}
+
+/* Toggle Buttons (Segmented Controls) */
+.fi-fo-toggle-buttons.fi-btn-group {
+    @apply rounded-xl;
+}
+
+.fi-fo-toggle-buttons:not(.fi-btn-group) .fi-btn {
+    @apply rounded-xl;
+}
+
+/* Tooltip Modern Rounded Finish */
+.tippy-box {
+    @apply rounded-xl font-medium;
+}

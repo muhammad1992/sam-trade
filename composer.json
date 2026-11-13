@@ -30,6 +30,7 @@
         "filament/filament": "^4.0",
         "filament/forms": "^4.0",
         "filament/spatie-laravel-media-library-plugin": "^4.0",
+        "hansenmakangiras/filament-sleek-theme": "*",
         "ijpatricio/mingle": "v0.0.22",
         "kirschbaum-development/eloquent-power-joins": "^4.2",
         "laravel/framework": "^12.0",

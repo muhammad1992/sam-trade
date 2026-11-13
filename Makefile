@@ -276,12 +276,12 @@ deploy:
 	@/usr/bin/php8.4 artisan view:cache
 	@/usr/bin/php8.4 artisan event:cache
 	@/usr/bin/php8.4 artisan filament:optimize
-	@/usr/bin/php8.4 artisan shield:generate --all --panel=trade --option=policies_and_permissions
+	@/usr/bin/php8.4 artisan shield:generate --all --panel=trade --option=policies_and_permissions --no-interaction
 #	@/usr/bin/php8.4 artisan opcache:clear
 	@/usr/bin/php8.4 artisan octane:reload
 	@/usr/bin/php8.4 artisan queue:restart
 	@/usr/bin/php8.4 artisan horizon:terminate
-	@npm install
+	@npm ci --include=dev
 	@npm run build
 	@#/usr/bin/php8.4 artisan lighthouse:cache
 #	@/usr/bin/php8.4 artisan horizon:terminate
@@ -298,9 +298,9 @@ deploy-dev:
 	@/usr/bin/php8.4 artisan db:seed --force
 	@/usr/bin/php8.4 artisan optimize:clear
 	@/usr/bin/php8.4 artisan filament:optimize-clear
-	@/usr/bin/php8.4 artisan shield:generate --all --panel=repair
+	@/usr/bin/php8.4 artisan shield:generate --all --panel=repair --option=permissions --no-interaction
 #	@/usr/bin/php8.4 artisan horizon:terminate
-	@npm install
+	@npm ci --include=dev
 	@npm run build
 	@chmod -R o+rw bootstrap/cache storage
 	@sudo service php8.4-fpm restart
