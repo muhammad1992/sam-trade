@@ -182,19 +182,15 @@ async function exportDebtors() {
 
 <style scoped>
 .debtors-page { --p-button-border-radius: .5rem; --p-inputtext-border-radius: .5rem; --p-select-border-radius: .5rem; }
-.summary-card { display: flex; align-items: flex-start; gap: .9rem; padding: 1.15rem; border: 1px solid #e7edf6; border-radius: .8rem; box-shadow: 0 3px 8px #182b4b05; }
+.summary-card { display: flex; align-items: flex-start; gap: .9rem; padding: 1.15rem; background: #ffffff; border: 1px solid #cbd5e1; border-radius: .8rem; box-shadow: 0 1px 3px rgb(15 23 42 / 6%), 0 4px 12px rgb(15 23 42 / 4%); }
 .summary-card h2 { font-size: .75rem; font-weight: 500; color: #475569; }
 .summary-icon { display: grid; place-items: center; flex-shrink: 0; width: 2.65rem; height: 2.65rem; border-radius: .7rem; font-size: 1.3rem; }
 .summary-value { color: #0f172a; font-size: 1.25rem; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.3; }
 .summary-value span { font-size: .75rem; font-weight: 600; }
 .summary-detail { font-size: .75rem; color: #64748b; }
-.summary-blue { background: linear-gradient(120deg, #f8fbff, #edf4ff); }
 .summary-blue .summary-icon { color: #2563eb; background: #dbeafe; }
-.summary-purple { background: linear-gradient(120deg, #fdfcff, #f5f1ff); }
 .summary-purple .summary-icon { color: #7c3aed; background: #ede3ff; }
-.summary-amber { background: linear-gradient(120deg, #fffdf8, #fffaed); }
 .summary-amber .summary-icon { color: #d97706; background: #fef3c7; }
-.summary-green { background: linear-gradient(120deg, #f6fdfa, #eafbf3); }
 .summary-green .summary-icon { color: #16a34a; background: #d3f5e1; }
 .debtors-table :deep(.p-datatable-thead > tr > th) { background: #f1f4f9; color: #475569; padding: .8rem .9rem; font-size: .75rem; font-weight: 600; border: 0; white-space: nowrap; }
 .debtors-table :deep(.p-datatable-tbody > tr > td) { padding: .55rem .9rem; border-color: #eef1f6; font-size: .8rem; }
@@ -205,7 +201,7 @@ async function exportDebtors() {
 .debtors-table :deep(.p-paginator-page), .debtors-table :deep(.p-paginator-prev), .debtors-table :deep(.p-paginator-next) { border-radius: .45rem; min-width: 2rem; height: 2rem; }
 .debtors-table :deep(.p-paginator-page-selected) { color: var(--p-primary-contrast-color); background: var(--p-primary-color); }
 .debtors-table :deep(.p-button-sm) { font-size: .75rem; padding: .3rem .5rem; }
-.dark .summary-card { background: #182235; border-color: #334155; }
+.dark .summary-card { background: #1e293b; border-color: #475569; box-shadow: 0 1px 3px rgb(0 0 0 / 18%), 0 4px 12px rgb(0 0 0 / 12%); }
 .dark .summary-card h2, .dark .summary-detail { color: #94a3b8; }
 .dark .summary-value { color: #f1f5f9; }
 .dark .debtors-table :deep(.p-datatable-thead > tr > th), .dark .debtors-table :deep(.p-datatable-tfoot > tr > td) { background: #1e293b; color: #cbd5e1; border-color: #334155; }

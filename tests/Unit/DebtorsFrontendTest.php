@@ -28,6 +28,10 @@ try {
     app.use(PrimeVue)
     app.use(ToastService)
     const html = await renderToString(app)
+    assert.equal((html.match(/<article\b/g) || []).length, 4)
+    for (const label of ['Общая задолженность', 'Количество должников', 'Заказы без клиента', 'Получено за месяц']) {
+        assert.ok(html.includes(label))
+    }
     assert.ok(html.includes('Alpha') && html.includes('Долг (UZS)') && html.includes('Итого:'))
     assert.ok(html.includes('Дата долга') && html.includes('Период долга'))
     assert.ok(!html.includes('Первый долг') && !html.includes('первого долга'))
