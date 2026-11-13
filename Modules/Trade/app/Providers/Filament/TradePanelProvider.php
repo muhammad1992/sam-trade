@@ -121,13 +121,13 @@ class TradePanelProvider extends PanelProvider
                 FilamentSleekTheme::make()
                     ->primaryColor(Color::Blue)
                     ->grayColor(Color::Slate)
-                    ->radius('subtle')
                     ->sidebarContrast()
 //                    ->topbarContrast()
 //                    ->compact()
 //                    ->glass()
 //                    ->oled()
-                    ->accentGlow(),
+//                    ->accentGlow()
+                    ->radius('subtle'),
                 //                ModulesPlugin::make(),
                 TradePlugin::make(),
                 CashPlugin::make(),
