@@ -6,6 +6,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Forms\Components\Select;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
@@ -70,10 +71,10 @@ class DeviceTable
             ->filters([
                 SelectFilter::make('model_id')
                     ->label('Товар')
-                    ->relationship('model', 'name')
+                    ->options(fn (): array => Good::query()->orderBy('name')->pluck('name', 'id')->all())
                     ->searchable()
                     ->optionsLimit(fn (): int => max(1, Good::query()->count()))
-                    ->preload(),
+                    ->modifyFormFieldUsing(fn (Select $field): Select => $field->dynamicOptions(false)),
 
                 SelectFilter::make('status')
                     ->label('Статус')

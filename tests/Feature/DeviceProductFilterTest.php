@@ -32,7 +32,14 @@ it('shows every product when opening the device product filter', function () {
     $select = $component->instance()->getTableFiltersForm()->getComponentByStatePath('model_id.value');
 
     expect(array_keys($select->getOptions()))->toEqualCanonicalizing($goods->modelKeys())
-        ->and($select->getOptionsLimit())->toBeGreaterThanOrEqual($goods->count());
+        ->and($select->getOptionsLimit())->toBeGreaterThanOrEqual($goods->count())
+        ->and($select->hasDynamicOptions())->toBeFalse()
+        ->and($select->hasDynamicSearchResults())->toBeFalse();
+
+    $options = $select->getOptionsForJs();
+
+    expect(array_column($options, 'value'))->toBe(array_map('strval', $goods->modelKeys()))
+        ->and(array_column($options, 'label'))->toBe($goods->pluck('name')->all());
 
     $component->filterTable('model_id', $goods->last()->id)
         ->assertCanSeeTableRecords([$device])
