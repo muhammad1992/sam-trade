@@ -118,9 +118,10 @@ class TradePanelProvider extends PanelProvider
                     ->grayColor(Color::Slate)
                     ->radius('subtle')
                     ->sidebarContrast()
+//                    ->topbarContrast()
 //                    ->compact()
 //                    ->glass()
-//                    ->topbarContrast()
+//                    ->oled()
                     ->accentGlow(),
                 //                ModulesPlugin::make(),
                 TradePlugin::make(),
