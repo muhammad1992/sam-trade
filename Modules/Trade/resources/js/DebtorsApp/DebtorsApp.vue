@@ -188,7 +188,7 @@ async function exportDebtors() {
 .summary-value { color: #0f172a; font-size: 1.25rem; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.3; }
 .summary-value span { font-size: .75rem; font-weight: 600; }
 .summary-usd { font-size: 1.125rem; font-weight: 650; color: #334155; }
-.summary-value .summary-conjunction { font-size: .75rem; font-weight: 400; color: #94a3b8; }
+.summary-value .summary-conjunction { font-size: 1rem; font-weight: 400; color: #94a3b8; }
 .summary-usd .summary-currency { font-size: .8125rem; color: #64748b; }
 .summary-detail { font-size: .75rem; color: #64748b; }
 .summary-blue { background: linear-gradient(120deg, #f8fbff, #edf4ff); }
