@@ -87,6 +87,13 @@ it('preserves same-day order and includes adjustments, opening entries and chang
         ->and($report['summaries'][0]['payments'])->toEqual(1)
         ->and($report['summaries'][0]['our_debt'])->toEqual(0.4)
         ->and($report['summaries'][0]['customer_debt'])->toEqual(0);
+
+    $exportRows = collect((new ReconciliationExport($report))->array());
+    expect($exportRows->first(fn (array $row): bool => $row[4] === 'Сумма продаж')[5])->toEqual(0)
+        ->and($exportRows->first(fn (array $row): bool => $row[4] === 'Сумма оплат')[5])->toEqual(1)
+        ->and(app(ReconciliationApp::class)->printReport($this->filters))
+        ->toContain('Сумма продаж: <strong>0,00</strong>', 'Сумма оплат: <strong>1,00</strong>')
+        ->not->toContain('Дебет', 'Кредит');
 });
 
 it('carries a historical prepayment through an empty period', function () {

@@ -31,8 +31,8 @@ class ReconciliationExport extends DefaultValueBinder implements FromArray, Shou
         ])->all();
         foreach ($this->report['summaries'] as $summary) {
             $code = $summary['currency']['code'];
-            $rows[] = ['', '', '', '', 'Дебет за период', $summary['debit'], '', $code];
-            $rows[] = ['', '', '', '', 'Кредит за период', $summary['credit'], '', $code];
+            $rows[] = ['', '', '', '', 'Сумма продаж', $summary['sales'], '', $code];
+            $rows[] = ['', '', '', '', 'Сумма оплат', $summary['payments'], '', $code];
             $rows[] = ['', '', '', '', 'Сальдо на конец периода', '', $summary['closing'], $code];
             $rows[] = ['', '', '', '', 'Задолженность клиента перед нами', '', $summary['customer_debt'], $code];
             $rows[] = ['', '', '', '', 'Наша задолженность перед клиентом', '', $summary['our_debt'], $code];

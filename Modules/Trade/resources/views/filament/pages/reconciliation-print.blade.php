@@ -44,7 +44,7 @@
     </table>
     @foreach($report['summaries'] as $summary)
         <h2>{{ $summary['currency']['code'] }}</h2>
-        <p>Дебет за период: <strong>{{ $number($summary['debit']) }}</strong> / Кредит за период: <strong>{{ $number($summary['credit']) }}</strong></p>
+        <p>Сумма продаж: <strong>{{ $number($summary['sales']) }}</strong> / Сумма оплат: <strong>{{ $number($summary['payments']) }}</strong></p>
         <p class="summary">Сальдо на {{ $date($report['end']) }}: {{ $number($summary['closing']) }} {{ $summary['currency']['code'] }}</p>
         <p>Задолженность клиента перед нами: {{ $number($summary['customer_debt']) }} {{ $summary['currency']['code'] }}</p>
         <p>Наша задолженность перед клиентом: {{ $number($summary['our_debt']) }} {{ $summary['currency']['code'] }}</p>

@@ -71,15 +71,15 @@ try {
     assert.equal(state.report.value.customer.name, fixture.customer.name)
     assert.equal(state.busy.value, null)
     assert.deepEqual(state.totals.value, [
-        {currency: {id: 1, code: 'UZS'}, debit: 4000, credit: 2500},
-        {currency: {id: 2, code: 'USD'}, debit: 1000, credit: 500},
+        {currency: {id: 1, code: 'UZS'}, sales: 4000, payments: 2000},
+        {currency: {id: 2, code: 'USD'}, sales: 1000, payments: 500},
     ])
     state.activeTab.value = 'payment'
     assert.deepEqual(state.filteredRows.value.map(row => row.id), ['2', '5'])
     assert.equal(state.filteredRows.value[0].balance, 120)
     assert.deepEqual(state.totals.value, [
-        {currency: {id: 1, code: 'UZS'}, debit: 0, credit: 2000},
-        {currency: {id: 2, code: 'USD'}, debit: 0, credit: 500},
+        {currency: {id: 1, code: 'UZS'}, sales: 0, payments: 2000},
+        {currency: {id: 2, code: 'USD'}, sales: 0, payments: 500},
     ])
     assert.equal(state.filteredRows.value[1].balance, -45)
     await state.exportReport('excel')
@@ -104,6 +104,8 @@ try {
     }
     assert.ok(!html.includes('ИНН') && !html.includes('ОКЭД'))
     assert.ok(!html.includes('reconciliation-currency'))
+    assert.ok(html.includes('Сумма продаж:') && html.includes('Сумма оплат:'))
+    assert.ok(!html.includes('Дебет:') && !html.includes('Кредит:'))
     assert.ok(!html.includes('PDF') && !html.includes('pi-file-pdf'))
     assert.ok(html.includes('Адрес: Бухара'))
     assert.equal(state.tabs.value.length, 3)

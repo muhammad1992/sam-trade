@@ -35,10 +35,10 @@ const filteredRows = computed(() => (report.value?.rows || []).filter(row => act
 const totals = computed(() => (report.value?.summaries || []).map(summary => {
     const amounts = filteredRows.value.filter(row => row.currency_id === summary.currency.id).reduce((total, row) => {
         const cents = Math.round((row.amount || 0) * 100)
-        if (cents > 0) total.debit += cents
-        if (cents < 0) total.credit -= cents
+        if (row.kind === 'order') total.sales += cents
+        if (row.kind === 'payment') total.payments -= cents
         return total
-    }, {debit: 0, credit: 0})
+    }, {sales: 0, payments: 0})
     return {currency: summary.currency, ...amounts}
 }))
 const severity = kind => ({order: 'success', payment: 'info', opening: 'secondary', change: 'warn'}[kind] || 'secondary')
@@ -168,8 +168,8 @@ async function exportReport(format) {
                     <strong>{{ activeTab === 'all' ? 'Итого за период:' : 'Итого по выбранным операциям:' }}</strong>
                     <div class="flex flex-col gap-2 text-xs">
                         <div v-for="total in totals" :key="total.currency.id" class="flex flex-wrap gap-6">
-                            <span>Дебет: <strong class="text-emerald-600 dark:text-emerald-400">{{ number(total.debit / 100) }} {{ currencyLabel(total.currency.code) }}</strong></span>
-                            <span>Кредит: <strong class="text-red-500">{{ number(total.credit / 100) }} {{ currencyLabel(total.currency.code) }}</strong></span>
+                            <span>Сумма продаж: <strong class="text-emerald-600 dark:text-emerald-400">{{ number(total.sales / 100) }} {{ currencyLabel(total.currency.code) }}</strong></span>
+                            <span>Сумма оплат: <strong class="text-red-500">{{ number(total.payments / 100) }} {{ currencyLabel(total.currency.code) }}</strong></span>
                         </div>
                     </div>
                 </div>
