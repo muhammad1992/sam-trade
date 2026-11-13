@@ -188,9 +188,13 @@ async function exportDebtors() {
 .summary-value { color: #0f172a; font-size: 1.25rem; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.3; }
 .summary-value span { font-size: .75rem; font-weight: 600; }
 .summary-detail { font-size: .75rem; color: #64748b; }
+.summary-blue { background: linear-gradient(120deg, #f8fbff, #edf4ff); }
 .summary-blue .summary-icon { color: #2563eb; background: #dbeafe; }
+.summary-purple { background: linear-gradient(120deg, #fdfcff, #f5f1ff); }
 .summary-purple .summary-icon { color: #7c3aed; background: #ede3ff; }
+.summary-amber { background: linear-gradient(120deg, #fffdf8, #fffaed); }
 .summary-amber .summary-icon { color: #d97706; background: #fef3c7; }
+.summary-green { background: linear-gradient(120deg, #f6fdfa, #eafbf3); }
 .summary-green .summary-icon { color: #16a34a; background: #d3f5e1; }
 .debtors-table :deep(.p-datatable-thead > tr > th) { background: #f1f4f9; color: #475569; padding: .8rem .9rem; font-size: .75rem; font-weight: 600; border: 0; white-space: nowrap; }
 .debtors-table :deep(.p-datatable-tbody > tr > td) { padding: .55rem .9rem; border-color: #eef1f6; font-size: .8rem; }
