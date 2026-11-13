@@ -6,7 +6,6 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
-use Filament\Forms\Components\Select;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Filters\SelectFilter;
@@ -57,8 +56,8 @@ class DeviceTable
                 TextColumn::make('status')
                     ->label('Статус')
                     ->badge()
-                    ->formatStateUsing(fn (DeviceStatusEnum $state) => $state->label())
-                    ->color(fn (DeviceStatusEnum $state) => $state->color())
+                    ->formatStateUsing(fn(DeviceStatusEnum $state) => $state->label())
+                    ->color(fn(DeviceStatusEnum $state) => $state->color())
                     ->sortable(),
 
                 TextColumn::make('created_at')
@@ -71,10 +70,9 @@ class DeviceTable
             ->filters([
                 SelectFilter::make('model_id')
                     ->label('Товар')
-                    ->options(fn (): array => Good::query()->orderBy('name')->pluck('name', 'id')->all())
-                    ->searchable()
-                    ->optionsLimit(fn (): int => max(1, Good::query()->count()))
-                    ->modifyFormFieldUsing(fn (Select $field): Select => $field->dynamicOptions(false)),
+                    ->relationship('model', 'name')
+                    ->preload()
+                    ->searchable(),
 
                 SelectFilter::make('status')
                     ->label('Статус')
@@ -82,13 +80,13 @@ class DeviceTable
 
                 SelectFilter::make('container_number')
                     ->label('Контейнер')
-                    ->options(fn () => DevicePackage::query()
+                    ->options(fn() => DevicePackage::query()
                         ->whereNotNull('container_number')
                         ->distinct()
                         ->pluck('container_number', 'container_number')
                         ->toArray())
-                    ->query(fn ($query, array $data) => $data['value']
-                        ? $query->whereHas('package', fn ($q) => $q->where('container_number', $data['value']))
+                    ->query(fn($query, array $data) => $data['value']
+                        ? $query->whereHas('package', fn($q) => $q->where('container_number', $data['value']))
                         : $query)
                     ->searchable()
                     ->preload(),
@@ -102,15 +100,15 @@ class DeviceTable
                 TernaryFilter::make('has_package')
                     ->label('Коробка есть')
                     ->queries(
-                        true: fn ($query) => $query->whereNotNull('device_package_id'),
-                        false: fn ($query) => $query->whereNull('device_package_id'),
+                        true: fn($query) => $query->whereNotNull('device_package_id'),
+                        false: fn($query) => $query->whereNull('device_package_id'),
                     ),
             ], FiltersLayout::AboveContent)
             ->deferFilters(false)
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make()
-                    ->using(fn (Device $record, array $data): Device => app(DeviceManagementService::class)->update($record, $data)),
+                    ->using(fn(Device $record, array $data): Device => app(DeviceManagementService::class)->update($record, $data)),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
