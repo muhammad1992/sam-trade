@@ -1,0 +1,106 @@
+<?php
+
+use Symfony\Component\Process\Process;
+
+it('renders the reconciliation UI and handles filters, generation, exports and errors', function () {
+    $script = <<<'JS'
+import assert from 'node:assert/strict'
+import {createServer} from 'vite'
+import vue from '@vitejs/plugin-vue'
+import {createSSRApp} from 'vue'
+import {renderToString} from 'vue/server-renderer'
+import PrimeVue from 'primevue/config'
+import ToastService from 'primevue/toastservice'
+
+const server = await createServer({configFile: false, plugins: [vue()], server: {middlewareMode: true}, appType: 'custom'})
+try {
+    const {default: Component} = await server.ssrLoadModule('/Modules/Trade/resources/js/ReconciliationApp/ReconciliationApp.vue')
+    const fixture = {
+        customer: {id: 1, name: 'Ozod aka sklad Ikar', address: 'Бухара'}, currency: {id: 1, code: 'UZS'},
+        start: '2026-09-01', end: '2026-09-30',
+        rows: [
+            {id: 'opening', kind: 'opening', label: 'Остаток', date: '2026-09-01', amount: null, balance: 100, description: 'Сальдо на начало периода'},
+            {id: '1', kind: 'order', label: 'Продажа', date: '2026-09-02', amount: 40, balance: 140, document: 'Заказ № 1'},
+            {id: '2', kind: 'payment', label: 'Оплата', date: '2026-09-03', amount: -20, balance: 120, document: 'Платёж № 2'},
+            {id: '3', kind: 'adjustment', label: 'Корректировка', date: '2026-09-04', amount: -5, balance: 115},
+        ],
+        summary: {opening: 100, sales: 40, payments: 20, debit: 40, credit: 25, closing: 115, customer_debt: 115, our_debt: 0},
+    }
+    let state
+    let initialReport = null
+    const setup = Component.setup
+    Component.setup = (props, context) => {
+        state = setup(props, context)
+        state.report.value = initialReport
+        return state
+    }
+    const calls = []
+    let fail = false
+    const wire = {
+        generate: async filters => { calls.push(['generate', filters]); if (fail) throw new Error('offline'); return fixture },
+        exportExcel: async filters => { calls.push(['excel', filters]); if (fail) throw new Error('offline') },
+        exportPdf: async filters => calls.push(['pdf', filters]),
+        printReport: async filters => { calls.push(['print', filters]); return '<h1>Акт сверки</h1>' },
+    }
+    const mount = () => {
+        const app = createSSRApp(Component, {wire, mingleData: {customers: [{id: 1, name: 'Ozod aka sklad Ikar'}], currencies: [{id: 1, code: 'UZS'}, {id: 2, code: 'USD'}], defaultCurrencyId: 1, start: fixture.start, end: fixture.end}})
+        app.use(PrimeVue)
+        app.use(ToastService)
+        return app
+    }
+    const empty = await renderToString(mount())
+    assert.ok(empty.includes('Выберите клиента') && empty.includes('Сформировать'))
+    assert.equal(state.report.value, null)
+    await state.generate()
+    assert.equal(calls.length, 0)
+    state.customerId.value = 1
+    assert.ok(state.canGenerate.value)
+    state.period.value = [new Date(2026, 8, 30), null]
+    assert.ok(!state.canGenerate.value)
+    state.period.value = [new Date(2026, 8, 30), new Date(2026, 8, 1)]
+    assert.ok(!state.canGenerate.value)
+    state.period.value = [new Date(2026, 8, 1), new Date(2026, 8, 30)]
+    await state.generate()
+    assert.deepEqual(calls[0], ['generate', {customer_id: 1, currency_id: 1, start: fixture.start, end: fixture.end}])
+    assert.equal(state.report.value.customer.name, fixture.customer.name)
+    assert.equal(state.busy.value, null)
+    assert.deepEqual(state.totals.value, {debit: 4000, credit: 2500})
+    state.activeTab.value = 'payment'
+    assert.deepEqual(state.filteredRows.value.map(row => row.id), ['2'])
+    assert.equal(state.filteredRows.value[0].balance, 120)
+    assert.deepEqual(state.totals.value, {debit: 0, credit: 2000})
+    await state.exportReport('excel')
+    await state.exportReport('pdf')
+    assert.deepEqual(calls[1][1], calls[0][1])
+    assert.deepEqual(calls[2][1], calls[0][1])
+    let printed = false
+    globalThis.window = {open: () => ({document: {write: html => assert.ok(html.includes('Акт сверки')), close() {}}, focus() {}, print() { printed = true }, close() {}})}
+    await state.exportReport('print')
+    assert.equal(printed, true)
+    assert.equal(calls[3][0], 'print')
+    fail = true
+    await state.exportReport('excel')
+    assert.equal(state.busy.value, null)
+    await state.generate()
+    assert.equal(state.report.value, null)
+    assert.ok(state.error.value.includes('Не удалось'))
+    assert.equal(state.busy.value, null)
+    initialReport = fixture
+    const html = await renderToString(mount())
+    for (const label of ['Акт сверки взаиморасчётов', 'Ozod aka sklad Ikar', 'Продажи (1)', 'Оплаты (1)', 'Сальдо на начало периода', 'Корректировка', 'Наша задолженность перед клиентом:', 'Итого к оплате:', 'Печать', 'PDF', 'Excel']) {
+        assert.ok(html.includes(label), label)
+    }
+    assert.ok(!html.includes('ИНН') && !html.includes('ОКЭД'))
+    assert.equal(state.tabs.value.length, 3)
+    assert.ok(state.tabs.value.every(tab => tab.label !== 'Итоги'))
+    console.log('Rendering, filters, balances, generation, all exports and failures passed')
+} finally {
+    await server.close()
+}
+JS;
+
+    $process = new Process(['node', '--input-type=module', '-e', $script], dirname(__DIR__, 2));
+    $process->setTimeout(60);
+    $process->run();
+    expect($process->isSuccessful())->toBeTrue($process->getErrorOutput().$process->getOutput());
+});
