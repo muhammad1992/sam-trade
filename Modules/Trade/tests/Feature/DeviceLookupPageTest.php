@@ -187,10 +187,10 @@ it('compiles lookup button arguments as javascript including quoted legacy barco
     Livewire::test(DeviceLookup::class)->set('query', "VICE'123")->call('search')->assertDontSee('@js(', false);
 });
 
-it('displays unknown availability and its previous stock status in device history', function (): void {
+it('displays defective availability and its previous stock status in device history', function (): void {
     $device = Device::factory()->create(['status' => DeviceStatusEnum::InStock]);
-    app(DeviceStatusService::class)->adjust($device, DeviceStatusEnum::Unknown, $device, 'inventory-check');
+    app(DeviceStatusService::class)->adjust($device, DeviceStatusEnum::Defective, $device, 'inventory-check');
 
     Livewire::test(DeviceLookup::class)->call('open', $device->barcode)
-        ->assertSee('Неизвестно')->assertSee('На складе')->assertSee('Ручное изменение статуса');
+        ->assertSee('Брак')->assertDontSee('Неизвестно')->assertSee('На складе')->assertSee('Ручное изменение статуса');
 });

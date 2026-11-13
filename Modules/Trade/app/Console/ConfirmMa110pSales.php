@@ -11,6 +11,9 @@ use Modules\Trade\Models\Good;
 
 class ConfirmMa110pSales extends Command
 {
+    /** Only read when repairing snapshots created before this status was retired. */
+    private const int LEGACY_STATUS = 6;
+
     private const string INVENTORY_KEY = 'ma110p-inventory-2026-11-13:missing';
 
     protected $signature = 'trade:confirm-ma110p-sales {--apply : Correct the 96 audited devices to sold without adding history}';
@@ -46,12 +49,12 @@ class ConfirmMa110pSales extends Command
                 foreach ($devices as $device) {
                     $previous = $device->currentStatusOperation;
                     $this->ensure($device->model_id === 1 && $device->barcode === $device->factory_number
-                        && $device->status === DeviceStatusEnum::Unknown && $device->active_order_id === null
+                        && (int) $device->getRawOriginal('status') === self::LEGACY_STATUS && $device->active_order_id === null
                         && $device->orderItems->isEmpty() && $previous?->operation_type === 'inventory_shortage'
                         && $previous->operation_key === self::INVENTORY_KEY && $previous->cancelled_at === null
                         && $previous->source_type === $device->getMorphClass() && $previous->source_id === $device->id
                         && $previous->device_id === $device->id
-                        && $previous->after_state['status'] === DeviceStatusEnum::Unknown->value,
+                        && $previous->after_state['status'] === self::LEGACY_STATUS,
                         "Device {$device->factory_number} no longer matches the audited missing state.");
                 }
 
@@ -67,7 +70,7 @@ class ConfirmMa110pSales extends Command
                     $state = $operation->after_state;
                     $state['status'] = DeviceStatusEnum::Sold->value;
                     $operation->update(['operation_type' => 'adjustment', 'after_state' => $state]);
-                    $device->forceFill(['status' => DeviceStatusEnum::Sold])->saveQuietly();
+                    Device::query()->whereKey($device->id)->update(['status' => DeviceStatusEnum::Sold->value]);
                 }
                 $this->info('Applied: 96 devices marked sold. No history entries added.');
 

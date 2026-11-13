@@ -172,10 +172,10 @@ class ReconcileMa110pInventory extends Command
                 $this->validateSnapshot($devices, $order);
 
                 $this->table(['Factory number', 'Action'], [
-                    ...array_map(fn (string $number): array => [$number, 'Unknown: not found during inventory'], self::MISSING),
+                    ...array_map(fn (string $number): array => [$number, 'Sold: confirmed by inventory'], self::MISSING),
                     [self::SOLD, 'Sold: restore link to completed order #1147'],
                 ]);
-                $this->info('Keep in stock: 18; mark unknown: 96; restore sold: 1.');
+                $this->info('Keep in stock: 18; mark sold: 96; restore sold: 1.');
 
                 if (! $this->option('apply')) {
                     $this->info('Preview only. Use --apply to record these changes.');
@@ -186,7 +186,7 @@ class ReconcileMa110pInventory extends Command
                 /** @var Collection<string, Device> $byNumber */
                 $byNumber = $devices->keyBy('factory_number');
                 foreach (self::MISSING as $number) {
-                    $statuses->markMissing($byNumber->get($number), self::OPERATION_KEY.':missing');
+                    $statuses->recordInventorySale($byNumber->get($number), self::OPERATION_KEY.':missing');
                 }
 
                 $sold = $byNumber->get(self::SOLD);

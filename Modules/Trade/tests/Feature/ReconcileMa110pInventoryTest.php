@@ -54,7 +54,7 @@ beforeEach(function (): void {
 it('previews the fixed snapshot without writing devices or history', function (): void {
     $before = Device::query()->orderBy('id')->get()->toArray();
     $this->artisan('trade:reconcile-ma110p-inventory')
-        ->expectsOutput('Keep in stock: 18; mark unknown: 96; restore sold: 1.')
+        ->expectsOutput('Keep in stock: 18; mark sold: 96; restore sold: 1.')
         ->expectsOutput('Preview only. Use --apply to record these changes.')
         ->assertSuccessful();
 
@@ -74,7 +74,7 @@ it('reconciles the audited devices once while preserving accounting and unrelate
     $this->artisan('trade:reconcile-ma110p-inventory', ['--apply' => true])->assertSuccessful();
 
     expect(Device::query()->whereIn('factory_number', ReconcileMa110pInventory::MISSING)
-        ->where('status', DeviceStatusEnum::Unknown)->count())->toBe(96)
+        ->where('status', DeviceStatusEnum::Sold)->count())->toBe(96)
         ->and(Device::query()->whereIn('factory_number', ReconcileMa110pInventory::REMAINING)
             ->where('status', DeviceStatusEnum::InStock)->count())->toBe(18)
         ->and($this->sold->fresh()->status)->toBe(DeviceStatusEnum::Sold)
@@ -92,11 +92,11 @@ it('reconciles the audited devices once while preserving accounting and unrelate
 
     $missing = Device::query()->where('factory_number', ReconcileMa110pInventory::MISSING[0])->firstOrFail();
     $operation = $missing->currentStatusOperation;
-    expect($operation->operation_type)->toBe('inventory_shortage')
+    expect($operation->operation_type)->toBe('adjustment')
         ->and($operation->before_state['status'])->toBe(DeviceStatusEnum::InStock->value)
-        ->and($operation->after_state['status'])->toBe(DeviceStatusEnum::Unknown->value);
+        ->and($operation->after_state['status'])->toBe(DeviceStatusEnum::Sold->value);
     expect(app(DeviceHistoryService::class)->timeline($missing)
-        ->firstWhere('type', 'inventory_shortage')['label'])->toBe('Не найдено при инвентаризации');
+        ->firstWhere('type', 'adjustment')['label'])->toBe('Ручное изменение статуса');
 
     app(DeviceStatusService::class)->confirm($missing, StockConfirmation::factory()->create(), 'found-later');
     $historyCount = DeviceStatusOperation::query()->count();
@@ -124,7 +124,7 @@ it('rejects changed snapshots before writing anything', function (string $change
     $this->assertDatabaseCount('device_status_operations', 0);
 })->with(['status', 'identity', 'missing', 'sale deleted', 'sale reserved', 'sale line deleted', 'sale quantity', 'unexpected order']);
 
-it('rolls back missing statuses and reservation if completing the repair fails', function (): void {
+it('rolls back inventory sales and reservation if completing the repair fails', function (): void {
     $this->partialMock(DeviceStatusService::class, function ($mock): void {
         $mock->shouldReceive('sell')->once()->andThrow(ValidationException::withMessages(['sale' => 'Sale repair failed.']));
     });
@@ -134,7 +134,7 @@ it('rolls back missing statuses and reservation if completing the repair fails',
     $this->assertDatabaseCount('device_status_operations', 0);
 });
 
-it('preserves cancelled historical sales when marking missing devices', function (): void {
+it('preserves cancelled historical sales when reconciling inventory sales', function (): void {
     $missing = Device::query()->where('factory_number', '021260464793')->firstOrFail();
     $oldOrder = Order::withoutEvents(fn (): Order => Order::create([
         'date' => '2026-09-10', 'warehouse_id' => $this->warehouse->id, 'status' => OrderStatusesEnum::COMPLETED,
@@ -151,13 +151,13 @@ it('preserves cancelled historical sales when marking missing devices', function
     $saleBefore = $sale->fresh()->getAttributes();
 
     $this->artisan('trade:reconcile-ma110p-inventory', ['--apply' => true])->assertSuccessful();
-    expect($missing->fresh()->status)->toBe(DeviceStatusEnum::Unknown)
+    expect($missing->fresh()->status)->toBe(DeviceStatusEnum::Sold)
         ->and($sale->fresh()->getAttributes())->toBe($saleBefore);
 });
 
 it('refuses partial history instead of applying an incomplete snapshot again', function (): void {
     $missing = Device::query()->where('factory_number', ReconcileMa110pInventory::MISSING[0])->firstOrFail();
-    app(DeviceStatusService::class)->markMissing($missing, 'ma110p-inventory-2026-11-13:missing');
+    app(DeviceStatusService::class)->recordInventorySale($missing, 'ma110p-inventory-2026-11-13:missing');
     $before = Device::query()->orderBy('id')->get()->toArray();
     $historyCount = DeviceStatusOperation::query()->count();
 
@@ -167,7 +167,7 @@ it('refuses partial history instead of applying an incomplete snapshot again', f
         ->and(DeviceStatusOperation::query()->count())->toBe($historyCount);
 });
 
-it('does not let the missing operation override a live sale or a non-stock status', function (bool $linkedSale): void {
+it('does not let inventory sale reconciliation override a live sale or a non-stock status', function (bool $linkedSale): void {
     $device = $linkedSale
         ? $this->sold
         : Device::query()->where('factory_number', ReconcileMa110pInventory::MISSING[0])->firstOrFail();
@@ -176,26 +176,40 @@ it('does not let the missing operation override a live sale or a non-stock statu
     }
     $before = $device->getAttributes();
 
-    expect(fn () => app(DeviceStatusService::class)->markMissing($device, 'missing-test'))
+    expect(fn () => app(DeviceStatusService::class)->recordInventorySale($device, 'missing-test'))
         ->toThrow(ValidationException::class);
     expect($device->fresh()->getAttributes())->toBe($before);
     $this->assertDatabaseCount('device_status_operations', 0);
 })->with([true, false]);
 
+function seedRetiredMa110pStatus(): void
+{
+    $devices = Device::query()->whereIn('factory_number', ReconcileMa110pInventory::MISSING)->get();
+    foreach ($devices as $device) {
+        $operation = $device->currentStatusOperation;
+        $state = $operation->after_state;
+        $state['status'] = 6;
+        $operation->update(['operation_type' => 'inventory_shortage', 'after_state' => $state]);
+        Device::query()->whereKey($device->id)->update(['status' => 6]);
+    }
+}
+
 it('previews the correction to sold without changing existing history', function (): void {
     $this->artisan('trade:reconcile-ma110p-inventory', ['--apply' => true])->assertSuccessful();
-    $devices = Device::query()->orderBy('id')->get()->toArray();
+    seedRetiredMa110pStatus();
+    $devices = Device::query()->orderBy('id')->get()->map(fn (Device $device): array => $device->getAttributes())->all();
     $history = DeviceStatusOperation::query()->orderBy('id')->get()->toArray();
 
     $this->artisan('trade:confirm-ma110p-sales')
         ->expectsOutput('Mark sold: 96. No new history or accounting documents.')
         ->expectsOutput('Preview only. Use --apply to correct the existing records.')->assertSuccessful();
-    expect(Device::query()->orderBy('id')->get()->toArray())->toBe($devices)
+    expect(Device::query()->orderBy('id')->get()->map(fn (Device $device): array => $device->getAttributes())->all())->toBe($devices)
         ->and(DeviceStatusOperation::query()->orderBy('id')->get()->toArray())->toBe($history);
 });
 
 it('corrects the 96 statuses and existing snapshots without adding history or accounting documents', function (): void {
     $this->artisan('trade:reconcile-ma110p-inventory', ['--apply' => true])->assertSuccessful();
+    seedRetiredMa110pStatus();
     $historyIds = DeviceStatusOperation::query()->orderBy('id')->pluck('id')->all();
     $beforeStates = DeviceStatusOperation::query()->orderBy('id')->pluck('before_state', 'id')->all();
     $balances = WarehouseBalance::query()->get()->toArray();
@@ -203,7 +217,7 @@ it('corrects the 96 statuses and existing snapshots without adding history or ac
     $item = $this->item->fresh()->getAttributes();
     $originalSold = $this->sold->fresh()->getAttributes();
     $kept = Device::query()->whereIn('factory_number', ReconcileMa110pInventory::REMAINING)->orderBy('id')->get()->toArray();
-    $unrelated = Device::factory()->create(['model_id' => 1, 'status' => DeviceStatusEnum::Unknown]);
+    $unrelated = Device::factory()->create(['model_id' => 1, 'status' => DeviceStatusEnum::Pending]);
 
     $this->artisan('trade:confirm-ma110p-sales', ['--apply' => true])->assertSuccessful();
 
@@ -216,7 +230,7 @@ it('corrects the 96 statuses and existing snapshots without adding history or ac
         ->and($this->order->fresh()->getAttributes())->toBe($order)
         ->and($this->item->fresh()->getAttributes())->toBe($item)
         ->and($this->sold->fresh()->getAttributes())->toBe($originalSold)
-        ->and($unrelated->fresh()->status)->toBe(DeviceStatusEnum::Unknown)
+        ->and($unrelated->fresh()->status)->toBe(DeviceStatusEnum::Pending)
         ->and(Device::query()->whereIn('factory_number', ReconcileMa110pInventory::REMAINING)->orderBy('id')->get()->toArray())->toBe($kept);
     $this->assertDatabaseCount('orders', 1);
     $this->assertDatabaseCount('order_payments', 0);
@@ -226,7 +240,7 @@ it('corrects the 96 statuses and existing snapshots without adding history or ac
     $device = $corrected->first();
     expect($device->currentStatusOperation->operation_type)->toBe('adjustment')
         ->and($device->currentStatusOperation->after_state['status'])->toBe(DeviceStatusEnum::Sold->value);
-    $device->updateQuietly(['status' => DeviceStatusEnum::Unknown]);
+    $device->updateQuietly(['status' => DeviceStatusEnum::Pending]);
     app(DeviceStatusService::class)->rebuild($device);
     expect($device->fresh()->status)->toBe(DeviceStatusEnum::Sold);
 
@@ -242,6 +256,7 @@ it('corrects the 96 statuses and existing snapshots without adding history or ac
 
 it('rejects changed inventory before correcting sold statuses', function (string $change): void {
     $this->artisan('trade:reconcile-ma110p-inventory', ['--apply' => true])->assertSuccessful();
+    seedRetiredMa110pStatus();
     $device = Device::query()->where('factory_number', ReconcileMa110pInventory::MISSING[0])->firstOrFail();
     match ($change) {
         'status' => $device->updateQuietly(['status' => DeviceStatusEnum::InStock]),
@@ -249,26 +264,27 @@ it('rejects changed inventory before correcting sold statuses', function (string
         'history cancelled' => $device->currentStatusOperation->update(['cancelled_at' => now()]),
         'active sale' => $this->item->devices()->attach($device),
     };
-    $devices = Device::query()->orderBy('id')->get()->toArray();
+    $devices = Device::query()->orderBy('id')->get()->map(fn (Device $device): array => $device->getAttributes())->all();
     $history = DeviceStatusOperation::query()->orderBy('id')->get()->toArray();
 
     $this->artisan('trade:confirm-ma110p-sales', ['--apply' => true])->assertFailed();
-    expect(Device::query()->orderBy('id')->get()->toArray())->toBe($devices)
+    expect(Device::query()->orderBy('id')->get()->map(fn (Device $device): array => $device->getAttributes())->all())->toBe($devices)
         ->and(DeviceStatusOperation::query()->orderBy('id')->get()->toArray())->toBe($history);
 })->with(['status', 'identity', 'history cancelled', 'active sale']);
 
 it('rolls back both status and existing history corrections if a write fails', function (): void {
     $this->artisan('trade:reconcile-ma110p-inventory', ['--apply' => true])->assertSuccessful();
+    seedRetiredMa110pStatus();
     $lastId = Device::query()->whereIn('factory_number', ReconcileMa110pInventory::MISSING)->max('id');
     DeviceStatusOperation::updating(function (DeviceStatusOperation $operation) use ($lastId): void {
         if ($operation->device_id === $lastId) {
             throw ValidationException::withMessages(['inventory' => 'History update failed.']);
         }
     });
-    $devices = Device::query()->orderBy('id')->get()->toArray();
+    $devices = Device::query()->orderBy('id')->get()->map(fn (Device $device): array => $device->getAttributes())->all();
     $history = DeviceStatusOperation::query()->orderBy('id')->get()->toArray();
 
     $this->artisan('trade:confirm-ma110p-sales', ['--apply' => true])->assertFailed();
-    expect(Device::query()->orderBy('id')->get()->toArray())->toBe($devices)
+    expect(Device::query()->orderBy('id')->get()->map(fn (Device $device): array => $device->getAttributes())->all())->toBe($devices)
         ->and(DeviceStatusOperation::query()->orderBy('id')->get()->toArray())->toBe($history);
 });

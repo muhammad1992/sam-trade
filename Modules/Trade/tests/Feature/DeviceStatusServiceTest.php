@@ -431,21 +431,21 @@ it('keeps a device owned by another order when it is detached from an old one', 
         ->and(orderOperations($old)->whereNull('cancelled_at')->pluck('operation_type')->all())->toBe(['release']);
 });
 
-it('tracks unknown availability and prevents reserving it until stock is confirmed', function (): void {
+it('tracks defective availability and prevents reserving it until stock is confirmed', function (): void {
     $device = Device::factory()->create(['status' => DeviceStatusEnum::InStock]);
     $order = statusTestOrder();
-    $operation = $this->statuses->adjust($device, DeviceStatusEnum::Unknown, $device, 'inventory-check');
+    $operation = $this->statuses->adjust($device, DeviceStatusEnum::Defective, $device, 'inventory-check');
 
     expect($operation->before_state['status'])->toBe(DeviceStatusEnum::InStock->value)
-        ->and($operation->after_state['status'])->toBe(DeviceStatusEnum::Unknown->value);
-    expect(fn () => $this->statuses->reserve($device, $order, 'reserve-unknown'))
+        ->and($operation->after_state['status'])->toBe(DeviceStatusEnum::Defective->value);
+    expect(fn () => $this->statuses->reserve($device, $order, 'reserve-defective'))
         ->toThrow(ValidationException::class);
-    expect($device->fresh()->status)->toBe(DeviceStatusEnum::Unknown)
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::Defective)
         ->and($device->fresh()->active_order_id)->toBeNull();
 
     $device->updateQuietly(['status' => DeviceStatusEnum::InStock]);
-    expect(RecalculateDeviceStatuses::run([$device->id])['unknown'])->toBe(1)
-        ->and($device->fresh()->status)->toBe(DeviceStatusEnum::Unknown);
+    RecalculateDeviceStatuses::run([$device->id]);
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::Defective);
 
     $confirmation = StockConfirmation::factory()->create();
     $this->statuses->confirm($device, $confirmation, 'found');
