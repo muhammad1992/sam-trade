@@ -334,6 +334,20 @@ class DeviceStatusService
         });
     }
 
+    public function markMissing(Device $device, string $operationKey): DeviceStatusOperation
+    {
+        return $this->apply($device, $device, $operationKey, 'inventory_shortage', function (Device $locked, array $state): array {
+            if ($locked->status !== DeviceStatusEnum::InStock || $locked->active_order_id !== null
+                || $locked->orderItems()->whereHas('order', fn ($query) => $query->whereNull('orders.deleted_at'))->exists()) {
+                $this->fail("Устройство {$locked->barcode} нельзя отметить как не найденное: проверьте статус и заказы.");
+            }
+
+            $state['status'] = DeviceStatusEnum::Unknown->value;
+
+            return $state;
+        });
+    }
+
     public function adjust(Device $device, DeviceStatusEnum $status, Model $source, string $operationKey): DeviceStatusOperation
     {
         return $this->apply($device, $source, $operationKey, 'adjustment', function (Device $locked, array $state) use ($status): array {

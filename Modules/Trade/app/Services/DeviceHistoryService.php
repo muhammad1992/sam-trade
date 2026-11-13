@@ -191,6 +191,7 @@ class DeviceHistoryService
             'release' => 'Снятие с продажи',
             'return' => 'Возврат',
             'adjustment' => 'Ручное изменение статуса',
+            'inventory_shortage' => 'Не найдено при инвентаризации',
             'placement' => $source instanceof ModuleReplacement ? 'Замена модуля' : 'Изменение коробки / товара',
             'legacy_baseline' => 'Начальное состояние (перенос истории)',
             default => $type,
