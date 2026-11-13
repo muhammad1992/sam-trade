@@ -205,7 +205,8 @@ async function exportReport(format) {
 .overview-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); align-items: center; gap: 1.5rem; }
 .metric { display: flex; align-items: center; gap: .75rem; min-width: 0; }
 .metric-icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; flex-shrink: 0; border-radius: .6rem; font-size: 1.5rem; }
-.overview-grid .metric-icon { width: 4rem; height: 4rem; font-size: 2.5rem; }
+.overview-grid .metric-icon { width: 4rem; height: 4rem; }
+.overview-grid .metric-icon > .pi { font-size: 2.5rem; }
 .metric-value { padding-top: .35rem; font-weight: 700; font-size: 1rem; font-variant-numeric: tabular-nums; }
 .metric-value small { font-size: .7rem; font-weight: 500; }
 .balance-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; padding: .45rem 0; }
