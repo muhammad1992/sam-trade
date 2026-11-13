@@ -276,7 +276,7 @@ deploy:
 	@/usr/bin/php8.4 artisan view:cache
 	@/usr/bin/php8.4 artisan event:cache
 	@/usr/bin/php8.4 artisan filament:optimize
-	@/usr/bin/php8.4 artisan shield:generate --all --panel=trade --option=permissions --no-interaction
+	@/usr/bin/php8.4 artisan shield:generate --all --panel=trade --option=policies_and_permissions --no-interaction
 #	@/usr/bin/php8.4 artisan opcache:clear
 	@/usr/bin/php8.4 artisan octane:reload
 	@/usr/bin/php8.4 artisan queue:restart
