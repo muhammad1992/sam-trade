@@ -14,11 +14,14 @@ class ListDebtors extends Page
 
     protected static ?string $title = 'Должники';
 
-    protected static ?string $breadcrumb = 'Список';
-
     protected ?string $heading = '';
 
     protected string $view = 'trade::filament.pages.debtors';
+
+    public function getBreadcrumbs(): array
+    {
+        return [];
+    }
 
     public function mount(): void
     {
