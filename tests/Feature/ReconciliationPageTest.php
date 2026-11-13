@@ -146,7 +146,7 @@ it('summarizes sold models and combined quantities instead of notes in the repor
     $description = 'MA110P × 24, MA309P × 12,5';
 
     expect($report['rows'][1]['description'])->toBe($description)
-        ->and($report['rows'][2]['description'])->toBe('Оплата от клиента')
+        ->and($report['rows'][2]['description'])->toBe('')
         ->and((new ReconciliationExport($report))->array()[1][4])->toBe($description)
         ->and(app(ReconciliationApp::class)->printReport($this->filters))
         ->toContain($description)->not->toContain('Internal order note', 'Internal ledger note');
@@ -157,6 +157,20 @@ it('does not fall back to notes when a sale has no available order items', funct
 
     expect(app(ReconciliationApp::class)->generate($this->filters)['rows'][1]['description'])->toBe('—');
 });
+
+it('leaves payment and change descriptions blank in the report and exports', function (string $kind, string $type) {
+    ($this->ledger)(['reference_type' => $kind, 'type' => $type, 'description' => 'Hidden operation description']);
+
+    $report = app(ReconciliationApp::class)->generate($this->filters);
+
+    expect($report['rows'][1]['kind'])->toBe($kind)
+        ->and($report['rows'][1]['description'])->toBe('')
+        ->and((new ReconciliationExport($report))->array()[1][4])->toBe('')
+        ->and(app(ReconciliationApp::class)->printReport($this->filters))->not->toContain('Hidden operation description');
+})->with([
+    'payment' => ['payment', 'credit'],
+    'change' => ['change', 'debit'],
+]);
 
 it('validates filters for generating and every export', function (string $method, array $invalid, string $field) {
     Livewire::test(ReconciliationApp::class)

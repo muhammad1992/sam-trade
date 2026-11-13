@@ -54,7 +54,11 @@ class ReconciliationService
                     default => 'Корректировка',
                 },
                 'document' => $this->document($entry),
-                'description' => $kind === 'order' ? $this->saleDescription($entry) : ($entry->description ?: '—'),
+                'description' => match ($kind) {
+                    'order' => $this->saleDescription($entry),
+                    'payment', 'change' => '',
+                    default => $entry->description ?: '—',
+                },
                 'amount' => $signedAmount / 100,
                 'balance' => $balance / 100,
             ];
