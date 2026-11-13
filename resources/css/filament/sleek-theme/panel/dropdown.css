@@ -1,0 +1,39 @@
+.fi-dropdown-panel {
+    @apply rounded-2xl dark:bg-gray-800 shadow-xl overflow-hidden;
+    z-index: 50 !important;
+}
+
+.fi-dropdown-list {
+    @apply p-1.5 flex flex-col gap-0.5;
+}
+
+.fi-dropdown-list-item {
+    @apply rounded-xl transition-all duration-150;
+}
+
+.fi-dropdown-header {
+    @apply rounded-xl;
+}
+
+/* Ensure active dropdown within table cells or rows floats above siblings only when actively open */
+.fi-ta-row:has([aria-expanded="true"]),
+.fi-ta-cell:has([aria-expanded="true"]),
+.fi-ta-row:has(.fi-dropdown-open),
+.fi-ta-cell:has(.fi-dropdown-open),
+.fi-ta-row:has(.fi-dropdown-panel:not([style*="display: none"]):not([hidden])),
+.fi-ta-cell:has(.fi-dropdown-panel:not([style*="display: none"]):not([hidden])) {
+    position: relative;
+    z-index: 30;
+}
+
+.fi-topbar .fi-user-menu-trigger {
+    @apply rounded-full overflow-hidden;
+}
+
+.fi-theme-switcher {
+    @apply rounded-xl p-0.5;
+}
+
+.fi-theme-switcher button {
+    @apply rounded-lg transition-all duration-150;
+}

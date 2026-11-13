@@ -19,6 +19,7 @@ use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
+use HansenMakangiras\FilamentSleekTheme\FilamentSleekTheme;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -112,6 +113,15 @@ class TradePanelProvider extends PanelProvider
             ])
             ->plugins([
                 FilamentShieldPlugin::make(),
+                FilamentSleekTheme::make()
+                    ->primaryColor(Color::Blue)
+                    ->grayColor(Color::Slate)
+                    ->radius('subtle')
+                    ->sidebarContrast()
+//                    ->compact()
+//                    ->glass()
+//                    ->topbarContrast()
+                    ->accentGlow(),
                 //                ModulesPlugin::make(),
                 TradePlugin::make(),
                 CashPlugin::make(),
@@ -120,6 +130,6 @@ class TradePanelProvider extends PanelProvider
 //            ->favicon(asset('favicon.svg')) //we already have this in the AppServiceProvider
             ->brandLogo(asset('images/logo.svg'))
             ->brandLogoHeight('3rem')
-            ->viteTheme('resources/css/filament/theme.css');
+            ->viteTheme('resources/css/filament/sleek-theme/theme.css');
     }
 }

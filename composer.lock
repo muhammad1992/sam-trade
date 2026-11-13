@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d8bc385118fb0e65681337b8cfd8b153",
+    "content-hash": "d142ea8ddf00a1b63d3adb009a50800f",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -3541,6 +3541,81 @@
             ],
             "time": "2026-08-24T09:15:32+00:00",
             "published-time": "2026-08-24T09:15:56+00:00"
+        },
+        {
+            "name": "hansenmakangiras/filament-sleek-theme",
+            "version": "v1.3.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/hansenmakangiras/filament-sleek-theme.git",
+                "reference": "6b18b81a488a9fd1300c0f99e8e10e719b3391a5"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/hansenmakangiras/filament-sleek-theme/zipball/6b18b81a488a9fd1300c0f99e8e10e719b3391a5",
+                "reference": "6b18b81a488a9fd1300c0f99e8e10e719b3391a5",
+                "shasum": ""
+            },
+            "require": {
+                "filament/filament": "^4.0|^5.0",
+                "illuminate/support": "^11.0|^12.0|^13.0",
+                "php": "^8.2",
+                "spatie/laravel-package-tools": "^1.16.0"
+            },
+            "require-dev": {
+                "laravel/pint": "^1.20",
+                "nunomaduro/collision": "^8.1",
+                "orchestra/testbench": "^9.0|^10.0|^11.0",
+                "pestphp/pest": "^2.0|^3.0|^4.0|^5.0",
+                "pestphp/pest-plugin-laravel": "^2.0|^3.0|^4.0|^5.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "HansenMakangiras\\FilamentSleekTheme\\FilamentSleekThemeServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "HansenMakangiras\\FilamentSleekTheme\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Hansen Makangiras",
+                    "email": "hansenmakangiras@gmail.com",
+                    "role": "Maintainer"
+                },
+                {
+                    "name": "Rebwar Mustafa",
+                    "email": "hello@resma.tech",
+                    "role": "Original Author"
+                }
+            ],
+            "description": "A modern, sleek, responsive, and customizable theme for FilamentPHP v4 & v5.",
+            "homepage": "https://github.com/hansenmakangiras/filament-sleek-theme",
+            "keywords": [
+                "filament",
+                "filament-plugin",
+                "filament-sleek-theme",
+                "filamentphp",
+                "hansenmakangiras",
+                "laravel",
+                "sleek",
+                "theme"
+            ],
+            "support": {
+                "issues": "https://github.com/hansenmakangiras/filament-sleek-theme/issues",
+                "source": "https://github.com/hansenmakangiras/filament-sleek-theme"
+            },
+            "time": "2026-10-20T14:56:46+00:00",
+            "published-time": "2026-10-20T14:57:04+00:00"
         },
         {
             "name": "ijpatricio/mingle",

@@ -1,0 +1,75 @@
+.fi-input-wrp {
+    @apply shadow-none;
+}
+
+/* Repeater, Builder & Key-Value Nested Containers */
+.fi-fo-repeater-item,
+.fi-fo-builder-item,
+.fi-fo-key-value {
+    @apply rounded-2xl border border-gray-200 dark:border-gray-700 shadow-none overflow-hidden bg-white dark:bg-gray-800 transition-all;
+}
+
+.fi-fo-repeater-item-header,
+.fi-fo-builder-item-header {
+    @apply bg-gray-50/80 dark:bg-gray-800/90 border-b border-gray-200 dark:border-gray-700;
+}
+
+/* Rich Editor & Markdown Editor Containers */
+.fi-fo-rich-editor,
+.fi-fo-markdown-editor {
+    @apply rounded-2xl border border-gray-300 dark:border-gray-700 overflow-hidden shadow-none;
+}
+
+.fi-fo-rich-editor-toolbar,
+.fi-fo-markdown-editor-toolbar {
+    @apply bg-gray-50/70 dark:bg-gray-800/70 border-b border-gray-200 dark:border-gray-700;
+}
+
+/* Wizard Multistep Containers */
+.fi-sc-wizard.fi-contained,
+.fi-sc-wizard:not(.fi-contained) .fi-sc-wizard-header {
+    @apply rounded-2xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-none ring-0 overflow-hidden;
+}
+
+.fi-sc-wizard.fi-contained .fi-sc-wizard-header {
+    @apply border-b border-gray-200 dark:border-gray-700;
+}
+
+/* Popover Panels: Date/Time Picker & Color Picker */
+.fi-fo-date-time-picker-panel,
+.fi-fo-color-picker-panel {
+    @apply rounded-2xl border border-gray-200 dark:border-gray-700 shadow-xl ring-0 dark:bg-gray-800 overflow-hidden;
+    z-index: 50 !important;
+}
+
+/* Infolist Repeatables, Tables & Key-Value Containers */
+.fi-in-repeatable.fi-contained > .fi-in-repeatable-item,
+.fi-in-table-repeatable > table,
+.fi-in-key-value {
+    @apply rounded-2xl border border-gray-200 dark:border-gray-700 shadow-none ring-0 overflow-hidden bg-white dark:bg-gray-800;
+}
+
+/* Fieldset Containers */
+.fi-fieldset:not(.fi-fieldset-not-contained) {
+    @apply rounded-2xl border border-gray-300 dark:border-gray-700 shadow-none ring-0 bg-white dark:bg-gray-800;
+}
+
+/* File Upload & FilePond Containers */
+.fi-fo-file-upload .filepond--root:not([data-style-panel-layout='compact circle']) {
+    @apply rounded-2xl border border-gray-300 dark:border-gray-700 shadow-none ring-0 overflow-hidden bg-white dark:bg-gray-800 transition-all;
+}
+
+.fi-fo-file-upload-editor-window {
+    @apply rounded-2xl border border-gray-300 dark:border-gray-700 shadow-2xl ring-0;
+}
+
+.fi-fo-file-upload-editor-overlay {
+    backdrop-filter: blur(8px) saturate(130%);
+    -webkit-backdrop-filter: blur(8px) saturate(130%);
+}
+
+/* Checkbox Soft Modern Radius */
+input[type='checkbox'].fi-checkbox-input {
+    @apply rounded-md;
+}
+
