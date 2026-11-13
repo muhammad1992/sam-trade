@@ -10,6 +10,23 @@ html .fi-body .fi-main-ctn {
 }
 
 /*
+ * Kontrast sidebar rangi: paketdagi qattiq yozilgan #0f172a o'rniga ochroq va ko'kroq navy.
+ */
+html.sleek-sidebar-contrast:not(.dark) {
+    --sidebar-contrast-bg: #152340;
+
+    & .fi-sidebar,
+    & .fi-sidebar-header,
+    & .fi-sidebar-header-ctn,
+    & .fi-sidebar-header-controls,
+    & .fi-sidebar-footer,
+    & .fi-sidebar .fi-user-menu-trigger,
+    & .fi-sidebar-item.fi-active .fi-sidebar-item-grouped-border-part {
+        background-color: var(--sidebar-contrast-bg) !important;
+    }
+}
+
+/*
  * Brend katagi: yorug' rejimda kontrast sidebar ustidagi topbar bo'lagi sidebar rangini oladi.
  * `sidebar-collapsed` klassini resources/views/filament/sidebar-collapsed-class.blade.php qo'yadi.
  */
@@ -34,7 +51,7 @@ html .fi-body .fi-main-ctn {
         &:not(.sidebar-collapsed) .fi-topbar-start {
             width: var(--sidebar-width);
             padding-inline-start: 1rem;
-            background-color: #0f172a;
+            background-color: var(--sidebar-contrast-bg);
 
             & .fi-logo {
                 color: #f8fafc;
@@ -47,7 +64,7 @@ html .fi-body .fi-main-ctn {
             align-items: center;
             justify-content: center;
             width: var(--sidebar-collapsed-width);
-            background-color: #0f172a;
+            background-color: var(--sidebar-contrast-bg);
         }
     }
 }
