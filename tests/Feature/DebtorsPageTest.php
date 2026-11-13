@@ -46,6 +46,8 @@ beforeEach(function () {
 it('renders the Mingle debtors page without debt creation actions', function () {
     Livewire::test(ListDebtors::class)
         ->assertSuccessful()
+        ->assertDontSeeHtml('class="fi-header-heading"')
+        ->assertDontSee('List Debtors')
         ->assertSeeLivewire(DebtorsApp::class);
 
     expect(Livewire::test(ListDebtors::class)->instance()->getCachedHeaderActions())->toBeEmpty();
