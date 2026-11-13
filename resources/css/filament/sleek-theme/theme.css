@@ -4,3 +4,7 @@
 @import './widget/index.css';
 @import './table/index.css';
 @import './form/index.css';
+
+html .fi-body .fi-main-ctn {
+    @apply rounded-tr-none!;
+}
