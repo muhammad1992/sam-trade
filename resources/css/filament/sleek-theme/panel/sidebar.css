@@ -22,7 +22,7 @@
 }
 
 .fi-sidebar-item.fi-active .fi-sidebar-item-grouped-border-part {
-    @apply transition-all duration-300 bg-gray-50 dark:bg-gray-800;
+    @apply transition-all duration-300 bg-white;
 }
 
 /* Ensure Active items have high contrast pure white text and icon in both light & dark mode */
@@ -86,7 +86,7 @@ body.dark .fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn svg {
 }
 
 .fi-sidebar-item:hover.fi-active .fi-sidebar-item-grouped-border-part {
-    @apply transition-all duration-300 bg-gray-50 dark:bg-gray-800;
+    @apply transition-all duration-300 bg-white;
 }
 
 .fi-sidebar-item:hover.fi-active > .fi-sidebar-item-btn,

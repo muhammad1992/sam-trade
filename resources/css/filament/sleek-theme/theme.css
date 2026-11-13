@@ -28,8 +28,7 @@ html.sleek-sidebar-contrast:not(.dark) {
     & .fi-sidebar-header-ctn,
     & .fi-sidebar-header-controls,
     & .fi-sidebar-footer,
-    & .fi-sidebar .fi-user-menu-trigger,
-    & .fi-sidebar-item.fi-active .fi-sidebar-item-grouped-border-part {
+    & .fi-sidebar .fi-user-menu-trigger {
         background-color: var(--sidebar-contrast-bg) !important;
     }
 }
