@@ -12,6 +12,7 @@ use Modules\Trade\Console\ConfirmMa110pSales;
 use Modules\Trade\Console\InitializeDeviceStatusHistory;
 use Modules\Trade\Console\RecalculateDebtLedgers;
 use Modules\Trade\Console\ReconcileMa110pInventory;
+use Modules\Trade\Console\ReconcileMa309pInventory;
 use Modules\Trade\Providers\Filament\TradePanelProvider;
 use Nwidart\Modules\Traits\PathNamespace;
 use RecursiveDirectoryIterator;
@@ -59,6 +60,7 @@ class TradeServiceProvider extends ServiceProvider
             RecalculateDeviceStatuses::class,
             InitializeDeviceStatusHistory::class,
             ReconcileMa110pInventory::class,
+            ReconcileMa309pInventory::class,
             ConfirmMa110pSales::class,
         ]);
     }
