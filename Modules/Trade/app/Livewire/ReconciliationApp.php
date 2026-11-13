@@ -1,0 +1,72 @@
+<?php
+
+namespace Modules\Trade\Livewire;
+
+use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
+use Ijpatricio\Mingle\Contracts\HasMingles;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
+use Livewire\Component;
+use Maatwebsite\Excel\Facades\Excel;
+use Modules\Trade\Export\ReconciliationExport;
+use Modules\Trade\Models\Customer;
+use Modules\Trade\Models\DebtLedger;
+use Modules\Trade\Services\ReconciliationService;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+class ReconciliationApp extends Component implements HasMingles
+{
+    use InteractsWithMingles;
+
+    public function component(): string
+    {
+        return 'Modules/Trade/resources/js/ReconciliationApp/index.js';
+    }
+
+    public function mingleData(): array
+    {
+        Gate::authorize('viewAny', DebtLedger::class);
+
+        return [
+            'customers' => Customer::query()->orderBy('name')->get(['id', 'name']),
+            'start' => today()->startOfMonth()->toDateString(),
+            'end' => today()->toDateString(),
+        ];
+    }
+
+    public function generate(array $filters): array
+    {
+        Gate::authorize('viewAny', DebtLedger::class);
+        $data = Validator::make($filters, [
+            'customer_id' => ['required', 'integer', 'exists:customers,id'],
+            'start' => ['required', 'date_format:Y-m-d'],
+            'end' => ['required', 'date_format:Y-m-d', 'after_or_equal:start'],
+        ], [
+            'customer_id.required' => 'Выберите клиента.',
+            'customer_id.exists' => 'Клиент не найден.',
+            'start.required' => 'Укажите начало периода.',
+            'start.date_format' => 'Укажите корректную дату начала периода.',
+            'end.required' => 'Укажите конец периода.',
+            'end.date_format' => 'Укажите корректную дату конца периода.',
+            'end.after_or_equal' => 'Конец периода не может быть раньше начала.',
+        ])->validate();
+
+        return app(ReconciliationService::class)->generate(
+            Customer::query()->findOrFail($data['customer_id']),
+            $data['start'],
+            $data['end'],
+        );
+    }
+
+    public function exportExcel(array $filters): BinaryFileResponse
+    {
+        $report = $this->generate($filters);
+
+        return Excel::download(new ReconciliationExport($report), 'reconciliation-'.$report['end'].'.xlsx');
+    }
+
+    public function printReport(array $filters): string
+    {
+        return view('trade::filament.pages.reconciliation-print', ['report' => $this->generate($filters)])->render();
+    }
+}
