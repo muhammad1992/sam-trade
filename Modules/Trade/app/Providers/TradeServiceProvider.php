@@ -8,6 +8,7 @@ use Modules\Trade\Actions\CalculateCustomerBalanceDirectly;
 use Modules\Trade\Actions\CompareCustomerBalanceCalculations;
 use Modules\Trade\Actions\RecalculateCustomerPayments;
 use Modules\Trade\Actions\RecalculateDeviceStatuses;
+use Modules\Trade\Console\ConfirmMa110pSales;
 use Modules\Trade\Console\InitializeDeviceStatusHistory;
 use Modules\Trade\Console\RecalculateDebtLedgers;
 use Modules\Trade\Console\ReconcileMa110pInventory;
@@ -58,6 +59,7 @@ class TradeServiceProvider extends ServiceProvider
             RecalculateDeviceStatuses::class,
             InitializeDeviceStatusHistory::class,
             ReconcileMa110pInventory::class,
+            ConfirmMa110pSales::class,
         ]);
     }
 
