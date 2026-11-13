@@ -166,12 +166,16 @@ async function exportReport(format) {
                 </DataTable>
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4 text-sm dark:border-slate-700 dark:bg-slate-800/60">
                     <strong>{{ activeTab === 'all' ? 'Итого за период:' : 'Итого по выбранным операциям:' }}</strong>
-                    <div class="flex flex-col gap-2 text-xs">
-                        <div v-for="total in totals" :key="total.currency.id" class="flex flex-wrap gap-6">
-                            <span>Сумма продаж: <strong class="text-emerald-600 dark:text-emerald-400">{{ number(total.sales / 100) }} {{ currencyLabel(total.currency.code) }}</strong></span>
-                            <span>Сумма оплат: <strong class="text-red-500">{{ number(total.payments / 100) }} {{ currencyLabel(total.currency.code) }}</strong></span>
-                        </div>
-                    </div>
+                    <dl class="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2 text-xs" aria-label="Итоги по операциям">
+                        <dt>Сумма продаж:</dt>
+                        <dd class="flex flex-wrap gap-x-5 gap-y-1 font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+                            <span v-for="total in totals" :key="total.currency.id" class="whitespace-nowrap">{{ number(total.sales / 100) }} {{ currencyLabel(total.currency.code) }}</span>
+                        </dd>
+                        <dt>Сумма оплат:</dt>
+                        <dd class="flex flex-wrap gap-x-5 gap-y-1 font-semibold text-red-500 tabular-nums">
+                            <span v-for="total in totals" :key="total.currency.id" class="whitespace-nowrap">{{ number(total.payments / 100) }} {{ currencyLabel(total.currency.code) }}</span>
+                        </dd>
+                    </dl>
                 </div>
             </section>
 

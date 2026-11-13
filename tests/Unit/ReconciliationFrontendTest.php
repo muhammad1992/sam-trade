@@ -111,6 +111,8 @@ try {
     assert.ok(!html.includes('ИНН') && !html.includes('ОКЭД'))
     assert.ok(!html.includes('reconciliation-currency'))
     assert.ok(html.includes('Сумма продаж:') && html.includes('Сумма оплат:'))
+    const totalsBlock = html.match(/<dl\b[^>]*aria-label="Итоги по операциям"[^>]*>([\s\S]*?)<\/dl>/)?.[1]
+    assert.equal(totalsBlock.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(), 'Сумма продаж: 40 UZS 10 $ Сумма оплат: 20 UZS 5 $')
     assert.ok(!html.includes('Дебет:') && !html.includes('Кредит:'))
     assert.ok(!html.includes('PDF') && !html.includes('pi-file-pdf'))
     assert.ok(html.includes('Адрес: Бухара'))
