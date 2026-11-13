@@ -66,3 +66,26 @@ JS;
 
     expect($process->isSuccessful())->toBeTrue($process->getErrorOutput().$process->getOutput());
 });
+
+it('uses the Filament palette for PrimeVue primary button states in both modes', function () {
+    $script = <<<'JS'
+import assert from 'node:assert/strict'
+import {usePreset, $dt} from '@primeuix/themes'
+import preset from './Modules/Trade/resources/js/DebtorsApp/theme.js'
+
+usePreset(preset)
+for (const mode of ['light', 'dark']) {
+    assert.equal($dt('button.primary.background').value[mode].value, 'var(--primary-600)')
+    assert.equal($dt('button.primary.border.color').value[mode].value, 'var(--primary-600)')
+    assert.equal($dt('button.primary.hover.background').value[mode].value, 'var(--primary-500)')
+    assert.equal($dt('button.primary.active.background').value[mode].value, 'var(--primary-700)')
+    assert.equal($dt('button.primary.color').value[mode].value, '#ffffff')
+}
+JS;
+
+    $process = new Process(['node', '--input-type=module', '-e', $script], dirname(__DIR__, 2));
+    $process->setTimeout(30);
+    $process->run();
+
+    expect($process->isSuccessful())->toBeTrue($process->getErrorOutput().$process->getOutput());
+});
