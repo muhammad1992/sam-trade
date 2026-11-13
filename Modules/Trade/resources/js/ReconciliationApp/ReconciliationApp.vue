@@ -25,6 +25,7 @@ const dateKey = value => value instanceof Date && !Number.isNaN(value.getTime())
 const number = value => new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2}).format(value ?? 0)
 const date = value => value?.split('-').reverse().join('.') || '—'
 const currencyLabel = computed(() => report.value?.currency.code === 'UZS' ? 'сум' : report.value?.currency.code || '')
+const customerInns = computed(() => (report.value?.customer.inn || []).map(value => value.trim()).filter(Boolean))
 const filters = computed(() => ({customer_id: customerId.value, currency_id: currencyId.value, start: dateKey(period.value?.[0]), end: dateKey(period.value?.[1])}))
 const canGenerate = computed(() => filters.value.customer_id && filters.value.currency_id && filters.value.start && filters.value.end && filters.value.start <= filters.value.end)
 const tabs = computed(() => [
@@ -130,7 +131,8 @@ async function exportReport(format) {
                     <span class="metric-icon bg-blue-50 text-blue-500 dark:bg-blue-500/10"><i class="pi pi-building" aria-hidden="true" /></span>
                     <div class="flex min-w-0 flex-col gap-1">
                         <h2 class="font-semibold text-slate-900 dark:text-white">{{ report.customer.name }}</h2>
-                        <p v-if="report.customer.address" class="text-xs text-slate-500 dark:text-slate-400">Адрес: {{ report.customer.address }}</p>
+                        <p v-if="customerInns.length" class="text-xs break-words text-slate-500 dark:text-slate-400">ИНН: {{ customerInns.join(', ') }}</p>
+                        <p v-if="report.customer.address?.trim()" class="text-xs break-words text-slate-500 dark:text-slate-400">Адрес: {{ report.customer.address }}</p>
                         <p class="text-xs text-slate-500 dark:text-slate-400">{{ date(report.start) }} — {{ date(report.end) }}</p>
                     </div>
                 </div>

@@ -61,7 +61,7 @@ class ReconciliationService
         }
 
         return [
-            'customer' => $customer->only(['id', 'name', 'address']),
+            'customer' => $customer->only(['id', 'name', 'inn', 'address']),
             'currency' => $currency->only(['id', 'name', 'code']),
             'start' => $start,
             'end' => $end,

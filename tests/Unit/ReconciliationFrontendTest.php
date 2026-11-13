@@ -91,8 +91,19 @@ try {
         assert.ok(html.includes(label), label)
     }
     assert.ok(!html.includes('ИНН') && !html.includes('ОКЭД'))
+    assert.ok(html.includes('Адрес: Бухара'))
     assert.equal(state.tabs.value.length, 3)
     assert.ok(state.tabs.value.every(tab => tab.label !== 'Итоги'))
+    fixture.customer.inn = ['001234567', '987654321']
+    const withDetails = await renderToString(mount())
+    assert.ok(withDetails.includes('ИНН: 001234567, 987654321'))
+    assert.ok(withDetails.includes('Адрес: Бухара'))
+    for (const inn of [null, [], ['  ']]) {
+        fixture.customer.inn = inn
+        fixture.customer.address = '  '
+        const withoutDetails = await renderToString(mount())
+        assert.ok(!withoutDetails.includes('ИНН:') && !withoutDetails.includes('Адрес:'))
+    }
     console.log('Rendering, filters, balances, generation, all exports and failures passed')
 } finally {
     await server.close()

@@ -101,6 +101,21 @@ it('returns zero balances for a customer without history', function () {
     expect($report['rows'])->toHaveCount(1)->and($report['summary']['closing'])->toEqual(0);
 });
 
+it('includes available customer INNs and address in the reconciliation card data', function () {
+    $this->customer->update(['inn' => ['001234567', '987654321']]);
+
+    $report = app(ReconciliationApp::class)->generate($this->filters);
+
+    expect($report['customer']['inn'])->toBe(['001234567', '987654321'])
+        ->and($report['customer']['address'])->toBe('Бухара, ул. Навои, 10');
+
+    $this->customer->update(['inn' => null, 'address' => null]);
+    $report = app(ReconciliationApp::class)->generate($this->filters);
+
+    expect($report['customer']['inn'])->toBeNull()
+        ->and($report['customer']['address'])->toBeNull();
+});
+
 it('summarizes sold models and combined quantities instead of notes in the report and exports', function () {
     $warehouse = Warehouse::factory()->create();
     $order = Order::withoutEvents(fn () => Order::query()->create([
