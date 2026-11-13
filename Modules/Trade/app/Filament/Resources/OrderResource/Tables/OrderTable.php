@@ -132,6 +132,7 @@ class OrderTable
 
                 ViewColumn::make('products')
                     ->label('Товары')
+                    ->width('1%')
                     ->view('trade::filament.columns.order-products')
                     ->disabledClick(fn (Order $record): bool => $record->items->count() <= 1)
                     ->action(function (Order $record, ListOrders $livewire): void {
@@ -178,6 +179,7 @@ class OrderTable
 
                 ViewColumn::make('product_quantities')
                     ->label('Количество')
+                    ->width('1%')
                     ->view('trade::filament.columns.order-product-quantities')
                     ->alignLeft()
                     ->disabledClick()

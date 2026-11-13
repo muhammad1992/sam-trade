@@ -57,6 +57,10 @@ it('shows quantities in a separate column and expands both columns together', fu
     $products = $renderColumn('products');
     $quantities = $renderColumn('product_quantities');
 
+    foreach (['products', 'product_quantities'] as $name) {
+        expect($component->instance()->getTable()->getColumn($name)->getWidth())->toBe('1%');
+    }
+
     expect($products)->not->toContain('шт')
         ->and($quantities)->not->toContain('Товар')
         ->and($component->instance()->getTable()->getColumn('product_quantities')->getLabel())->toBe('Количество');
