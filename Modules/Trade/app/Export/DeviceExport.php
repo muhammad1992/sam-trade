@@ -2,19 +2,19 @@
 
 namespace Modules\Trade\Export;
 
+use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
-use Modules\Trade\Models\Device;
 
 class DeviceExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMapping
 {
-    public function query()
+    public function __construct(private readonly Builder $query) {}
+
+    public function query(): Builder
     {
-        return Device::query()
-            ->with(['model', 'package'])
-            ->orderByDesc('created_at');
+        return (clone $this->query)->with(['model', 'package']);
     }
 
     public function headings(): array

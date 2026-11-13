@@ -59,7 +59,7 @@ class ListDevices extends ListRecords
                 ->color('success')
                 ->action(function () {
                     try {
-                        return Excel::download(new DeviceExport, 'devices_'.now()->format('Y-m-d_H-i').'.xlsx');
+                        return Excel::download(new DeviceExport($this->getTableQueryForExport()), 'devices_'.now()->format('Y-m-d_H-i').'.xlsx');
                     } catch (Exception $e) {
                         Notification::make()
                             ->title('Ошибка при экспорте')
