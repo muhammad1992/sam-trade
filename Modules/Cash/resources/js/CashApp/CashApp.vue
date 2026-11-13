@@ -1,69 +1,32 @@
 <script setup>
-import Expenses from "./expenses/Expenses.vue";
-import Incomes from "./incomes/Incomes.vue";
-import {computed, onBeforeMount, onMounted, reactive, ref, watch} from "vue";
-import DatePicker from "primevue/datepicker";
-import Select from "primevue/select";
-import Divider from 'primevue/divider';
+import {computed, onMounted, ref, watch} from 'vue';
+import DatePicker from 'primevue/datepicker';
+import Select from 'primevue/select';
+import Dialog from 'primevue/dialog';
 import Toast from 'primevue/toast';
-import moment from "moment";
-
-// const {wire, mingleData} = props
+import moment from 'moment';
+import IncomesTable from './incomes/IncomesTable.vue';
+import ExpensesTable from './expenses/ExpensesTable.vue';
+import IncomeCreateForm from './incomes/IncomeCreateForm.vue';
+import ExpenseCreateForm from './expenses/ExpenseCreateForm.vue';
 
 const props = defineProps({
     wireId: String,
-    mingleData: {
-        type: Object,
-        default: () => ({}),
-    },
-    wire: Object
-})
+    mingleData: {type: Object, default: () => ({})},
+    wire: Object,
+});
 
-const wire = props.wire;
-
-const currencies = props.mingleData.currencies;
-const cashboxes = props.mingleData.cashboxes;
-const categories = props.mingleData.categories;
-const cashbox_id = props.mingleData.cashbox_id;
-const attachmentRules = props.mingleData.attachment_rules;
-
+const {currencies = [], cashboxes = [], categories = [], cashbox_id = -1, attachment_rules: attachmentRules} = props.mingleData;
 const form = ref({
-    cashbox_id: cashbox_id,
-    date: [
-        moment().startOf('month').toDate(),
-        moment().endOf('month').toDate()
-    ],
-    year: moment().format('YYYY'),
-    month: moment().format('M'),
+    year: String(moment().year()),
+    month: String(moment().month() + 1),
+    date: [moment().startOf('month').toDate(), moment().endOf('month').toDate()],
 });
-
-const dates = reactive({
-    date_from: moment(form.value.date[0]).format('YYYY-MM-DD'),
-    date_to: moment(form.value.date[1]).format('YYYY-MM-DD'),
-});
-
-onBeforeMount(() => {
-    // console.log('cashapp mounted')
-    dates.date_from = form.value.date ? form.value.date[0] : null;
-    dates.date_to = form.value.date ? form.value.date[1] : null;
-    wire.setFilters(
-        form.value.year, form.value.month,
-        moment(dates.date_from).format('YYYY-MM-DD'),
-        moment(dates.date_to).format('YYYY-MM-DD')
-    )
-        .then(data => {
-            // console.log(data)
-        })
-})
-
-const summaries = ref([]);
-const totalExpenses = ref([]);
-const expenseGrandTotals = computed(() => Object.values(totalExpenses.value).reduce((totals, amounts) => {
-    totals[1] += Number(amounts[1] ?? 0);
-    totals[2] += Number(amounts[2] ?? 0);
-
-    return totals;
-}, {1: 0, 2: 0}));
+const beginYear = props.mingleData.begin_year || moment().year();
+const currentYear = props.mingleData.current_year || moment().year();
+const years = Array.from({length: currentYear - beginYear + 1}, (_, index) => ({id: String(beginYear + index), name: String(beginYear + index)}));
+const months = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь']
+    .map((name, index) => ({id: String(index + 1), name}));
 const sortBy = ref('balance_uzs');
 const sortOptions = [
     {value: 'balance_uzs', label: 'Баланс в сумах: по убыванию'},
@@ -71,362 +34,314 @@ const sortOptions = [
     {value: 'name', label: 'Название кассы: А–Я'},
     {value: 'sort_order', label: 'Порядок сортировки: по возрастанию'},
 ];
-
-const fetchBalances = async () => {
-    try {
-        await wire.setFilters(
-            form.value.year, form.value.month,
-            moment(dates.date_from).format('YYYY-MM-DD'),
-            moment(dates.date_to).format('YYYY-MM-DD')
-        );
-
-        summaries.value = await wire.getSummaries(sortBy.value);
-        totalExpenses.value = await wire.getTotalExpenses();
-
-        // console.log(summaries.value);
-
-    } catch (error) {
-        console.error('Error fetching balances:', error);
-    }
-};
-
-watch(sortBy, fetchBalances);
-
-const formatDate = (value) => {
-    return moment(value).format('DD.MM.YYYY');
-};
-const formatCurrency = (value, maximumFractionDigits = 2) => {
-    return new Intl.NumberFormat('ru-RU', {
-        style: 'decimal', // Use 'currency' for currency formatting
-        minimumFractionDigits: 0,
-        maximumFractionDigits: maximumFractionDigits,
-    }).format(value);
-};
-
-watch([() => form.value.month, () => form.value.year], ([newMonth, newYear]) => {
-    const startOfMonth = moment(`${newYear}-${newMonth}`, "YYYY-M").startOf('month').toDate();
-    const endOfMonth = moment(`${newYear}-${newMonth}`, "YYYY-M").endOf('month').toDate();
-
-    form.value.date = [startOfMonth, endOfMonth];
-
-    dates.date_from = moment(startOfMonth).format('YYYY-MM-DD');
-    dates.date_to = moment(endOfMonth).format('YYYY-MM-DD');
-
-    wire.setFilters(
-        form.value.year,
-        form.value.month,
-        dates.date_from,
-        dates.date_to
-    ).then(fetchBalances);
-});
-
-watch([() => form.value.year, () => form.value.month, () => form.value.date], () => {
-    // console.log(form.value.date, 'form.value.date')
-    dates.date_from = form.value.date ? form.value.date[0] : null;
-    dates.date_to = form.value.date ? form.value.date[1] : null;
-    if (dates.date_to == null) {
-        dates.date_to = dates.date_from
-    }
-
-    wire.setFilters(
-        form.value.year, form.value.month,
-        moment(dates.date_from).format('YYYY-MM-DD'),
-        moment(dates.date_to).format('YYYY-MM-DD')
-    ).then(() => {
-        fetchBalances();
-    });
-});
-
-onMounted(() => {
-    // console.log('Component mounted');
-    fetchBalances();
-});
-
-onBeforeMount(() => {
-    // console.log('Component mounted');
-    fetchBalances();
-});
-// wire.filterByYear(form.value.year)
-//     .then(data => {
-//         console.log(data) // 4
-//     })
-
-
-// Yillar ro'yxatini dinamik generatsiya qilish (begin_year dan current_year gacha)
-const beginYear = props.mingleData.begin_year || moment().year();
-const currentYear = props.mingleData.current_year || moment().year();
-const years = ref(
-    Array.from(
-        {length: currentYear - beginYear + 1},
-        (_, i) => {
-            const year = String(beginYear + i);
-            return {id: year, name: year};
+const summaries = ref([]);
+const totalExpenses = ref({});
+const incomes = ref([]);
+const expenses = ref([]);
+const loading = ref(true);
+const loadError = ref('');
+const appliedDates = ref([...form.value.date]);
+const transactionDialog = ref(null);
+const createDialog = ref(null);
+const selectedCashbox = ref(cashbox_id > 0 ? cashbox_id : null);
+const summaryFields = ['balance_begin', 'income', 'expense', 'balance_end'];
+const totals = computed(() => summaries.value.reduce((result, row) => {
+    for (const field of summaryFields) {
+        for (const currency of [1, 2]) {
+            result[field][currency] += Number(row[field]?.[currency] ?? 0);
         }
-    )
-)
+    }
+    return result;
+}, Object.fromEntries(summaryFields.map(field => [field, {1: 0, 2: 0}]))));
+const formatDate = value => moment(value).format('DD.MM.YYYY');
+const formatCurrency = value => new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2}).format(value ?? 0);
+const cards = computed(() => [
+    {field: 'balance_begin', label: `Остаток на ${formatDate(appliedDates.value[0])}`, icon: 'pi-clone', tone: 'blue'},
+    {field: 'income', label: 'Приход (поступления)', icon: 'pi-arrow-down', tone: 'green'},
+    {field: 'expense', label: 'Расход (выдачи)', icon: 'pi-arrow-up', tone: 'red'},
+    {field: 'balance_end', label: `Остаток на ${formatDate(appliedDates.value[1])}`, icon: 'pi-database', tone: 'purple'},
+]);
+const expenseRows = computed(() => Object.entries(totalExpenses.value).map(([id, amounts]) => ({
+    id,
+    name: categories.find(category => String(category.id) === id)?.name ?? 'Без категории',
+    uzs: Number(amounts[1] ?? 0),
+    usd: Number(amounts[2] ?? 0),
+})));
+const expenseGrandTotals = computed(() => expenseRows.value.reduce((result, row) => ({uzs: result.uzs + row.uzs, usd: result.usd + row.usd}), {uzs: 0, usd: 0}));
+const recentSections = computed(() => [
+    {type: 'income', title: 'Последние поступления (Приход)', rows: incomes.value.slice(0, 3), icon: 'pi-arrow-down', tone: 'green'},
+    {type: 'expense', title: 'Последние расходы (Расход)', rows: expenses.value.slice(0, 3), icon: 'pi-arrow-up', tone: 'red'},
+]);
+const categoryColors = ['#2463eb', '#f59e0b', '#dc2626', '#159669', '#c4499e', '#fb715c', '#ffac7c'];
+let refreshQueue = Promise.resolve();
+let refreshVersion = 0;
 
-const months = ref([
-    {id: '1', name: 'Январь'},
-    {id: '2', name: 'Февраль'},
-    {id: '3', name: 'Март'},
-    {id: '4', name: 'Апрель'},
-    {id: '5', name: 'Май'},
-    {id: '6', name: 'Июнь'},
-    {id: '7', name: 'Июль'},
-    {id: '8', name: 'Август'},
-    {id: '9', name: 'Сентябрь'},
-    {id: '10', name: 'Октябрь'},
-    {id: '11', name: 'Ноябрь'},
-    {id: '12', name: 'Декабрь'},
-])
+const fetchBalances = () => {
+    if (!form.value.date?.[0] || !form.value.date?.[1]) {
+        return Promise.resolve();
+    }
+    const version = ++refreshVersion;
+    const period = [...form.value.date];
+    const {year, month} = form.value;
+    const sort = sortBy.value;
+    loading.value = true;
+    loadError.value = '';
+    refreshQueue = refreshQueue.then(async () => {
+        if (version !== refreshVersion) {
+            return;
+        }
+        try {
+            await props.wire.setFilters(year, month, moment(period[0]).format('YYYY-MM-DD'), moment(period[1]).format('YYYY-MM-DD'));
+            const [balances, categoryTotals, incomeData, expenseData] = await Promise.all([
+                props.wire.getSummaries(sort), props.wire.getTotalExpenses(), props.wire.loadIncomes(), props.wire.loadExpenses(),
+            ]);
+            if (version !== refreshVersion) {
+                return;
+            }
+            summaries.value = balances;
+            totalExpenses.value = categoryTotals;
+            incomes.value = incomeData.incomes;
+            expenses.value = expenseData.expenses;
+            appliedDates.value = period;
+        } catch (error) {
+            console.error('Unable to load cash dashboard:', error);
+            if (version === refreshVersion) {
+                loadError.value = 'Не удалось загрузить данные касс. Попробуйте ещё раз.';
+            }
+        } finally {
+            if (version === refreshVersion) {
+                loading.value = false;
+            }
+        }
+    });
+    return refreshQueue;
+};
 
+watch([() => form.value.year, () => form.value.month], ([year, month]) => {
+    const date = moment(`${year}-${month}`, 'YYYY-M');
+    form.value.date = [date.clone().startOf('month').toDate(), date.clone().endOf('month').toDate()];
+});
+watch([() => form.value.date, sortBy], fetchBalances);
+onMounted(fetchBalances);
+
+const openCreate = type => {
+    selectedCashbox.value = cashbox_id > 0 ? cashbox_id : null;
+    createDialog.value = type;
+};
+const transactionSaved = () => {
+    createDialog.value = null;
+    return fetchBalances();
+};
+const exportCsv = () => {
+    const header = ['Касса', ...cards.value.flatMap(card => [`${card.label} (UZS)`, `${card.label} (USD)`])];
+    const rows = summaries.value.map(row => [row.cashbox_name, ...summaryFields.flatMap(field => [row[field]?.[1] ?? 0, row[field]?.[2] ?? 0])]);
+    rows.push(['Итого', ...summaryFields.flatMap(field => [totals.value[field][1], totals.value[field][2]])]);
+    const escapeCell = value => `"${String(value).replace(/^[=+@\-\t\r]/, "'$&").replaceAll('"', '""')}"`;
+    const csv = '\uFEFF' + [header, ...rows].map(row => row.map(escapeCell).join(';')).join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8;'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `cash-${moment(appliedDates.value[0]).format('YYYY-MM-DD')}-${moment(appliedDates.value[1]).format('YYYY-MM-DD')}.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
 </script>
 
 <template>
-
-    <div v-bind="$attrs">
-
-        <div>
-            <div class="justify-self-center summary-controls">
-
-                <!--                <div class="font-bold">Выбор периода</div>-->
-
-                <!--                <div class="flex gap-1">-->
-
-                <!--                    &lt;!&ndash;                    <div class="flex-1 grid gap-y-1">&ndash;&gt;-->
-                <!--                    &lt;!&ndash;                        <label for="integeronly" class="font-bold block text-sm"> Касса</label>&ndash;&gt;-->
-                <!--                    &lt;!&ndash;                        <Select v-model="form.cashbox_id" :options="cashboxes" optionLabel="name" optionValue="id"&ndash;&gt;-->
-                <!--                    &lt;!&ndash;                                size="small"&ndash;&gt;-->
-                <!--                    &lt;!&ndash;                                input-class="w-full"/>&ndash;&gt;-->
-                <!--                    &lt;!&ndash;                    </div>&ndash;&gt;-->
-
-                <!--                    <div class="flex-1 grid">-->
-                <!--                        <label for="integeronly" class="font-bold block text-sm">По датам</label>-->
-                <!--                        <DatePicker v-model="form.date" selectionMode="range" showIcon  fluid iconDisplay="input" size="small"/>-->
-                <!--                    </div>-->
-                <!--                    &lt;!&ndash;                    <div class="flex-1 grid gap-y-1">&ndash;&gt;-->
-                <!--                    &lt;!&ndash;                        <label for="integeronly" class="font-bold block text-sm">До</label>&ndash;&gt;-->
-                <!--                    &lt;!&ndash;                        <DatePicker v-model="form.date" showIcon inline fluid iconDisplay="input" size="small"/>&ndash;&gt;-->
-                <!--                    &lt;!&ndash;                    </div>&ndash;&gt;-->
-
-                <!--                </div>-->
-
-                <!--                <Divider align="center" type="dotted">-->
-                <!--                    или-->
-                <!--                </Divider>-->
-
-                <div class="flex gap-1">
-
-                    <!--                    <div class="flex-1 grid gap-y-1">-->
-                    <!--                        <label for="integeronly" class="font-bold block text-sm"> Касса</label>-->
-                    <!--                        <Select v-model="form.cashbox_id" :options="cashboxes" optionLabel="name" optionValue="id"-->
-                    <!--                                size="small"-->
-                    <!--                                input-class="w-full"/>-->
-                    <!--                    </div>-->
-
-                    <div class="flex-1 grid gap-y-1">
-                        <label for="integeronly" class="font-bold block">Год</label>
-                        <Select v-model="form.year" :options="years" option-label="name" option-value="id"
-                                size="small"
-                                input-class="w-full"/>
-                    </div>
-                    <div class="flex-1 grid gap-y-1">
-                        <label for="integeronly" class="font-bold block">Месяц</label>
-                        <Select v-model="form.month" :options="months" option-label="name" option-value="id"
-                                size="small"
-                                input-class="w-full"/>
-                    </div>
-
-                    <div class="shrink grid">
-                        <label for="integeronly" class="font-bold block">По датам</label>
-                        <DatePicker v-model="form.date" selectionMode="range" showIcon fluid iconDisplay="input"
-                                    size="small"/>
-                    </div>
-
+    <div class="cash-dashboard flex min-w-0 flex-col gap-4 text-slate-900 dark:text-slate-100" :aria-busy="loading">
+        <header class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <span class="cash-icon cash-tone-blue"><i class="pi pi-wallet" aria-hidden="true"/></span>
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight">Касса</h1>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Движение денежных средств по кассам</p>
                 </div>
             </div>
-        </div>
-
-        <div class="summary-container mt-10 flex justify-between gap-4">
-
-            <div class="shrink summary  overflow-x-auto">
-
-                <div class="grid gap-y-1">
-
-                    <div v-if="cashbox_id < 1" class="grid gap-1 justify-self-start">
-                        <label for="cashbox-sort" class="font-bold">Сортировка касс</label>
-                        <Select v-model="sortBy" :options="sortOptions" option-label="label" option-value="value"
-                                input-id="cashbox-sort" size="small"/>
-                    </div>
-
-                    <div class="p-datatable p-component p-datatable-gridlines">
-                        <div class="p-datatable-table-container">
-
-                            <table class="p-datatable-table">
-                                <thead class="p-datatable-thead">
-                                <tr>
-                                    <th v-if="cashbox_id < 1" class="p-datatable-header-cell">
-                                        <div class="p-datatable-column-header-content">
-                                            <span class="p-datatable-column-title">Кассы</span>
-                                        </div>
-                                    </th>
-                                    <th class="p-datatable-header-cell" colspan="2">
-                                        <!--                                        <div class="p-datatable-column-header-content">-->
-                                        <div class="p-datatable-column-title text-center">
-                                            {{ formatDate(dates.date_from) }}
-                                        </div>
-                                        <div class="text-center">(в начале дня)</div>
-                                        <!--                                        </div>-->
-                                    </th>
-                                    <th class="p-datatable-header-cell" colspan="2">
-                                        <!--                                        <div class="p-datatable-column-header-content">-->
-                                        <div class="p-datatable-column-title text-center">Приход</div>
-                                        <div class="text-center">(общий)</div>
-                                        <!--                                        </div>-->
-                                    </th>
-                                    <th class="p-datatable-header-cell" colspan="2">
-                                        <!--                                        <div class="p-datatable-column-header-content">-->
-                                        <div class="p-datatable-column-title text-center">Расход</div>
-                                        <div class="text-center">(общий)</div>
-                                        <!--                                        </div>-->
-
-                                    </th>
-                                    <th class="p-datatable-header-cell" colspan="2">
-                                        <!--                                        <div class="p-datatable-column-header-content">-->
-                                        <div class="p-datatable-column-title text-center">
-                                            {{ formatDate(dates.date_to) }}
-                                        </div>
-                                        <div class="text-center">(в конце дня)</div>
-                                        <!--                                        </div>-->
-
-                                    </th>
-                                </tr>
-
-                                </thead>
-                                <tbody class="p-datatable-tbody">
-                                <tr v-for="row in summaries" :key="row.cashbox_id">
-                                    <td v-if="cashbox_id < 1">
-                                        {{ row.cashbox_name }}
-                                    </td>
-                                    <td class="whitespace-nowrap !text-right">
-                                        {{ formatCurrency(row.balance_begin?.[1] ?? 0, 0) }} sum
-                                    </td>
-                                    <td class="whitespace-nowrap !text-right">
-                                        {{ formatCurrency(row.balance_begin?.[2] ?? 0, 0) }}$
-                                    </td>
-                                    <td class="whitespace-nowrap !text-right">
-                                        {{ formatCurrency(row.income?.[1] ?? 0, 0) }} sum
-                                    </td>
-                                    <td class="whitespace-nowrap !text-right">
-                                        {{ formatCurrency(row.income?.[2] ?? 0, 0) }}$
-                                    </td>
-                                    <td class="whitespace-nowrap !text-right">
-                                        {{ formatCurrency(row.expense?.[1] ?? 0, 0) }} sum
-                                    </td>
-                                    <td class="whitespace-nowrap !text-right">
-                                        {{ formatCurrency(row.expense?.[2] ?? 0, 0) }}$
-                                    </td>
-                                    <td class="whitespace-nowrap !text-right">
-                                        {{ formatCurrency(row.balance_end?.[1] ?? 0, 0) }} sum
-                                    </td>
-                                    <td class="whitespace-nowrap !text-right">
-                                        {{ formatCurrency(row.balance_end?.[2] ?? 0, 0) }}$
-                                    </td>
-                                </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
+            <div class="cash-filters flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-2">
+                    <label for="cash-year" class="text-sm font-semibold">Год:</label>
+                    <Select v-model="form.year" :options="years" option-label="name" option-value="id" input-id="cash-year" size="small"/>
+                </div>
+                <div class="flex items-center gap-2">
+                    <label for="cash-month" class="text-sm font-semibold">Месяц:</label>
+                    <Select v-model="form.month" :options="months" option-label="name" option-value="id" input-id="cash-month" size="small"/>
+                </div>
+                <div class="flex min-w-0 items-center gap-2">
+                    <label for="cash-period" class="text-sm font-semibold">Период:</label>
+                    <DatePicker v-model="form.date" input-id="cash-period" selection-mode="range" date-format="dd.mm.yy" show-icon icon-display="input" size="small" :manual-input="false"/>
                 </div>
             </div>
+        </header>
 
-            <div class="shrink summary  overflow-x-auto">
+        <div v-if="loadError" role="alert" class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-200">
+            {{ loadError }}
+            <button type="button" class="font-semibold underline" @click="fetchBalances">Повторить</button>
+        </div>
+        <p v-if="loading" role="status" class="text-sm text-slate-500">Обновление данных…</p>
 
-                <div class="grid gap-y-1">
-                    <div class="p-datatable p-component p-datatable-gridlines">
-                        <div class="p-datatable-table-container">
-                            <table class="p-datatable-table">
-                                <thead class="p-datatable-thead">
-                                <tr class="p-datatable-head">
-                                    <th class="p-datatable-header-cell">
-                                        <div class="p-datatable-column-header-content">
-                                            <span class="p-datatable-column-title">Категория</span>
-                                        </div>
-                                    </th>
-
-                                    <th class="p-datatable-header-cell" colspan="2">
-                                        <!--                                        <div class="p-datatable-column-header-content">-->
-                                        <div class="p-datatable-column-title text-center">Расход</div>
-                                        <!--                                        </div>-->
-                                    </th>
-                                </tr>
-                                </thead>
-                                <tbody class="p-datatable-tbody">
-                                <tr v-for="(category, index) in categories" :key="index">
-                                    <template v-if="totalExpenses[category.id]">
-                                        <td>
-                                            {{ category.name }}
-                                        </td>
-                                        <td class="whitespace-nowrap !text-right">
-                                            {{ formatCurrency(totalExpenses[category.id]?.[1] ?? 0, 0) }} sum
-                                        </td>
-                                        <td class="whitespace-nowrap !text-right">
-                                            {{ formatCurrency(totalExpenses[category.id]?.[2] ?? 0, 0) }}$
-                                        </td>
-                                    </template>
-                                </tr>
-                                <tr v-if="totalExpenses['']">
-                                    <td>Без категории</td>
-                                    <td class="whitespace-nowrap !text-right">
-                                        {{ formatCurrency(totalExpenses['']?.[1] ?? 0, 0) }} sum
-                                    </td>
-                                    <td class="whitespace-nowrap !text-right">
-                                        {{ formatCurrency(totalExpenses['']?.[2] ?? 0, 0) }}$
-                                    </td>
-                                </tr>
-
-                                </tbody>
-                                <tfoot class="p-datatable-tfoot">
-                                <tr>
-                                    <td class="font-bold">Итого</td>
-                                    <td class="whitespace-nowrap !text-right font-bold">
-                                        {{ formatCurrency(expenseGrandTotals[1], 0) }} sum
-                                    </td>
-                                    <td class="whitespace-nowrap !text-right font-bold">
-                                        {{ formatCurrency(expenseGrandTotals[2], 0) }}$
-                                    </td>
-                                </tr>
-                                </tfoot>
-                            </table>
-                        </div>
-                    </div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <article v-for="card in cards" :key="card.field" class="cash-stat flex items-center gap-4 rounded-xl border p-4" :class="`cash-tone-${card.tone}`">
+                <span class="cash-icon"><i :class="['pi', card.icon]" aria-hidden="true"/></span>
+                <div class="min-w-0">
+                    <p class="text-xs font-medium text-slate-600 dark:text-slate-300">{{ card.label }}</p>
+                    <p class="cash-stat-amount font-bold tracking-tight text-slate-950 dark:text-white">{{ formatCurrency(totals[card.field][1]) }} <span class="text-base">sum</span></p>
+                    <p class="text-sm text-slate-600 dark:text-slate-300">{{ formatCurrency(totals[card.field][2]) }} USD</p>
                 </div>
+            </article>
+        </div>
+
+        <div class="cash-main-grid grid items-start gap-4">
+            <section class="cash-panel min-w-0 p-3" aria-label="Движение денежных средств по кассам">
+                <div class="flex flex-wrap items-center justify-end gap-3 pb-3">
+                    <Select v-model="sortBy" :options="sortOptions" option-label="label" option-value="value" aria-label="Сортировка касс" size="small" class="max-w-full"/>
+                    <button type="button" class="cash-export flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold" :disabled="loading || !!loadError || !summaries.length" @click="exportCsv">
+                        <i class="pi pi-file-excel text-base text-green-700" aria-hidden="true"/> Экспорт в Excel (CSV)
+                    </button>
+                </div>
+                <div class="overflow-x-auto rounded-lg">
+                    <table class="cash-table cash-summary w-full">
+                        <thead>
+                            <tr>
+                                <th rowspan="2" scope="col" class="cash-name">Касса</th>
+                                <th v-for="card in cards" :key="card.field" colspan="2" scope="colgroup">{{ card.field === 'income' ? 'Приход' : card.field === 'expense' ? 'Расход' : card.label }}</th>
+                            </tr>
+                            <tr>
+                                <template v-for="field in summaryFields" :key="field">
+                                    <th scope="col">Сум (UZS)</th><th scope="col">USD</th>
+                                </template>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="row in summaries" :key="row.cashbox_id">
+                                <th scope="row" class="cash-name font-medium"><span class="inline-flex items-center gap-2"><i class="pi pi-wallet text-slate-500" aria-hidden="true"/>{{ row.cashbox_name }}</span></th>
+                                <template v-for="field in summaryFields" :key="field">
+                                    <td>{{ formatCurrency(row[field]?.[1]) }}</td><td>{{ formatCurrency(row[field]?.[2]) }}</td>
+                                </template>
+                            </tr>
+                            <tr v-if="!summaries.length"><td colspan="9" class="cash-empty">{{ loading ? 'Загрузка касс…' : 'Нет движений за выбранный период' }}</td></tr>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th scope="row" class="cash-name">Итого</th>
+                                <template v-for="field in summaryFields" :key="field">
+                                    <td>{{ formatCurrency(totals[field][1]) }}</td><td>{{ formatCurrency(totals[field][2]) }}</td>
+                                </template>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </section>
+
+            <aside class="flex min-w-0 flex-col gap-4">
+                <section class="cash-panel p-3">
+                    <h3 class="flex items-center gap-2 pb-3 text-sm font-bold"><span class="cash-small-icon cash-tone-blue"><i class="pi pi-chart-pie" aria-hidden="true"/></span>Расходы по категориям</h3>
+                    <ul class="flex flex-col">
+                        <li v-for="(row, index) in expenseRows" :key="row.id" class="cash-category flex items-center justify-between gap-3 py-2 text-xs">
+                            <span class="flex min-w-0 items-center gap-3"><span class="size-2.5 shrink-0 rounded-full" :style="{backgroundColor: categoryColors[index % categoryColors.length]}"/>{{ row.name }}</span>
+                            <span class="shrink-0 text-right font-semibold tabular-nums">{{ formatCurrency(row.uzs) }} sum<span v-if="row.usd" class="block text-slate-500 dark:text-slate-400">{{ formatCurrency(row.usd) }} USD</span></span>
+                        </li>
+                        <li v-if="!expenseRows.length" class="py-5 text-center text-sm text-slate-500">Нет расходов за выбранный период</li>
+                    </ul>
+                    <div class="cash-total flex items-center justify-between gap-3 rounded-md p-2 text-xs font-bold">
+                        <span>Итого</span><span class="text-right tabular-nums">{{ formatCurrency(expenseGrandTotals.uzs) }} sum<span v-if="expenseGrandTotals.usd" class="block">{{ formatCurrency(expenseGrandTotals.usd) }} USD</span></span>
+                    </div>
+                </section>
+                <section class="cash-panel flex flex-col gap-3 p-3">
+                    <h3 class="flex items-center gap-2 text-sm font-bold"><span class="cash-small-icon cash-tone-blue"><i class="pi pi-bolt" aria-hidden="true"/></span>Быстрые действия</h3>
+                    <button type="button" class="cash-quick cash-tone-green flex items-center gap-3 rounded-lg border p-3 text-left text-sm font-bold" :disabled="!cashboxes.length" @click="openCreate('income')"><i class="pi pi-arrow-down" aria-hidden="true"/>Приход в кассу</button>
+                    <button type="button" class="cash-quick cash-tone-red flex items-center gap-3 rounded-lg border p-3 text-left text-sm font-bold" :disabled="!cashboxes.length" @click="openCreate('expense')"><i class="pi pi-arrow-up" aria-hidden="true"/>Расход из кассы</button>
+                </section>
+            </aside>
+        </div>
+
+        <div class="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
+            <section v-for="section in recentSections" :key="section.type" class="cash-panel min-w-0 p-3">
+                <div class="flex items-center justify-between gap-3 pb-3">
+                    <h3 class="flex items-center gap-2 text-sm font-bold"><span class="cash-small-icon" :class="`cash-tone-${section.tone}`"><i :class="['pi', section.icon]" aria-hidden="true"/></span>{{ section.title }}</h3>
+                    <button type="button" class="shrink-0 text-xs font-medium text-blue-600 hover:underline dark:text-blue-400" @click="transactionDialog = section.type">Смотреть все <i class="pi pi-arrow-right text-xs" aria-hidden="true"/></button>
+                </div>
+                <div class="overflow-x-auto rounded-lg">
+                    <table class="cash-table cash-recent w-full">
+                        <thead><tr><th scope="col">Дата</th><th v-if="section.type === 'expense'" scope="col">Категория</th><th scope="col" class="text-right">Сумма</th><th scope="col">Валюта</th><th scope="col">Примечание</th><th scope="col">Касса</th></tr></thead>
+                        <tbody>
+                            <tr v-for="row in section.rows" :key="`${row.source}-${row.id}`">
+                                <td class="whitespace-nowrap">{{ formatDate(row.date) }}</td>
+                                <td v-if="section.type === 'expense'">{{ row.category?.name ?? '—' }}</td>
+                                <td class="whitespace-nowrap text-right font-medium">{{ formatCurrency(row.amount) }}</td>
+                                <td>{{ row.currency?.name ?? '—' }}</td>
+                                <td class="cash-note" :title="row.note">{{ row.note || '—' }}</td>
+                                <td>{{ row.cashbox?.name ?? '—' }}</td>
+                            </tr>
+                            <tr v-if="!section.rows.length"><td :colspan="section.type === 'expense' ? 6 : 5" class="cash-empty">{{ loading ? 'Загрузка операций…' : 'Нет операций за выбранный период' }}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <Dialog :visible="!!transactionDialog" @update:visible="value => { if (!value) transactionDialog = null }" :header="transactionDialog === 'income' ? 'Все поступления' : 'Все расходы'" modal class="w-[96vw] max-w-7xl">
+            <IncomesTable v-if="transactionDialog === 'income'" :incomes="incomes" :currencies="currencies" :cashboxes="cashboxes" :cashbox_id="cashbox_id" :wire="wire" @loadIncomes="fetchBalances"/>
+            <ExpensesTable v-if="transactionDialog === 'expense'" :expenses="expenses" :currencies="currencies" :cashboxes="cashboxes" :categories="categories" :cashbox_id="cashbox_id" :attachmentRules="attachmentRules" :wire="wire" @loadExpenses="fetchBalances"/>
+        </Dialog>
+        <Dialog :visible="!!createDialog" @update:visible="value => { if (!value) createDialog = null }" :header="createDialog === 'income' ? 'Приход в кассу' : 'Расход из кассы'" modal class="w-[95vw] max-w-2xl">
+            <div class="flex flex-col gap-5">
+                <div class="flex flex-col gap-2">
+                    <label for="transaction-cashbox" class="text-sm font-semibold">Касса</label>
+                    <Select v-model="selectedCashbox" :options="cashboxes" option-label="name" option-value="id" input-id="transaction-cashbox" placeholder="Выберите кассу" :disabled="cashbox_id > 0"/>
+                </div>
+                <IncomeCreateForm v-if="createDialog === 'income' && selectedCashbox" :key="`income-${selectedCashbox}`" :cashbox_id="selectedCashbox" :currencies="currencies" :wire="wire" @loadIncomes="transactionSaved"/>
+                <ExpenseCreateForm v-if="createDialog === 'expense' && selectedCashbox" :key="`expense-${selectedCashbox}`" :cashbox_id="selectedCashbox" :currencies="currencies" :categories="categories" :attachmentRules="attachmentRules" :wire="wire" @loadExpenses="transactionSaved"/>
             </div>
-        </div>
-
-        <div class="tables flex mt-10">
-
-            <Incomes :cashbox_id="cashbox_id" :date="form.date" :wire="wire" @loadBalances="fetchBalances()"
-                     :currencies="currencies" :cashboxes="cashboxes"/>
-
-            <Divider layout="vertical"/>
-
-            <Expenses :cashbox_id="cashbox_id" :date="form.date" :wire="wire" @loadBalances="fetchBalances()"
-                      :currencies="currencies" :cashboxes="cashboxes" :categories="categories"
-                      :attachmentRules="attachmentRules"/>
-        </div>
+        </Dialog>
+        <Toast/>
     </div>
-
-    <Toast/>
-
 </template>
 
-
-<style>
-
-.summary-container {
-    min-height: 200px;
-}
-
+<style scoped>
+.cash-dashboard { --cash-border: #e5ecf6; --cash-heading: #f3f6fc; --cash-total: #e7f0fe; }
+.cash-panel { border: 1px solid var(--cash-border); border-radius: 12px; background: #fff; box-shadow: 0 2px 5px #16356c03; }
+.cash-tone-blue { --cash-accent: #0866ff; --cash-tint: #e9f2ff; --cash-edge: #dceaff; }
+.cash-tone-green { --cash-accent: #008c2b; --cash-tint: #ecfbf4; --cash-edge: #d9f4e8; }
+.cash-tone-red { --cash-accent: #d90919; --cash-tint: #fff0f2; --cash-edge: #ffe0e6; }
+.cash-tone-purple { --cash-accent: #7c16ed; --cash-tint: #f3efff; --cash-edge: #e8e0ff; }
+.cash-stat, .cash-quick { background: linear-gradient(115deg, white, var(--cash-tint)); border-color: var(--cash-edge); color: var(--cash-accent); }
+.cash-stat-amount { font-size: clamp(1rem, 1.4vw, 1.35rem); overflow-wrap: anywhere; }
+.cash-icon, .cash-small-icon { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; color: var(--cash-accent); background: var(--cash-tint); border-radius: 12px; }
+.cash-icon { width: 48px; height: 48px; font-size: 24px; }
+.cash-stat .cash-icon { background: color-mix(in srgb, var(--cash-accent) 13%, transparent); }
+.cash-small-icon { width: 26px; height: 26px; border-radius: 8px; }
+.cash-table { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.cash-table thead { background: var(--cash-heading); }
+.cash-table th, .cash-table td { padding: 9px 10px; border-bottom: 1px solid var(--cash-border); }
+.cash-summary { min-width: 900px; }
+.cash-summary thead th { text-align: center; white-space: nowrap; }
+.cash-summary thead tr:first-child th { border-bottom: 0; }
+.cash-summary thead tr:nth-child(2) th { font-weight: 500; color: #536583; padding-top: 4px; }
+.cash-summary td { text-align: right; white-space: nowrap; }
+.cash-summary .cash-name { text-align: left; min-width: 170px; }
+.cash-table tfoot, .cash-total { background: var(--cash-total); font-weight: 700; }
+.cash-table tbody tr:last-child > * { border-bottom: 0; }
+.cash-table tbody tr:hover { background: var(--cash-heading); }
+.cash-recent th { text-align: left; white-space: nowrap; }
+.cash-recent .text-right { text-align: right; }
+.cash-note { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cash-table .cash-empty { padding: 32px 12px; text-align: center; color: #64748b; }
+.cash-category + .cash-category { border-top: 1px solid var(--cash-border); }
+.cash-export { border-color: var(--cash-border); }
+.cash-dashboard button { cursor: pointer; transition: filter .15s; }
+.cash-dashboard button:hover { filter: brightness(.97); }
+.cash-dashboard button:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+.cash-dashboard button:disabled { cursor: not-allowed; opacity: .5; }
+.cash-filters :deep(.p-datepicker-input) { width: 230px; }
+:global(.dark) .cash-dashboard { --cash-border: #334155; --cash-heading: #202d42; --cash-total: #203655; }
+:global(.dark) .cash-panel { background: #182235; }
+:global(.dark) .cash-stat, :global(.dark) .cash-quick { background: color-mix(in srgb, var(--cash-accent) 12%, #182235); border-color: color-mix(in srgb, var(--cash-accent) 24%, #334155); }
+:global(.dark) .cash-icon, :global(.dark) .cash-small-icon { background: color-mix(in srgb, var(--cash-accent) 18%, #182235); }
+:global(.dark) .cash-tone-blue { --cash-accent: #70aaff; }
+:global(.dark) .cash-tone-green { --cash-accent: #65df93; }
+:global(.dark) .cash-tone-red { --cash-accent: #ff8794; }
+:global(.dark) .cash-tone-purple { --cash-accent: #bb94ff; }
+:global(.dark) .cash-summary thead tr:nth-child(2) th { color: #a7b8d3; }
+@media (min-width: 1280px) { .cash-main-grid { grid-template-columns: minmax(0, 1fr) 310px; } }
+@media (max-width: 640px) { .cash-filters { width: 100%; } .cash-filters :deep(.p-datepicker-input) { width: 205px; } }
 </style>

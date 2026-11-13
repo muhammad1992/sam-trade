@@ -32,6 +32,8 @@ it('places the category selector before the cashbox selector and filters its opt
     $component = Livewire::test(Cash::class);
     $actions = $component->instance()->getCachedHeaderActions();
 
+    expect($component->instance()->getHeading())->toBe('');
+
     expect(array_map(fn ($action): string => $action->getName(), $actions))->toBe(['cashbox_category_id', 'cashbox_id']);
 
     $component

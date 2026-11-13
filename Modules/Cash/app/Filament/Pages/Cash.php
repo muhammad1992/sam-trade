@@ -37,7 +37,7 @@ class Cash extends Page
         return auth()->user()->hasRole('director');
     }
 
-    //    protected ?string $heading = '';
+    protected ?string $heading = '';
 
     protected function getHeaderActions(): array
     {
