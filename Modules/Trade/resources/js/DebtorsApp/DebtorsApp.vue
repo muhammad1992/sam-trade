@@ -203,7 +203,7 @@ async function exportDebtors() {
 .debtors-table :deep(.debt-amount .p-datatable-column-header-content) { justify-content: flex-end; }
 .debtors-table :deep(.p-paginator) { justify-content: flex-end; padding: .7rem 1rem; gap: .35rem; font-size: .75rem; }
 .debtors-table :deep(.p-paginator-page), .debtors-table :deep(.p-paginator-prev), .debtors-table :deep(.p-paginator-next) { border-radius: .45rem; min-width: 2rem; height: 2rem; }
-.debtors-table :deep(.p-paginator-page-selected) { color: white; background: #2563eb; }
+.debtors-table :deep(.p-paginator-page-selected) { color: var(--p-primary-contrast-color); background: var(--p-primary-color); }
 .debtors-table :deep(.p-button-sm) { font-size: .75rem; padding: .3rem .5rem; }
 .dark .summary-card { background: #182235; border-color: #334155; }
 .dark .summary-card h2, .dark .summary-detail { color: #94a3b8; }
