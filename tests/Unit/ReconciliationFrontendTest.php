@@ -39,7 +39,6 @@ try {
     const wire = {
         generate: async filters => { calls.push(['generate', filters]); if (fail) throw new Error('offline'); return fixture },
         exportExcel: async filters => { calls.push(['excel', filters]); if (fail) throw new Error('offline') },
-        exportPdf: async filters => calls.push(['pdf', filters]),
         printReport: async filters => { calls.push(['print', filters]); return '<h1>Акт сверки</h1>' },
     }
     const mount = () => {
@@ -70,14 +69,13 @@ try {
     assert.equal(state.filteredRows.value[0].balance, 120)
     assert.deepEqual(state.totals.value, {debit: 0, credit: 2000})
     await state.exportReport('excel')
-    await state.exportReport('pdf')
     assert.deepEqual(calls[1][1], calls[0][1])
-    assert.deepEqual(calls[2][1], calls[0][1])
     let printed = false
     globalThis.window = {open: () => ({document: {write: html => assert.ok(html.includes('Акт сверки')), close() {}}, focus() {}, print() { printed = true }, close() {}})}
     await state.exportReport('print')
     assert.equal(printed, true)
-    assert.equal(calls[3][0], 'print')
+    assert.equal(calls[2][0], 'print')
+    assert.deepEqual(calls[2][1], calls[0][1])
     fail = true
     await state.exportReport('excel')
     assert.equal(state.busy.value, null)
@@ -87,10 +85,11 @@ try {
     assert.equal(state.busy.value, null)
     initialReport = fixture
     const html = await renderToString(mount())
-    for (const label of ['Акт сверки взаиморасчётов', 'Ozod aka sklad Ikar', 'Продажи (1)', 'Оплаты (1)', 'Сальдо на начало периода', 'Корректировка', 'Наша задолженность перед клиентом:', 'Итого к оплате:', 'Печать', 'PDF', 'Excel']) {
+    for (const label of ['Акт сверки взаиморасчётов', 'Ozod aka sklad Ikar', 'Продажи (1)', 'Оплаты (1)', 'Сальдо на начало периода', 'Корректировка', 'Наша задолженность перед клиентом:', 'Итого к оплате:', 'Печать', 'Excel']) {
         assert.ok(html.includes(label), label)
     }
     assert.ok(!html.includes('ИНН') && !html.includes('ОКЭД'))
+    assert.ok(!html.includes('PDF') && !html.includes('pi-file-pdf'))
     assert.ok(html.includes('Адрес: Бухара'))
     assert.equal(state.tabs.value.length, 3)
     assert.ok(state.tabs.value.every(tab => tab.label !== 'Итоги'))

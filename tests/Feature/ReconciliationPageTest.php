@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Filament\Facades\Filament;
+use Livewire\Exceptions\MethodNotFoundException;
 use Livewire\Livewire;
 use Maatwebsite\Excel\Facades\Excel;
 use Modules\Cash\Models\Currency;
@@ -176,7 +177,7 @@ it('validates filters for generating and every export', function (string $method
     Livewire::test(ReconciliationApp::class)
         ->call($method, array_merge($this->filters, $invalid))
         ->assertHasErrors([$field]);
-})->with(['generate', 'exportExcel', 'exportPdf', 'printReport'])->with([
+})->with(['generate', 'exportExcel', 'printReport'])->with([
     'missing client' => [['customer_id' => null], 'customer_id'],
     'unknown client' => [['customer_id' => 999999], 'customer_id'],
     'unknown currency' => [['currency_id' => 999999], 'currency_id'],
@@ -195,7 +196,7 @@ it('rechecks permissions on every action', function (string $method) {
     $component = Livewire::test(ReconciliationApp::class);
     $this->user->revokePermissionTo('ViewAny:DebtLedger');
     $component->call($method, $this->filters)->assertForbidden();
-})->with(['generate', 'exportExcel', 'exportPdf', 'printReport']);
+})->with(['generate', 'exportExcel', 'printReport']);
 
 it('exports the complete report with numeric amounts and safe text cells', function () {
     Excel::fake();
@@ -221,12 +222,7 @@ it('prints all operations and escapes client text without tax identifiers', func
         ->not->toContain('<script>', 'ИНН', 'ОКЭД');
 });
 
-it('downloads a real PDF report', function () {
-    ($this->ledger)();
-    Livewire::test(ReconciliationApp::class)->call('exportPdf', $this->filters)->assertFileDownloaded('reconciliation-2026-09-30.pdf');
-    $response = app(ReconciliationApp::class)->exportPdf($this->filters);
-    ob_start();
-    $response->sendContent();
-    $content = ob_get_clean();
-    expect($content)->toStartWith('%PDF-')->and(strlen($content))->toBeGreaterThan(1000);
+it('does not expose a PDF export action', function () {
+    expect(fn () => Livewire::test(ReconciliationApp::class)->call('exportPdf', $this->filters))
+        ->toThrow(MethodNotFoundException::class);
 });

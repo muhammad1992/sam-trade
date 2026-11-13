@@ -81,7 +81,7 @@ async function exportReport(format) {
             printWindow.focus()
             printWindow.print()
         } else {
-            await props.wire[format === 'pdf' ? 'exportPdf' : 'exportExcel'](applied)
+            await props.wire.exportExcel(applied)
         }
     } catch (exception) {
         printWindow?.close()
@@ -118,7 +118,6 @@ async function exportReport(format) {
             </form>
             <div class="flex flex-wrap gap-2" aria-label="Экспорт акта сверки">
                 <Button label="Печать" icon="pi pi-print" severity="secondary" :disabled="!report || !!busy" :loading="busy === 'print'" @click="exportReport('print')" />
-                <Button label="PDF" icon="pi pi-file-pdf" severity="secondary" :disabled="!report || !!busy" :loading="busy === 'pdf'" @click="exportReport('pdf')" />
                 <Button label="Excel" icon="pi pi-file-excel" severity="secondary" :disabled="!report || !!busy" :loading="busy === 'excel'" @click="exportReport('excel')" />
             </div>
         </div>

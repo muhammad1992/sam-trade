@@ -2,7 +2,6 @@
 
 namespace Modules\Trade\Livewire;
 
-use App\Helpers\Mpdf;
 use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
 use Ijpatricio\Mingle\Contracts\HasMingles;
 use Illuminate\Support\Facades\Gate;
@@ -14,9 +13,7 @@ use Modules\Trade\Export\ReconciliationExport;
 use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\DebtLedger;
 use Modules\Trade\Services\ReconciliationService;
-use Mpdf\Output\Destination;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReconciliationApp extends Component implements HasMingles
 {
@@ -73,18 +70,6 @@ class ReconciliationApp extends Component implements HasMingles
         $report = $this->generate($filters);
 
         return Excel::download(new ReconciliationExport($report), 'reconciliation-'.$report['end'].'.xlsx');
-    }
-
-    public function exportPdf(array $filters): StreamedResponse
-    {
-        $report = $this->generate($filters);
-        $pdf = new Mpdf(['format' => 'A4-L', 'default_font' => 'dejavusans']);
-        $pdf->WriteHTML(view('trade::filament.pages.reconciliation-print', ['report' => $report])->render());
-        $content = $pdf->Output('', Destination::STRING_RETURN);
-
-        return response()->streamDownload(function () use ($content): void {
-            echo $content;
-        }, 'reconciliation-'.$report['end'].'.pdf', ['Content-Type' => 'application/pdf']);
     }
 
     public function printReport(array $filters): string
