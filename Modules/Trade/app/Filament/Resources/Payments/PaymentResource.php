@@ -5,7 +5,6 @@ namespace Modules\Trade\Filament\Resources\Payments;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use Modules\Trade\Filament\Resources\Payments\Pages\CreatePayment;
 use Modules\Trade\Filament\Resources\Payments\Pages\EditPayment;
@@ -27,7 +26,7 @@ class PaymentResource extends Resource
 
     protected static ?string $pluralModelLabel = 'Платежи';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Торговля';
+    protected static string|\UnitEnum|null $navigationGroup = 'Финансы';
 
     protected static ?int $navigationSort = 3;
 

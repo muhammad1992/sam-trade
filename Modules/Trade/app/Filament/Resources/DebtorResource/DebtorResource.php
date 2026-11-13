@@ -29,9 +29,9 @@ class DebtorResource extends Resource
 
     protected static ?string $modelLabel = 'Должник';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Торговля';
+    protected static string|\UnitEnum|null $navigationGroup = 'Финансы';
 
-    protected static ?int $navigationSort = 4;
+    protected static ?int $navigationSort = 1;
 
     protected static ?string $slug = 'debtors';
 

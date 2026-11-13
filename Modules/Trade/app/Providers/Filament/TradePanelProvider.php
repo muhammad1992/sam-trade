@@ -94,6 +94,9 @@ class TradePanelProvider extends PanelProvider
             )
             ->navigationGroups([
                 NavigationGroup::make()
+                    ->label('Финансы'),
+
+                NavigationGroup::make()
                     ->label('Склад')
                     ->icon('gmdi-warehouse-tt'),
 

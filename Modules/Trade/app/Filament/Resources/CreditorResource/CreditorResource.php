@@ -27,9 +27,9 @@ class CreditorResource extends Resource
 
     protected static ?string $modelLabel = 'Предоплата';
 
-    protected static string|\UnitEnum|null $navigationGroup = 'Торговля';
+    protected static string|\UnitEnum|null $navigationGroup = 'Финансы';
 
-    protected static ?int $navigationSort = 5;
+    protected static ?int $navigationSort = 2;
 
     protected static ?string $slug = 'creditors';
 
@@ -72,7 +72,7 @@ class CreditorResource extends Resource
                         ->label('UZS')
                         ->alignCenter()
                         ->numeric()
-                        ->getStateUsing(fn(DebtLedger $record) => $record->uzs_balance < 0 ? abs($record->uzs_balance) : null)
+                        ->getStateUsing(fn (DebtLedger $record) => $record->uzs_balance < 0 ? abs($record->uzs_balance) : null)
                         ->placeholder('—')
                         ->summarize([
                             Summarizer::make()
@@ -83,7 +83,7 @@ class CreditorResource extends Resource
                                     });
                                 })
                                 ->suffix(' сум')
-                                ->numeric()
+                                ->numeric(),
                         ]),
 
                     TextColumn::make('usd_balance')
@@ -91,7 +91,7 @@ class CreditorResource extends Resource
                         ->alignCenter()
                         ->numeric()
                         ->suffix(' $')
-                        ->getStateUsing(fn(DebtLedger $record) => $record->usd_balance < 0 ? abs($record->usd_balance) : null)
+                        ->getStateUsing(fn (DebtLedger $record) => $record->usd_balance < 0 ? abs($record->usd_balance) : null)
                         ->placeholder('—')
                         ->summarize([
                             Summarizer::make()
@@ -102,14 +102,14 @@ class CreditorResource extends Resource
                                     });
                                 })
                                 ->suffix(' $')
-                                ->numeric()
+                                ->numeric(),
                         ]),
                 ]),
             ])
             ->filters([
                 SelectFilter::make('customer_id')
                     ->label('Клиент')
-                    ->options(fn() => Customer::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->options(fn () => Customer::query()->orderBy('name')->pluck('name', 'id')->all())
                     ->searchable()
                     ->multiple()
                     ->preload(),
