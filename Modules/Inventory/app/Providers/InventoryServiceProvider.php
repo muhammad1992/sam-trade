@@ -5,8 +5,6 @@ namespace Modules\Inventory\Providers;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use Modules\Inventory\Actions\CalculateWarehouseBalanceFromDate;
-use Modules\Inventory\Actions\CorrectKaifaReceiptSerials;
-use Modules\Inventory\Actions\RemoveKaifaCorrectionHistory;
 use Nwidart\Modules\Traits\PathNamespace;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -46,11 +44,9 @@ class InventoryServiceProvider extends ServiceProvider
      */
     protected function registerCommands(): void
     {
-        $this->commands([
-            CalculateWarehouseBalanceFromDate::class,
-            CorrectKaifaReceiptSerials::class,
-            RemoveKaifaCorrectionHistory::class,
-        ]);
+         $this->commands([
+             CalculateWarehouseBalanceFromDate::class
+         ]);
     }
 
     /**
@@ -93,8 +89,8 @@ class InventoryServiceProvider extends ServiceProvider
 
             foreach ($iterator as $file) {
                 if ($file->isFile() && $file->getExtension() === 'php') {
-                    $relativePath = str_replace($configPath.DIRECTORY_SEPARATOR, '', $file->getPathname());
-                    $configKey = $this->nameLower.'.'.str_replace([DIRECTORY_SEPARATOR, '.php'], ['.', ''], $relativePath);
+                    $relativePath = str_replace($configPath . DIRECTORY_SEPARATOR, '', $file->getPathname());
+                    $configKey = $this->nameLower . '.' . str_replace([DIRECTORY_SEPARATOR, '.php'], ['.', ''], $relativePath);
                     $key = ($relativePath === 'config.php') ? $this->nameLower : $configKey;
 
                     $this->publishes([$file->getPathname() => config_path($relativePath)], 'config');
