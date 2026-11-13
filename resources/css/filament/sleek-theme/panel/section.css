@@ -4,7 +4,7 @@
 }
 
 .fi-sc-section:not(.fi-section-not-contained):not(.fi-wi-stats-overview *) {
-    @apply p-1 border border-gray-300 bg-gray-50 dark:bg-gray-800 rounded-2xl dark:border-gray-700;
+    @apply bg-gray-50 dark:bg-gray-800 rounded-2xl;
 }
 
 /* Aside Sections (e.g. Profile Page & Aside Forms) */

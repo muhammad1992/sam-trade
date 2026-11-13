@@ -16,7 +16,7 @@
 } */
 
 .fi-wi-widget:not(.fi-wi-stats-overview){
-    @apply p-1 border border-gray-300 bg-gray-50 dark:bg-gray-800 rounded-2xl dark:border-gray-700 flex flex-col h-full;
+    @apply bg-gray-50 dark:bg-gray-800 rounded-2xl flex flex-col h-full;
 }
 
 .fi-wi-widget:not(.fi-wi-stats-overview) > .fi-section,
