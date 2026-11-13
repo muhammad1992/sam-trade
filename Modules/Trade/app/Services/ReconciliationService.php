@@ -2,6 +2,7 @@
 
 namespace Modules\Trade\Services;
 
+use Illuminate\Support\Collection;
 use Modules\Cash\Models\Currency;
 use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\DebtLedger;
@@ -28,6 +29,7 @@ class ReconciliationService
         ]];
 
         $entries = (clone $query)->whereBetween('date', [$start, $end])
+            ->with('order.items.item')
             ->orderBy('date')->orderBy('id')->get();
 
         foreach ($entries as $entry) {
@@ -52,7 +54,7 @@ class ReconciliationService
                     default => 'Корректировка',
                 },
                 'document' => $this->document($entry),
-                'description' => $entry->description ?: '—',
+                'description' => $kind === 'order' ? $this->saleDescription($entry) : ($entry->description ?: '—'),
                 'amount' => $signedAmount / 100,
                 'balance' => $balance / 100,
             ];
@@ -75,6 +77,17 @@ class ReconciliationService
                 'our_debt' => max(0, -$balance) / 100,
             ],
         ];
+    }
+
+    private function saleDescription(DebtLedger $entry): string
+    {
+        return $entry->order?->items->sortBy('id')->groupBy('item_id')
+            ->map(function (Collection $items): string {
+                $name = $items->first()->item?->name ?? 'Товар № '.$items->first()->item_id;
+                $quantity = rtrim(rtrim(number_format($items->sum('amount'), 2, ',', ' '), '0'), ',');
+
+                return $name.' × '.$quantity;
+            })->implode(', ') ?: '—';
     }
 
     private function document(DebtLedger $entry): string

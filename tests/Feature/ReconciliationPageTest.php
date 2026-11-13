@@ -5,11 +5,15 @@ use Filament\Facades\Filament;
 use Livewire\Livewire;
 use Maatwebsite\Excel\Facades\Excel;
 use Modules\Cash\Models\Currency;
+use Modules\Inventory\Models\Warehouse;
+use Modules\Trade\Database\Factories\GoodFactory;
 use Modules\Trade\Export\ReconciliationExport;
 use Modules\Trade\Filament\Pages\Reconciliation;
 use Modules\Trade\Livewire\ReconciliationApp;
 use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\DebtLedger;
+use Modules\Trade\Models\Order;
+use Modules\Trade\Models\OrderItem;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use Spatie\Permission\Models\Permission;
@@ -95,6 +99,48 @@ it('carries a historical prepayment through an empty period', function () {
 it('returns zero balances for a customer without history', function () {
     $report = app(ReconciliationApp::class)->generate($this->filters);
     expect($report['rows'])->toHaveCount(1)->and($report['summary']['closing'])->toEqual(0);
+});
+
+it('summarizes sold models and combined quantities instead of notes in the report and exports', function () {
+    $warehouse = Warehouse::factory()->create();
+    $order = Order::withoutEvents(fn () => Order::query()->create([
+        'customer_id' => $this->customer->id,
+        'warehouse_id' => $warehouse->id,
+        'currency_id' => Currency::UZS_ID,
+        'date' => '2026-09-05',
+        'note' => 'Internal order note',
+    ]));
+    $firstGood = GoodFactory::new()->create(['name' => 'MA110P']);
+    $secondGood = GoodFactory::new()->create(['name' => 'MA309P']);
+    $item = fn (int $goodId, float $amount) => OrderItem::withoutEvents(fn () => OrderItem::query()->create([
+        'order_id' => $order->id,
+        'item_id' => $goodId,
+        'warehouse_id' => $warehouse->id,
+        'amount' => $amount,
+        'price' => 100,
+    ]));
+    $item($firstGood->id, 10);
+    $item($secondGood->id, 12.5);
+    $item($firstGood->id, 14);
+    $deleted = $item($firstGood->id, 100);
+    OrderItem::withoutEvents(fn () => $deleted->delete());
+    ($this->ledger)(['order_id' => $order->id, 'description' => 'Internal ledger note']);
+    ($this->ledger)(['order_id' => $order->id, 'reference_type' => 'payment', 'type' => 'credit', 'description' => 'Оплата от клиента']);
+
+    $report = app(ReconciliationApp::class)->generate($this->filters);
+    $description = 'MA110P × 24, MA309P × 12,5';
+
+    expect($report['rows'][1]['description'])->toBe($description)
+        ->and($report['rows'][2]['description'])->toBe('Оплата от клиента')
+        ->and((new ReconciliationExport($report))->array()[1][4])->toBe($description)
+        ->and(app(ReconciliationApp::class)->printReport($this->filters))
+        ->toContain($description)->not->toContain('Internal order note', 'Internal ledger note');
+});
+
+it('does not fall back to notes when a sale has no available order items', function () {
+    ($this->ledger)(['description' => 'Internal ledger note']);
+
+    expect(app(ReconciliationApp::class)->generate($this->filters)['rows'][1]['description'])->toBe('—');
 });
 
 it('validates filters for generating and every export', function (string $method, array $invalid, string $field) {
