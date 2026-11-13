@@ -77,7 +77,7 @@ async function exportDebtors() {
                 <h1 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">Должники</h1>
                 <p class="text-sm text-slate-500 dark:text-slate-400">Контроль и управление задолженностью клиентов</p>
             </div>
-            <Button label="Экспорт в Excel" icon="pi pi-download" severity="secondary" outlined :loading="exporting" :disabled="!filteredRows.length" @click="exportDebtors" />
+            <Button label="Экспорт в Excel" icon="pi pi-download" severity="secondary" :loading="exporting" :disabled="!filteredRows.length" @click="exportDebtors" />
         </header>
 
         <section aria-label="Сводка задолженности" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -116,7 +116,7 @@ async function exportDebtors() {
         </section>
 
         <div class="flex flex-wrap items-center gap-2" aria-label="Группы должников">
-            <Button v-for="tab in tabs" :key="tab.value" :label="`${tab.label} (${tab.count})`" :severity="group === tab.value ? 'primary' : 'secondary'" :outlined="group !== tab.value" :aria-pressed="group === tab.value" @click="group = tab.value" />
+            <Button v-for="tab in tabs" :key="tab.value" :label="`${tab.label} (${tab.count})`" :severity="group === tab.value ? 'primary' : 'secondary'" :aria-pressed="group === tab.value" @click="group = tab.value" />
         </div>
 
         <section class="debtors-table overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900" aria-label="Список должников">
@@ -162,8 +162,8 @@ async function exportDebtors() {
                 <Column header="Действия" style="width: 10rem">
                     <template #body="{data}">
                         <div class="flex items-center justify-end gap-1.5">
-                            <Button v-if="data.url" as="a" :href="data.url" icon="pi pi-eye" severity="secondary" outlined size="small" :aria-label="`Открыть: ${data.name}`" title="Просмотр" />
-                            <Button v-if="data.payment_url" as="a" :href="data.payment_url" icon="pi pi-plus" label="Оплата" severity="secondary" outlined size="small" />
+                            <Button v-if="data.url" as="a" :href="data.url" icon="pi pi-eye" severity="secondary" size="small" :aria-label="`Открыть: ${data.name}`" title="Просмотр" />
+                            <Button v-if="data.payment_url" as="a" :href="data.payment_url" icon="pi pi-plus" label="Оплата" severity="secondary" size="small" />
                         </div>
                     </template>
                 </Column>

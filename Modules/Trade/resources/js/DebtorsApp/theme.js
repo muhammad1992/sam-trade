@@ -34,5 +34,26 @@ export default definePreset(Aura, {
                 }
             }
         },
+    },
+    components: {
+        button: {
+            colorScheme: {
+                light: {
+                    root: {
+                        secondary: {
+                            background: '#ffffff',
+                            hoverBackground: '{surface.50}',
+                            activeBackground: '{surface.100}',
+                            borderColor: '{surface.200}',
+                            hoverBorderColor: '{surface.300}',
+                            activeBorderColor: '{surface.400}',
+                            color: '{surface.700}',
+                            hoverColor: '{surface.800}',
+                            activeColor: '{surface.900}'
+                        }
+                    }
+                }
+            }
+        }
     }
 });
