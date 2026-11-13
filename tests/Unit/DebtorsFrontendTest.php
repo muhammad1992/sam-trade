@@ -29,6 +29,8 @@ try {
     app.use(ToastService)
     const html = await renderToString(app)
     assert.ok(html.includes('Alpha') && html.includes('Долг (UZS)') && html.includes('Итого:'))
+    assert.ok(html.includes('Дата долга') && html.includes('Период долга'))
+    assert.ok(!html.includes('Первый долг') && !html.includes('первого долга'))
     assert.ok(!html.includes('Статус') && !html.includes('Акт сверки') && !html.includes('Добавить долг'))
     assert.deepEqual(state.filteredRows.value.map(row => row.id), [1, 2, -3])
     assert.deepEqual(state.totals.value, {uzs: 160, usd: 50})

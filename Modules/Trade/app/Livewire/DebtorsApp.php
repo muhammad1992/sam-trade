@@ -82,7 +82,7 @@ class DebtorsApp extends Component implements HasMingles
         $records = DebtorResource::debtorsQuery()
             ->with(['customer' => fn (BelongsTo $query) => $query
                 ->withMax('payments', 'date')
-                ->withMin(['debtLedgers' => fn (Builder $query) => $query->where('type', 'debit')->where('amount', '>', 0)], 'date')])
+                ->withMax(['debtLedgers' => fn (Builder $query) => $query->where('type', 'debit')->where('amount', '>', 0)], 'date')])
             ->orderByDesc('uzs_balance')
             ->orderByDesc('usd_balance')
             ->get();
@@ -108,7 +108,7 @@ class DebtorsApp extends Component implements HasMingles
                 'uzs_balance' => max(0, (float) $record->uzs_balance),
                 'usd_balance' => max(0, (float) $record->usd_balance),
                 'last_payment_date' => $customer?->payments_max_date ?? $order?->payments_max_date,
-                'debt_date' => $customer?->debt_ledgers_min_date ?? $order?->date?->toDateString(),
+                'debt_date' => $customer?->debt_ledgers_max_date ?? $order?->date?->toDateString(),
                 'url' => $url,
                 'payment_url' => $canViewCustomer ? CustomerResource::getUrl('view', ['record' => $customer->id, 'action' => 'add_payment']) : null,
             ];

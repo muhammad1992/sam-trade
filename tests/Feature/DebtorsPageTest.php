@@ -137,6 +137,17 @@ it('shows actual payment dates and only nondeleted payments received this month'
         ->and($data['rows'][0]['debt_date'])->toBe('2026-10-01');
 });
 
+it('shows the latest positive debt date across currencies regardless of insertion order', function () {
+    ($this->ledger)(['date' => '2026-10-01']);
+    ($this->ledger)(['date' => '2026-11-08', 'currency_id' => Currency::USD_ID]);
+    ($this->ledger)(['date' => '2026-10-15']);
+    ($this->ledger)(['date' => '2026-11-10', 'type' => 'credit', 'amount' => 20]);
+    ($this->ledger)(['date' => '2026-11-12', 'amount' => 0]);
+    ($this->ledger)(['date' => '2026-11-13', 'amount' => -10]);
+
+    expect(app(DebtorsApp::class)->mingleData()['rows'][0]['debt_date'])->toBe('2026-11-08');
+});
+
 it('only exposes customer and payment links to authorized viewers', function () {
     ($this->ledger)();
     expect(app(DebtorsApp::class)->mingleData()['rows'][0]['url'])->toBeNull()
@@ -151,6 +162,7 @@ it('only exposes customer and payment links to authorized viewers', function () 
 it('exports only selected current debtors with numeric amounts', function () {
     Excel::fake();
     ($this->ledger)();
+    ($this->ledger)(['date' => '2026-11-08']);
     $other = Customer::query()->create(['name' => 'Other', 'status' => true]);
     ($this->ledger)(['customer_id' => $other->id]);
 
@@ -159,7 +171,9 @@ it('exports only selected current debtors with numeric amounts', function () {
     Excel::assertDownloaded('debtors-'.today()->format('Y-m-d').'.xlsx', function (DebtorsExport $export): bool {
         expect($export->array())->toHaveCount(1)
             ->and($export->array()[0][1])->toBe('Alpha')
-            ->and($export->array()[0][2])->toBe(100.0);
+            ->and($export->array()[0][2])->toBe(100.0)
+            ->and($export->array()[0][5])->toBe('2026-11-08')
+            ->and($export->headings()[5])->toBe('Дата долга');
 
         return true;
     });
