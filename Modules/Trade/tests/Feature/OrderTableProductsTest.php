@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\User;
-use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
 use Modules\Cash\Models\Currency;
@@ -35,7 +34,7 @@ beforeEach(function () {
     ]);
 });
 
-it('shows only the first product and adds an ellipsis for additional products', function (int $count) {
+it('renders products in an expandable cell with aligned quantities', function (int $count) {
     for ($index = 1; $index <= $count; $index++) {
         $good = GoodFactory::new()->create(['name' => "Товар {$index}"]);
         $this->order->items()->create([
@@ -46,44 +45,57 @@ it('shows only the first product and adds an ellipsis for additional products', 
         ]);
     }
 
-    $expected = $count === 0 ? '—' : 'Товар 1 - 3 шт'.($count > 1 ? ' ...' : '');
     $component = Livewire::test(ListOrders::class)
-        ->assertCanSeeTableRecords([$this->order])
-        ->assertTableColumnStateSet('products', $expected, record: $this->order)
-        ->assertTableColumnFormattedStateSet('products', $expected, record: $this->order);
+        ->assertCanSeeTableRecords([$this->order]);
 
     $column = $component->instance()->getTable()->getColumn('products')->record($this->order->fresh());
     $html = $column->toHtml();
+    $document = new DOMDocument;
+    $document->loadHTML('<?xml encoding="UTF-8">'.$html);
+    $xpath = new DOMXPath($document);
+    $buttons = $xpath->query('//button');
 
-    expect($html)->toContain(e($expected))
-        ->not->toContain('Товар 2', 'Товар 3');
+    expect($column->getAction())->toBeNull()
+        ->and($column->isClickDisabled())->toBeTrue();
 
-    if ($count <= 1) {
-        $component->assertActionDisabled(TestAction::make('viewProducts')->table($this->order));
+    if ($count === 0) {
+        expect($html)->toContain('—')
+            ->and($buttons->length)->toBe(0);
+
+        return;
+    }
+
+    expect($buttons->length)->toBe(1);
+    $button = $buttons->item(0);
+    expect($button->getAttribute('class'))->toContain('grid-cols-[minmax(0,1fr)_auto]');
+
+    $cells = $xpath->query('./span', $button);
+    expect($cells->length)->toBe($count * 2);
+
+    for ($index = 0; $index < $count; $index++) {
+        $name = $cells->item($index * 2);
+        $quantity = $cells->item($index * 2 + 1);
+
+        expect($name->textContent)->toContain('Товар '.($index + 1))
+            ->and(trim($quantity->textContent))->toBe(($index + 3).' шт')
+            ->and($quantity->getAttribute('class'))->toContain('text-right', 'whitespace-nowrap', 'tabular-nums');
+
+        foreach ([$name, $quantity] as $cell) {
+            expect($cell->hasAttribute('x-cloak'))->toBe($index > 0)
+                ->and($cell->getAttribute('x-show'))->toBe($index > 0 ? 'expanded' : '');
+        }
+    }
+
+    expect($button->hasAttribute('disabled'))->toBe($count === 1);
+
+    if ($count > 1) {
+        expect($button->getAttribute('x-on:click.prevent.stop'))->toBe('expanded = ! expanded')
+            ->and($button->getAttribute('x-bind:aria-expanded'))->toBe('expanded')
+            ->and($xpath->query('./span/span[@x-show="! expanded"]', $button)->item(0)->textContent)->toBe('...');
     } else {
-        $component->assertActionEnabled(TestAction::make('viewProducts')->table($this->order));
+        expect($html)->not->toContain('...', 'x-on:click');
     }
 })->with([0, 1, 3]);
-
-it('opens a table of all products and their quantities from the products cell', function () {
-    foreach (['Первый товар' => 6, 'Второй товар' => 20, 'Третий товар' => 5] as $name => $amount) {
-        $good = GoodFactory::new()->create(['name' => $name]);
-        $this->order->items()->create([
-            'item_id' => $good->id,
-            'amount' => $amount,
-            'price' => 2000,
-            'warehouse_id' => $this->warehouse->id,
-        ]);
-    }
-
-    $component = Livewire::test(ListOrders::class)
-        ->mountAction(TestAction::make('viewProducts')->table($this->order))
-        ->assertActionMounted(TestAction::make('viewProducts')->table($this->order));
-
-    $html = $component->instance()->getSchema($component->instance()->getMountedActionSchemaName())->toHtml();
-
-    expect($html)->toContain('<table', 'Товар', 'Количество', 'Первый товар', '6 шт', 'Второй товар', '20 шт', 'Третий товар', '5 шт');
-});
 
 it('escapes product names in the compact column', function () {
     $good = GoodFactory::new()->create(['name' => '<b>Счётчик</b>']);
