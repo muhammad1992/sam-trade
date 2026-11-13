@@ -143,6 +143,7 @@ class OrderTable
                             $livewire->expandedProductOrders[$orderId] = true;
                         }
                     })
+                    ->alignCenter()
                     ->summarize([
                         Summarizer::make('products_breakdown')
                             ->hiddenLabel()
@@ -178,7 +179,7 @@ class OrderTable
                 ViewColumn::make('product_quantities')
                     ->label('Количество')
                     ->view('trade::filament.columns.order-product-quantities')
-                    ->alignRight()
+                    ->alignLeft()
                     ->disabledClick()
                     ->toggleable(),
 
