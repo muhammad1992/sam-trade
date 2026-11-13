@@ -16,6 +16,7 @@ use Modules\Trade\Models\DebtLedger;
 use Modules\Trade\Models\Order;
 use Modules\Trade\Models\OrderItem;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use Spatie\Permission\Models\Permission;
 
@@ -189,13 +190,18 @@ it('summarizes sold models and combined quantities instead of notes in the repor
     ($this->ledger)(['order_id' => $order->id, 'reference_type' => 'payment', 'type' => 'credit', 'description' => 'Оплата от клиента']);
 
     $report = app(ReconciliationApp::class)->generate($this->filters);
-    $description = 'MA110P × 24, MA309P × 12,5';
+    $description = "MA110P × 24 шт\nMA309P × 12,5 шт";
 
     expect($report['rows'][1]['description'])->toBe($description)
         ->and($report['rows'][2]['description'])->toBe('')
         ->and((new ReconciliationExport($report))->array()[1][4])->toBe($description)
         ->and(app(ReconciliationApp::class)->printReport($this->filters))
         ->toContain($description)->not->toContain('Internal order note', 'Internal ledger note');
+
+    $response = app(ReconciliationApp::class)->exportExcel($this->filters);
+    $sheet = IOFactory::load($response->getFile()->getPathname())->getActiveSheet();
+    expect($sheet->getCell('E6')->getValue())->toBe($description)
+        ->and($sheet->getStyle('E6')->getAlignment()->getWrapText())->toBeTrue();
 });
 
 it('does not fall back to notes when a sale has no available order items', function () {

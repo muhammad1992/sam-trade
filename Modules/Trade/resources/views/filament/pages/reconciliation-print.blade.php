@@ -12,6 +12,7 @@
         th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
         th { background: #eef2f7; font-size: 10px; }
         .amount { text-align: right; white-space: nowrap; }
+        .description { white-space: pre-line; }
         .summary { font-weight: bold; }
         .signatures { margin-top: 40px; }
     </style>
@@ -35,7 +36,7 @@
             @foreach($report['rows'] as $row)
                 <tr>
                     <td>{{ $loop->iteration }}</td><td>{{ $date($row['date']) }}</td><td>{{ $row['label'] }}</td>
-                    <td>{{ $row['document'] }}</td><td>{{ $row['description'] }}</td><td>{{ $row['currency_code'] }}</td>
+                    <td>{{ $row['document'] }}</td><td class="description">{{ $row['description'] }}</td><td>{{ $row['currency_code'] }}</td>
                     <td class="amount">{{ $row['amount'] === null ? '—' : $number($row['amount']) }}</td>
                     <td class="amount">{{ $number($row['balance']) }}</td>
                 </tr>

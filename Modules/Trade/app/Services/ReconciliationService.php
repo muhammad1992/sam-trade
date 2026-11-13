@@ -110,8 +110,8 @@ class ReconciliationService
                 $name = $items->first()->item?->name ?? 'Товар № '.$items->first()->item_id;
                 $quantity = rtrim(rtrim(number_format($items->sum('amount'), 2, ',', ' '), '0'), ',');
 
-                return $name.' × '.$quantity;
-            })->implode(', ') ?: '—';
+                return $name.' × '.$quantity.' шт';
+            })->implode("\n") ?: '—';
     }
 
     private function document(DebtLedger $entry): string

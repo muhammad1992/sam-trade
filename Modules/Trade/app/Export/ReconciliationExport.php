@@ -6,11 +6,13 @@ use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\DefaultValueBinder;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class ReconciliationExport extends DefaultValueBinder implements FromArray, ShouldAutoSize, WithCustomValueBinder, WithHeadings
+class ReconciliationExport extends DefaultValueBinder implements FromArray, ShouldAutoSize, WithCustomValueBinder, WithHeadings, WithStyles
 {
     public function __construct(private readonly array $report) {}
 
@@ -39,6 +41,11 @@ class ReconciliationExport extends DefaultValueBinder implements FromArray, Shou
         }
 
         return $rows;
+    }
+
+    public function styles(Worksheet $sheet): array
+    {
+        return ['E' => ['alignment' => ['wrapText' => true]]];
     }
 
     public function bindValue(Cell $cell, $value): bool

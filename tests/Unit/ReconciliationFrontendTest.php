@@ -21,7 +21,7 @@ try {
         rows: [
             {id: 'opening-1', currency_id: 1, currency_code: 'UZS', kind: 'opening', label: 'Остаток', date: '2026-09-01', amount: null, balance: 100, description: 'Сальдо на начало периода'},
             {id: 'opening-2', currency_id: 2, currency_code: 'USD', kind: 'opening', label: 'Остаток', date: '2026-09-01', amount: null, balance: -50, description: 'Сальдо на начало периода'},
-            {id: '1', currency_id: 1, currency_code: 'UZS', kind: 'order', label: 'Продажа', date: '2026-09-02', amount: 40, balance: 140, document: 'Заказ № 1'},
+            {id: '1', currency_id: 1, currency_code: 'UZS', kind: 'order', label: 'Продажа', date: '2026-09-02', amount: 40, balance: 140, document: 'Заказ № 1', description: 'MA110P × 24 шт\nMA309P × 12 шт'},
             {id: '2', currency_id: 1, currency_code: 'UZS', kind: 'payment', label: 'Оплата', date: '2026-09-03', amount: -20, balance: 120, document: 'Платёж № 2'},
             {id: '3', currency_id: 1, currency_code: 'UZS', kind: 'adjustment', label: 'Корректировка', date: '2026-09-04', amount: -5, balance: 115},
             {id: '4', currency_id: 2, currency_code: 'USD', kind: 'order', label: 'Продажа', date: '2026-09-05', amount: 10, balance: -40},
@@ -103,6 +103,9 @@ try {
         assert.ok(html.includes(label), label)
     }
     assert.ok(!html.includes('USD'))
+    const productCell = [...html.matchAll(/<td\b[^>]*>[\s\S]*?<\/td>/g)].map(match => match[0]).find(cell => cell.includes('MA110P'))
+    assert.ok(productCell.includes('whitespace-pre-line'))
+    assert.ok(productCell.replace(/<[^>]*>/g, '').includes('MA110P × 24 шт\nMA309P × 12 шт'))
     assert.equal(state.currencyLabel('usd'), '$')
     assert.equal(state.currencyLabel('uzs'), 'UZS')
     assert.ok(!html.includes('ИНН') && !html.includes('ОКЭД'))

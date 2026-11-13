@@ -156,7 +156,7 @@ async function exportReport(format) {
                     <Column field="date" header="Дата"><template #body="{data}"><span class="whitespace-nowrap">{{ date(data.date) }}</span></template></Column>
                     <Column field="label" header="Тип операции"><template #body="{data}"><Tag :value="data.label" :severity="severity(data.kind)" :icon="icon(data.kind)" class="whitespace-nowrap" /></template></Column>
                     <Column field="document" header="Документ" />
-                    <Column field="description" header="Описание" />
+                    <Column field="description" header="Описание" body-class="whitespace-pre-line" />
                     <Column header="Валюта"><template #body="{data}">{{ currencyLabel(data.currency_code) }}</template></Column>
                     <Column header="Сумма" header-class="amount" body-class="amount">
                         <template #body="{data}"><span :class="{'text-red-500': data.amount < 0, 'font-semibold': data.amount !== null}">{{ data.amount === null ? '—' : number(data.amount) }}</span></template>
