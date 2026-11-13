@@ -139,6 +139,7 @@ class TradePanelProvider extends PanelProvider
 //            ->favicon(asset('favicon.svg')) //we already have this in the AppServiceProvider
             ->brandLogo(fn (): View => view('filament.brand-logo'))
             ->brandLogoHeight('2rem')
+            ->spa()
             ->viteTheme('resources/css/filament/sleek-theme/theme.css');
     }
 }
