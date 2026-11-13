@@ -2,18 +2,25 @@
 
 namespace Modules\Trade\Filament\Resources\DebtorResource\Pages;
 
-use Filament\Resources\Pages\ListRecords;
-use Modules\Trade\Filament\Actions\EditOpeningBalanceAction;
+use Filament\Resources\Pages\Page;
+use Filament\Support\Facades\FilamentView;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Support\Facades\Blade;
 use Modules\Trade\Filament\Resources\DebtorResource\DebtorResource;
 
-class ListDebtors extends ListRecords
+class ListDebtors extends Page
 {
     protected static string $resource = DebtorResource::class;
 
-    protected function getHeaderActions(): array
+    protected string $view = 'trade::filament.pages.debtors';
+
+    public function mount(): void
     {
-        return [
-            EditOpeningBalanceAction::make(),
-        ];
+        abort_unless(DebtorResource::canViewAny(), 403);
+
+        FilamentView::registerRenderHook(
+            name: PanelsRenderHook::HEAD_START,
+            hook: fn () => Blade::render('@mingles'),
+        );
     }
 }

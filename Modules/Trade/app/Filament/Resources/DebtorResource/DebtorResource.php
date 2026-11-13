@@ -39,27 +39,7 @@ class DebtorResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $uzsId = Currency::UZS_ID;
-        $usdId = Currency::USD_ID;
-
-        $customerCount = DebtLedger::query()
-            ->select('customer_id')
-            ->whereIn('id', function ($subQuery) {
-                $subQuery->select(DB::raw('MAX(id)'))
-                    ->from('debt_ledgers')
-                    ->groupBy('customer_id', 'currency_id');
-            })
-            ->groupBy('customer_id')
-            ->havingRaw("SUM(CASE WHEN currency_id = {$uzsId} THEN balance ELSE 0 END) > 0
-                         OR SUM(CASE WHEN currency_id = {$usdId} THEN balance ELSE 0 END) > 0")
-            ->count();
-
-        $orphanOrderCount = Order::query()
-            ->whereNull('customer_id')
-            ->where('remaining_amount', '>', 0)
-            ->count();
-
-        return (string) ($customerCount + $orphanOrderCount);
+        return (string) static::debtorsQuery()->count();
     }
 
     public static function getNavigationBadgeColor(): ?string
@@ -143,34 +123,7 @@ class DebtorResource extends Resource
             ], FiltersLayout::AboveContentCollapsible)
             ->defaultSort(fn ($query) => $query->orderByDesc('uzs_balance')->orderByDesc('usd_balance'))
             ->modifyQueryUsing(function (Builder $query) {
-                $uzsId = Currency::UZS_ID;
-                $usdId = Currency::USD_ID;
-
-                // Aggregated debt per customer (latest balance per currency)
-                $customerDebts = DebtLedger::query()
-                    ->selectRaw("customer_id as id, customer_id, NULL::bigint as order_id, NULL::text as note,
-                        SUM(CASE WHEN currency_id = {$uzsId} THEN balance ELSE 0 END) as uzs_balance,
-                        SUM(CASE WHEN currency_id = {$usdId} THEN balance ELSE 0 END) as usd_balance")
-                    ->whereIn('id', function ($subQuery) {
-                        $subQuery->select(DB::raw('MAX(id)'))
-                            ->from('debt_ledgers')
-                            ->groupBy('customer_id', 'currency_id');
-                    })
-                    ->groupBy('customer_id')
-                    ->havingRaw("SUM(CASE WHEN currency_id = {$uzsId} THEN balance ELSE 0 END) > 0
-                                 OR SUM(CASE WHEN currency_id = {$usdId} THEN balance ELSE 0 END) > 0");
-
-                // Orders without customer that still have remaining debt — shown as separate rows
-                $orphanOrders = Order::query()
-                    ->selectRaw("(-id) as id, NULL::bigint as customer_id, id as order_id, note,
-                        CASE WHEN currency_id = {$uzsId} THEN remaining_amount ELSE 0 END as uzs_balance,
-                        CASE WHEN currency_id = {$usdId} THEN remaining_amount ELSE 0 END as usd_balance")
-                    ->whereNull('customer_id')
-                    ->where('remaining_amount', '>', 0);
-
-                $combined = $customerDebts->toBase()->unionAll($orphanOrders->toBase());
-
-                $query->fromSub($combined, 'debt_ledgers');
+                $query->fromSub(static::debtorsQuery()->toBase(), 'debt_ledgers');
             })
             ->defaultKeySort(false)
             ->recordUrl(function (DebtLedger $record): ?string {
@@ -184,6 +137,38 @@ class DebtorResource extends Resource
 
                 return null;
             });
+    }
+
+    public static function debtorsQuery(): Builder
+    {
+        $uzsId = Currency::UZS_ID;
+        $usdId = Currency::USD_ID;
+
+        // Aggregated debt per customer (latest balance per currency)
+        $customerDebts = DebtLedger::query()
+            ->selectRaw("customer_id as id, customer_id, NULL::bigint as order_id, NULL::text as note,
+                SUM(CASE WHEN currency_id = {$uzsId} THEN balance ELSE 0 END) as uzs_balance,
+                SUM(CASE WHEN currency_id = {$usdId} THEN balance ELSE 0 END) as usd_balance")
+            ->whereIn('id', function ($subQuery) {
+                $subQuery->select(DB::raw('MAX(id)'))
+                    ->from('debt_ledgers')
+                    ->groupBy('customer_id', 'currency_id');
+            })
+            ->groupBy('customer_id')
+            ->havingRaw("SUM(CASE WHEN currency_id = {$uzsId} THEN balance ELSE 0 END) > 0
+                         OR SUM(CASE WHEN currency_id = {$usdId} THEN balance ELSE 0 END) > 0");
+
+        // Orders without customer that still have remaining debt — shown as separate rows
+        $orphanOrders = Order::query()
+            ->selectRaw("(-id) as id, NULL::bigint as customer_id, id as order_id, note,
+                CASE WHEN currency_id = {$uzsId} THEN remaining_amount ELSE 0 END as uzs_balance,
+                CASE WHEN currency_id = {$usdId} THEN remaining_amount ELSE 0 END as usd_balance")
+            ->whereNull('customer_id')
+            ->where('remaining_amount', '>', 0);
+
+        $combined = $customerDebts->toBase()->unionAll($orphanOrders->toBase());
+
+        return DebtLedger::query()->fromSub($combined, 'debt_ledgers');
     }
 
     public static function getPages(): array
