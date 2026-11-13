@@ -14,6 +14,7 @@ use Filament\Tables\Table;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
+use Modules\Trade\Models\Good;
 use Modules\Trade\Services\DeviceManagementService;
 
 class DeviceTable
@@ -71,6 +72,7 @@ class DeviceTable
                     ->label('Товар')
                     ->relationship('model', 'name')
                     ->searchable()
+                    ->optionsLimit(fn (): int => max(1, Good::query()->count()))
                     ->preload(),
 
                 SelectFilter::make('status')
