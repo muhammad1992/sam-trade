@@ -105,7 +105,9 @@ class WarehouseBalanceResource extends Resource
                         Select::make('item_id')
                             ->relationship('item', 'name', modifyQueryUsing: fn (Builder $query, Get $get): Builder => GoodCategoryFields::constrainGoods($query, $get, '../category_id.value'))
                             ->label('Товар')
-                            ->placeholder('Выберите товар'),
+                            ->placeholder('Выберите товар')
+                            ->searchable()
+                            ->preload(),
                     ])
                     ->query(function ($query, $data) {
                         if (! $data['item_id']) {

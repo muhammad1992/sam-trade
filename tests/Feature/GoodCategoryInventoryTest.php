@@ -202,3 +202,22 @@ it('limits the product table filter to its category and restores all choices whe
     'transfers' => [ListWarehouseTransfers::class, 'type_item.item_id'],
     'balances' => [ListWarehouseBalances::class, 'item_id.item_id'],
 ]);
+
+it('searches the warehouse balance product filter within the selected category', function () {
+    $this->good->update(['name' => 'Счётчик MA110']);
+    $this->otherGood->update(['name' => 'Трансформатор 100/5']);
+
+    $component = Livewire::test(ListWarehouseBalances::class);
+    $statePath = $component->instance()->getTableFiltersForm()->getStatePath();
+    $select = fn () => $component->instance()->getTableFiltersForm()->getComponentByStatePath('item_id.item_id');
+
+    expect($select()->isSearchable())->toBeTrue()
+        ->and($select()->isPreloaded())->toBeTrue()
+        ->and(array_keys($select()->getSearchResults('трансформатор')))->toBe([$this->otherGood->id])
+        ->and($select()->getSearchResults('нет такого товара'))->toBe([]);
+
+    $component->set("{$statePath}.category_id.value", $this->category->id);
+
+    expect($select()->getSearchResults('трансформатор'))->toBe([])
+        ->and(array_keys($select()->getSearchResults('счётчик')))->toBe([$this->good->id]);
+});
