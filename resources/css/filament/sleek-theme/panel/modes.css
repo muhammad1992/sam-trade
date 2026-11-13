@@ -1977,7 +1977,7 @@ html.sleek-sidebar-contrast:not(.dark) .fi-sidebar-item.fi-active > .fi-sidebar-
 /* Grouped Border Parts */
 html.sleek-sidebar-contrast:not(.dark) .fi-sidebar-item.fi-active .fi-sidebar-item-grouped-border-part,
 html.sleek-sidebar-contrast:not(.dark) .fi-sidebar-item:hover.fi-active .fi-sidebar-item-grouped-border-part {
-    background-color: #0f172a !important;
+    background-color: #ffffff !important;
 }
 
 /* Footer & User Menu */
