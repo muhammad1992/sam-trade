@@ -184,7 +184,8 @@ class ReceiptResource extends Resource
 
                 TextColumn::make('note')
                     ->label('Примечание')
-                    ->wrap()
+                    ->limit(50)
+                    ->tooltip(fn (?string $state): ?string => $state)
                     ->sortable(),
             ])
             ->filters([
