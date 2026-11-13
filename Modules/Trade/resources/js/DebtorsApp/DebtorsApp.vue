@@ -86,7 +86,7 @@ async function exportDebtors() {
                 <div class="flex min-w-0 flex-col gap-2">
                     <h2>Общая задолженность</h2>
                     <p class="summary-value">{{ number(summary.uzs) }} <span>UZS</span></p>
-                    <p class="summary-detail">и {{ number(summary.usd) }} USD</p>
+                    <p class="summary-value">{{ number(summary.usd) }} <span>USD</span></p>
                 </div>
             </article>
             <article class="summary-card summary-purple">
@@ -110,7 +110,7 @@ async function exportDebtors() {
                 <div class="flex min-w-0 flex-col gap-2">
                     <h2>Получено за месяц</h2>
                     <p class="summary-value">{{ number(summary.paid_uzs) }} <span>UZS</span></p>
-                    <p class="summary-detail">и {{ number(summary.paid_usd) }} USD</p>
+                    <p class="summary-value">{{ number(summary.paid_usd) }} <span>USD</span></p>
                 </div>
             </article>
         </section>
