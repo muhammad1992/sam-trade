@@ -11,6 +11,9 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
+use Filament\Infolists\Components\RepeatableEntry;
+use Filament\Infolists\Components\RepeatableEntry\TableColumn;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\Summarizers\Summarizer;
@@ -144,18 +147,37 @@ class OrderTable
 
                 TextColumn::make('products')
                     ->label('Товары')
-                    ->getStateUsing(fn () => 'Tavarlar')
-                    ->formatStateUsing(function ($state, Order $record) {
-                        if ($record->items->isEmpty()) {
+                    ->state(function (Order $record): string {
+                        $item = $record->items->first();
+
+                        if (! $item) {
                             return '—';
                         }
 
-                        return $record->items
-                            ->map(fn ($item) => "{$item->item->name} - ".(int) $item->amount.' шт')
-                            ->join('<br>');
+                        return ($item->item?->name ?? '—').' - '.(int) $item->amount.' шт'
+                            .($record->items->count() > 1 ? ' ...' : '');
                     })
-                    ->html()
-                    ->limit(200, end: ' (more)')
+                    ->disabledClick(fn (Order $record): bool => $record->items->count() <= 1)
+                    ->tooltip(fn (Order $record): ?string => $record->items->count() > 1 ? 'Показать все товары' : null)
+                    ->action(
+                        Action::make('viewProducts')
+                            ->modalHeading('Товары')
+                            ->disabled(fn (Order $record): bool => $record->items->count() <= 1)
+                            ->schema([
+                                RepeatableEntry::make('items')
+                                    ->hiddenLabel()
+                                    ->table([
+                                        TableColumn::make('Товар'),
+                                        TableColumn::make('Количество'),
+                                    ])
+                                    ->schema([
+                                        TextEntry::make('item.name')->placeholder('—'),
+                                        TextEntry::make('amount')->numeric(decimalPlaces: 0)->suffix(' шт'),
+                                    ]),
+                            ])
+                            ->modalSubmitAction(false)
+                            ->modalCancelActionLabel('Закрыть'),
+                    )
                     ->summarize([
                         Summarizer::make('products_breakdown')
                             ->hiddenLabel()
