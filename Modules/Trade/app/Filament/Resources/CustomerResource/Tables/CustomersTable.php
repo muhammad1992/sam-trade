@@ -35,6 +35,11 @@ class CustomersTable
                     ->toggleable()
                     ->toggledHiddenByDefault(),
 
+                TextColumn::make('inn')
+                    ->label('ИНН')
+                    ->badge()
+                    ->toggleable(),
+
                 TextColumn::make('address')
                     ->label('Адрес')
                     ->limit(30),

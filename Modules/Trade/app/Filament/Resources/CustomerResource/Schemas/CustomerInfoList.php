@@ -42,6 +42,11 @@ class CustomerInfoList
                                     ->label('Email')
                                     ->default('—'),
 
+                                TextEntry::make('inn')
+                                    ->label('ИНН')
+                                    ->badge()
+                                    ->placeholder('—'),
+
                                 TextEntry::make('address')
                                     ->label('Адрес')
 //                                    ->columnSpan(2)

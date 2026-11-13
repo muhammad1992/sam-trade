@@ -2,8 +2,9 @@
 
 namespace Modules\Trade\Filament\Resources\CustomerResource\Schemas;
 
-use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
 
@@ -30,6 +31,11 @@ class CustomerForm
                 TextInput::make('email')
                     ->label('Email')
                     ->email(),
+
+                TagsInput::make('inn')
+                    ->label('ИНН')
+                    ->placeholder('Введите ИНН и нажмите Enter')
+                    ->nestedRecursiveRules(['string']),
 
                 Textarea::make('address')
                     ->label('Адрес')
