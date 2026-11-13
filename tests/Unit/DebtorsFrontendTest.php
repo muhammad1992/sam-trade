@@ -32,6 +32,7 @@ try {
     assert.ok(html.includes('Дата долга') && html.includes('Период долга'))
     assert.ok(!html.includes('Первый долг') && !html.includes('первого долга'))
     assert.ok(!html.includes('Статус') && !html.includes('Акт сверки') && !html.includes('Добавить долг'))
+    assert.ok(!html.includes('p-button-outlined'))
     assert.deepEqual(state.filteredRows.value.map(row => row.id), [1, 2, -3])
     assert.deepEqual(state.totals.value, {uzs: 160, usd: 50})
     state.search.value = ' ALPHA '
@@ -74,6 +75,8 @@ import {usePreset, $dt} from '@primeuix/themes'
 import preset from './Modules/Trade/resources/js/DebtorsApp/theme.js'
 
 usePreset(preset)
+assert.equal($dt('button.secondary.background').value.light.value, '#ffffff')
+assert.notEqual($dt('button.secondary.background').value.dark.value, '#ffffff')
 for (const mode of ['light', 'dark']) {
     assert.equal($dt('button.primary.background').value[mode].value, 'var(--primary-600)')
     assert.equal($dt('button.primary.border.color').value[mode].value, 'var(--primary-600)')
