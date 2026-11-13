@@ -86,7 +86,7 @@ async function exportDebtors() {
                 <div class="flex min-w-0 flex-col gap-2">
                     <h2>Общая задолженность</h2>
                     <p class="summary-value">{{ number(summary.uzs) }} <span>UZS</span></p>
-                    <p class="summary-value">и {{ number(summary.usd) }} <span>USD</span></p>
+                    <p class="summary-value summary-usd"><span class="summary-conjunction">и</span> {{ number(summary.usd) }} <span class="summary-currency">USD</span></p>
                 </div>
             </article>
             <article class="summary-card summary-purple">
@@ -110,7 +110,7 @@ async function exportDebtors() {
                 <div class="flex min-w-0 flex-col gap-2">
                     <h2>Получено за месяц</h2>
                     <p class="summary-value">{{ number(summary.paid_uzs) }} <span>UZS</span></p>
-                    <p class="summary-value">и {{ number(summary.paid_usd) }} <span>USD</span></p>
+                    <p class="summary-value summary-usd"><span class="summary-conjunction">и</span> {{ number(summary.paid_usd) }} <span class="summary-currency">USD</span></p>
                 </div>
             </article>
         </section>
@@ -187,6 +187,9 @@ async function exportDebtors() {
 .summary-icon { display: grid; place-items: center; flex-shrink: 0; width: 2.65rem; height: 2.65rem; border-radius: .7rem; font-size: 1.3rem; }
 .summary-value { color: #0f172a; font-size: 1.25rem; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.3; }
 .summary-value span { font-size: .75rem; font-weight: 600; }
+.summary-usd { font-size: 1.125rem; font-weight: 650; color: #334155; }
+.summary-value .summary-conjunction { font-size: .75rem; font-weight: 400; color: #94a3b8; }
+.summary-usd .summary-currency { font-size: .8125rem; color: #64748b; }
 .summary-detail { font-size: .75rem; color: #64748b; }
 .summary-blue { background: linear-gradient(120deg, #f8fbff, #edf4ff); }
 .summary-blue .summary-icon { color: #2563eb; background: #dbeafe; }
@@ -208,6 +211,8 @@ async function exportDebtors() {
 .dark .summary-card { background: #1e293b; border-color: #475569; box-shadow: 0 1px 3px rgb(0 0 0 / 18%), 0 4px 12px rgb(0 0 0 / 12%); }
 .dark .summary-card h2, .dark .summary-detail { color: #94a3b8; }
 .dark .summary-value { color: #f1f5f9; }
+.dark .summary-usd { color: #cbd5e1; }
+.dark .summary-usd .summary-currency { color: #94a3b8; }
 .dark .debtors-table :deep(.p-datatable-thead > tr > th), .dark .debtors-table :deep(.p-datatable-tfoot > tr > td) { background: #1e293b; color: #cbd5e1; border-color: #334155; }
 .dark .debtors-table :deep(.p-datatable-tbody > tr > td) { border-color: #283548; }
 </style>
