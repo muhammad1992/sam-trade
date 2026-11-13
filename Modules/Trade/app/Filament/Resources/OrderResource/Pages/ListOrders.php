@@ -14,6 +14,9 @@ class ListOrders extends ListRecords
 {
     protected static string $resource = OrderResource::class;
 
+    /** @var array<int, bool> */
+    public array $expandedProductOrders = [];
+
     protected function getHeaderActions(): array
     {
         return [

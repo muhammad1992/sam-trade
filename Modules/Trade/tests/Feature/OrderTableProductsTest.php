@@ -34,7 +34,7 @@ beforeEach(function () {
     ]);
 });
 
-it('renders products in an expandable cell with aligned quantities', function (int $count) {
+it('shows quantities in a separate column and expands both columns together', function (int $count) {
     for ($index = 1; $index <= $count; $index++) {
         $good = GoodFactory::new()->create(['name' => "Товар {$index}"]);
         $this->order->items()->create([
@@ -46,55 +46,57 @@ it('renders products in an expandable cell with aligned quantities', function (i
     }
 
     $component = Livewire::test(ListOrders::class)
-        ->assertCanSeeTableRecords([$this->order]);
+        ->assertCanSeeTableRecords([$this->order])
+        ->assertTableColumnExists('product_quantities');
 
-    $column = $component->instance()->getTable()->getColumn('products')->record($this->order->fresh());
-    $html = $column->toHtml();
-    $document = new DOMDocument;
-    $document->loadHTML('<?xml encoding="UTF-8">'.$html);
-    $xpath = new DOMXPath($document);
-    $buttons = $xpath->query('//button');
+    $renderColumn = function (string $name) use ($component): string {
+        return $component->instance()->getTable()->getColumn($name)
+            ->record($this->order->fresh())->toHtml();
+    };
 
-    expect($column->getAction())->toBeNull()
-        ->and($column->isClickDisabled())->toBeTrue();
+    $products = $renderColumn('products');
+    $quantities = $renderColumn('product_quantities');
+
+    expect($products)->not->toContain('шт')
+        ->and($quantities)->not->toContain('Товар')
+        ->and($component->instance()->getTable()->getColumn('product_quantities')->getLabel())->toBe('Количество');
 
     if ($count === 0) {
-        expect($html)->toContain('—')
-            ->and($buttons->length)->toBe(0);
+        expect($products)->toContain('—')
+            ->and($quantities)->toContain('—');
 
         return;
     }
 
-    expect($buttons->length)->toBe(1);
-    $button = $buttons->item(0);
-    expect($button->getAttribute('class'))->toContain('grid-cols-[minmax(0,1fr)_auto]');
+    expect($products)->toContain('Товар 1')->not->toContain('Товар 2', 'Товар 3')
+        ->and($quantities)->toContain('3 шт')->not->toContain('4 шт', '5 шт');
 
-    $cells = $xpath->query('./span', $button);
-    expect($cells->length)->toBe($count * 2);
-
-    for ($index = 0; $index < $count; $index++) {
-        $name = $cells->item($index * 2);
-        $quantity = $cells->item($index * 2 + 1);
-
-        expect($name->textContent)->toContain('Товар '.($index + 1))
-            ->and(trim($quantity->textContent))->toBe(($index + 3).' шт')
-            ->and($quantity->getAttribute('class'))->toContain('text-right', 'whitespace-nowrap', 'tabular-nums');
-
-        foreach ([$name, $quantity] as $cell) {
-            expect($cell->hasAttribute('x-cloak'))->toBe($index > 0)
-                ->and($cell->getAttribute('x-show'))->toBe($index > 0 ? 'expanded' : '');
-        }
+    foreach ([$products, $quantities] as $html) {
+        expect($html)->toContain('flex-col', 'gap-1', 'leading-6', 'whitespace-nowrap');
     }
 
-    expect($button->hasAttribute('disabled'))->toBe($count === 1);
+    if ($count === 1) {
+        expect($products)->not->toContain('...');
 
-    if ($count > 1) {
-        expect($button->getAttribute('x-on:click.prevent.stop'))->toBe('expanded = ! expanded')
-            ->and($button->getAttribute('x-bind:aria-expanded'))->toBe('expanded')
-            ->and($xpath->query('./span/span[@x-show="! expanded"]', $button)->item(0)->textContent)->toBe('...');
-    } else {
-        expect($html)->not->toContain('...', 'x-on:click');
+        return;
     }
+
+    expect($products)->toContain('...');
+
+    $component->call('callTableColumnAction', 'products', (string) $this->order->getKey())
+        ->assertSet('expandedProductOrders.'.$this->order->getKey(), true)
+        ->assertSet('mountedActions', []);
+
+    expect($renderColumn('products'))->toContain('Товар 1', 'Товар 2', 'Товар 3')
+        ->not->toContain('...', 'шт')
+        ->and($renderColumn('product_quantities'))->toContain('3 шт', '4 шт', '5 шт')
+        ->not->toContain('Товар');
+
+    $component->call('callTableColumnAction', 'products', (string) $this->order->getKey())
+        ->assertSet('expandedProductOrders', []);
+
+    expect($renderColumn('products'))->toContain('Товар 1', '...')->not->toContain('Товар 2', 'Товар 3')
+        ->and($renderColumn('product_quantities'))->toContain('3 шт')->not->toContain('4 шт', '5 шт');
 })->with([0, 1, 3]);
 
 it('escapes product names in the compact column', function () {

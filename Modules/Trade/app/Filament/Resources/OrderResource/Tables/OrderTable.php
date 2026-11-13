@@ -29,6 +29,7 @@ use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
 use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
+use Modules\Trade\Filament\Resources\OrderResource\Pages\ListOrders;
 use Modules\Trade\Models\Order;
 use Modules\Trade\Models\OrderItem;
 
@@ -132,7 +133,16 @@ class OrderTable
                 ViewColumn::make('products')
                     ->label('Товары')
                     ->view('trade::filament.columns.order-products')
-                    ->disabledClick()
+                    ->disabledClick(fn (Order $record): bool => $record->items->count() <= 1)
+                    ->action(function (Order $record, ListOrders $livewire): void {
+                        $orderId = $record->getKey();
+
+                        if (isset($livewire->expandedProductOrders[$orderId])) {
+                            unset($livewire->expandedProductOrders[$orderId]);
+                        } else {
+                            $livewire->expandedProductOrders[$orderId] = true;
+                        }
+                    })
                     ->summarize([
                         Summarizer::make('products_breakdown')
                             ->hiddenLabel()
@@ -163,6 +173,13 @@ class OrderTable
                                 return new HtmlString($lines.'<br><strong>Всего: '.$total.' шт</strong>');
                             }),
                     ])
+                    ->toggleable(),
+
+                ViewColumn::make('product_quantities')
+                    ->label('Количество')
+                    ->view('trade::filament.columns.order-product-quantities')
+                    ->alignRight()
+                    ->disabledClick()
                     ->toggleable(),
 
                 TextColumn::make('note')
