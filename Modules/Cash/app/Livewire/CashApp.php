@@ -17,6 +17,7 @@ use Livewire\WithFileUploads;
 use Modules\Cash\Actions\SyncExpenseAttachments;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\CashboxBalance;
+use Modules\Cash\Models\CashboxCategory;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\Expense;
 use Modules\Cash\Models\ExpenseCategory;
@@ -72,6 +73,8 @@ class CashApp extends Component implements HasMingles
             'categories' => $categories,
             'currencies' => $currencies,
             'cashbox_id' => $this->cashbox_id,
+            'cashbox_category_id' => $this->cashbox_category_id,
+            'cashbox_categories' => CashboxCategory::query()->orderBy('name')->get(['id', 'name']),
             'begin_year' => (int) $beginYear,
             'current_year' => (int) now()->year,
             'attachment_rules' => [

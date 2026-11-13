@@ -23,7 +23,9 @@ try {
     const calls = []
     let fail = false
     let selectedPeriod
+    const categoryChanges = []
     const wire = {
+        $parent: {$set: async (...args) => { if (fail) throw new Error('Test failure'); categoryChanges.push(args) }},
         setFilters: async (...args) => { selectedPeriod = args; calls.push(['filters', ...args]) },
         getSummaries: async sort => { calls.push(['summaries', sort]); if (fail) throw new Error('Test failure'); return rows },
         getTotalExpenses: async () => ({4: {1: '30.25', 2: 2}, '': {1: 5}}),
@@ -44,6 +46,20 @@ try {
     const html = await renderToString(app)
     assert.equal((html.match(/<article\b/g) || []).length, 4)
     assert.equal((html.match(/<h1\b/g) || []).length, 1)
+    assert.ok(html.includes('Все категории'))
+    assert.ok(html.indexOf('id="cash-category"') < html.indexOf('id="cash-year"'))
+    await state.changeCashboxCategory(2)
+    assert.deepEqual(categoryChanges, [['cashbox_category_id', 2]])
+    assert.equal(state.cashboxCategory.value, 2)
+    assert.equal(state.changingCategory.value, false)
+    fail = true
+    const categoryError = console.error
+    console.error = () => {}
+    await state.changeCashboxCategory(3)
+    console.error = categoryError
+    assert.equal(state.cashboxCategory.value, 2)
+    assert.ok(state.loadError.value.includes('Не удалось изменить категорию'))
+    fail = false
     for (const label of ['Приход (поступления)', 'Расход (выдачи)', 'Расходы по категориям', 'Быстрые действия', 'Приход в кассу', 'Расход из кассы', 'Последние поступления (Приход)', 'Последние расходы (Расход)', 'Последняя операция', 'Экспорт в Excel (CSV)', 'Итого']) {
         assert.ok(html.includes(label), label)
     }

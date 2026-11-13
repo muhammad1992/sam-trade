@@ -17,6 +17,23 @@ const props = defineProps({
 });
 
 const {currencies = [], cashboxes = [], categories = [], cashbox_id = -1, attachment_rules: attachmentRules} = props.mingleData;
+const cashboxCategory = ref(props.mingleData.cashbox_category_id ?? -1);
+const cashboxCategoryOptions = [{id: -1, name: 'Все категории'}, ...(props.mingleData.cashbox_categories ?? [])];
+const changingCategory = ref(false);
+const changeCashboxCategory = async value => {
+    const previousCategory = cashboxCategory.value;
+    cashboxCategory.value = value;
+    changingCategory.value = true;
+    try {
+        await props.wire.$parent.$set('cashbox_category_id', value);
+    } catch (error) {
+        cashboxCategory.value = previousCategory;
+        loadError.value = 'Не удалось изменить категорию касс. Попробуйте ещё раз.';
+        console.error('Unable to change cashbox category:', error);
+    } finally {
+        changingCategory.value = false;
+    }
+};
 const form = ref({
     year: String(moment().year()),
     month: String(moment().month() + 1),
@@ -158,6 +175,9 @@ const exportCsv = () => {
                 </div>
             </div>
             <div class="cash-filters flex flex-wrap items-center gap-3">
+                <Select :model-value="cashboxCategory" :options="cashboxCategoryOptions" option-label="name" option-value="id"
+                        input-id="cash-category" aria-label="Категория касс" size="small" :disabled="changingCategory"
+                        @update:model-value="changeCashboxCategory"/>
                 <div class="flex items-center gap-2">
                     <label for="cash-year" class="text-sm font-semibold">Год:</label>
                     <Select v-model="form.year" :options="years" option-label="name" option-value="id" input-id="cash-year" size="small"/>
