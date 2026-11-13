@@ -1842,14 +1842,6 @@ html:not(.dark) .fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn {
     box-shadow: 0 0 10px 1px color-mix(in srgb, var(--primary-500, #3b82f6) 18%, transparent) !important;
 }
 
-/* Sidebar Item Hover with Accent Glow & Sidebar Contrast in Light Mode */
-html.sleek-sidebar-contrast:not(.dark) .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-btn:hover,
-html.sleek-sidebar-contrast:not(.dark) .fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn {
-    background-color: color-mix(in srgb, var(--primary-500, #3b82f6) 20%, rgba(255, 255, 255, 0.09)) !important;
-    border-radius: 9999px !important;
-    box-shadow: 0 0 14px 1px color-mix(in srgb, var(--primary-500, #3b82f6) 25%, transparent) !important;
-}
-
 /* =========================================
    Sidebar Contrast Mode (Dark sidebar in Light mode)
    ========================================= */
@@ -1952,11 +1944,12 @@ body.sleek-sidebar-contrast:not(.dark) .fi-sidebar-item:not(.fi-active) svg,
     color: #94a3b8 !important;
 }
 
-/* Hover States */
+/* Sidebar Item Hover with Accent Glow & Sidebar Contrast in Light Mode */
 html.sleek-sidebar-contrast:not(.dark) .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-btn:hover,
-body.sleek-sidebar-contrast:not(.dark) .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-btn:hover,
-:not(.dark).sleek-sidebar-contrast .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-btn:hover {
-    background-color: #1e293b !important;
+html.sleek-sidebar-contrast:not(.dark) .fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn {
+    background-color: color-mix(in srgb, var(--primary-500, #3b82f6) 20%, rgba(255, 255, 255, 0.09)) !important;
+    border-radius: 9999px !important;
+    box-shadow: 0 0 14px 1px color-mix(in srgb, var(--primary-500, #3b82f6) 25%, transparent) !important;
 }
 
 html.sleek-sidebar-contrast:not(.dark) .fi-sidebar-item:not(.fi-active):hover > .fi-sidebar-item-btn .fi-sidebar-item-label,
