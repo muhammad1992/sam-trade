@@ -20,6 +20,7 @@ use Filament\Support\Enums\Width;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use HansenMakangiras\FilamentSleekTheme\FilamentSleekTheme;
+use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -87,6 +88,10 @@ class TradePanelProvider extends PanelProvider
                 PanelsRenderHook::BODY_END,
                 fn (): string => view('trade::filament.barcode-scan-assets')->render(),
             )
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn (): string => view('filament.sidebar-collapsed-class')->render(),
+            )
             ->navigationGroups([
                 NavigationGroup::make()
                     ->label('Склад')
@@ -129,8 +134,8 @@ class TradePanelProvider extends PanelProvider
                 InventoryPlugin::make(),
             ])
 //            ->favicon(asset('favicon.svg')) //we already have this in the AppServiceProvider
-            ->brandLogo(asset('images/logo.svg'))
-            ->brandLogoHeight('3rem')
+            ->brandLogo(fn (): View => view('filament.brand-logo'))
+            ->brandLogoHeight('2rem')
             ->viteTheme('resources/css/filament/sleek-theme/theme.css');
     }
 }

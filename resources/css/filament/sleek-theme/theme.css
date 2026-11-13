@@ -8,3 +8,46 @@
 html .fi-body .fi-main-ctn {
     @apply rounded-tr-none!;
 }
+
+/*
+ * Brend katagi: yorug' rejimda kontrast sidebar ustidagi topbar bo'lagi sidebar rangini oladi.
+ * `sidebar-collapsed` klassini resources/views/filament/sidebar-collapsed-class.blade.php qo'yadi.
+ */
+@media (min-width: 64rem) {
+    html.sleek-sidebar-contrast:not(.dark):not(.sleek-topbar-contrast) {
+        & .fi-topbar {
+            padding-inline-start: 0;
+        }
+
+        & .fi-topbar-start {
+            align-self: stretch;
+        }
+
+        & .fi-topbar-collapse-sidebar-btn-ctn .fi-icon-btn {
+            color: #94a3b8;
+
+            &:hover {
+                color: #f8fafc;
+            }
+        }
+
+        &:not(.sidebar-collapsed) .fi-topbar-start {
+            width: var(--sidebar-width);
+            padding-inline-start: 1rem;
+            background-color: #0f172a;
+
+            & .fi-logo {
+                color: #f8fafc;
+            }
+        }
+
+        &.sidebar-collapsed .fi-topbar-collapse-sidebar-btn-ctn {
+            display: flex;
+            align-self: stretch;
+            align-items: center;
+            justify-content: center;
+            width: var(--sidebar-collapsed-width);
+            background-color: #0f172a;
+        }
+    }
+}
