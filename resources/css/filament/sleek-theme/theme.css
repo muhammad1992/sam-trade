@@ -10,6 +10,14 @@ html .fi-body .fi-main-ctn {
 }
 
 /*
+ * Paketdagi `.fi-dropdown-panel { overflow: hidden }` Filament'ning `.fi-scrollable` qoidasini bosib qo'yadi:
+ * Select ro'yxati aylanmay qoladi va faqat birinchi bir nechta variant ko'rinadi.
+ */
+.fi-dropdown-panel.fi-scrollable {
+    overflow-y: auto;
+}
+
+/*
  * Kontrast sidebar rangi: paketdagi qattiq yozilgan #0f172a o'rniga ochroq va ko'kroq navy.
  */
 html.sleek-sidebar-contrast:not(.dark) {
