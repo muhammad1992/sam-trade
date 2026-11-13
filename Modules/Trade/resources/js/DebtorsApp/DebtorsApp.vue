@@ -184,7 +184,7 @@ async function exportDebtors() {
 .debtors-page { --p-button-border-radius: .5rem; --p-inputtext-border-radius: .5rem; --p-select-border-radius: .5rem; }
 .summary-card { display: flex; align-items: flex-start; gap: .9rem; padding: 1.15rem; background: #ffffff; border: 1px solid #cbd5e1; border-radius: .8rem; box-shadow: 0 1px 3px rgb(15 23 42 / 6%), 0 4px 12px rgb(15 23 42 / 4%); }
 .summary-card h2 { font-size: .75rem; font-weight: 500; color: #475569; }
-.summary-icon { display: grid; place-items: center; flex-shrink: 0; width: 2.65rem; height: 2.65rem; border-radius: .7rem; font-size: 1.3rem; }
+.summary-icon { display: grid; place-items: center; flex-shrink: 0; width: 3rem; height: 3rem; border-radius: .7rem; font-size: 1.6rem; }
 .summary-value { color: #0f172a; font-size: 1.25rem; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.3; }
 .summary-value span { font-size: .75rem; font-weight: 600; }
 .summary-usd { font-size: 1.125rem; font-weight: 650; color: #334155; }
