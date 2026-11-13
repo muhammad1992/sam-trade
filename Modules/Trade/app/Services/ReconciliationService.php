@@ -16,7 +16,7 @@ class ReconciliationService
             ->selectRaw("currency_id, SUM(CASE WHEN type = 'debit' THEN amount ELSE -amount END) AS total")
             ->groupBy('currency_id')->pluck('total', 'currency_id');
         $entries = (clone $query)->whereBetween('date', [$start, $end])
-            ->with('order.items.item')
+            ->with(['order.items.item', 'payment.cashbox'])
             ->orderBy('date')->orderBy('id')->get();
         $currencies = Currency::query()
             ->whereIn('id', $openingAmounts->keys()->merge($entries->pluck('currency_id'))->unique())
@@ -75,7 +75,8 @@ class ReconciliationService
                 'document' => $this->document($entry),
                 'description' => match ($kind) {
                     'order' => $this->saleDescription($entry),
-                    'payment', 'change' => '',
+                    'payment' => $entry->payment?->cashbox?->name ?? '',
+                    'change' => '',
                     default => $entry->description ?: '—',
                 },
                 'currency_id' => $entry->currency_id,

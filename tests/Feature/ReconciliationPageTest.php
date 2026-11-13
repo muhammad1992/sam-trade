@@ -5,6 +5,7 @@ use Filament\Facades\Filament;
 use Livewire\Exceptions\MethodNotFoundException;
 use Livewire\Livewire;
 use Maatwebsite\Excel\Facades\Excel;
+use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Database\Factories\GoodFactory;
@@ -15,6 +16,7 @@ use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\DebtLedger;
 use Modules\Trade\Models\Order;
 use Modules\Trade\Models\OrderItem;
+use Modules\Trade\Models\OrderPayment;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -218,7 +220,7 @@ it('does not fall back to notes when a sale has no available order items', funct
     expect(app(ReconciliationApp::class)->generate($this->filters)['rows'][1]['description'])->toBe('—');
 });
 
-it('leaves payment and change descriptions blank in the report and exports', function (string $kind, string $type) {
+it('leaves descriptions blank for payments without a linked payment and for change', function (string $kind, string $type) {
     ($this->ledger)(['reference_type' => $kind, 'type' => $type, 'description' => 'Hidden operation description']);
 
     $report = app(ReconciliationApp::class)->generate($this->filters);
@@ -231,6 +233,33 @@ it('leaves payment and change descriptions blank in the report and exports', fun
     'payment' => ['payment', 'credit'],
     'change' => ['change', 'debit'],
 ]);
+
+it('shows the payment cashbox name in descriptions on the page and in exports', function () {
+    $cashbox = Cashbox::factory()->create(['name' => 'Основная касса']);
+    $payment = OrderPayment::withoutEvents(fn () => OrderPayment::query()->create([
+        'customer_id' => $this->customer->id,
+        'order_id' => null,
+        'date' => '2026-09-05',
+        'currency_id' => Currency::UZS_ID,
+        'cashbox_id' => $cashbox->id,
+        'amount' => 100,
+        'note' => 'Internal payment note',
+    ]));
+    ($this->ledger)([
+        'payment_id' => $payment->id,
+        'reference_type' => 'payment',
+        'type' => 'credit',
+        'amount' => 100,
+        'description' => 'Internal ledger note',
+    ]);
+
+    $report = app(ReconciliationApp::class)->generate($this->filters);
+
+    expect($report['rows'][1]['description'])->toBe('Основная касса')
+        ->and((new ReconciliationExport($report))->array()[1][4])->toBe('Основная касса')
+        ->and(app(ReconciliationApp::class)->printReport($this->filters))
+        ->toContain('Основная касса')->not->toContain('Internal payment note', 'Internal ledger note');
+});
 
 it('validates filters for generating and every export', function (string $method, array $invalid, string $field) {
     Livewire::test(ReconciliationApp::class)
