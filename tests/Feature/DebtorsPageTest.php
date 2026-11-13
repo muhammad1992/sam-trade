@@ -47,10 +47,12 @@ it('renders the Mingle debtors page without debt creation actions', function () 
     Livewire::test(ListDebtors::class)
         ->assertSuccessful()
         ->assertDontSeeHtml('class="fi-header-heading"')
+        ->assertDontSeeHtml('class="fi-breadcrumbs"')
         ->assertDontSee('List Debtors')
         ->assertSeeLivewire(DebtorsApp::class);
 
     expect(Livewire::test(ListDebtors::class)->instance()->getCachedHeaderActions())->toBeEmpty();
+    expect(Livewire::test(ListDebtors::class)->instance()->getBreadcrumbs())->toBeEmpty();
 });
 
 it('uses only the latest balance per currency and excludes paid customers', function () {
