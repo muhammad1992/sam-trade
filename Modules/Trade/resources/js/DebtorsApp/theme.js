@@ -40,6 +40,18 @@ export default definePreset(Aura, {
             colorScheme: {
                 light: {
                     root: {
+                        success: {
+                            background: 'var(--success-400)',
+                            hoverBackground: 'var(--success-300)',
+                            activeBackground: 'var(--success-300)',
+                            borderColor: 'var(--success-400)',
+                            hoverBorderColor: 'var(--success-300)',
+                            activeBorderColor: 'var(--success-300)',
+                            color: 'var(--success-900)',
+                            hoverColor: 'var(--success-800)',
+                            activeColor: 'var(--success-800)',
+                            focusRing: {color: 'var(--success-500)'}
+                        },
                         secondary: {
                             background: '#ffffff',
                             hoverBackground: '{surface.50}',
@@ -50,6 +62,22 @@ export default definePreset(Aura, {
                             color: '{surface.700}',
                             hoverColor: '{surface.800}',
                             activeColor: '{surface.900}'
+                        }
+                    }
+                },
+                dark: {
+                    root: {
+                        success: {
+                            background: 'var(--success-600)',
+                            hoverBackground: 'var(--success-500)',
+                            activeBackground: 'var(--success-500)',
+                            borderColor: 'var(--success-600)',
+                            hoverBorderColor: 'var(--success-500)',
+                            activeBorderColor: 'var(--success-500)',
+                            color: 'var(--success-950)',
+                            hoverColor: 'var(--success-950)',
+                            activeColor: 'var(--success-950)',
+                            focusRing: {color: 'var(--success-400)'}
                         }
                     }
                 }

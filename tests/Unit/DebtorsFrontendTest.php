@@ -72,7 +72,7 @@ JS;
     expect($process->isSuccessful())->toBeTrue($process->getErrorOutput().$process->getOutput());
 });
 
-it('uses the Filament palette for PrimeVue primary button states in both modes', function () {
+it('uses the Filament palette for PrimeVue button states in both modes', function () {
     $script = <<<'JS'
 import assert from 'node:assert/strict'
 import {usePreset, $dt} from '@primeuix/themes'
@@ -87,6 +87,16 @@ for (const mode of ['light', 'dark']) {
     assert.equal($dt('button.primary.hover.background').value[mode].value, 'var(--primary-500)')
     assert.equal($dt('button.primary.active.background').value[mode].value, 'var(--primary-700)')
     assert.equal($dt('button.primary.color').value[mode].value, '#ffffff')
+}
+for (const [mode, background, hoverBackground, color, hoverColor] of [
+    ['light', 400, 300, 900, 800],
+    ['dark', 600, 500, 950, 950],
+]) {
+    assert.equal($dt('button.success.background').value[mode].value, `var(--success-${background})`)
+    assert.equal($dt('button.success.border.color').value[mode].value, `var(--success-${background})`)
+    assert.equal($dt('button.success.hover.background').value[mode].value, `var(--success-${hoverBackground})`)
+    assert.equal($dt('button.success.color').value[mode].value, `var(--success-${color})`)
+    assert.equal($dt('button.success.hover.color').value[mode].value, `var(--success-${hoverColor})`)
 }
 JS;
 
