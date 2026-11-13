@@ -107,7 +107,8 @@ it('carries a historical prepayment through an empty period', function () {
         ->and($report['summaries'][0]['our_debt'])->toEqual(150);
 });
 
-it('keeps historical balances and prepayments separate across currencies in all exports', function () {
+it('keeps historical balances and prepayments separate across currencies in all exports', function (string $usdCode) {
+    Currency::query()->whereKey(Currency::USD_ID)->update(['code' => $usdCode]);
     ($this->ledger)(['date' => '2026-08-31', 'amount' => 100]);
     ($this->ledger)(['date' => '2026-08-31', 'currency_id' => Currency::USD_ID, 'type' => 'credit', 'amount' => 50, 'reference_type' => 'payment']);
     ($this->ledger)(['amount' => 40]);
@@ -124,12 +125,19 @@ it('keeps historical balances and prepayments separate across currencies in all 
 
     $rows = (new ReconciliationExport($report))->array();
     expect($rows[0][7])->toBe('UZS')
-        ->and($rows[1][7])->toBe('USD')
+        ->and($rows[1][7])->toBe('$')
         ->and(collect($rows)->filter(fn (array $row): bool => $row[4] === 'Сальдо на конец периода')->map(fn (array $row): array => [$row[6], $row[7]])->values()->all())
-        ->toEqual([[120, 'UZS'], [-50, 'USD']])
+        ->toEqual([[120, 'UZS'], [-50, '$']])
+        ->and(array_column($rows, 7))->not->toContain('USD', 'usd')
         ->and(app(ReconciliationApp::class)->printReport($this->filters))
-        ->toContain('120,00 UZS', '-50,00 USD', '50,00 USD');
-});
+        ->toContain('120,00 UZS', '-50,00 $', '50,00 $', '<td>$</td>', '<h2>$</h2>')
+        ->not->toContain('USD', 'usd');
+
+    $response = app(ReconciliationApp::class)->exportExcel($this->filters);
+    $sheet = IOFactory::load($response->getFile()->getPathname())->getActiveSheet();
+    expect($sheet->getCell('H6')->getValue())->toBe('$')
+        ->and($sheet->getCell('G6')->getValue())->toEqual(-50);
+})->with(['USD', 'usd']);
 
 it('does not include currencies belonging only to future operations or another client', function () {
     ($this->ledger)(['amount' => 100]);

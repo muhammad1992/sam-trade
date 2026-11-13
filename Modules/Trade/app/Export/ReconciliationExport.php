@@ -29,10 +29,10 @@ class ReconciliationExport extends DefaultValueBinder implements FromArray, Shou
     public function array(): array
     {
         $rows = collect($this->report['rows'])->map(fn (array $row, int $index): array => [
-            $index + 1, $row['date'], $row['label'], $row['document'], $row['description'], $row['amount'], $row['balance'], $row['currency_code'],
+            $index + 1, $row['date'], $row['label'], $row['document'], $row['description'], $row['amount'], $row['balance'], $this->currencyLabel($row['currency_code']),
         ])->all();
         foreach ($this->report['summaries'] as $summary) {
-            $code = $summary['currency']['code'];
+            $code = $this->currencyLabel($summary['currency']['code']);
             $rows[] = ['', '', '', '', 'Сумма продаж', $summary['sales'], '', $code];
             $rows[] = ['', '', '', '', 'Сумма оплат', $summary['payments'], '', $code];
             $rows[] = ['', '', '', '', 'Сальдо на конец периода', '', $summary['closing'], $code];
@@ -41,6 +41,11 @@ class ReconciliationExport extends DefaultValueBinder implements FromArray, Shou
         }
 
         return $rows;
+    }
+
+    private function currencyLabel(string $code): string
+    {
+        return strtoupper($code) === 'USD' ? '$' : $code;
     }
 
     public function styles(Worksheet $sheet): array

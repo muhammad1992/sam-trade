@@ -21,6 +21,7 @@
     @php
         $number = fn ($value) => number_format($value, 2, ',', ' ');
         $date = fn ($value) => \Carbon\Carbon::parse($value)->format('d.m.Y');
+        $currencyLabel = fn (string $code): string => strtoupper($code) === 'USD' ? '$' : $code;
     @endphp
     <h1>Акт сверки взаиморасчётов</h1>
     <p><strong>Клиент:</strong> {{ $report['customer']['name'] }}</p>
@@ -36,7 +37,7 @@
             @foreach($report['rows'] as $row)
                 <tr>
                     <td>{{ $loop->iteration }}</td><td>{{ $date($row['date']) }}</td><td>{{ $row['label'] }}</td>
-                    <td>{{ $row['document'] }}</td><td class="description">{{ $row['description'] }}</td><td>{{ $row['currency_code'] }}</td>
+                    <td>{{ $row['document'] }}</td><td class="description">{{ $row['description'] }}</td><td>{{ $currencyLabel($row['currency_code']) }}</td>
                     <td class="amount">{{ $row['amount'] === null ? '—' : $number($row['amount']) }}</td>
                     <td class="amount">{{ $number($row['balance']) }}</td>
                 </tr>
@@ -44,12 +45,12 @@
         </tbody>
     </table>
     @foreach($report['summaries'] as $summary)
-        <h2>{{ $summary['currency']['code'] }}</h2>
+        <h2>{{ $currencyLabel($summary['currency']['code']) }}</h2>
         <p>Сумма продаж: <strong>{{ $number($summary['sales']) }}</strong> / Сумма оплат: <strong>{{ $number($summary['payments']) }}</strong></p>
-        <p class="summary">Сальдо на {{ $date($report['end']) }}: {{ $number($summary['closing']) }} {{ $summary['currency']['code'] }}</p>
-        <p>Задолженность клиента перед нами: {{ $number($summary['customer_debt']) }} {{ $summary['currency']['code'] }}</p>
-        <p>Наша задолженность перед клиентом: {{ $number($summary['our_debt']) }} {{ $summary['currency']['code'] }}</p>
-        <p class="summary">Итого к оплате: {{ $number($summary['customer_debt']) }} {{ $summary['currency']['code'] }}</p>
+        <p class="summary">Сальдо на {{ $date($report['end']) }}: {{ $number($summary['closing']) }} {{ $currencyLabel($summary['currency']['code']) }}</p>
+        <p>Задолженность клиента перед нами: {{ $number($summary['customer_debt']) }} {{ $currencyLabel($summary['currency']['code']) }}</p>
+        <p>Наша задолженность перед клиентом: {{ $number($summary['our_debt']) }} {{ $currencyLabel($summary['currency']['code']) }}</p>
+        <p class="summary">Итого к оплате: {{ $number($summary['customer_debt']) }} {{ $currencyLabel($summary['currency']['code']) }}</p>
     @endforeach
     <p class="signatures">От нас: ____________________ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; От клиента: ____________________</p>
 </body>
