@@ -10,13 +10,8 @@
         <path d="M0 187H543A10 10 0 0 0 553 177V0H602A10 10 0 0 1 612 10V429A10 10 0 0 1 602 439H553V257A10 10 0 0 0 543 247H70A10 10 0 0 0 60 257V370A10 10 0 0 0 70 380H319V429A10 10 0 0 1 309 439H10A10 10 0 0 1 0 429Z" />
     </svg>
 
-    <span class="flex flex-col gap-y-1.5 text-[0.9375rem] leading-none font-semibold whitespace-nowrap">
-        <span>SAM ELEKTRO</span>
-        <span class="sr-only">HISOBLAGICH</span>
-        <span class="flex justify-between" aria-hidden="true">
-            @foreach (str_split('HISOBLAGICH') as $letter)
-                <span>{{ $letter }}</span>
-            @endforeach
-        </span>
+    <span class="flex flex-col gap-y-1.5 whitespace-nowrap">
+        <span class="text-[0.9375rem] leading-none font-semibold tracking-[0.035em]">SAM ELEKTRO</span>
+        <span class="text-[0.625rem] leading-none font-medium tracking-[0.41em] opacity-60">HISOBLAGICH</span>
     </span>
 </span>
