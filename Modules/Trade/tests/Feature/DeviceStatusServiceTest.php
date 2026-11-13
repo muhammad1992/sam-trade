@@ -103,7 +103,7 @@ it('receives a mixed batch and restores legacy statuses packages and order owner
 
     $ids = $this->statuses->receiveBatch($packagesByBarcode, $good->id, $source, 'batch');
     $devices = Device::query()->with('currentStatusOperation.previousOperation')->whereKey($ids)->get();
-    expect($devices)->toHaveCount(7);
+    expect($devices)->toHaveCount(count(DeviceStatusEnum::cases()) + 1);
 
     foreach ($devices as $device) {
         $operation = $device->currentStatusOperation;
@@ -429,4 +429,26 @@ it('keeps a device owned by another order when it is detached from an old one', 
     expect($device->fresh()->status)->toBe(DeviceStatusEnum::Reserved)
         ->and($device->fresh()->active_order_id)->toBe($current->id)
         ->and(orderOperations($old)->whereNull('cancelled_at')->pluck('operation_type')->all())->toBe(['release']);
+});
+
+it('tracks unknown availability and prevents reserving it until stock is confirmed', function (): void {
+    $device = Device::factory()->create(['status' => DeviceStatusEnum::InStock]);
+    $order = statusTestOrder();
+    $operation = $this->statuses->adjust($device, DeviceStatusEnum::Unknown, $device, 'inventory-check');
+
+    expect($operation->before_state['status'])->toBe(DeviceStatusEnum::InStock->value)
+        ->and($operation->after_state['status'])->toBe(DeviceStatusEnum::Unknown->value);
+    expect(fn () => $this->statuses->reserve($device, $order, 'reserve-unknown'))
+        ->toThrow(ValidationException::class);
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::Unknown)
+        ->and($device->fresh()->active_order_id)->toBeNull();
+
+    $device->updateQuietly(['status' => DeviceStatusEnum::InStock]);
+    expect(RecalculateDeviceStatuses::run([$device->id])['unknown'])->toBe(1)
+        ->and($device->fresh()->status)->toBe(DeviceStatusEnum::Unknown);
+
+    $confirmation = StockConfirmation::factory()->create();
+    $this->statuses->confirm($device, $confirmation, 'found');
+    $this->statuses->reserve($device, $order, 'reserve-found');
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::Reserved);
 });
