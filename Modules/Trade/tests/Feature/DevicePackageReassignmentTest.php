@@ -10,13 +10,17 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Modules\Cash\Models\Currency;
 use Modules\Inventory\Models\Warehouse;
+use Modules\Inventory\Models\WarehouseBalance;
 use Modules\Trade\Database\Factories\GoodFactory;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Enums\OrderStatusesEnum;
+use Modules\Trade\Filament\Resources\DevicePackageResource\Pages\EditDevicePackage;
+use Modules\Trade\Filament\Resources\DevicePackageResource\RelationManagers\DevicesRelationManager;
 use Modules\Trade\Filament\Resources\DeviceResource\Pages\ListDevices;
 use Modules\Trade\Models\Device;
 use Modules\Trade\Models\DevicePackage;
 use Modules\Trade\Models\Order;
+use Modules\Trade\Models\OrderItem;
 use Modules\Trade\Services\DeviceManagementService;
 use Modules\Trade\Services\DeviceStatusService;
 use Spatie\Permission\Models\Permission;
@@ -202,4 +206,95 @@ it('can rewind a recorded move to restore the previous box and status', function
     expect($device->fresh()->device_package_id)->toBe($this->originalPackage->id)
         ->and($device->fresh()->status)->toBe(DeviceStatusEnum::InStock)
         ->and($operation->fresh()->cancelled_at)->not->toBeNull();
+});
+
+it('marks an in-stock device sold from the edit form with actor history and no accounting changes', function (bool $insidePackage): void {
+    foreach (['ViewAny:DevicePackage', 'View:DevicePackage', 'Update:DevicePackage'] as $permission) {
+        $this->user->givePermissionTo(Permission::findOrCreate($permission, 'web'));
+    }
+    $device = Device::factory()->create([
+        'model_id' => $this->good->id, 'device_package_id' => $this->originalPackage->id,
+        'status' => DeviceStatusEnum::InStock,
+    ]);
+    $other = Device::factory()->create(['model_id' => $this->good->id, 'status' => DeviceStatusEnum::InStock]);
+    $otherBefore = $other->fresh()->getAttributes();
+    $balance = WarehouseBalance::query()->create([
+        'warehouse_id' => Warehouse::factory()->create()->id, 'item_id' => $this->good->id,
+        'date' => now()->toDateString(), 'amount' => 2,
+    ]);
+    $balanceBefore = $balance->fresh()->getAttributes();
+    $component = $insidePackage
+        ? Livewire::test(DevicesRelationManager::class, [
+            'ownerRecord' => $this->originalPackage,
+            'pageClass' => EditDevicePackage::class,
+        ])
+        : Livewire::test(ListDevices::class);
+
+    $component->mountAction(TestAction::make(EditAction::class)->table($device))
+        ->fillForm(['status' => DeviceStatusEnum::Sold->value])
+        ->callMountedAction()->assertHasNoActionErrors();
+
+    $device->refresh();
+    $operation = $device->currentStatusOperation;
+    expect($device->status)->toBe(DeviceStatusEnum::Sold)
+        ->and($device->active_order_id)->toBeNull()
+        ->and($device->device_package_id)->toBe($this->originalPackage->id)
+        ->and($operation->operation_type)->toBe('adjustment')
+        ->and($operation->operation_key)->toStartWith('manual-sale:')
+        ->and($operation->before_state['status'])->toBe(DeviceStatusEnum::InStock->value)
+        ->and($operation->after_state['status'])->toBe(DeviceStatusEnum::Sold->value)
+        ->and($operation->actor_id)->toBe($this->user->id)
+        ->and($other->fresh()->getAttributes())->toBe($otherBefore)
+        ->and($balance->fresh()->getAttributes())->toBe($balanceBefore);
+    $this->assertDatabaseCount('orders', 0);
+    $this->assertDatabaseCount('order_items', 0);
+    $this->assertDatabaseCount('order_payments', 0);
+    $this->assertDatabaseCount('debt_ledgers', 0);
+
+    app(DeviceStatusService::class)->rebuild($device);
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::Sold);
+    $count = $device->statusOperations()->count();
+    $component->mountAction(TestAction::make(EditAction::class)->table($device))
+        ->fillForm(['status' => DeviceStatusEnum::Sold->value])
+        ->callMountedAction()->assertHasNoActionErrors();
+    expect($device->statusOperations()->count())->toBe($count);
+})->with(['device list' => false, 'package contents' => true]);
+
+it('rejects manual sale of devices that are not in stock', function (DeviceStatusEnum $status): void {
+    $device = Device::factory()->create(['model_id' => $this->good->id, 'status' => $status]);
+    expect(fn () => app(DeviceManagementService::class)->update($device, ['status' => DeviceStatusEnum::Sold->value]))
+        ->toThrow(ValidationException::class);
+    expect($device->fresh()->status)->toBe($status);
+    $this->assertDatabaseCount('device_status_operations', 0);
+})->with([DeviceStatusEnum::Pending, DeviceStatusEnum::Reserved, DeviceStatusEnum::Defective, DeviceStatusEnum::Returned]);
+
+it('rejects manual sale when an order is already linked and rolls back package edits', function (): void {
+    $device = Device::factory()->create([
+        'model_id' => $this->good->id, 'device_package_id' => $this->originalPackage->id,
+        'status' => DeviceStatusEnum::InStock,
+    ]);
+    $order = Order::withoutEvents(fn (): Order => Order::create([
+        'date' => now()->toDateString(), 'warehouse_id' => Warehouse::factory()->create()->id,
+        'status' => OrderStatusesEnum::COMPLETED,
+    ]));
+    $item = OrderItem::withoutEvents(fn (): OrderItem => OrderItem::create([
+        'order_id' => $order->id, 'warehouse_id' => $order->warehouse_id,
+        'item_id' => $this->good->id, 'amount' => 1, 'price' => 1000,
+    ]));
+    $item->devices()->attach($device);
+    expect(fn () => app(DeviceManagementService::class)->update($device, [
+        'status' => DeviceStatusEnum::Sold->value, 'device_package_id' => $this->targetPackage->id,
+    ]))->toThrow(ValidationException::class);
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::InStock)
+        ->and($device->fresh()->device_package_id)->toBe($this->originalPackage->id);
+    $this->assertDatabaseCount('device_status_operations', 0);
+});
+
+it('requires device update permission to manually mark sold', function (): void {
+    $device = Device::factory()->create(['model_id' => $this->good->id, 'status' => DeviceStatusEnum::InStock]);
+    $this->actingAs(User::factory()->create());
+    expect(fn () => app(DeviceManagementService::class)->update($device, ['status' => DeviceStatusEnum::Sold->value]))
+        ->toThrow(AuthorizationException::class);
+    expect($device->fresh()->status)->toBe(DeviceStatusEnum::InStock);
+    $this->assertDatabaseCount('device_status_operations', 0);
 });

@@ -83,7 +83,11 @@ class DeviceManagementService
             $status = DeviceStatusEnum::from((int) ($data['status'] ?? $device->status->value));
 
             if ($status !== $device->status) {
-                $this->statuses->adjust($device, $status, $device, 'manual:'.Str::uuid());
+                if ($status === DeviceStatusEnum::Sold) {
+                    $this->statuses->recordInventorySale($device, 'manual-sale:'.Str::uuid());
+                } else {
+                    $this->statuses->adjust($device, $status, $device, 'manual:'.Str::uuid());
+                }
             }
 
             return $device->refresh();

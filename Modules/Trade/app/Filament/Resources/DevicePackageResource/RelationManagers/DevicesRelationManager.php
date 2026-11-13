@@ -47,8 +47,13 @@ class DevicesRelationManager extends RelationManager
                 Forms\Components\Select::make('status')
                     ->label('Статус')
                     ->options(DeviceStatusEnum::getAllAsOptions())
-                    ->disableOptionWhen(fn (int|string $value, ?Device $record): bool => in_array((int) $value, [DeviceStatusEnum::Reserved->value, DeviceStatusEnum::Sold->value], true)
-                        && $record?->status->value !== (int) $value)
+                    ->disableOptionWhen(fn (int|string $value, ?Device $record): bool => match ((int) $value) {
+                        DeviceStatusEnum::Reserved->value => $record?->status !== DeviceStatusEnum::Reserved,
+                        DeviceStatusEnum::Sold->value => $record?->status !== DeviceStatusEnum::Sold
+                            && ($record?->status !== DeviceStatusEnum::InStock || $record->active_order_id !== null),
+                        default => false,
+                    })
+                    ->helperText('Ручная отметка «Продано» сохраняется в истории без создания заказа и изменения расчётов с клиентом.')
                     ->default(DeviceStatusEnum::InStock->value)
                     ->required(),
 
