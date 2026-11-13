@@ -22,7 +22,7 @@ const error = ref('')
 const dateKey = value => value instanceof Date && !Number.isNaN(value.getTime()) ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}` : null
 const number = value => new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2}).format(value ?? 0)
 const date = value => value?.split('-').reverse().join('.') || '—'
-const currencyLabel = code => code?.toUpperCase() || ''
+const currencyLabel = code => code?.toUpperCase() === 'USD' ? '$' : code?.toUpperCase() || ''
 const customerInns = computed(() => (report.value?.customer.inn || []).map(value => value.trim()).filter(Boolean))
 const filters = computed(() => ({customer_id: customerId.value, start: dateKey(period.value?.[0]), end: dateKey(period.value?.[1])}))
 const canGenerate = computed(() => filters.value.customer_id && filters.value.start && filters.value.end && filters.value.start <= filters.value.end)

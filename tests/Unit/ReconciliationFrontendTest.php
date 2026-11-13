@@ -99,9 +99,12 @@ try {
     assert.equal(state.busy.value, null)
     initialReport = fixture
     const html = await renderToString(mount())
-    for (const label of ['Акт сверки взаиморасчётов', 'Ozod aka sklad Ikar', 'Продажи (2)', 'Оплаты (2)', 'UZS', 'USD', 'Сальдо на начало периода', 'Корректировка', 'Наша задолженность перед клиентом:', 'Итого к оплате:', 'Печать', 'Excel']) {
+    for (const label of ['Акт сверки взаиморасчётов', 'Ozod aka sklad Ikar', 'Продажи (2)', 'Оплаты (2)', 'UZS', '$', 'Сальдо на начало периода', 'Корректировка', 'Наша задолженность перед клиентом:', 'Итого к оплате:', 'Печать', 'Excel']) {
         assert.ok(html.includes(label), label)
     }
+    assert.ok(!html.includes('USD'))
+    assert.equal(state.currencyLabel('usd'), '$')
+    assert.equal(state.currencyLabel('uzs'), 'UZS')
     assert.ok(!html.includes('ИНН') && !html.includes('ОКЭД'))
     assert.ok(!html.includes('reconciliation-currency'))
     assert.ok(html.includes('Сумма продаж:') && html.includes('Сумма оплат:'))
