@@ -26,11 +26,15 @@ beforeEach(function () {
     ]);
 });
 
-it('only offers active cashboxes in the page selector', function () {
-    Livewire::test(Cash::class)
-        ->assertActionExists('cashbox_id', fn ($action): bool => array_keys($action->getOptions()) === [-1, $this->cashboxes[0]->id, $this->cashboxes[2]->id])
-        ->set('cashbox_category_id', $this->category->id)
-        ->assertActionExists('cashbox_id', fn ($action): bool => array_keys($action->getOptions()) === [-1, $this->cashboxes[0]->id]);
+it('only offers active cashboxes in transaction forms', function () {
+    $app = app(CashApp::class);
+
+    expect($app->mingleData()['cashboxes']->pluck('id')->all())
+        ->toBe([$this->cashboxes[0]->id, $this->cashboxes[2]->id]);
+
+    $app->cashbox_category_id = $this->category->id;
+
+    expect($app->mingleData()['cashboxes']->pluck('id')->all())->toBe([$this->cashboxes[0]->id]);
 });
 
 it('clears an archived cashbox selection when changing category', function () {

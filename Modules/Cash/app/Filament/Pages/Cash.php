@@ -2,15 +2,11 @@
 
 namespace Modules\Cash\Filament\Pages;
 
-use Filament\Actions\SelectAction;
 use Filament\Pages\Page;
-use Filament\Support\Enums\Size;
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Blade;
 use Modules\Cash\Models\Cashbox;
-use Modules\Cash\Models\CashboxCategory;
 
 class Cash extends Page
 {
@@ -37,34 +33,7 @@ class Cash extends Page
         return auth()->user()->hasRole('director');
     }
 
-    //    protected ?string $heading = '';
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            SelectAction::make('cashbox_category_id')
-                ->options(fn (): array => CashboxCategory::query()
-                    ->orderBy('name')
-                    ->pluck('name', 'id')
-                    ->prepend('Все категории', -1)
-                    ->toArray())
-                ->size(Size::ExtraLarge)
-                ->label('Выберите категорию касс'),
-            SelectAction::make('cashbox_id')
-                ->options(function (): array {
-                    $options = Cashbox::query()
-                        ->active()
-                        ->when($this->cashbox_category_id > 0, fn (Builder $query): Builder => $query->where('category_id', $this->cashbox_category_id))
-                        ->pluck('name', 'id');
-
-                    $options->prepend('Выбрать: Всех', -1);
-
-                    return $options->toArray();
-                })
-                ->size(Size::ExtraLarge)
-                ->label('Выберите кассу'),
-        ];
-    }
+    protected ?string $heading = '';
 
     public function updatedCashboxCategoryId(): void
     {

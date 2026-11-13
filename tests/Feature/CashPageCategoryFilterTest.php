@@ -28,22 +28,16 @@ beforeEach(function () {
     ]);
 });
 
-it('places the category selector before the cashbox selector and filters its options', function () {
+it('leaves category filtering in the dashboard without a cashbox header selector', function () {
     $component = Livewire::test(Cash::class);
-    $actions = $component->instance()->getCachedHeaderActions();
 
-    expect(array_map(fn ($action): string => $action->getName(), $actions))->toBe(['cashbox_category_id', 'cashbox_id']);
+    expect($component->instance()->getHeading())->toBe('')
+        ->and($component->instance()->getCachedHeaderActions())->toBeEmpty();
 
     $component
+        ->assertSet('cashbox_id', -1)
         ->assertSet('cashbox_category_id', -1)
-        ->assertActionExists('cashbox_category_id', fn ($action): bool => $action->getOptions()[-1] === 'Все категории')
-        ->assertActionExists('cashbox_id', fn ($action): bool => count($action->getOptions()) === 5)
-        ->set('cashbox_category_id', $this->category->id)
-        ->assertActionExists('cashbox_id', fn ($action): bool => array_keys($action->getOptions()) === [-1, $this->cashboxes[0]->id, $this->cashboxes[1]->id])
-        ->set('cashbox_category_id', $this->emptyCategory->id)
-        ->assertActionExists('cashbox_id', fn ($action): bool => $action->getOptions() === [-1 => 'Выбрать: Всех'])
-        ->set('cashbox_category_id', -1)
-        ->assertActionExists('cashbox_id', fn ($action): bool => count($action->getOptions()) === 5);
+        ->assertDontSee('Выбрать: Всех');
 });
 
 it('preserves compatible cashbox selections and resets incompatible ones', function () {
@@ -103,6 +97,10 @@ it('scopes balances summaries transactions and expense totals to the selected ca
 it('supplies only cashboxes from the selected category to the cash app', function () {
     $app = app(CashApp::class);
     $app->cashbox_category_id = $this->category->id;
+
+    expect($app->mingleData()['cashbox_category_id'])->toBe($this->category->id)
+        ->and($app->mingleData()['cashbox_categories']->pluck('id')->all())
+        ->toBe([$this->emptyCategory->id, $this->category->id, $this->otherCategory->id]);
 
     expect($app->mingleData()['cashboxes']->pluck('id')->all())->toBe([$this->cashboxes[0]->id, $this->cashboxes[1]->id]);
 
