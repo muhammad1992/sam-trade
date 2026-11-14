@@ -1,4 +1,4 @@
-import createInventoryMingle from '../shared/createInventoryMingle.js'
+import createListPageMingle from '@/js/shared/listPage/createListPageMingle.js'
 import ReceiptsApp from './ReceiptsApp.vue'
 
-createInventoryMingle('Modules/Inventory/resources/js/ReceiptsApp/index.js', ReceiptsApp)
+createListPageMingle('Modules/Inventory/resources/js/ReceiptsApp/index.js', ReceiptsApp)

@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Livewire;
 
+use App\Export\TableExport;
 use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
 use Ijpatricio\Mingle\Contracts\HasMingles;
 use Illuminate\Support\Collection;
@@ -10,7 +11,6 @@ use Illuminate\Support\Facades\Validator;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
 use Modules\Inventory\Enums\StockAvailability;
-use Modules\Inventory\Export\InventoryTableExport;
 use Modules\Inventory\Filament\Resources\OutFlowResource;
 use Modules\Inventory\Filament\Resources\ReceiptResource;
 use Modules\Inventory\Livewire\Concerns\ProvidesInventoryFilters;
@@ -80,7 +80,7 @@ class WarehouseBalancesApp extends Component implements HasMingles
             ->all();
 
         return Excel::download(
-            new InventoryTableExport(['№', 'Категория', 'Товар', 'Остаток', 'В коробках', 'Склад', 'Статус'], $exportRows),
+            new TableExport(['№', 'Категория', 'Товар', 'Остаток', 'В коробках', 'Склад', 'Статус'], $exportRows),
             'ostatok-'.today()->format('Y-m-d').'.xlsx',
         );
     }

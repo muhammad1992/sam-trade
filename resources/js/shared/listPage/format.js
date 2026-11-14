@@ -38,11 +38,11 @@ export const plural = (count, one, few, many) => {
 
 export const sumBy = (rows, field) => rows.reduce((total, row) => total + (Number(row[field]) || 0), 0)
 
-export const totalsByCurrency = rows => rows.reduce((totals, row) => {
-    if (row.total == null || row.currency_id == null) {
+export const totalsByCurrency = (rows, field = 'total') => rows.reduce((totals, row) => {
+    if (row[field] == null || row.currency_id == null) {
         return totals
     }
-    totals[row.currency_id] = (totals[row.currency_id] || 0) + Number(row.total)
+    totals[row.currency_id] = (totals[row.currency_id] || 0) + Number(row[field])
     return totals
 }, {})
 

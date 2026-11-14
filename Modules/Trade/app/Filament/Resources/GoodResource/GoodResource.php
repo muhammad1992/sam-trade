@@ -3,10 +3,6 @@
 namespace Modules\Trade\Filament\Resources\GoodResource;
 
 use Filament\Actions\Action;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -14,12 +10,6 @@ use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Columns\TextInputColumn;
-use Filament\Tables\Columns\ToggleColumn;
-use Filament\Tables\Enums\FiltersLayout;
-use Filament\Tables\Filters\SelectFilter;
-use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Cash\Models\Currency;
 use Modules\Trade\Filament\Resources\GoodResource\Pages\ListGoods;
@@ -127,105 +117,6 @@ class GoodResource extends Resource
                     ->inline(false)
                     ->required(),
             ]);
-    }
-
-    public static function table(Table $table): Table
-    {
-        return $table
-            ->columns([
-                TextColumn::make('id')
-                    ->label('ID')
-                    ->searchable()
-                    ->sortable(),
-
-                TextColumn::make('category.name')
-                    ->label('Категория')
-                    ->placeholder('—')
-                    ->searchable()
-                    ->sortable(),
-
-                TextColumn::make('name')
-                    ->label('Название')
-                    ->searchable()
-                    ->sortable(),
-
-                TextColumn::make('currency.name')
-                    ->label('Валюта')
-                    ->sortable(),
-
-                TextColumn::make('cost')
-                    ->label('Себестоимость')
-                    ->formatStateUsing(fn ($state) => number_format($state, 0, '.', ' '))
-                    ->suffix(fn ($record) => $record->currency_id ? " {$record->currency->name}" : '')
-                    ->alignRight()
-                    ->sortable(),
-
-                TextColumn::make('price')
-                    ->label('Цена')
-                    ->numeric()
-                    ->suffix(fn ($record) => $record->currency_id ? " {$record->currency->name}" : '')
-                    ->alignRight()
-                    ->sortable(),
-
-                ToggleColumn::make('status')
-                    ->label('Актив')
-                    ->sortable(),
-
-                TextInputColumn::make('sort_order')
-                    ->label('Порядок')
-                    ->rules(['required', 'integer'])
-                    ->disabled(fn (Good $record): bool => ! auth()->user()?->can('update', $record))
-                    ->toggleable()
-                    ->toggledHiddenByDefault()
-                    ->sortable(),
-
-                TextColumn::make('units_per_package')
-                    ->label('В коробке')
-                    ->placeholder('—')
-                    ->toggleable()
-                    ->sortable(),
-
-                TextColumn::make('min_stock')
-                    ->label('Мин. остаток')
-                    ->placeholder('—')
-                    ->toggleable()
-                    ->sortable(),
-
-                TextColumn::make('description')
-                    ->label('Описание')
-                    ->limit(50)
-                    ->searchable()
-                    ->wrap()
-                    ->placeholder('—'),
-            ])
-            ->filters([
-                SelectFilter::make('category_id')
-                    ->label('Категория')
-                    ->relationship(
-                        name: 'category',
-                        titleAttribute: 'name',
-                        modifyQueryUsing: fn (Builder $query): Builder => $query
-                            ->orderBy('sort_order')
-                            ->orderBy('name'),
-                    )
-                    ->preload(),
-
-                SelectFilter::make('currency_id')
-                    ->label('Валюта')
-                    ->relationship('currency', 'name')
-                    ->preload(),
-            ], FiltersLayout::AboveContent)
-            ->deferFilters(false)
-            ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
-            ])
-            ->defaultSort('sort_order');
     }
 
     public static function getPages(): array

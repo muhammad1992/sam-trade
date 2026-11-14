@@ -12,6 +12,7 @@ use Modules\Cash\Observers\ExpenseObserver;
 use Modules\Repair\Models\Cashbox;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 #[ObservedBy([ExpenseObserver::class])]
 /**
@@ -78,6 +79,25 @@ class Expense extends Model implements HasMedia
         $this->addMediaCollection(self::ATTACHMENTS_COLLECTION)
             ->useDisk(config('cash.expense_attachments_disk'))
             ->acceptsMimeTypes(self::ATTACHMENT_MIME_TYPES);
+    }
+
+    /**
+     * Attachments with links that stay valid for 15 minutes (the disk is private).
+     *
+     * @return list<array{id: int, name: string, mime_type: ?string, size: int, url: string}>
+     */
+    public function attachmentLinks(): array
+    {
+        return $this->getMedia(self::ATTACHMENTS_COLLECTION)
+            ->map(fn (Media $media): array => [
+                'id' => $media->id,
+                'name' => $media->file_name,
+                'mime_type' => $media->mime_type,
+                'size' => (int) $media->size,
+                'url' => $media->getTemporaryUrl(now()->addMinutes(15)),
+            ])
+            ->values()
+            ->all();
     }
 
     protected function casts(): array

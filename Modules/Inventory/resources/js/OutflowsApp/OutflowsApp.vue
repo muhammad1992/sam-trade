@@ -6,12 +6,13 @@ import Dialog from 'primevue/dialog'
 import Toast from 'primevue/toast'
 import {useToast} from 'primevue/usetoast'
 import FilterCard from '../shared/FilterCard.vue'
-import InventoryHeader from '../shared/InventoryHeader.vue'
+import PageHeader from '@/js/shared/listPage/PageHeader.vue'
 import MovementTable from '../shared/MovementTable.vue'
-import StatCard from '../shared/StatCard.vue'
-import TableFooter from '../shared/TableFooter.vue'
-import {mountPageAction, onRecordsChanged, useProductFilters, usePagination} from '../shared/composables.js'
-import {formatDate, formatMoneyTotals, formatNumber, monthRange, percentChange, sumBy, toDateKey, totalsByCurrency} from '../shared/format.js'
+import StatCard from '@/js/shared/listPage/StatCard.vue'
+import TableFooter from '@/js/shared/listPage/TableFooter.vue'
+import {mountPageAction, onRecordsChanged, usePagination} from '@/js/shared/listPage/composables.js'
+import {useProductFilters} from '../shared/useProductFilters.js'
+import {formatDate, formatMoneyTotals, formatNumber, monthRange, percentChange, sumBy, toDateKey, totalsByCurrency} from '@/js/shared/listPage/format.js'
 
 const props = defineProps({wire: Object, mingleData: {type: Object, default: () => ({})}})
 const toast = useToast()
@@ -126,14 +127,14 @@ onRecordsChanged(loadRows)
 </script>
 
 <template>
-    <div class="inv-page flex min-w-0 flex-col gap-4" :aria-busy="loading">
+    <div class="lp-page flex min-w-0 flex-col gap-4" :aria-busy="loading">
         <Toast />
-        <InventoryHeader title="Расход" subtitle="Выдача товаров со склада (продажа, списание)" icon="pi-shopping-bag">
+        <PageHeader title="Расход" subtitle="Выдача товаров со склада (продажа, списание)" icon="pi-shopping-bag">
             <template #actions>
                 <Button label="Экспорт" icon="pi pi-file-excel" severity="secondary" :loading="exporting" :disabled="!filteredRows.length" @click="exportRows(filteredRows.map(row => row.key))" />
                 <Button v-if="can.create" label="Создать расход" icon="pi pi-plus" @click="mountPageAction(wire, 'create')" />
             </template>
-        </InventoryHeader>
+        </PageHeader>
 
         <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Сводка расходов">
             <StatCard v-for="card in cards" :key="card.label" v-bind="card" />
@@ -141,9 +142,9 @@ onRecordsChanged(loadRows)
 
         <FilterCard :filters="filters" :categories="categories" :items="itemOptions" :warehouses="warehouses" :fields="['warehouse', 'category', 'item']" :can-reset="canReset" @reset="resetFilters">
             <template #start>
-                <div class="inv-field">
-                    <label for="inv-filter-period">Период</label>
-                    <DatePicker v-model="period" input-id="inv-filter-period" selection-mode="range" date-format="dd.mm.yy" :manual-input="false" show-icon icon-display="input" fluid />
+                <div class="lp-field">
+                    <label for="lp-filter-period">Период</label>
+                    <DatePicker v-model="period" input-id="lp-filter-period" selection-mode="range" date-format="dd.mm.yy" :manual-input="false" show-icon icon-display="input" fluid />
                 </div>
             </template>
         </FilterCard>
@@ -153,14 +154,14 @@ onRecordsChanged(loadRows)
             <button type="button" class="font-semibold underline" @click="loadRows">Повторить</button>
         </div>
 
-        <nav class="inv-tabs" aria-label="Тип расхода">
-            <button v-for="item in tabs" :key="item.value" type="button" class="inv-tab" :aria-pressed="tab === item.value" @click="tab = item.value">
+        <nav class="lp-tabs" aria-label="Тип расхода">
+            <button v-for="item in tabs" :key="item.value" type="button" class="lp-tab" :aria-pressed="tab === item.value" @click="tab = item.value">
                 {{ item.label }} ({{ formatNumber(item.count) }})
             </button>
         </nav>
 
-        <section class="inv-card inv-table-card" aria-label="Список расходов">
-            <div v-if="selection.length" class="inv-bulk">
+        <section class="lp-card lp-table-card" aria-label="Список расходов">
+            <div v-if="selection.length" class="lp-bulk">
                 <span class="font-semibold">Выбрано: {{ selection.length }}</span>
                 <Button label="Экспорт" icon="pi pi-file-excel" size="small" severity="secondary" :loading="exporting" @click="exportRows(selection.map(row => row.key))" />
                 <Button v-if="can.delete_any && selectedWriteoffIds.length" :label="`Удалить списания (${selectedWriteoffIds.length})`" icon="pi pi-trash" size="small" severity="danger" outlined @click="mountPageAction(wire, 'deleteSelected', {ids: selectedWriteoffIds})" />
@@ -179,10 +180,10 @@ onRecordsChanged(loadRows)
                 @view="openView"
             >
                 <template #actions="{row}">
-                    <a v-if="row.type === 'sale' && row.view_url" :href="row.view_url" class="inv-icon-button" :aria-label="`Открыть заказ ${row.number}`" v-tooltip.top="'Открыть заказ'"><i class="pi pi-eye" aria-hidden="true" /></a>
-                    <button v-else type="button" class="inv-icon-button" :aria-label="`Просмотр ${row.number}`" v-tooltip.top="'Просмотр'" @click="openView(row)"><i class="pi pi-eye" aria-hidden="true" /></button>
-                    <button v-if="row.can_update" type="button" class="inv-icon-button" :aria-label="`Изменить ${row.number}`" v-tooltip.top="'Изменить'" @click="mountPageAction(wire, 'edit', {record: row.id})"><i class="pi pi-pencil" aria-hidden="true" /></button>
-                    <button v-if="row.can_delete" type="button" class="inv-icon-button inv-icon-button-danger" :aria-label="`Удалить ${row.number}`" v-tooltip.top="'Удалить'" @click="mountPageAction(wire, 'delete', {record: row.id})"><i class="pi pi-trash" aria-hidden="true" /></button>
+                    <a v-if="row.type === 'sale' && row.view_url" :href="row.view_url" class="lp-icon-button" :aria-label="`Открыть заказ ${row.number}`" v-tooltip.top="'Открыть заказ'"><i class="pi pi-eye" aria-hidden="true" /></a>
+                    <button v-else type="button" class="lp-icon-button" :aria-label="`Просмотр ${row.number}`" v-tooltip.top="'Просмотр'" @click="openView(row)"><i class="pi pi-eye" aria-hidden="true" /></button>
+                    <button v-if="row.can_update" type="button" class="lp-icon-button" :aria-label="`Изменить ${row.number}`" v-tooltip.top="'Изменить'" @click="mountPageAction(wire, 'edit', {record: row.id})"><i class="pi pi-pencil" aria-hidden="true" /></button>
+                    <button v-if="row.can_delete" type="button" class="lp-icon-button lp-icon-button-danger" :aria-label="`Удалить ${row.number}`" v-tooltip.top="'Удалить'" @click="mountPageAction(wire, 'delete', {record: row.id})"><i class="pi pi-trash" aria-hidden="true" /></button>
                 </template>
                 <template #empty-hint>
                     <Button v-if="canReset" label="Сбросить фильтры" text @click="resetFilters" />
@@ -190,8 +191,8 @@ onRecordsChanged(loadRows)
             </MovementTable>
             <TableFooter v-model:first="first" v-model:rows="pageSize" :total="filteredRows.length">
                 <template #totals>
-                    <span class="inv-chip"><i class="pi pi-box" aria-hidden="true" />Всего: {{ formatNumber(totals.amount) }} шт</span>
-                    <span class="inv-chip"><i class="pi pi-wallet" aria-hidden="true" />{{ totals.money }}</span>
+                    <span class="lp-chip"><i class="pi pi-box" aria-hidden="true" />Всего: {{ formatNumber(totals.amount) }} шт</span>
+                    <span class="lp-chip"><i class="pi pi-wallet" aria-hidden="true" />{{ totals.money }}</span>
                 </template>
             </TableFooter>
         </section>

@@ -1,22 +1,23 @@
 <?php
 
-namespace Modules\Inventory\Filament\Concerns;
+namespace App\Filament\Concerns;
 
 use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Support\Facades\Blade;
+use UnitEnum;
 
 /**
- * Filament resource page that renders a Mingle (Vue + PrimeVue) inventory app.
+ * Filament resource page that renders a Mingle (Vue + PrimeVue) list app from `resources/js/shared/listPage`.
  *
  * The Vue app opens this page's Filament actions through `$wire.$parent.mountAction()`
  * and reloads its rows when the page dispatches {@see self::RECORDS_CHANGED_EVENT}.
  */
-trait RendersInventoryApp
+trait RendersMingleApp
 {
-    public const RECORDS_CHANGED_EVENT = 'inventory-records-changed';
+    public const RECORDS_CHANGED_EVENT = 'list-page-records-changed';
 
-    protected function bootInventoryApp(): void
+    protected function bootMingleApp(): void
     {
         abort_unless(static::getResource()::canViewAny(), 403);
 
@@ -31,10 +32,15 @@ trait RendersInventoryApp
      */
     public function getBreadcrumbs(): array
     {
-        return ['Склад', $this->getTitle()];
+        $group = static::getResource()::getNavigationGroup();
+
+        return array_values(array_filter([
+            $group instanceof UnitEnum ? $group->name : $group,
+            $this->getTitle(),
+        ]));
     }
 
-    protected function notifyInventoryChanged(): void
+    protected function notifyRecordsChanged(): void
     {
         $this->dispatch(self::RECORDS_CHANGED_EVENT);
     }

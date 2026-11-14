@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Livewire;
 
+use App\Export\TableExport;
 use Closure;
 use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
 use Ijpatricio\Mingle\Contracts\HasMingles;
@@ -12,7 +13,6 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
-use Modules\Inventory\Export\InventoryTableExport;
 use Modules\Inventory\Filament\Resources\ReceiptResource;
 use Modules\Inventory\Livewire\Concerns\ProvidesInventoryFilters;
 use Modules\Inventory\Models\Receipt;
@@ -122,7 +122,7 @@ class ReceiptsApp extends Component implements HasMingles
             ->all();
 
         return Excel::download(
-            new InventoryTableExport(['№', 'Документ', 'Дата', 'Склад', 'Категория', 'Товар', 'Количество', 'В коробках', 'Цена', 'Валюта', 'Сумма', 'Примечание'], $exportRows),
+            new TableExport(['№', 'Документ', 'Дата', 'Склад', 'Категория', 'Товар', 'Количество', 'В коробках', 'Цена', 'Валюта', 'Сумма', 'Примечание'], $exportRows),
             'prixod-'.today()->format('Y-m-d').'.xlsx',
         );
     }

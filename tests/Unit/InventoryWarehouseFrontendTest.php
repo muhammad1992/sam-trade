@@ -1,47 +1,5 @@
 <?php
 
-use Symfony\Component\Process\Process;
-
-function runInventoryFrontendScript(string $body): Process
-{
-    $script = <<<JS
-import assert from 'node:assert/strict'
-import {createServer} from 'vite'
-import vue from '@vitejs/plugin-vue'
-import {createSSRApp, effectScope, nextTick} from 'vue'
-import {renderToString} from 'vue/server-renderer'
-import PrimeVue from 'primevue/config'
-import ToastService from 'primevue/toastservice'
-import Tooltip from 'primevue/tooltip'
-
-const server = await createServer({configFile: false, plugins: [vue()], server: {middlewareMode: true}, appType: 'custom', logLevel: 'error'})
-const mount = async (path, props) => {
-    const {default: Component} = await server.ssrLoadModule(path)
-    let state
-    const setup = Component.setup
-    Component.setup = (componentProps, context) => (state = setup(componentProps, context))
-    const app = createSSRApp(Component, props)
-    app.use(PrimeVue)
-    app.use(ToastService)
-    app.directive('tooltip', Tooltip)
-    const html = await renderToString(app)
-    Component.setup = setup
-    return {html, state}
-}
-try {
-{$body}
-} finally {
-    await server.close()
-}
-JS;
-
-    $process = new Process(['node', '--input-type=module', '-e', $script], dirname(__DIR__, 2));
-    $process->setTimeout(90);
-    $process->run();
-
-    return $process;
-}
-
 const INVENTORY_OPTIONS = <<<'JS'
 const categories = [{id: 1, name: 'KAIFA'}, {id: 2, name: 'Parts'}]
 const warehouses = [{id: 10, name: 'Склад Офис Паст'}, {id: 20, name: 'Склад Офис Боло'}]
@@ -50,8 +8,8 @@ const currencies = [{id: 1, name: 'сум'}, {id: 2, name: '$'}]
 JS;
 
 it('formats totals and keeps product filters inside the chosen category', function () {
-    $process = runInventoryFrontendScript(INVENTORY_OPTIONS.PHP_EOL.<<<'JS'
-const format = await server.ssrLoadModule('/Modules/Inventory/resources/js/shared/format.js')
+    $process = runListPageFrontendScript(INVENTORY_OPTIONS.PHP_EOL.<<<'JS'
+const format = await server.ssrLoadModule('/resources/js/shared/listPage/format.js')
 assert.equal(format.plural(1, 'коробка', 'коробки', 'коробок'), 'коробка')
 assert.equal(format.plural(3, 'коробка', 'коробки', 'коробок'), 'коробки')
 assert.equal(format.plural(12, 'коробка', 'коробки', 'коробок'), 'коробок')
@@ -62,7 +20,7 @@ assert.equal(format.percentChange(5, 0), null)
 assert.equal(format.addDays('2026-03-01', -1), '2026-02-28')
 assert.deepEqual(format.monthRange('2026-11-14').map(format.toDateKey), ['2026-11-01', '2026-11-30'])
 
-const {useProductFilters} = await server.ssrLoadModule('/Modules/Inventory/resources/js/shared/composables.js')
+const {useProductFilters} = await server.ssrLoadModule('/Modules/Inventory/resources/js/shared/useProductFilters.js')
 const scope = effectScope()
 const filters = scope.run(() => useProductFilters(goods, {item_id: 200, warehouse_id: 10}))
 assert.equal(filters.filters.category_id, 1)
@@ -83,7 +41,7 @@ JS);
 });
 
 it('renders the stock page and filters it by availability, product and sorting', function () {
-    $process = runInventoryFrontendScript(INVENTORY_OPTIONS.PHP_EOL.<<<'JS'
+    $process = runListPageFrontendScript(INVENTORY_OPTIONS.PHP_EOL.<<<'JS'
 const row = (key, values) => ({key, warehouse_id: 10, warehouse_name: 'Склад Офис Паст', category_id: 1, category_name: 'KAIFA', units_per_package: 10, min_stock: 5, package_breakdown: null, ...values})
 const rows = [
     row('10-100', {item_id: 100, item_name: 'MA110P', amount: 127, status: 'in_stock', package_breakdown: '12 коробок + 7 шт'}),
@@ -126,7 +84,7 @@ JS);
 });
 
 it('loads receipts for the period and splits them into quick tabs with box and money totals', function () {
-    $process = runInventoryFrontendScript(INVENTORY_OPTIONS.PHP_EOL.<<<'JS'
+    $process = runListPageFrontendScript(INVENTORY_OPTIONS.PHP_EOL.<<<'JS'
 const row = (id, values) => ({key: String(id), id, number: `ПР-${String(id).padStart(5, '0')}`, warehouse_id: 10, warehouse_name: 'Склад Офис Паст', category_id: 1, category_name: 'KAIFA', item_id: 100, item_name: 'MA110P', currency_id: 1, currency: 'сум', note: null, edit_url: null, can_delete: true, ...values})
 const rows = [
     row(3, {date: '2026-11-14', amount: 312, boxes: 31, price: 2350000, total: 733200000}),
@@ -171,7 +129,7 @@ JS);
 });
 
 it('splits outflows into sales and write-offs with trends against the previous period', function () {
-    $process = runInventoryFrontendScript(INVENTORY_OPTIONS.PHP_EOL.<<<'JS'
+    $process = runListPageFrontendScript(INVENTORY_OPTIONS.PHP_EOL.<<<'JS'
 const row = (type, id, values) => ({key: `${type}-${id}`, type, id, number: `${type === 'sale' ? 'ЗК' : 'РС'}-${id}`, warehouse_id: 10, warehouse_name: 'Склад Офис Паст', category_id: 1, category_name: 'KAIFA', item_id: 100, item_name: 'MA110P', currency_id: 1, currency: 'сум', note: null, view_url: null, can_update: type === 'writeoff', can_delete: type === 'writeoff', ...values})
 const rows = [
     row('sale', 7, {date: '2026-11-14', amount: 10, price: 2850000, total: 28500000, view_url: '/trade/orders/5'}),
@@ -210,7 +168,7 @@ JS);
 });
 
 it('groups movement rows by date with totals for the whole day', function () {
-    $process = runInventoryFrontendScript(INVENTORY_OPTIONS.PHP_EOL.<<<'JS'
+    $process = runListPageFrontendScript(INVENTORY_OPTIONS.PHP_EOL.<<<'JS'
 const row = (id, date, values) => ({key: String(id), id, number: `ПР-0000${id}`, date, warehouse_name: 'Склад Офис Паст', category_name: 'KAIFA', item_name: 'MA110P', amount: 10, boxes: 1, package_breakdown: '1 коробка', price: 100, total: 1000, currency_id: 1, currency: 'сум', note: 'Партия № KA-202', ...values})
 const rows = [row(1, '2026-11-12'), row(2, '2026-11-12', {amount: 5, boxes: 0, total: 50, currency_id: 2, currency: '$', price: 10}), row(3, '2026-11-06')]
 const {html} = await mount('/Modules/Inventory/resources/js/shared/MovementTable.vue', {rows: rows.slice(0, 1), groupSource: rows, currencies, baseCurrencyId: 1, showBoxes: true})

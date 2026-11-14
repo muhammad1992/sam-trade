@@ -4,7 +4,6 @@ use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
-use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\TextInputColumn;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Validator;
@@ -14,6 +13,7 @@ use Modules\Trade\Database\Seeders\GoodCategorySeeder;
 use Modules\Trade\Filament\Resources\GoodCategories\GoodCategoryResource;
 use Modules\Trade\Filament\Resources\GoodCategories\Pages\ManageGoodCategories;
 use Modules\Trade\Filament\Resources\GoodResource\Pages\ListGoods;
+use Modules\Trade\Livewire\GoodsApp;
 use Modules\Trade\Models\Good;
 use Modules\Trade\Models\GoodCategory;
 use Modules\Trade\Rules\UniqueGoodCategoryName;
@@ -187,28 +187,24 @@ it('shows category and description controls in goods management', function () {
         'status' => true,
     ]);
 
-    $this->actingAs(goodManagementUser(['ViewAny:Good']));
+    $this->actingAs(goodManagementUser(['ViewAny:Good', 'Create:Good']));
 
     Livewire::test(ListGoods::class)
-        ->assertCanSeeTableRecords([$good])
-        ->assertFormFieldExists(
+        ->mountAction('create')
+        ->assertSchemaComponentExists(
             'category_id',
-            checkFieldUsing: fn ($field): bool => $field instanceof Select
+            checkComponentUsing: fn ($field): bool => $field instanceof Select
                 && $field->isSearchable()
                 && $field->hasCreateOptionActionFormSchema(),
         )
-        ->assertFormFieldExists('description')
-        ->assertTableColumnStateSet('category.name', 'Hisoblagichlar', record: $good)
-        ->assertTableColumnStateSet('description', $description, record: $good)
-        ->assertTableColumnExists(
-            'description',
-            fn ($column): bool => $column instanceof TextColumn
-                && $column->getCharacterLimit() === 50
-                && $column->isSearchable(),
-        )
-        ->assertTableColumnExists(
-            'sort_order',
-            fn ($column): bool => $column instanceof TextInputColumn,
-        )
-        ->assertTableFilterExists('category_id');
+        ->assertSchemaComponentExists('description');
+
+    expect(app(GoodsApp::class)->loadRows())->sequence(
+        fn ($row) => $row->toMatchArray([
+            'id' => $good->id,
+            'category_id' => $category->id,
+            'category_name' => 'Hisoblagichlar',
+            'description' => $description,
+        ]),
+    );
 });

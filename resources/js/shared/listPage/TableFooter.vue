@@ -17,7 +17,7 @@ const shown = computed(() => props.total
 </script>
 
 <template>
-    <footer class="inv-table-footer">
+    <footer class="lp-table-footer">
         <span class="text-sm text-slate-600 dark:text-slate-300">Показано {{ shown }} из <b>{{ formatNumber(total) }}</b> {{ noun }}</span>
         <div class="flex flex-wrap items-center gap-2">
             <slot name="totals" />

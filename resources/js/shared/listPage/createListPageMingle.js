@@ -4,9 +4,9 @@ import ToastService from 'primevue/toastservice'
 import Tooltip from 'primevue/tooltip'
 import 'primeicons/primeicons.css'
 import FilamentPreset from './theme.js'
-import './inventory.css'
+import './listPage.css'
 
-export default function createInventoryMingle(name, component) {
+export default function createListPageMingle(name, component) {
     createMingle(name, ({createApp, props, el}) => {
         const app = createApp(component, props)
 

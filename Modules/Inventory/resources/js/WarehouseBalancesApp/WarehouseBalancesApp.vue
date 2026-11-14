@@ -9,11 +9,12 @@ import Select from 'primevue/select'
 import Toast from 'primevue/toast'
 import {useToast} from 'primevue/usetoast'
 import FilterCard from '../shared/FilterCard.vue'
-import InventoryHeader from '../shared/InventoryHeader.vue'
-import StatCard from '../shared/StatCard.vue'
-import TableFooter from '../shared/TableFooter.vue'
-import {mountPageAction, onRecordsChanged, useProductFilters, usePagination} from '../shared/composables.js'
-import {formatNumber, plural} from '../shared/format.js'
+import PageHeader from '@/js/shared/listPage/PageHeader.vue'
+import StatCard from '@/js/shared/listPage/StatCard.vue'
+import TableFooter from '@/js/shared/listPage/TableFooter.vue'
+import {mountPageAction, onRecordsChanged, usePagination} from '@/js/shared/listPage/composables.js'
+import {useProductFilters} from '../shared/useProductFilters.js'
+import {formatNumber, plural} from '@/js/shared/listPage/format.js'
 
 const props = defineProps({wire: Object, mingleData: {type: Object, default: () => ({})}})
 const toast = useToast()
@@ -32,9 +33,9 @@ const menuRow = ref(null)
 const {filters, itemOptions, matches, hasFilters, reset: resetProductFilters} = useProductFilters(goods)
 
 const statuses = {
-    in_stock: {label: 'В наличии', badge: 'inv-badge-success', icon: 'pi-check-circle'},
-    low: {label: 'Заканчивается', badge: 'inv-badge-warn', icon: 'pi-exclamation-triangle'},
-    out: {label: 'Нет в наличии', badge: 'inv-badge-danger', icon: 'pi-times'},
+    in_stock: {label: 'В наличии', badge: 'lp-badge-success', icon: 'pi-check-circle'},
+    low: {label: 'Заканчивается', badge: 'lp-badge-warn', icon: 'pi-exclamation-triangle'},
+    out: {label: 'Нет в наличии', badge: 'lp-badge-danger', icon: 'pi-times'},
 }
 const availabilityOptions = [
     {value: 'all', label: 'Все товары'},
@@ -152,14 +153,14 @@ onRecordsChanged(loadRows)
 </script>
 
 <template>
-    <div class="inv-page flex min-w-0 flex-col gap-4" :aria-busy="loading">
+    <div class="lp-page flex min-w-0 flex-col gap-4" :aria-busy="loading">
         <Toast />
-        <InventoryHeader title="Остаток на складах" subtitle="Текущие остатки товаров по складам" icon="pi-box">
+        <PageHeader title="Остаток на складах" subtitle="Текущие остатки товаров по складам" icon="pi-box">
             <template #actions>
                 <Button label="Экспорт в Excel" icon="pi pi-file-excel" severity="secondary" :loading="exporting" :disabled="!filteredRows.length" @click="exportRows(filteredRows.map(row => row.key))" />
                 <Button label="Пересчитать остатки" icon="pi pi-refresh" :loading="loading" @click="mountPageAction(wire, 'recalculate')" />
             </template>
-        </InventoryHeader>
+        </PageHeader>
 
         <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Сводка остатков">
             <StatCard v-for="card in cards" :key="card.label" v-bind="card" />
@@ -167,21 +168,21 @@ onRecordsChanged(loadRows)
 
         <FilterCard :filters="filters" :categories="categories" :items="itemOptions" :warehouses="warehouses" :can-reset="canReset" @reset="resetFilters">
             <template #end>
-                <div class="inv-field">
-                    <label for="inv-filter-availability">Наличие</label>
-                    <Select v-model="availability" :options="availabilityOptions" option-label="label" option-value="value" input-id="inv-filter-availability" fluid />
+                <div class="lp-field">
+                    <label for="lp-filter-availability">Наличие</label>
+                    <Select v-model="availability" :options="availabilityOptions" option-label="label" option-value="value" input-id="lp-filter-availability" fluid />
                 </div>
             </template>
         </FilterCard>
 
-        <nav class="inv-tabs" aria-label="Наличие">
-            <button v-for="tab in tabs" :key="tab.value" type="button" class="inv-tab" :aria-pressed="availability === tab.value" @click="availability = tab.value">
-                <span v-if="tab.dot" class="inv-dot" :class="tab.dot" aria-hidden="true" />{{ tab.label }} ({{ formatNumber(tab.count) }})
+        <nav class="lp-tabs" aria-label="Наличие">
+            <button v-for="tab in tabs" :key="tab.value" type="button" class="lp-tab" :aria-pressed="availability === tab.value" @click="availability = tab.value">
+                <span v-if="tab.dot" class="lp-dot" :class="tab.dot" aria-hidden="true" />{{ tab.label }} ({{ formatNumber(tab.count) }})
             </button>
         </nav>
 
-        <section class="inv-card inv-table-card" aria-label="Остатки товаров">
-            <div v-if="selection.length" class="inv-bulk">
+        <section class="lp-card lp-table-card" aria-label="Остатки товаров">
+            <div v-if="selection.length" class="lp-bulk">
                 <span class="font-semibold">Выбрано: {{ selection.length }}</span>
                 <Button label="Экспорт" icon="pi pi-file-excel" size="small" severity="secondary" :loading="exporting" @click="exportRows(selection.map(row => row.key))" />
                 <Button label="Снять выбор" size="small" text @click="selection = []" />
@@ -196,7 +197,7 @@ onRecordsChanged(loadRows)
                 removable-sort
                 :loading="loading"
                 size="small"
-                class="inv-table"
+                class="lp-table"
                 :table-style="{minWidth: '960px'}"
                 @sort="onSort"
             >
@@ -213,7 +214,7 @@ onRecordsChanged(loadRows)
                 <Column field="item_name" header="Товар" sortable style="min-width: 14rem">
                     <template #body="{data}"><span class="font-medium">{{ data.item_name }}</span></template>
                 </Column>
-                <Column field="amount" header="Остаток" sortable header-class="inv-num" body-class="inv-num">
+                <Column field="amount" header="Остаток" sortable header-class="lp-num" body-class="lp-num">
                     <template #body="{data}">
                         <b :class="{'text-red-600 dark:text-red-400': data.amount < 0}">{{ formatNumber(data.amount) }}</b>
                     </template>
@@ -224,7 +225,7 @@ onRecordsChanged(loadRows)
                 <Column field="warehouse_name" header="Склад" sortable />
                 <Column field="status" header="Статус" sortable>
                     <template #body="{data}">
-                        <span class="inv-badge" :class="statuses[data.status].badge">
+                        <span class="lp-badge" :class="statuses[data.status].badge">
                             <i :class="['pi', statuses[data.status].icon, 'text-xs']" aria-hidden="true" />{{ statuses[data.status].label }}
                         </span>
                         <span v-if="data.min_stock != null" class="ml-2 text-xs text-slate-400" :title="`Мин. остаток: ${data.min_stock}`">мин. {{ formatNumber(data.min_stock) }}</span>
@@ -233,8 +234,8 @@ onRecordsChanged(loadRows)
                 <Column style="width: 6rem">
                     <template #body="{data}">
                         <div class="flex items-center justify-end gap-1.5">
-                            <button type="button" class="inv-icon-button inv-icon-button-boxed" :aria-label="`Подробнее: ${data.item_name}`" v-tooltip.top="'Подробнее'" @click="viewed = data"><i class="pi pi-eye" aria-hidden="true" /></button>
-                            <button type="button" class="inv-icon-button inv-icon-button-boxed" :aria-label="`Действия: ${data.item_name}`" aria-haspopup="true" @click="openMenu($event, data)"><i class="pi pi-ellipsis-h" aria-hidden="true" /></button>
+                            <button type="button" class="lp-icon-button lp-icon-button-boxed" :aria-label="`Подробнее: ${data.item_name}`" v-tooltip.top="'Подробнее'" @click="viewed = data"><i class="pi pi-eye" aria-hidden="true" /></button>
+                            <button type="button" class="lp-icon-button lp-icon-button-boxed" :aria-label="`Действия: ${data.item_name}`" aria-haspopup="true" @click="openMenu($event, data)"><i class="pi pi-ellipsis-h" aria-hidden="true" /></button>
                         </div>
                     </template>
                 </Column>
@@ -267,7 +268,7 @@ onRecordsChanged(loadRows)
                             <td class="px-3 py-2">{{ balance.warehouse_name }}</td>
                             <td class="px-3 py-2 text-right font-semibold tabular-nums">{{ formatNumber(balance.amount) }}</td>
                             <td class="px-3 py-2">{{ balance.package_breakdown ?? '—' }}</td>
-                            <td class="px-3 py-2"><span class="inv-badge" :class="statuses[balance.status].badge">{{ statuses[balance.status].label }}</span></td>
+                            <td class="px-3 py-2"><span class="lp-badge" :class="statuses[balance.status].badge">{{ statuses[balance.status].label }}</span></td>
                         </tr>
                     </tbody>
                     <tfoot class="font-bold">

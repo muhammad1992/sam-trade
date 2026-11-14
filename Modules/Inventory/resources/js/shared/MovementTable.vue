@@ -2,7 +2,7 @@
 import {computed, ref, watch} from 'vue'
 import Column from 'primevue/column'
 import DataTable from 'primevue/datatable'
-import {formatDate, formatMoneyTotals, formatNumber, plural, sumBy, totalsByCurrency} from './format.js'
+import {formatDate, formatMoneyTotals, formatNumber, plural, sumBy, totalsByCurrency} from '@/js/shared/listPage/format.js'
 
 /**
  * Приход / Расход table grouped by date. `rows` is the current page, `groupSource` all filtered rows
@@ -58,18 +58,18 @@ const price = (value, currencyId, currency) => value == null
         expandable-row-groups
         :loading="loading"
         size="small"
-        class="inv-table"
+        class="lp-table"
         :table-style="{minWidth: showType ? '1180px' : '1120px'}"
     >
         <Column selection-mode="multiple" style="width: 2.75rem" />
         <Column header="№" style="width: 6.5rem">
             <template #body="{data}">
-                <button type="button" class="inv-link whitespace-nowrap" @click="$emit('view', data)">{{ data.number }}</button>
+                <button type="button" class="lp-link whitespace-nowrap" @click="$emit('view', data)">{{ data.number }}</button>
             </template>
         </Column>
         <Column style="width: 6.5rem">
             <template #header>
-                <button type="button" class="inv-sort-button" :aria-label="dateOrder < 0 ? 'Сначала старые' : 'Сначала новые'" @click="dateOrder = -dateOrder">
+                <button type="button" class="lp-sort-button" :aria-label="dateOrder < 0 ? 'Сначала старые' : 'Сначала новые'" @click="dateOrder = -dateOrder">
                     Дата <i :class="['pi', dateOrder < 0 ? 'pi-sort-amount-down' : 'pi-sort-amount-up-alt', 'text-xs']" aria-hidden="true" />
                 </button>
             </template>
@@ -78,37 +78,37 @@ const price = (value, currencyId, currency) => value == null
         <Column field="warehouse_name" header="Склад" />
         <Column header="Категория">
             <template #body="{data}">
-                <span v-if="data.category_name" class="inv-badge inv-badge-category">{{ data.category_name }}</span>
+                <span v-if="data.category_name" class="lp-badge lp-badge-category">{{ data.category_name }}</span>
                 <span v-else class="text-slate-400">—</span>
             </template>
         </Column>
         <Column header="Товар" style="min-width: 12rem">
             <template #body="{data}"><span class="font-medium">{{ data.item_name ?? '—' }}</span></template>
         </Column>
-        <Column header="Количество" header-class="inv-center" body-class="inv-center">
+        <Column header="Количество" header-class="lp-center" body-class="lp-center">
             <template #body="{data}">{{ formatNumber(data.amount) }}{{ showType ? ' шт' : '' }}</template>
         </Column>
-        <Column v-if="showBoxes" header="В коробках" header-class="inv-center" body-class="inv-center">
+        <Column v-if="showBoxes" header="В коробках" header-class="lp-center" body-class="lp-center">
             <template #body="{data}">{{ data.package_breakdown ?? '—' }}</template>
         </Column>
-        <Column header="Цена" header-class="inv-num" body-class="inv-num">
+        <Column header="Цена" header-class="lp-num" body-class="lp-num">
             <template #body="{data}">{{ price(data.price, data.currency_id, data.currency) }}</template>
         </Column>
-        <Column header="Сумма" header-class="inv-num" body-class="inv-num">
+        <Column header="Сумма" header-class="lp-num" body-class="lp-num">
             <template #body="{data}"><b>{{ price(data.total, data.currency_id, data.currency) }}</b></template>
         </Column>
         <Column header="Примечание">
             <template #body="{data}">
-                <span class="inv-note" :title="data.note || undefined">{{ data.note || '—' }}</span>
+                <span class="lp-note" :title="data.note || undefined">{{ data.note || '—' }}</span>
             </template>
         </Column>
         <Column v-if="showType" header="Тип">
             <template #body="{data}">
-                <span v-if="data.type === 'sale'" class="inv-badge inv-badge-success"><i class="pi pi-shopping-cart text-xs" aria-hidden="true" />Продажа</span>
-                <span v-else class="inv-badge inv-badge-info"><i class="pi pi-file text-xs" aria-hidden="true" />Списание</span>
+                <span v-if="data.type === 'sale'" class="lp-badge lp-badge-success"><i class="pi pi-shopping-cart text-xs" aria-hidden="true" />Продажа</span>
+                <span v-else class="lp-badge lp-badge-info"><i class="pi pi-file text-xs" aria-hidden="true" />Списание</span>
             </template>
         </Column>
-        <Column header="Действия" header-class="inv-actions" style="width: 7.5rem">
+        <Column header="Действия" header-class="lp-actions" style="width: 7.5rem">
             <template #body="{data}">
                 <div class="flex items-center justify-end gap-0.5">
                     <slot name="actions" :row="data" />
@@ -125,7 +125,7 @@ const price = (value, currencyId, currency) => value == null
                         ({{ groups.get(data.date)?.count }} {{ plural(groups.get(data.date)?.count ?? 0, 'позиция', 'позиции', 'позиций') }})
                     </span>
                 </span>
-                <span class="font-semibold" style="color: var(--inv-group-text)">
+                <span class="font-semibold" style="color: var(--lp-group-text)">
                     Итого: {{ formatNumber(groups.get(data.date)?.amount) }} шт
                     <template v-if="showBoxes"> | {{ formatNumber(groups.get(data.date)?.boxes) }} {{ plural(groups.get(data.date)?.boxes ?? 0, 'коробка', 'коробки', 'коробок') }}</template>
                     | {{ groups.get(data.date)?.money }}

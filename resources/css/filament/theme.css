@@ -12,6 +12,7 @@
 @source '../../../Modules/Trade/resources/js/**/*.vue';
 @source '../../../Modules/Inventory/resources/js/**/*.js';
 @source '../../../Modules/Inventory/resources/js/**/*.vue';
+@source '../../js/shared/**/*.vue';
 
 
 @custom-variant dark (&:where(.dark, .dark *));

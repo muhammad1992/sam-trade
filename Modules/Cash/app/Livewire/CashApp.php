@@ -397,16 +397,7 @@ class CashApp extends Component implements HasMingles
 
         $this->authorize('view', $expense);
 
-        return $expense->getMedia(Expense::ATTACHMENTS_COLLECTION)
-            ->map(fn (Media $media): array => [
-                'id' => $media->id,
-                'name' => $media->file_name,
-                'mime_type' => $media->mime_type,
-                'size' => (int) $media->size,
-                'url' => $media->getTemporaryUrl(now()->addMinutes(15)),
-            ])
-            ->values()
-            ->all();
+        return $expense->attachmentLinks();
     }
 
     /**
