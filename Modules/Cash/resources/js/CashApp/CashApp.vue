@@ -64,7 +64,10 @@ const selectedCashbox = ref(cashbox_id > 0 ? cashbox_id : null);
 const activeCashbox = ref(cashbox_id > 0 ? Number(cashbox_id) : null);
 const activeCashboxName = computed(() => cashboxes.find(cashbox => Number(cashbox.id) === activeCashbox.value)?.name);
 const selectCashbox = id => {
-    activeCashbox.value = cashbox_id > 0 ? Number(cashbox_id) : id;
+    if (cashbox_id > 0) {
+        return;
+    }
+    activeCashbox.value = activeCashbox.value === id ? null : id;
 };
 const filteredIncomes = computed(() => activeCashbox.value === null ? incomes.value : incomes.value.filter(row => Number(row.cashbox_id) === activeCashbox.value));
 const filteredExpenses = computed(() => activeCashbox.value === null ? expenses.value : expenses.value.filter(row => Number(row.cashbox_id) === activeCashbox.value));
