@@ -10,6 +10,7 @@ use Maatwebsite\Excel\Facades\Excel;
 use Modules\Cash\Filament\Resources\IncomeResource\Pages\ListIncomes;
 use Modules\Cash\Livewire\IncomesApp;
 use Modules\Cash\Models\Cashbox;
+use Modules\Cash\Models\CashboxCategory;
 use Modules\Cash\Models\CashboxTransfer;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyExchange;
@@ -82,6 +83,24 @@ it('forbids the incomes page and its data without the view permission', function
     $this->user->givePermissionTo(Permission::findOrCreate('ViewAny:Income', 'web'));
     Livewire::test(ListIncomes::class)->assertSuccessful();
     expect(app(IncomesApp::class)->mingleData()['can'])->toBe(['create' => false, 'delete_any' => false]);
+});
+
+it('offers the cashbox categories and tells which category every cashbox belongs to', function (): void {
+    $cards = CashboxCategory::query()->create(['name' => 'Карты']);
+    $offices = CashboxCategory::query()->create(['name' => 'Офисы']);
+    $this->card->update(['category_id' => $cards->id]);
+    $this->office->update(['category_id' => $offices->id]);
+
+    $data = app(IncomesApp::class)->mingleData();
+
+    expect($data['cashbox_categories'])->toBe([
+        ['id' => $cards->id, 'name' => 'Карты'],
+        ['id' => $offices->id, 'name' => 'Офисы'],
+    ])
+        ->and(collect($data['cashboxes'])->pluck('category_id', 'id')->all())->toBe([
+            $this->office->id => $offices->id,
+            $this->card->id => $cards->id,
+        ]);
 });
 
 it('lists every cash inflow of the period with its category, description and source link', function (): void {

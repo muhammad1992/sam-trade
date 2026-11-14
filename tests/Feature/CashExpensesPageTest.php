@@ -84,8 +84,8 @@ it('offers every cashbox with archived ones marked and the expense categories', 
     $data = app(ExpensesApp::class)->mingleData();
 
     expect($data['cashboxes'])->toBe([
-        ['id' => $this->office->id, 'name' => 'Офис Накт'],
-        ['id' => $this->archived->id, 'name' => 'Старая касса (архив)'],
+        ['id' => $this->office->id, 'name' => 'Офис Накт', 'category_id' => null],
+        ['id' => $this->archived->id, 'name' => 'Старая касса (архив)', 'category_id' => null],
     ])
         ->and(array_column($data['categories'], 'name'))->toBe(['Личные расходы', 'Подвал офис'])
         ->and($data['base_currency_id'])->toBe(Currency::UZS_ID)

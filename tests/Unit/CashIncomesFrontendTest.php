@@ -3,7 +3,8 @@
 it('renders the cash incomes page with source tabs, trend and average income', function () {
     $process = runListPageFrontendScript(<<<'JS'
 const currencies = [{id: 1, name: 'сум'}, {id: 2, name: '$'}]
-const cashboxes = [{id: 1, name: 'Офис Накт'}, {id: 2, name: 'Aziz (Humo)'}]
+const cashboxes = [{id: 1, name: 'Офис Накт', category_id: 10}, {id: 2, name: 'Aziz (Humo)', category_id: 20}]
+const cashboxCategories = [{id: 10, name: 'Офисы'}, {id: 20, name: 'Карты'}]
 const income = (key, type, values = {}) => ({key, source: key.split('-')[0], id: Number(key.split('-')[1]), number: key, type, date: '2026-11-13', time: '15:42', created_at: '2026-11-13T15:42:00+05:00', cashbox_id: 1, cashbox_name: 'Офис Накт', currency_id: 1, currency: 'сум', amount: 100000, note: null, url: null, trashed: false, can_update: false, can_delete: false, can_restore: false, can_force_delete: false, ...values})
 const rows = [
     income('order_payments-1', 'sale', {amount: 600000, url: '/trade/orders/7'}),
@@ -19,13 +20,15 @@ const wire = {
     exportIncomes: async (...args) => { calls.push(['export', ...args]) },
 }
 const {html, state} = await mount('/Modules/Cash/resources/js/IncomesApp/IncomesApp.vue', {
-    mingleData: {cashboxes, currencies, base_currency_id: 1, usd_currency_id: 2, today: '2026-11-14', can: {create: true, delete_any: true}},
+    mingleData: {cashboxes, cashbox_categories: cashboxCategories, currencies, base_currency_id: 1, usd_currency_id: 2, today: '2026-11-14', can: {create: true, delete_any: true}},
     wire,
 })
-for (const text of ['Приход кассы', 'Поступления денежных средств в кассу', 'Всего приходов', 'Сумма приходов (сум)', 'Сумма приходов ($)', 'Средний приход', 'Создать приход', 'Период', 'Касса', 'Валюта', 'Категория', 'Корзина']) {
+for (const text of ['Приход кассы', 'Поступления денежных средств в кассу', 'Всего приходов', 'Сумма приходов (сум)', 'Сумма приходов ($)', 'Средний приход', 'Создать приход', 'Период', 'Категория кассы', 'Касса', 'Валюта', 'Корзина']) {
     assert.ok(html.includes(text), text)
 }
 assert.ok(!html.includes('Печать'))
+assert.ok(!html.includes('lp-filter-type'), 'the source select is gone, the tabs filter by source')
+assert.ok(html.indexOf('Категория кассы') < html.indexOf('lp-filter-cashbox"'), 'the cashbox category comes before the cashbox')
 
 await state.loadRows()
 assert.deepEqual(calls[0], ['load', '2026-11-01', '2026-11-30', false])
@@ -43,6 +46,15 @@ state.filters.cashbox_id = 2
 assert.deepEqual(state.filteredRows.value.map(row => row.type), ['client_payment'])
 assert.deepEqual(state.tabs.value.map(tab => tab.label), ['Все приходы', 'Оплата от клиентов'])
 state.filters.cashbox_id = null
+state.selectCashboxCategory(state.filters, 10, cashboxes)
+assert.deepEqual(state.cashboxOptions.value, [{label: 'Офис Накт', value: 1}])
+assert.deepEqual(state.filteredRows.value.map(row => row.cashbox_id), [1, 1, 1, 1])
+state.filters.cashbox_id = 1
+state.selectCashboxCategory(state.filters, 20, cashboxes)
+assert.equal(state.filters.cashbox_id, null, 'a cashbox from another category is cleared')
+assert.deepEqual(state.filteredRows.value.map(row => row.key), ['order_payments-3'])
+state.selectCashboxCategory(state.filters, null, cashboxes)
+assert.equal(state.cashboxOptions.value.length, 2)
 state.filters.currency_id = 2
 assert.deepEqual(state.filteredRows.value.map(row => row.key), ['incomes-4'])
 assert.equal(state.totals.value.average, 0)

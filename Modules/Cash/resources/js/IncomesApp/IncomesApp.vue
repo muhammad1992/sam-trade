@@ -11,6 +11,7 @@ import StatCard from '@/js/shared/listPage/StatCard.vue'
 import TableFooter from '@/js/shared/listPage/TableFooter.vue'
 import {mountPageAction, onRecordsChanged, usePagination} from '@/js/shared/listPage/composables.js'
 import {formatDate, formatMoneyTotals, formatNumber, monthRange, percentChange, toDateKey, totalsByCurrency} from '@/js/shared/listPage/format.js'
+import {cashboxesForCategory, categoryForCashbox, selectCashboxCategory} from '@/js/shared/cashboxCategories.js'
 import CashMovementTable from '../shared/CashMovementTable.vue'
 
 const TYPES = {
@@ -24,7 +25,9 @@ const TYPES = {
 
 const props = defineProps({wire: Object, mingleData: {type: Object, default: () => ({})}})
 const toast = useToast()
-const {cashboxes = [], currencies = [], base_currency_id: baseCurrencyId = 1, usd_currency_id: usdCurrencyId = 2, can = {}} = props.mingleData
+const {
+    cashboxes = [], cashbox_categories: cashboxCategories = [], currencies = [], base_currency_id: baseCurrencyId = 1, usd_currency_id: usdCurrencyId = 2, can = {},
+} = props.mingleData
 const today = props.mingleData.today ?? toDateKey(new Date())
 const currencyName = id => currencies.find(currency => currency.id === id)?.name ?? ''
 
@@ -39,9 +42,11 @@ const dateOrder = ref(-1)
 const selection = ref([])
 const exporting = ref(false)
 const viewed = ref(null)
-const filters = reactive({cashbox_id: null, currency_id: null})
+const filters = reactive({cashbox_category_id: null, cashbox_id: null, currency_id: null})
 
-const matches = row => (filters.cashbox_id == null || row.cashbox_id === filters.cashbox_id)
+const cashboxOptions = computed(() => cashboxesForCategory(cashboxes, filters.cashbox_category_id))
+const matches = row => (filters.cashbox_category_id == null || categoryForCashbox(cashboxes, row.cashbox_id) === filters.cashbox_category_id)
+    && (filters.cashbox_id == null || row.cashbox_id === filters.cashbox_id)
     && (filters.currency_id == null || row.currency_id === filters.currency_id)
 const inTab = (row, name) => name === 'all' || row.type === name
 const baseRows = computed(() => rows.value.filter(matches))
@@ -50,7 +55,6 @@ const tabs = computed(() => [
     {value: 'all', label: 'Все приходы', count: baseRows.value.length},
     ...Object.entries(TYPES).map(([value, type]) => ({value, label: type.label, icon: type.icon, count: baseRows.value.filter(row => row.type === value).length})),
 ].filter(item => item.value === 'all' || item.count > 0 || item.value === tab.value))
-const typeOptions = [{value: 'all', label: 'Все категории'}, ...Object.entries(TYPES).map(([value, type]) => ({value, label: type.label}))]
 const filteredRows = computed(() => {
     const result = baseRows.value.filter(row => inTab(row, tab.value))
     return dateOrder.value < 0
@@ -118,7 +122,7 @@ async function loadRows() {
 }
 
 function resetFilters() {
-    Object.assign(filters, {cashbox_id: null, currency_id: null})
+    Object.assign(filters, {cashbox_category_id: null, cashbox_id: null, currency_id: null})
     tab.value = 'all'
     period.value = monthRange(today)
 }
@@ -168,16 +172,16 @@ onRecordsChanged(loadRows)
                 <DatePicker v-model="period" input-id="lp-filter-period" selection-mode="range" date-format="dd.mm.yy" :manual-input="false" show-icon icon-display="input" fluid />
             </div>
             <div class="lp-field">
+                <label for="lp-filter-cashbox-category">Категория кассы</label>
+                <Select :model-value="filters.cashbox_category_id" :options="cashboxCategories" option-label="name" option-value="id" input-id="lp-filter-cashbox-category" placeholder="Все категории" show-clear fluid @update:model-value="value => selectCashboxCategory(filters, value ?? null, cashboxes)" />
+            </div>
+            <div class="lp-field">
                 <label for="lp-filter-cashbox">Касса</label>
-                <Select v-model="filters.cashbox_id" :options="cashboxes" option-label="name" option-value="id" input-id="lp-filter-cashbox" placeholder="Все кассы" show-clear filter fluid />
+                <Select v-model="filters.cashbox_id" :options="cashboxOptions" option-label="label" option-value="value" input-id="lp-filter-cashbox" placeholder="Все кассы" empty-message="Нет касс" show-clear filter fluid />
             </div>
             <div class="lp-field">
                 <label for="lp-filter-currency">Валюта</label>
                 <Select v-model="filters.currency_id" :options="currencies" option-label="name" option-value="id" input-id="lp-filter-currency" placeholder="Все валюты" show-clear fluid />
-            </div>
-            <div class="lp-field">
-                <label for="lp-filter-type">Категория</label>
-                <Select v-model="tab" :options="typeOptions" option-label="label" option-value="value" input-id="lp-filter-type" :disabled="trashed" fluid />
             </div>
             <Button label="Сбросить" icon="pi pi-refresh" severity="danger" text class="lp-reset" :disabled="!canReset" @click="resetFilters" />
         </section>
