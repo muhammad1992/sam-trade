@@ -12,6 +12,7 @@ import {CASHBOX_CATEGORY_ICONS} from './payments.js'
 
 const props = defineProps({
     visible: Boolean,
+    payment: {type: Object, default: null},
     customers: {type: Array, default: () => []},
     cashboxes: {type: Array, default: () => []},
     cashboxCategories: {type: Array, default: () => []},
@@ -39,19 +40,21 @@ const cashboxGroups = computed(() => [...props.cashboxCategories, {id: null, nam
         items: props.cashboxes.filter(cashbox => (cashbox.category_id ?? null) === category.id).map(cashbox => ({label: cashbox.name, value: cashbox.id})),
     }))
     .filter(group => group.items.length))
+const isEdit = computed(() => !!props.payment)
 const selectedOrder = computed(() => orders.value.find(order => order.id === form.value.order_id) ?? null)
 const currencyName = id => props.currencies.find(currency => currency.id === id)?.name ?? ''
 
 function reset() {
+    const payment = props.payment
     form.value = {
-        customer_id: null,
-        order_id: null,
-        date: parseDateKey(props.today),
-        amount: null,
-        currency_id: props.baseCurrencyId,
-        cashbox_id: null,
-        exchange_rate: null,
-        note: '',
+        customer_id: payment?.customer_id ?? null,
+        order_id: payment?.order_id ?? null,
+        date: parseDateKey(payment?.date ?? props.today),
+        amount: payment?.amount ?? null,
+        currency_id: payment?.currency_id ?? props.baseCurrencyId,
+        cashbox_id: payment?.cashbox_id ?? null,
+        exchange_rate: payment?.exchange_rate ?? null,
+        note: payment?.note ?? '',
     }
     errors.value = {}
     orders.value = []
@@ -118,10 +121,13 @@ function changeDate(date) {
     return loadRate()
 }
 
+/**
+ * A new payment gets the rate of today; an edited one keeps its stored rate until its date changes.
+ */
 function open() {
     reset()
 
-    return loadRate()
+    return isEdit.value ? loadOrders(form.value.customer_id) : loadRate()
 }
 
 reset()
@@ -166,7 +172,8 @@ async function save() {
     saving.value = true
 
     try {
-        const result = await props.wire.createPayment({
+        const result = await props.wire.savePayment({
+            id: props.payment?.id ?? null,
             customer_id: form.value.customer_id,
             order_id: form.value.order_id,
             date: toDateKey(form.value.date),
@@ -193,7 +200,7 @@ async function save() {
     }
 }
 
-defineExpose({form, errors, orders, cashboxGroups, selectedOrder, changeCustomer, changeOrder, changeDate, open, save, validate})
+defineExpose({form, errors, orders, isEdit, cashboxGroups, selectedOrder, changeCustomer, changeOrder, changeDate, open, save, validate})
 </script>
 
 <template>
@@ -203,8 +210,10 @@ defineExpose({form, errors, orders, cashboxGroups, selectedOrder, changeCustomer
             <div class="flex items-center gap-4">
                 <span class="pf-tile pf-blue size-12 text-xl"><i class="pi pi-money-bill" aria-hidden="true" /></span>
                 <div>
-                    <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Новый платеж</h2>
-                    <p class="text-sm text-slate-500 dark:text-slate-400">Поступление денег от клиента по заказу или на его счёт</p>
+                    <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">{{ isEdit ? `Платеж №${payment.id}` : 'Новый платеж' }}</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">
+                        {{ isEdit ? 'Изменение платежа; долги клиента и кассы пересчитаются' : 'Поступление денег от клиента по заказу или на его счёт' }}
+                    </p>
                 </div>
             </div>
         </template>
@@ -310,7 +319,7 @@ defineExpose({form, errors, orders, cashboxGroups, selectedOrder, changeCustomer
                 </span>
                 <div class="flex flex-wrap items-center gap-2">
                     <Button label="Отмена" severity="secondary" outlined :disabled="saving" @click="close" />
-                    <Button label="Создать платеж" icon="pi pi-check" :loading="saving" @click="save" />
+                    <Button :label="isEdit ? 'Сохранить' : 'Создать платеж'" icon="pi pi-check" :loading="saving" @click="save" />
                 </div>
             </div>
         </template>

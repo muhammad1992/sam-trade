@@ -54,6 +54,7 @@ class PaymentsApp extends Component implements HasMingles
             'today' => today()->toDateString(),
             'can' => [
                 'create' => PaymentResource::canCreate(),
+                'update' => auth()->user()->can('Update:OrderPayment'),
                 'delete_any' => auth()->user()->can('Delete:OrderPayment'),
             ],
         ];
@@ -85,7 +86,7 @@ class PaymentsApp extends Component implements HasMingles
      */
     public function customerOrders(int $customerId): array
     {
-        Gate::authorize('create', OrderPayment::class);
+        $this->authorizeDialog();
 
         return Order::query()
             ->where('customer_id', $customerId)
@@ -105,20 +106,22 @@ class PaymentsApp extends Component implements HasMingles
 
     public function usdRate(string $date): ?float
     {
-        Gate::authorize('create', OrderPayment::class);
+        $this->authorizeDialog();
 
         return app(CurrencyRateService::class)->usdRate($date);
     }
 
     /**
-     * Creates a payment from the dialog; the payment observers allocate it and update the ledger and cashbox.
+     * Creates a payment from the dialog, or updates the one whose id is given; the payment observers
+     * allocate it and update the ledger and cashbox balances.
      *
      * @param  array<string, mixed>  $data
      * @return array{success: bool, message: string, errors?: array<string, list<string>>}
      */
-    public function createPayment(array $data): array
+    public function savePayment(array $data): array
     {
-        $this->authorize('create', OrderPayment::class);
+        $payment = filled($data['id'] ?? null) ? OrderPayment::query()->findOrFail($data['id']) : null;
+        $this->authorize($payment ? 'update' : 'create', $payment ?? OrderPayment::class);
 
         $validator = Validator::make($data, [
             'customer_id' => ['required', 'integer', 'exists:customers,id'],
@@ -157,6 +160,12 @@ class PaymentsApp extends Component implements HasMingles
 
         $attributes = $validator->validated();
         $attributes['note'] = filled($attributes['note'] ?? null) ? trim($attributes['note']) : null;
+
+        if ($payment) {
+            $payment->update($attributes);
+
+            return ['success' => true, 'message' => 'Платеж №'.$payment->id.' обновлён'];
+        }
 
         $payment = OrderPayment::query()->create($attributes);
 
@@ -233,10 +242,18 @@ class PaymentsApp extends Component implements HasMingles
                     'cashbox_category_id' => $payment->cashbox?->category_id,
                     'note' => $payment->note,
                     'view_url' => $user->can('view', $payment) ? PaymentResource::getUrl('view', ['record' => $payment]) : null,
-                    'edit_url' => $user->can('update', $payment) ? PaymentResource::getUrl('edit', ['record' => $payment]) : null,
+                    'can_update' => $user->can('update', $payment),
                     'can_delete' => $user->can('delete', $payment),
                 ];
             });
+    }
+
+    /**
+     * The payment dialog serves both creating and editing payments.
+     */
+    private function authorizeDialog(): void
+    {
+        abort_unless(auth()->user()->can('Create:OrderPayment') || auth()->user()->can('Update:OrderPayment'), 403);
     }
 
     /**

@@ -18,7 +18,7 @@ import {printableTableHtml} from './Modules/Trade/resources/js/shared/printTable
 const row = (id, kind, extra = {}) => ({
     key: String(id), id, date: '2026-11-10', customer_id: 1, customer_name: 'Jalil', order_id: kind === 'order' ? 100 + id : null,
     kind, amount: 1000, amount_uzs: 1000, currency_id: 1, currency: 'сум', cashbox_id: 5, cashbox_name: 'Офис',
-    cashbox_category_id: 3, note: null, view_url: '#', edit_url: '#', can_delete: true, ...extra,
+    cashbox_category_id: 3, note: null, view_url: '#', can_update: true, can_delete: true, ...extra,
 })
 const rows = [
     row(1, 'order'),
@@ -115,7 +115,7 @@ try {
     const wire = {
         usdRate: async date => { calls.push(['rate', date]); return date === '2026-11-10' ? 12700 : 12850 },
         customerOrders: async id => { calls.push(['orders', id]); return [{id: 40, label: 'Заказ #40', debt: 1500, currency_id: 2, currency: '$'}] },
-        createPayment: async data => { calls.push(['create', data]); return result },
+        savePayment: async data => { calls.push(['save', data]); return result },
     }
     let state
     const setup = Component.setup
@@ -143,7 +143,7 @@ try {
     ])
 
     await state.save()
-    assert.equal(calls.filter(call => call[0] === 'create').length, 0)
+    assert.equal(calls.filter(call => call[0] === 'save').length, 0)
     assert.deepEqual(Object.keys(state.errors.value).sort(), ['amount', 'cashbox_id', 'customer_id'])
 
     await state.changeCustomer(5)
@@ -158,7 +158,7 @@ try {
     state.form.value.note = '  Перевод  '
 
     await state.save()
-    assert.deepEqual(calls.at(-1), ['create', {customer_id: 5, order_id: 40, date: '2026-11-10', amount: 1500, currency_id: 2, cashbox_id: 7, exchange_rate: 12700, note: 'Перевод'}])
+    assert.deepEqual(calls.at(-1), ['save', {id: null, customer_id: 5, order_id: 40, date: '2026-11-10', amount: 1500, currency_id: 2, cashbox_id: 7, exchange_rate: 12700, note: 'Перевод'}])
     assert.equal(state.errors.value.order_id, 'Заказ не найден у выбранного клиента.')
     assert.deepEqual(emitted, [])
 
@@ -169,6 +169,24 @@ try {
     await state.changeCustomer(null)
     assert.equal(state.form.value.order_id, null)
     assert.deepEqual(state.orders.value, [])
+
+    const editApp = createSSRApp(Component, {
+        visible: false, wire, today: '2026-11-14', baseCurrencyId: 1, customers: [{id: 5, name: 'Jalil'}],
+        cashboxes: [{id: 7, name: 'Агро Банк', category_id: 1}], cashboxCategories: [{id: 1, name: 'Банк'}], currencies: [{id: 1, name: 'сум'}, {id: 2, name: '$'}],
+        payment: {id: 31, customer_id: 5, order_id: 40, date: '2026-11-03', amount: 800, currency_id: 2, cashbox_id: 7, exchange_rate: 12100, note: 'Старый'},
+    })
+    editApp.use(PrimeVue).use(ToastService)
+    const editHtml = await renderToString(editApp)
+    const rateCalls = calls.filter(call => call[0] === 'rate').length
+    await state.open()
+    assert.equal(state.isEdit.value, true)
+    assert.equal(calls.filter(call => call[0] === 'rate').length, rateCalls)
+    assert.deepEqual(calls.at(-1), ['orders', 5])
+    assert.deepEqual({...state.form.value, date: undefined}, {customer_id: 5, order_id: 40, date: undefined, amount: 800, currency_id: 2, cashbox_id: 7, exchange_rate: 12100, note: 'Старый'})
+    assert.equal(state.selectedOrder.value.id, 40)
+    state.form.value.amount = 900
+    await state.save()
+    assert.deepEqual(calls.at(-1), ['save', {id: 31, customer_id: 5, order_id: 40, date: '2026-11-03', amount: 900, currency_id: 2, cashbox_id: 7, exchange_rate: 12100, note: 'Старый'}])
 } finally {
     await server.close()
 }

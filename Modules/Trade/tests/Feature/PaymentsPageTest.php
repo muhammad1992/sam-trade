@@ -59,6 +59,7 @@ it('supplies customers, cashboxes, currencies and the create permission to the p
         ->and($data['base_currency_id'])->toBe(1)
         ->and($data['today'])->toBe('2026-11-14')
         ->and($data['can']['create'])->toBeTrue()
+        ->and($data['can']['update'])->toBeTrue()
         ->and($data['can']['delete_any'])->toBeTrue();
 });
 
@@ -83,7 +84,7 @@ it('loads the payments of the period with their kind, customer and links', funct
             'currency' => 'UZS',
             'cashbox_id' => $this->cashbox->id,
             'view_url' => PaymentResource::getUrl('view', ['record' => $orderPayment]),
-            'edit_url' => PaymentResource::getUrl('edit', ['record' => $orderPayment]),
+            'can_update' => true,
             'can_delete' => true,
         ])
         ->and($rows[$debtPayment->id]['kind'])->toBe(PaymentsApp::KIND_DEBT)
@@ -97,7 +98,7 @@ it('hides row actions the user is not allowed to use', function () {
 
     $result = Livewire::test(PaymentsApp::class)->call('loadRows', '2026-11-01', '2026-11-30')->effects['returns'][0];
 
-    expect($result['rows'][0])->toMatchArray(['view_url' => null, 'edit_url' => null, 'can_delete' => false])
+    expect($result['rows'][0])->toMatchArray(['view_url' => null, 'can_update' => false, 'can_delete' => false])
         ->and(app(PaymentsApp::class)->mingleData()['can']['create'])->toBeFalse();
 });
 
@@ -185,7 +186,7 @@ it('creates an order payment from the dialog and marks the order paid', function
     $sale = prepaySale($this->customer, 1000, '2026-11-02');
 
     Livewire::test(PaymentsApp::class)
-        ->call('createPayment', [
+        ->call('savePayment', [
             'customer_id' => $this->customer->id,
             'order_id' => $sale->id,
             'date' => '2026-11-14',
@@ -215,7 +216,7 @@ it('spreads a customer payment without an order over the oldest debts', function
     $newer = prepaySale($this->customer, 500, '2026-11-09');
 
     Livewire::test(PaymentsApp::class)
-        ->call('createPayment', [
+        ->call('savePayment', [
             'customer_id' => $this->customer->id,
             'order_id' => null,
             'date' => '2026-11-14',
@@ -246,7 +247,7 @@ it('rejects an invalid payment from the dialog without saving it', function (Clo
     ];
 
     Livewire::test(PaymentsApp::class)
-        ->call('createPayment', $payload)
+        ->call('savePayment', $payload)
         ->assertReturned(fn (array $result): bool => $result['success'] === false
             && $result['message'] === $message
             && $result['errors'][$field] === [$message]);
@@ -266,7 +267,7 @@ it('requires the create permission to add a payment from the dialog', function (
     $component = Livewire::test(PaymentsApp::class);
 
     $component->call('customerOrders', $this->customer->id)->assertForbidden();
-    Livewire::test(PaymentsApp::class)->call('createPayment', [
+    Livewire::test(PaymentsApp::class)->call('savePayment', [
         'customer_id' => $this->customer->id,
         'date' => '2026-11-14',
         'amount' => 100,
@@ -275,4 +276,77 @@ it('requires the create permission to add a payment from the dialog', function (
     ])->assertForbidden();
 
     expect(OrderPayment::query()->count())->toBe(0);
+});
+
+it('updates a payment from the dialog and recalculates the order debt', function () {
+    $sale = prepaySale($this->customer, 1000, '2026-11-02');
+    $payment = prepayPayment($this->customer, 400, '2026-11-03', $sale);
+
+    expect($payment->customer_id)->toBeNull()
+        ->and(prepayState($sale)['paid'])->toBe(400.0);
+
+    Livewire::test(PaymentsApp::class)
+        ->call('savePayment', [
+            'id' => $payment->id,
+            'customer_id' => $this->customer->id,
+            'order_id' => $sale->id,
+            'date' => '2026-11-04',
+            'amount' => 1000,
+            'currency_id' => Currency::UZS_ID,
+            'cashbox_id' => $this->cashbox->id,
+            'exchange_rate' => $payment->exchange_rate,
+            'note' => 'Доплата',
+        ])
+        ->assertReturned(['success' => true, 'message' => 'Платеж №'.$payment->id.' обновлён']);
+
+    expect(OrderPayment::query()->count())->toBe(1)
+        ->and($payment->fresh()->only(['customer_id', 'order_id', 'note']))->toBe(['customer_id' => $this->customer->id, 'order_id' => $sale->id, 'note' => 'Доплата'])
+        ->and($payment->fresh()->date->toDateString())->toBe('2026-11-04')
+        ->and(prepayState($sale))->toBe(['paid' => 1000.0, 'remaining' => 0.0, 'status' => 'paid']);
+});
+
+it('moves an edited payment from an order to the customer debts', function () {
+    $older = prepaySale($this->customer, 1000, '2026-11-02');
+    $newer = prepaySale($this->customer, 500, '2026-11-09');
+    $payment = prepayPayment($this->customer, 500, '2026-11-10', $newer);
+
+    Livewire::test(PaymentsApp::class)
+        ->call('savePayment', [
+            'id' => $payment->id,
+            'customer_id' => $this->customer->id,
+            'order_id' => null,
+            'date' => '2026-11-10',
+            'amount' => 500,
+            'currency_id' => Currency::UZS_ID,
+            'cashbox_id' => $this->cashbox->id,
+        ])
+        ->assertReturned(fn (array $result): bool => $result['success']);
+
+    expect($payment->fresh()->order_id)->toBeNull()
+        ->and(prepayState($older)['paid'])->toBe(500.0)
+        ->and(prepayState($newer)['paid'])->toBe(0.0);
+});
+
+it('requires the update permission to edit a payment from the dialog', function () {
+    $payment = prepayPayment($this->customer, 300, '2026-11-05');
+    $this->actingAs(paymentsPageUser(['ViewAny', 'Create']));
+
+    Livewire::test(PaymentsApp::class)->call('savePayment', [
+        'id' => $payment->id,
+        'customer_id' => $this->customer->id,
+        'date' => '2026-11-05',
+        'amount' => 999,
+        'currency_id' => Currency::UZS_ID,
+        'cashbox_id' => $this->cashbox->id,
+    ])->assertForbidden();
+
+    expect((float) $payment->fresh()->amount)->toBe(300.0);
+});
+
+it('lets an editor without the create permission use the dialog lookups', function () {
+    $this->actingAs(paymentsPageUser(['ViewAny', 'Update']));
+
+    Livewire::test(PaymentsApp::class)->call('customerOrders', $this->customer->id)->assertReturned([]);
+
+    expect(app(PaymentsApp::class)->mingleData()['can'])->toMatchArray(['create' => false, 'update' => true]);
 });

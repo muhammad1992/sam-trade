@@ -38,6 +38,7 @@ const dateOrder = ref(-1)
 const selection = ref([])
 const exporting = ref(false)
 const formVisible = ref(false)
+const editedPayment = ref(null)
 const filters = reactive({customer_id: null, order_id: null, cashbox_id: null, currency_id: null})
 
 const tabCounts = computed(() => paymentTabCounts(rows.value, filters))
@@ -94,6 +95,16 @@ async function loadRows() {
     }
 }
 
+function openCreate() {
+    editedPayment.value = null
+    formVisible.value = true
+}
+
+function openEdit(row) {
+    editedPayment.value = row
+    formVisible.value = true
+}
+
 function onPaymentSaved(message) {
     toast.add({severity: 'success', summary: message, life: 3000})
 
@@ -147,7 +158,7 @@ onRecordsChanged(loadRows)
             <template #actions>
                 <Button label="Экспорт" icon="pi pi-download" severity="secondary" :loading="exporting" :disabled="!filteredRows.length" @click="exportRows(filteredRows.map(row => row.id))" />
                 <Button label="Печать" icon="pi pi-print" severity="secondary" :disabled="!filteredRows.length" @click="printRows" />
-                <Button v-if="can.create" label="Создать платеж" icon="pi pi-plus" @click="formVisible = true" />
+                <Button v-if="can.create" label="Создать платеж" icon="pi pi-plus" @click="openCreate" />
             </template>
         </InventoryHeader>
 
@@ -251,7 +262,7 @@ onRecordsChanged(loadRows)
                     <template #body="{data}">
                         <div class="flex items-center justify-end gap-0.5">
                             <a v-if="data.view_url" :href="data.view_url" class="inv-icon-button" :aria-label="`Просмотр платежа ${data.id}`" v-tooltip.top="'Просмотр'"><i class="pi pi-eye" aria-hidden="true" /></a>
-                            <a v-if="data.edit_url" :href="data.edit_url" class="inv-icon-button" :aria-label="`Изменить платеж ${data.id}`" v-tooltip.top="'Изменить'"><i class="pi pi-pencil" aria-hidden="true" /></a>
+                            <button v-if="data.can_update" type="button" class="inv-icon-button" :aria-label="`Изменить платеж ${data.id}`" v-tooltip.top="'Изменить'" @click="openEdit(data)"><i class="pi pi-pencil" aria-hidden="true" /></button>
                             <button v-if="data.can_delete" type="button" class="inv-icon-button inv-icon-button-danger" :aria-label="`Удалить платеж ${data.id}`" v-tooltip.top="'Удалить'" @click="mountPageAction(wire, 'delete', {record: data.id})"><i class="pi pi-trash" aria-hidden="true" /></button>
                         </div>
                     </template>
@@ -272,7 +283,7 @@ onRecordsChanged(loadRows)
             </TableFooter>
         </section>
 
-        <PaymentFormDialog v-if="can.create" v-model:visible="formVisible" :customers="customers" :cashboxes="cashboxes" :cashbox-categories="cashboxCategories"
+        <PaymentFormDialog v-if="can.create || can.update" v-model:visible="formVisible" :payment="editedPayment" :customers="customers" :cashboxes="cashboxes" :cashbox-categories="cashboxCategories"
                            :currencies="currencies" :base-currency-id="baseCurrencyId" :today="today" :wire="wire" @saved="onPaymentSaved" />
     </div>
 </template>
