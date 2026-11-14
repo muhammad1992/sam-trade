@@ -18,9 +18,12 @@ class BarcodeOrderPage extends Page
 
     public ?int $orderId = null;
 
+    public ?int $copyFromOrderId = null;
+
     public function mount(?int $record = null): void
     {
         $this->orderId = $record;
+        $this->copyFromOrderId = $record === null && request()->integer('copy') > 0 ? request()->integer('copy') : null;
 
         FilamentView::registerRenderHook(
             name: PanelsRenderHook::HEAD_START,

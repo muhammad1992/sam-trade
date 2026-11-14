@@ -4,7 +4,6 @@ namespace Modules\Trade\Filament\Resources\OrderResource;
 
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Tables\Table;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\BarcodeOrderPage;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\CreateOrder;
@@ -13,7 +12,6 @@ use Modules\Trade\Filament\Resources\OrderResource\Pages\ListOrders;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\ViewOrder;
 use Modules\Trade\Filament\Resources\OrderResource\Schemas\OrderForm;
 use Modules\Trade\Filament\Resources\OrderResource\Schemas\OrderInfolist;
-use Modules\Trade\Filament\Resources\OrderResource\Tables\OrderTable;
 use Modules\Trade\Models\Order;
 
 class OrderResource extends Resource
@@ -51,11 +49,6 @@ class OrderResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return OrderForm::configure($schema);
-    }
-
-    public static function table(Table $table): Table
-    {
-        return OrderTable::configure($table);
     }
 
     public static function getRelations(): array
