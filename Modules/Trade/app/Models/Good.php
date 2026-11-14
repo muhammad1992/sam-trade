@@ -22,6 +22,7 @@ class Good extends Model
         'category_id',
         'sort_order',
         'units_per_package',
+        'min_stock',
         'status',
         'cost',
         'price',
@@ -33,6 +34,7 @@ class Good extends Model
         'price' => 'decimal:2',
         'sort_order' => 'integer',
         'units_per_package' => 'integer',
+        'min_stock' => 'integer',
     ];
 
     public function currency(): BelongsTo

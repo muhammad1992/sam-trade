@@ -9,9 +9,11 @@ use Modules\Cash\Models\Currency;
 use Modules\Inventory\Filament\Resources\OutFlowResource\Pages\ListOutFlows;
 use Modules\Inventory\Filament\Resources\ReceiptResource\Pages\ListReceipts;
 use Modules\Inventory\Filament\Resources\RepairUsedPartResource;
-use Modules\Inventory\Filament\Resources\WarehouseBalanceResource\Pages\ListWarehouseBalances;
 use Modules\Inventory\Filament\Resources\WarehouseTransferResource\Pages\ListWarehouseTransfers;
 use Modules\Inventory\Livewire\BatchReceiptApp;
+use Modules\Inventory\Livewire\OutflowsApp;
+use Modules\Inventory\Livewire\ReceiptsApp;
+use Modules\Inventory\Livewire\WarehouseBalancesApp;
 use Modules\Inventory\Models\OutFlow;
 use Modules\Inventory\Models\Receipt;
 use Modules\Inventory\Models\Warehouse;
@@ -68,10 +70,27 @@ it('shows and filters categories on inventory tables', function (string $page, s
         ->sortTable('item.category.name')
         ->assertCanSeeTableRecords($records);
 })->with([
-    'receipts' => [ListReceipts::class, Receipt::class],
-    'outflows' => [ListOutFlows::class, OutFlow::class],
     'transfers' => [ListWarehouseTransfers::class, WarehouseTransfer::class],
-    'balances' => [ListWarehouseBalances::class, WarehouseBalance::class],
+]);
+
+it('supplies categories with the rows of the warehouse apps for client-side filtering', function (string $app, string $model, Closure $load) {
+    collect([$this->good, $this->otherGood, $this->uncategorizedGood])->each(fn (Good $good) => $model::withoutEvents(fn () => $model === WarehouseBalance::class
+        ? $model::create(['item_id' => $good->id, 'warehouse_id' => $this->warehouse->id, 'amount' => 3, 'date' => today()])
+        : $model::factory()->create(['item_id' => $good->id, 'warehouse_id' => $this->warehouse->id, 'amount' => 3, 'date' => today()])));
+
+    $component = app($app);
+    $data = $component->mingleData();
+    $rows = collect($load($component))->keyBy('item_id');
+
+    expect($data['categories'])->toBe([['id' => $this->category->id, 'name' => 'Meters'], ['id' => $this->otherCategory->id, 'name' => 'Parts']])
+        ->and(collect($data['goods'])->firstWhere('id', $this->good->id)['category_id'])->toBe($this->category->id)
+        ->and($rows[$this->good->id])->toMatchArray(['category_id' => $this->category->id, 'category_name' => 'Meters', 'warehouse_id' => $this->warehouse->id])
+        ->and($rows[$this->otherGood->id]['category_name'])->toBe('Parts')
+        ->and($rows[$this->uncategorizedGood->id])->toMatchArray(['category_id' => null, 'category_name' => null]);
+})->with([
+    'receipts' => [ReceiptsApp::class, Receipt::class, fn (ReceiptsApp $app): array => $app->loadRows(today()->toDateString(), today()->toDateString())],
+    'outflows' => [OutflowsApp::class, OutFlow::class, fn (OutflowsApp $app): array => $app->loadRows(today()->toDateString(), today()->toDateString())['rows']],
+    'balances' => [WarehouseBalancesApp::class, WarehouseBalance::class, fn (WarehouseBalancesApp $app): array => $app->loadRows()],
 ]);
 
 it('filters receipt product choices and clears the incompatible product and cost', function () {
@@ -104,7 +123,7 @@ it('restores the category when editing an existing outflow', function () {
     ]));
 
     Livewire::test(ListOutFlows::class)
-        ->mountAction(TestAction::make('edit')->table($outflow))
+        ->mountAction('edit', ['record' => $outflow->id])
         ->assertSchemaStateSet(['category_id' => $this->category->id, 'item_id' => $this->good->id]);
 });
 
@@ -116,19 +135,6 @@ it('supplies categories and uncategorized goods to the batch receipt form', func
         ->and($goods[$this->good->id]['category_name'])->toBe('Meters')
         ->and($goods[$this->good->id]['category_id'])->toBe($this->category->id)
         ->and($goods[$this->uncategorizedGood->id]['category_id'])->toBeNull();
-});
-
-it('combines category and product filters on the outflow table', function () {
-    $outflow = OutFlow::withoutEvents(fn () => OutFlow::factory()->create([
-        'item_id' => $this->good->id, 'warehouse_id' => $this->warehouse->id,
-    ]));
-
-    Livewire::test(ListOutFlows::class)
-        ->filterTable('category_id', $this->category->id)
-        ->filterTable('type_item', ['item_id' => $this->good->id])
-        ->assertCanSeeTableRecords([$outflow])
-        ->filterTable('category_id', $this->otherCategory->id)
-        ->assertCanNotSeeTableRecords([$outflow]);
 });
 
 it('restores the category in the warehouse transfer edit form', function () {
@@ -197,27 +203,5 @@ it('limits the product table filter to its category and restores all choices whe
     $component->set("{$statePath}.category_id.value", null);
     expect($options())->toEqualCanonicalizing($allIds);
 })->with([
-    'receipts' => [ListReceipts::class, 'item.item_id'],
-    'outflows' => [ListOutFlows::class, 'type_item.item_id'],
     'transfers' => [ListWarehouseTransfers::class, 'type_item.item_id'],
-    'balances' => [ListWarehouseBalances::class, 'item_id.item_id'],
 ]);
-
-it('searches the warehouse balance product filter within the selected category', function () {
-    $this->good->update(['name' => 'Счётчик MA110']);
-    $this->otherGood->update(['name' => 'Трансформатор 100/5']);
-
-    $component = Livewire::test(ListWarehouseBalances::class);
-    $statePath = $component->instance()->getTableFiltersForm()->getStatePath();
-    $select = fn () => $component->instance()->getTableFiltersForm()->getComponentByStatePath('item_id.item_id');
-
-    expect($select()->isSearchable())->toBeTrue()
-        ->and($select()->isPreloaded())->toBeTrue()
-        ->and(array_keys($select()->getSearchResults('трансформатор')))->toBe([$this->otherGood->id])
-        ->and($select()->getSearchResults('нет такого товара'))->toBe([]);
-
-    $component->set("{$statePath}.category_id.value", $this->category->id);
-
-    expect($select()->getSearchResults('трансформатор'))->toBe([])
-        ->and(array_keys($select()->getSearchResults('счётчик')))->toBe([$this->good->id]);
-});

@@ -110,6 +110,12 @@ class GoodResource extends Resource
                     ->numeric()
                     ->minValue(1),
 
+                TextInput::make('min_stock')
+                    ->label('Мин. остаток')
+                    ->helperText('Если остаток на складе меньше или равен этому числу, товар помечается как «Заканчивается». Пусто — без контроля.')
+                    ->integer()
+                    ->minValue(0),
+
                 Textarea::make('description')
                     ->label('Описание')
                     ->rows(3)
@@ -175,6 +181,12 @@ class GoodResource extends Resource
 
                 TextColumn::make('units_per_package')
                     ->label('В коробке')
+                    ->placeholder('—')
+                    ->toggleable()
+                    ->sortable(),
+
+                TextColumn::make('min_stock')
+                    ->label('Мин. остаток')
                     ->placeholder('—')
                     ->toggleable()
                     ->sortable(),
