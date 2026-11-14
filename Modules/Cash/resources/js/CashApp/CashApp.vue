@@ -348,7 +348,7 @@ const exportCsv = () => {
                     <Select v-model="selectedCashbox" :options="cashboxes" option-label="name" option-value="id" input-id="transaction-cashbox" placeholder="Выберите кассу" :disabled="cashbox_id > 0"/>
                 </div>
                 <IncomeCreateForm v-if="createDialog === 'income' && selectedCashbox" :key="`income-${selectedCashbox}`" :cashbox_id="selectedCashbox" :currencies="currencies" :wire="wire" @loadIncomes="transactionSaved"/>
-                <ExpenseCreateForm v-if="createDialog === 'expense' && selectedCashbox" :key="`expense-${selectedCashbox}`" :cashbox_id="selectedCashbox" :currencies="currencies" :categories="categories" :attachmentRules="attachmentRules" :wire="wire" @loadExpenses="transactionSaved"/>
+                <ExpenseCreateForm v-if="createDialog === 'expense'" :cashbox_id="selectedCashbox" :currencies="currencies" :categories="categories" :attachmentRules="attachmentRules" :wire="wire" @loadExpenses="transactionSaved"/>
             </div>
         </Dialog>
         <Toast/>

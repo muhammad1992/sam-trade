@@ -103,6 +103,61 @@ try {
     const context = Vue.proxyRefs({...state, wire})
     const nodes = node => [node, ...(Array.isArray(node?.children) ? node.children.flatMap(nodes) : [])]
     const renderNodes = () => nodes(render(context, []))
+    const expenseAction = renderNodes().find(node => node.type === 'button' && node.props?.class?.includes('cash-tone-red'))
+    expenseAction.props.onClick()
+    assert.equal(state.createDialog.value, 'expense')
+    assert.equal(state.selectedCashbox.value, null)
+    const initialExpenseForm = renderNodes().find(node => node.type === 'ExpenseCreateForm')
+    assert.ok(initialExpenseForm, 'The quick expense action shows the full form before choosing a cashbox')
+    const {default: ExpenseForm} = await server.ssrLoadModule('/Modules/Cash/resources/js/CashApp/expenses/ExpenseCreateForm.vue')
+    let expenseFormState
+    const expenseSetup = ExpenseForm.setup
+    ExpenseForm.setup = (props, context) => {
+        expenseFormState = expenseSetup(props, context)
+        return expenseFormState
+    }
+    const expenseApp = createSSRApp(ExpenseForm, initialExpenseForm.props)
+    expenseApp.use(PrimeVue)
+    expenseApp.use(ToastService)
+    const expenseHtml = await renderToString(expenseApp)
+    ExpenseForm.setup = expenseSetup
+    assert.ok(expenseHtml.includes('type="file"'))
+    assert.ok(expenseHtml.includes('Выбрать файлы'))
+    assert.ok(expenseHtml.includes('Файлы'))
+    await expenseFormState.submitForm()
+    assert.ok(expenseFormState.errors.cashbox_id)
+    assert.equal(expenseFormState.submitting.value, false)
+    const formProps = Vue.reactive({...initialExpenseForm.props})
+    const uploadCalls = []
+    formProps.wire = {
+        uploadMultiple: (field, files, resolve) => { uploadCalls.push(['upload', field, files]); resolve() },
+        addExpense: async payload => { uploadCalls.push(['save', payload]); return 'success' },
+    }
+    const renderer = Vue.createRenderer({createComment: () => ({}), insert() {}, remove() {}, parentNode: () => ({}), nextSibling: () => null})
+    const FormUnderTest = {
+        ...ExpenseForm,
+        setup(props, context) { expenseFormState = expenseSetup(props, context); return expenseFormState },
+        render: () => null,
+    }
+    const formHarness = renderer.createApp({render: () => Vue.h(FormUnderTest, formProps)})
+    formHarness.provide(Vue.ssrContextKey, {})
+    formHarness.use(ToastService)
+    formHarness.mount({})
+    expenseFormState.form.amount = 100
+    expenseFormState.form.category_id = 4
+    expenseFormState.form.note = 'Receipt'
+    const receipt = {name: 'receipt.pdf'}
+    expenseFormState.onFilesChanged([receipt])
+    formProps.cashbox_id = 2
+    await nextTick()
+    assert.equal(expenseFormState.form.note, 'Receipt')
+    assert.deepEqual(expenseFormState.selectedFiles.value, [receipt])
+    await expenseFormState.submitForm()
+    assert.equal(uploadCalls[0][0], 'upload')
+    assert.equal(uploadCalls[1][0], 'save')
+    assert.equal(uploadCalls[1][1].cashbox_id, 2)
+    formHarness.unmount()
+    state.createDialog.value = null
     const cashRows = () => renderNodes().filter(node => node.type === 'tr' && node.props?.class === 'cash-selectable')
     assert.equal(cashRows().length, 2)
     cashRows()[0].props.onClick()

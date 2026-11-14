@@ -41,7 +41,6 @@ const form = reactive({
     amount: null,
     currency_id: 1,
     category_id: null,
-    cashbox_id: props.cashbox_id,
     date: new Date(),
     note: null,
 });
@@ -50,7 +49,6 @@ const clearForm = (values) => {
     form.amount = values.amount ?? null;
     form.currency_id = values.currency_id ?? 1;
     form.category_id = values.category_id ?? null;
-    form.cashbox_id = values.cashbox_id ?? props.cashbox_id;
     form.date = values.date ?? new Date();
     form.note = values.note ?? null;
 };
@@ -108,11 +106,15 @@ async function submitForm() {
 
     errors.amount = form.amount ? null : 'Сумма обязательна';
     errors.currency_id = form.currency_id ? null : 'Валюта обязательна';
-    errors.category_id = form.category_id ? null : 'Валюта обязательна';
-    errors.cashbox_id = form.cashbox_id ? null : 'Валюта обязательна';
+    errors.category_id = form.category_id ? null : 'Категория обязательна';
+    errors.cashbox_id = props.cashbox_id ? null : 'Выберите кассу';
     errors.date = form.date ? null : 'Дата обязательна';
 
-    const dataToSend = {...form};
+    if (['amount', 'currency_id', 'category_id', 'cashbox_id', 'date'].some(field => errors[field])) {
+        return;
+    }
+
+    const dataToSend = {...form, cashbox_id: props.cashbox_id};
     //convert to yyyy-mm-dd format
     if (dataToSend.date) {
         dataToSend.date = moment(dataToSend.date).format('YYYY-MM-DD');
@@ -149,6 +151,8 @@ async function submitForm() {
 <template>
 
     <form @submit.prevent="submitForm" class="income-form">
+
+        <p v-if="errors.cashbox_id" role="alert" class="pb-3 text-sm text-red-600">{{ errors.cashbox_id }}</p>
 
         <div class="grid grid-cols-3 gap-4">
             <div class="grid gap-y-1">
@@ -217,7 +221,7 @@ async function submitForm() {
 
         <div class="text-right mt-4">
             <Button type="button" @click="submitForm" label="Добавить" icon="pi pi-plus" size="small"
-                    severity="info" :loading="submitting"/>
+                    severity="info" :loading="submitting" :disabled="!cashbox_id"/>
         </div>
 
     </form>
