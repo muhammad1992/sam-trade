@@ -108,8 +108,8 @@ const expenseRows = computed(() => Object.entries(filteredExpenseTotals.value).m
 })));
 const expenseGrandTotals = computed(() => expenseRows.value.reduce((result, row) => ({uzs: result.uzs + row.uzs, usd: result.usd + row.usd}), {uzs: 0, usd: 0}));
 const recentSections = computed(() => [
-    {type: 'income', title: 'Последние поступления (Приход)', rows: filteredIncomes.value.slice(0, 3), icon: 'pi-arrow-down', tone: 'green'},
-    {type: 'expense', title: 'Последние расходы (Расход)', rows: filteredExpenses.value.slice(0, 3), icon: 'pi-arrow-up', tone: 'red'},
+    {type: 'income', title: 'Последние поступления (Приход)', rows: filteredIncomes.value.slice(0, 10), icon: 'pi-arrow-down', tone: 'green'},
+    {type: 'expense', title: 'Последние расходы (Расход)', rows: filteredExpenses.value.slice(0, 10), icon: 'pi-arrow-up', tone: 'red'},
 ]);
 const categoryColors = ['#2463eb', '#f59e0b', '#dc2626', '#159669', '#c4499e', '#fb715c', '#ffac7c'];
 let refreshQueue = Promise.resolve();

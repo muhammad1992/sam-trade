@@ -79,7 +79,15 @@ try {
     assert.ok(!html.includes('Движение по кассам'))
     assert.ok(!html.includes('>Приходы<') && !html.includes('>Расходы<'))
     assert.deepEqual(state.totals.value, {balance_begin: {1: 300.25, 2: 10}, income: {1: 90, 2: 5}, expense: {1: 30, 2: 1}, balance_end: {1: 360.25, 2: 14}})
-    assert.equal(state.recentSections.value[0].rows.length, 3)
+    assert.equal(state.recentSections.value[0].rows.length, 5)
+    for (const [index, field] of ['incomes', 'expenses'].entries()) {
+        const recentRows = Array.from({length: 12}, (_, index) => ({id: index + 1, cashbox_id: 1}))
+        state[field].value = recentRows
+        assert.deepEqual(state.recentSections.value[index].rows, recentRows.slice(0, 10))
+        state.selectCashbox(1)
+        assert.deepEqual(state.recentSections.value[index].rows, recentRows.slice(0, 10))
+        state.selectCashbox(null)
+    }
 
     state.form.value.date = [new Date(2026, 10, 1), new Date(2026, 10, 30)]
     await state.fetchBalances()
