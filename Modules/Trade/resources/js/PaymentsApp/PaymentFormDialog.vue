@@ -7,7 +7,7 @@ import DatePicker from 'primevue/datepicker'
 import InputNumber from 'primevue/inputnumber'
 import Textarea from 'primevue/textarea'
 import Button from 'primevue/button'
-import {formatNumber, parseDateKey, toDateKey} from '../../../../Inventory/resources/js/shared/format.js'
+import {formatNumber, parseDateKey, toDateKey} from '@/js/shared/listPage/format.js'
 import {CASHBOX_CATEGORY_ICONS} from './payments.js'
 
 const props = defineProps({

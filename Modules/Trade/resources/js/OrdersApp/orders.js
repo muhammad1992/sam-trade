@@ -5,9 +5,9 @@ export const PAYMENT_STATUS_OPTIONS = [
 ]
 
 export const STATUS_CARDS = {
-    1: {label: 'Новые', icon: 'pi-shopping-cart', tone: 'blue', badge: 'inv-badge-info'},
-    2: {label: 'В обработке', icon: 'pi-sync', tone: 'amber', badge: 'inv-badge-warn'},
-    3: {label: 'Завершённые', icon: 'pi-check-circle', tone: 'green', badge: 'inv-badge-success'},
+    1: {label: 'Новые', icon: 'pi-shopping-cart', tone: 'blue', badge: 'lp-badge-info'},
+    2: {label: 'В обработке', icon: 'pi-sync', tone: 'amber', badge: 'lp-badge-warn'},
+    3: {label: 'Завершённые', icon: 'pi-check-circle', tone: 'green', badge: 'lp-badge-success'},
 }
 
 /**

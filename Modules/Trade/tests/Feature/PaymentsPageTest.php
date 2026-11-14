@@ -1,5 +1,6 @@
 <?php
 
+use App\Export\TableExport;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Support\Carbon;
@@ -7,7 +8,6 @@ use Livewire\Livewire;
 use Maatwebsite\Excel\Facades\Excel;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
-use Modules\Inventory\Export\InventoryTableExport;
 use Modules\Trade\Filament\Resources\Payments\Pages\ListPayments;
 use Modules\Trade\Filament\Resources\Payments\PaymentResource;
 use Modules\Trade\Livewire\PaymentsApp;
@@ -117,7 +117,7 @@ it('exports the requested payments in the order shown', function () {
 
     Livewire::test(PaymentsApp::class)->call('exportPayments', [$second->id, $first->id]);
 
-    Excel::assertDownloaded('platezhi-2026-11-14.xlsx', fn (InventoryTableExport $export): bool => $export->array() === [
+    Excel::assertDownloaded('platezhi-2026-11-14.xlsx', fn (TableExport $export): bool => $export->array() === [
         [1, $second->id, '06.11.2026', 'Ozod aka', '', 250.0, 'UZS', $this->cashbox->name, '=1+1'],
         [2, $first->id, '03.11.2026', 'Jalil Jizzax', 'Заказ #'.$sale->id, 400.0, 'UZS', $this->cashbox->name, ''],
     ]);
@@ -128,7 +128,7 @@ it('deletes a payment from the page and asks the app to reload', function () {
 
     Livewire::test(ListPayments::class)
         ->callAction('delete', arguments: ['record' => $payment->id])
-        ->assertDispatched('inventory-records-changed');
+        ->assertDispatched('list-page-records-changed');
 
     expect($payment->fresh()->trashed())->toBeTrue();
 });
@@ -143,7 +143,7 @@ it('deletes the selected payments and recalculates the customer debt', function 
     Livewire::test(ListPayments::class)
         ->callAction('deleteSelected', arguments: ['ids' => $payments->pluck('id')->all()])
         ->assertNotified('Удалено платежей: 2')
-        ->assertDispatched('inventory-records-changed');
+        ->assertDispatched('list-page-records-changed');
 
     expect(OrderPayment::query()->pluck('id')->all())->toBe([$kept->id])
         ->and(prepayState($sale)['paid'])->toBe(100.0);

@@ -10,11 +10,12 @@ import Select from 'primevue/select'
 import Toast from 'primevue/toast'
 import {useToast} from 'primevue/usetoast'
 import FilterCard from '../../../../Inventory/resources/js/shared/FilterCard.vue'
-import InventoryHeader from '../../../../Inventory/resources/js/shared/InventoryHeader.vue'
-import StatCard from '../../../../Inventory/resources/js/shared/StatCard.vue'
-import TableFooter from '../../../../Inventory/resources/js/shared/TableFooter.vue'
-import {mountPageAction, onRecordsChanged, usePagination, useProductFilters} from '../../../../Inventory/resources/js/shared/composables.js'
-import {formatDate, formatMoneyTotals, formatNumber, monthRange, percentChange, toDateKey} from '../../../../Inventory/resources/js/shared/format.js'
+import PageHeader from '@/js/shared/listPage/PageHeader.vue'
+import StatCard from '@/js/shared/listPage/StatCard.vue'
+import TableFooter from '@/js/shared/listPage/TableFooter.vue'
+import {mountPageAction, onRecordsChanged, usePagination} from '@/js/shared/listPage/composables.js'
+import {useProductFilters} from '../../../../Inventory/resources/js/shared/useProductFilters.js'
+import {formatDate, formatMoneyTotals, formatNumber, monthRange, percentChange, toDateKey} from '@/js/shared/listPage/format.js'
 import {printableTableHtml, printHtml} from '../shared/printTable.js'
 import {matchesOrderFilters, PAYMENT_STATUS_OPTIONS, STATUS_CARDS, statusCounts, totalsByCurrency} from './orders.js'
 
@@ -160,22 +161,22 @@ onRecordsChanged(loadRows)
 </script>
 
 <template>
-    <div class="inv-page flex min-w-0 flex-col gap-4" :aria-busy="loading">
+    <div class="lp-page flex min-w-0 flex-col gap-4" :aria-busy="loading">
         <Toast />
-        <InventoryHeader title="Продажи" subtitle="Управление заказами и продажами" icon="pi-shopping-cart">
+        <PageHeader title="Продажи" subtitle="Управление заказами и продажами" icon="pi-shopping-cart">
             <template #actions>
                 <Button label="Экспорт" icon="pi pi-download" severity="secondary" :loading="exporting" :disabled="!filteredRows.length" @click="exportRows(filteredRows.map(row => row.id))" />
                 <Button label="Печать" icon="pi pi-print" severity="secondary" :disabled="!filteredRows.length" @click="printRows" />
                 <Button v-if="urls.create" as="a" :href="urls.create" label="Создать продажу" icon="pi pi-plus" />
             </template>
-        </InventoryHeader>
+        </PageHeader>
 
         <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Сводка продаж">
             <StatCard v-for="card in cards" :key="card.label" v-bind="card" />
         </section>
 
         <nav class="grid grid-cols-1 gap-3 md:grid-cols-3" aria-label="Статус заказа">
-            <button v-for="card in statusCards" :key="card.value" type="button" class="ord-status" :class="`inv-tone-${card.tone}`"
+            <button v-for="card in statusCards" :key="card.value" type="button" class="ord-status" :class="`lp-tone-${card.tone}`"
                     :aria-pressed="status === card.value" @click="toggleStatus(card.value)">
                 <span class="inline-flex items-center gap-3">
                     <i :class="['pi', card.icon, 'text-lg']" aria-hidden="true" />
@@ -187,21 +188,21 @@ onRecordsChanged(loadRows)
 
         <FilterCard class="ord-filters" :filters="productFilters" :categories="categories" :items="itemOptions" :warehouses="[]" :fields="['category', 'item']" :can-reset="canReset" @reset="resetFilters">
             <template #start>
-                <div class="inv-field">
+                <div class="lp-field">
                     <label for="ord-filter-period">Период</label>
                     <DatePicker v-model="period" input-id="ord-filter-period" selection-mode="range" date-format="dd.mm.yy" :manual-input="false" show-icon icon-display="input" fluid />
                 </div>
-                <div class="inv-field">
+                <div class="lp-field">
                     <label for="ord-filter-customer">Клиент</label>
                     <Select v-model="filters.customer_id" :options="customers" option-label="name" option-value="id" input-id="ord-filter-customer" placeholder="Все клиенты" show-clear filter fluid />
                 </div>
             </template>
             <template #end>
-                <div class="inv-field">
+                <div class="lp-field">
                     <label for="ord-filter-payment">Статус оплаты</label>
                     <Select v-model="filters.payment_status" :options="PAYMENT_STATUS_OPTIONS" option-label="name" option-value="id" input-id="ord-filter-payment" placeholder="Все" show-clear fluid />
                 </div>
-                <div class="inv-field">
+                <div class="lp-field">
                     <label for="ord-filter-cashbox">Касса</label>
                     <Select v-model="filters.cashbox_id" :options="cashboxes" option-label="name" option-value="id" input-id="ord-filter-cashbox" placeholder="Все кассы" show-clear filter fluid />
                 </div>
@@ -213,24 +214,24 @@ onRecordsChanged(loadRows)
             <button type="button" class="font-semibold underline" @click="loadRows">Повторить</button>
         </div>
 
-        <section class="inv-card inv-table-card" aria-label="Список продаж">
-            <div v-if="selection.length" class="inv-bulk">
+        <section class="lp-card lp-table-card" aria-label="Список продаж">
+            <div v-if="selection.length" class="lp-bulk">
                 <span class="font-semibold">Выбрано: {{ selection.length }}</span>
                 <Button label="Экспорт" icon="pi pi-file-excel" size="small" severity="secondary" :loading="exporting" @click="exportRows(selectedIds)" />
                 <Button v-if="can.delete_any" label="Удалить" icon="pi pi-trash" size="small" severity="danger" outlined @click="mountPageAction(wire, 'deleteSelected', {ids: selectedIds})" />
                 <Button label="Снять выбор" size="small" text @click="selection = []" />
             </div>
-            <DataTable v-model:selection="selection" :value="pagedRows" data-key="key" :loading="loading" size="small" class="inv-table" :table-style="{minWidth: '1180px'}">
+            <DataTable v-model:selection="selection" :value="pagedRows" data-key="key" :loading="loading" size="small" class="lp-table" :table-style="{minWidth: '1180px'}">
                 <Column selection-mode="multiple" style="width: 2.75rem" />
                 <Column header="№ заказа" style="width: 7.5rem">
                     <template #body="{data}">
-                        <a v-if="data.view_url" :href="data.view_url" class="inv-link whitespace-nowrap">{{ data.number }}</a>
+                        <a v-if="data.view_url" :href="data.view_url" class="lp-link whitespace-nowrap">{{ data.number }}</a>
                         <span v-else class="whitespace-nowrap font-semibold">{{ data.number }}</span>
                     </template>
                 </Column>
                 <Column style="width: 9rem">
                     <template #header>
-                        <button type="button" class="inv-sort-button" :aria-label="dateOrder < 0 ? 'Сначала старые' : 'Сначала новые'" @click="dateOrder = -dateOrder">
+                        <button type="button" class="lp-sort-button" :aria-label="dateOrder < 0 ? 'Сначала старые' : 'Сначала новые'" @click="dateOrder = -dateOrder">
                             Дата <i :class="['pi', dateOrder < 0 ? 'pi-sort-amount-down' : 'pi-sort-amount-up-alt', 'text-xs']" aria-hidden="true" />
                         </button>
                     </template>
@@ -245,42 +246,42 @@ onRecordsChanged(loadRows)
                         </span>
                     </template>
                 </Column>
-                <Column header="Сумма" header-class="inv-num" body-class="inv-num">
+                <Column header="Сумма" header-class="lp-num" body-class="lp-num">
                     <template #body="{data}"><b>{{ formatNumber(data.total) }} {{ data.currency }}</b></template>
                 </Column>
-                <Column header="Оплачено" header-class="inv-num" body-class="inv-num">
+                <Column header="Оплачено" header-class="lp-num" body-class="lp-num">
                     <template #body="{data}">{{ formatNumber(data.paid) }}</template>
                 </Column>
-                <Column header="Долг" header-class="inv-center" body-class="inv-center">
+                <Column header="Долг" header-class="lp-center" body-class="lp-center">
                     <template #body="{data}">
-                        <span class="inv-badge" :class="data.debt > 0 ? 'inv-badge-danger' : 'inv-badge-success'">{{ formatNumber(Math.max(data.debt, 0)) }}</span>
+                        <span class="lp-badge" :class="data.debt > 0 ? 'lp-badge-danger' : 'lp-badge-success'">{{ formatNumber(Math.max(data.debt, 0)) }}</span>
                     </template>
                 </Column>
-                <Column header="Товары" header-class="inv-center" body-class="inv-center">
+                <Column header="Товары" header-class="lp-center" body-class="lp-center">
                     <template #body="{data}">
                         <button type="button" class="inline-flex items-center gap-1.5 font-medium hover:text-blue-600" :aria-label="`Товары ${data.number}`" :disabled="!data.positions" @click="showProducts($event, data)">
                             <i class="pi pi-box text-slate-500" aria-hidden="true" />{{ data.positions }}
                         </button>
                     </template>
                 </Column>
-                <Column header="Количество" header-class="inv-center" body-class="inv-center">
+                <Column header="Количество" header-class="lp-center" body-class="lp-center">
                     <template #body="{data}">{{ formatNumber(data.quantity) }} шт</template>
                 </Column>
-                <Column header="Статус" header-class="inv-center" body-class="inv-center">
+                <Column header="Статус" header-class="lp-center" body-class="lp-center">
                     <template #body="{data}">
-                        <span class="inv-badge" :class="STATUS_CARDS[data.status]?.badge">
+                        <span class="lp-badge" :class="STATUS_CARDS[data.status]?.badge">
                             <i :class="['pi', STATUS_CARDS[data.status]?.icon, 'text-xs']" aria-hidden="true" />{{ data.status_label }}
                         </span>
                     </template>
                 </Column>
-                <Column header="Действия" header-class="inv-actions" style="width: 10rem">
+                <Column header="Действия" header-class="lp-actions" style="width: 10rem">
                     <template #body="{data}">
                         <div class="flex items-center justify-end gap-0.5">
-                            <a v-if="data.view_url" :href="data.view_url" class="inv-icon-button" :aria-label="`Просмотр ${data.number}`" v-tooltip.top="'Просмотр'"><i class="pi pi-eye" aria-hidden="true" /></a>
-                            <a v-if="data.edit_url" :href="data.edit_url" class="inv-icon-button" :aria-label="`Изменить ${data.number}`" v-tooltip.top="'Изменить'"><i class="pi pi-pencil" aria-hidden="true" /></a>
-                            <a v-if="data.copy_url" :href="data.copy_url" class="inv-icon-button" :aria-label="`Копировать ${data.number}`" v-tooltip.top="'Копировать'"><i class="pi pi-copy" aria-hidden="true" /></a>
-                            <button type="button" class="inv-icon-button" :aria-label="`Печать ${data.number}`" v-tooltip.top="'Квитанция'" aria-haspopup="true" @click="showPrintMenu($event, data)"><i class="pi pi-print" aria-hidden="true" /></button>
-                            <button v-if="data.can_delete" type="button" class="inv-icon-button inv-icon-button-danger" :aria-label="`Удалить ${data.number}`" v-tooltip.top="'Удалить'" @click="mountPageAction(wire, 'delete', {record: data.id})"><i class="pi pi-trash" aria-hidden="true" /></button>
+                            <a v-if="data.view_url" :href="data.view_url" class="lp-icon-button" :aria-label="`Просмотр ${data.number}`" v-tooltip.top="'Просмотр'"><i class="pi pi-eye" aria-hidden="true" /></a>
+                            <a v-if="data.edit_url" :href="data.edit_url" class="lp-icon-button" :aria-label="`Изменить ${data.number}`" v-tooltip.top="'Изменить'"><i class="pi pi-pencil" aria-hidden="true" /></a>
+                            <a v-if="data.copy_url" :href="data.copy_url" class="lp-icon-button" :aria-label="`Копировать ${data.number}`" v-tooltip.top="'Копировать'"><i class="pi pi-copy" aria-hidden="true" /></a>
+                            <button type="button" class="lp-icon-button" :aria-label="`Печать ${data.number}`" v-tooltip.top="'Квитанция'" aria-haspopup="true" @click="showPrintMenu($event, data)"><i class="pi pi-print" aria-hidden="true" /></button>
+                            <button v-if="data.can_delete" type="button" class="lp-icon-button lp-icon-button-danger" :aria-label="`Удалить ${data.number}`" v-tooltip.top="'Удалить'" @click="mountPageAction(wire, 'delete', {record: data.id})"><i class="pi pi-trash" aria-hidden="true" /></button>
                         </div>
                     </template>
                 </Column>
@@ -295,7 +296,7 @@ onRecordsChanged(loadRows)
             <TableFooter v-model:first="first" v-model:rows="pageSize" :total="filteredRows.length" noun="заказов">
                 <template #totals>
                     <span class="text-sm text-slate-600 dark:text-slate-300">Итого на странице:</span>
-                    <span class="inv-chip font-semibold">{{ pageTotal }}</span>
+                    <span class="lp-chip font-semibold">{{ pageTotal }}</span>
                 </template>
             </TableFooter>
         </section>
@@ -322,31 +323,31 @@ onRecordsChanged(loadRows)
     justify-content: space-between;
     gap: 1rem;
     padding: .85rem 1.1rem;
-    border: 1px solid var(--inv-edge);
+    border: 1px solid var(--lp-edge);
     border-radius: .75rem;
-    background: var(--inv-tint);
-    color: var(--inv-accent);
+    background: var(--lp-tint);
+    color: var(--lp-accent);
     font-weight: 700;
     cursor: pointer;
     transition: box-shadow .15s, border-color .15s;
 }
 
-.ord-status:hover { border-color: var(--inv-accent); }
-.ord-status:focus-visible { outline: 2px solid var(--inv-accent); outline-offset: 2px; }
-.ord-status[aria-pressed="true"] { border: 2px solid var(--inv-accent); box-shadow: 0 2px 8px rgb(15 23 42 / 8%); }
+.ord-status:hover { border-color: var(--lp-accent); }
+.ord-status:focus-visible { outline: 2px solid var(--lp-accent); outline-offset: 2px; }
+.ord-status[aria-pressed="true"] { border: 2px solid var(--lp-accent); box-shadow: 0 2px 8px rgb(15 23 42 / 8%); }
 .ord-status[aria-pressed="false"] { opacity: .85; }
 
 .ord-status-count {
     min-width: 2.25rem;
     padding: .1rem .55rem;
     border-radius: 999px;
-    background: var(--inv-accent);
+    background: var(--lp-accent);
     color: #fff;
     font-size: .8rem;
     text-align: center;
 }
 
-.dark .ord-status { background: color-mix(in srgb, var(--inv-accent) 12%, #172033); border-color: color-mix(in srgb, var(--inv-accent) 30%, #334155); }
+.dark .ord-status { background: color-mix(in srgb, var(--lp-accent) 12%, #172033); border-color: color-mix(in srgb, var(--lp-accent) 30%, #334155); }
 .dark .ord-status-count { color: #0f172a; }
 
 @media (min-width: 1280px) {

@@ -2,6 +2,7 @@
 
 namespace Modules\Trade\Livewire;
 
+use App\Export\TableExport;
 use Closure;
 use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
 use Ijpatricio\Mingle\Contracts\HasMingles;
@@ -13,7 +14,6 @@ use Illuminate\Support\Facades\Validator;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
 use Modules\Cash\Models\Cashbox;
-use Modules\Inventory\Export\InventoryTableExport;
 use Modules\Inventory\Livewire\Concerns\ProvidesInventoryFilters;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
@@ -67,12 +67,11 @@ class OrdersApp extends Component implements HasMingles
     {
         Gate::authorize('viewAny', Order::class);
         [$from, $to] = $this->validatedPeriod($dateFrom, $dateTo);
-        $days = Carbon::parse($from)->diffInDays(Carbon::parse($to)) + 1;
 
         return [
             'rows' => $this->rows(fn (Builder $query): Builder => $query->whereBetween('date', [$from, $to]))->all(),
             'previous_count' => Order::query()
-                ->whereBetween('date', [Carbon::parse($from)->subDays($days)->toDateString(), Carbon::parse($from)->subDay()->toDateString()])
+                ->whereBetween('date', self::previousPeriod($from, $to))
                 ->count(),
         ];
     }
@@ -107,7 +106,7 @@ class OrdersApp extends Component implements HasMingles
             ->all();
 
         return Excel::download(
-            new InventoryTableExport(['№', 'Заказ', 'Дата', 'Клиент', 'Сумма', 'Оплачено', 'Долг', 'Валюта', 'Товары', 'Количество', 'Статус', 'Состав'], $exportRows),
+            new TableExport(['№', 'Заказ', 'Дата', 'Клиент', 'Сумма', 'Оплачено', 'Долг', 'Валюта', 'Товары', 'Количество', 'Статус', 'Состав'], $exportRows),
             'prodazhi-'.today()->format('Y-m-d').'.xlsx',
         );
     }

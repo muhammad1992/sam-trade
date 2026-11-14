@@ -1,4 +1,4 @@
-import createInventoryMingle from '../../../../Inventory/resources/js/shared/createInventoryMingle.js'
+import createListPageMingle from '@/js/shared/listPage/createListPageMingle.js'
 import OrdersApp from './OrdersApp.vue'
 
-createInventoryMingle('Modules/Trade/resources/js/OrdersApp/index.js', OrdersApp)
+createListPageMingle('Modules/Trade/resources/js/OrdersApp/index.js', OrdersApp)

@@ -5,6 +5,7 @@ use Symfony\Component\Process\Process;
 it('filters, totals and prints the payments list', function () {
     $script = <<<'JS'
 import assert from 'node:assert/strict'
+import {resolve} from 'node:path'
 import {createServer} from 'vite'
 import vue from '@vitejs/plugin-vue'
 import {createSSRApp} from 'vue'
@@ -43,7 +44,7 @@ const html = printableTableHtml({title: 'Платежи', subtitle: 'Перио�
 assert.ok(html.includes('<td class="num">1</td><td>&lt;b&gt;x&lt;/b&gt;</td>'))
 assert.ok(html.includes('<td class="num">2</td><td>—</td>'))
 
-const server = await createServer({configFile: false, plugins: [vue()], server: {middlewareMode: true}, appType: 'custom'})
+const server = await createServer({configFile: false, plugins: [vue()], resolve: {alias: {'@': resolve('resources')}}, server: {middlewareMode: true}, appType: 'custom'})
 try {
     const {default: Component} = await server.ssrLoadModule('/Modules/Trade/resources/js/PaymentsApp/PaymentsApp.vue')
     const calls = []
@@ -100,6 +101,7 @@ JS;
 it('validates and creates a payment in the dialog', function () {
     $script = <<<'JS'
 import assert from 'node:assert/strict'
+import {resolve} from 'node:path'
 import {createServer} from 'vite'
 import vue from '@vitejs/plugin-vue'
 import {createSSRApp} from 'vue'
@@ -107,7 +109,7 @@ import {renderToString} from 'vue/server-renderer'
 import PrimeVue from 'primevue/config'
 import ToastService from 'primevue/toastservice'
 
-const server = await createServer({configFile: false, plugins: [vue()], server: {middlewareMode: true}, appType: 'custom'})
+const server = await createServer({configFile: false, plugins: [vue()], resolve: {alias: {'@': resolve('resources')}}, server: {middlewareMode: true}, appType: 'custom'})
 try {
     const {default: Component} = await server.ssrLoadModule('/Modules/Trade/resources/js/PaymentsApp/PaymentFormDialog.vue')
     const calls = []

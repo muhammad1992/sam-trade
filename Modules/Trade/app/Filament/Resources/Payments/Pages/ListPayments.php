@@ -2,6 +2,7 @@
 
 namespace Modules\Trade\Filament\Resources\Payments\Pages;
 
+use App\Filament\Concerns\RendersMingleApp;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
@@ -9,13 +10,12 @@ use Filament\Resources\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Modules\Inventory\Filament\Concerns\RendersInventoryApp;
 use Modules\Trade\Filament\Resources\Payments\PaymentResource;
 use Modules\Trade\Models\OrderPayment;
 
 class ListPayments extends Page
 {
-    use RendersInventoryApp;
+    use RendersMingleApp;
 
     protected static string $resource = PaymentResource::class;
 
@@ -27,15 +27,7 @@ class ListPayments extends Page
 
     public function mount(): void
     {
-        $this->bootInventoryApp();
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    public function getBreadcrumbs(): array
-    {
-        return ['Финансы', $this->getTitle()];
+        $this->bootMingleApp();
     }
 
     public function deleteAction(): DeleteAction
@@ -43,7 +35,7 @@ class ListPayments extends Page
         return DeleteAction::make()
             ->record(fn (array $arguments): ?OrderPayment => OrderPayment::query()->find($arguments['record'] ?? null))
             ->hidden(fn (?OrderPayment $record): bool => $record === null)
-            ->after(fn () => $this->notifyInventoryChanged());
+            ->after(fn () => $this->notifyRecordsChanged());
     }
 
     public function deleteSelectedAction(): Action
@@ -67,7 +59,7 @@ class ListPayments extends Page
                 DB::transaction(fn () => $payments->each->delete());
 
                 Notification::make()->success()->title('Удалено платежей: '.$payments->count())->send();
-                $this->notifyInventoryChanged();
+                $this->notifyRecordsChanged();
             });
     }
 }

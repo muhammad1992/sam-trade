@@ -2,6 +2,7 @@
 
 namespace Modules\Trade\Filament\Resources\OrderResource\Pages;
 
+use App\Filament\Concerns\RendersMingleApp;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
@@ -9,14 +10,13 @@ use Filament\Resources\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Modules\Inventory\Filament\Concerns\RendersInventoryApp;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 use Modules\Trade\Models\Order;
 
 class ListOrders extends Page
 {
-    use RendersInventoryApp;
+    use RendersMingleApp;
 
     protected static string $resource = OrderResource::class;
 
@@ -30,17 +30,9 @@ class ListOrders extends Page
 
     public function mount(): void
     {
-        $this->bootInventoryApp();
+        $this->bootMingleApp();
 
         $this->initialStatus = static::statusForTabKey(request()->query('tab'))?->value;
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    public function getBreadcrumbs(): array
-    {
-        return ['Торговля', $this->getTitle()];
     }
 
     public static function getTabKeyForStatus(?OrderStatusesEnum $status): ?string
@@ -68,7 +60,7 @@ class ListOrders extends Page
         return DeleteAction::make()
             ->record(fn (array $arguments): ?Order => Order::query()->find($arguments['record'] ?? null))
             ->hidden(fn (?Order $record): bool => $record === null)
-            ->after(fn () => $this->notifyInventoryChanged());
+            ->after(fn () => $this->notifyRecordsChanged());
     }
 
     public function deleteSelectedAction(): Action
@@ -92,7 +84,7 @@ class ListOrders extends Page
                 DB::transaction(fn () => $orders->each->delete());
 
                 Notification::make()->success()->title('Удалено продаж: '.$orders->count())->send();
-                $this->notifyInventoryChanged();
+                $this->notifyRecordsChanged();
             });
     }
 

@@ -5,6 +5,7 @@ use Symfony\Component\Process\Process;
 it('filters sales by status, category, product, payment and cashbox and totals them', function () {
     $script = <<<'JS'
 import assert from 'node:assert/strict'
+import {resolve} from 'node:path'
 import {createServer} from 'vite'
 import vue from '@vitejs/plugin-vue'
 import {createSSRApp} from 'vue'
@@ -38,7 +39,7 @@ assert.deepEqual(totalsByCurrency(rows), {1: 3000, 2: 50})
 assert.deepEqual(totalsByCurrency(rows, 'debt'), {1: 1600, 2: 0})
 assert.equal(productsSummary(row(5, {products: [{name: 'A', amount: 1}, {name: 'B', amount: 3}]})), 'A — 1 шт\nB — 3 шт')
 
-const server = await createServer({configFile: false, plugins: [vue()], server: {middlewareMode: true}, appType: 'custom'})
+const server = await createServer({configFile: false, plugins: [vue()], resolve: {alias: {'@': resolve('resources')}}, server: {middlewareMode: true}, appType: 'custom'})
 try {
     const {default: Component} = await server.ssrLoadModule('/Modules/Trade/resources/js/OrdersApp/OrdersApp.vue')
     const calls = []

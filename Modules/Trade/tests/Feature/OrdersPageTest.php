@@ -1,12 +1,12 @@
 <?php
 
+use App\Export\TableExport;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 use Maatwebsite\Excel\Facades\Excel;
 use Modules\Cash\Models\Currency;
-use Modules\Inventory\Export\InventoryTableExport;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Database\Factories\GoodFactory;
 use Modules\Trade\Enums\OrderStatusesEnum;
@@ -172,7 +172,7 @@ it('exports the requested sales in the order shown', function () {
 
     Livewire::test(OrdersApp::class)->call('exportOrders', [$second->id, $first->id]);
 
-    Excel::assertDownloaded('prodazhi-2026-11-14.xlsx', fn (InventoryTableExport $export): bool => $export->array() === [
+    Excel::assertDownloaded('prodazhi-2026-11-14.xlsx', fn (TableExport $export): bool => $export->array() === [
         [1, 'Заказ #'.$second->id, '12.11.2026 10:00', '', 1000.0, 0.0, 1000.0, 'UZS', 1, 1.0, 'Новый', 'Пломба — 1 шт'],
         [2, 'Заказ #'.$first->id, '10.11.2026 10:00', 'Jalil Jizzax', 2000.0, 0.0, 2000.0, 'UZS', 1, 2.0, 'Новый', '1-Фазный MA110P — 2 шт'],
     ]);
@@ -183,7 +183,7 @@ it('deletes a sale from the page and asks the app to reload', function () {
 
     Livewire::test(ListOrders::class)
         ->callAction('delete', arguments: ['record' => $sale->id])
-        ->assertDispatched('inventory-records-changed');
+        ->assertDispatched('list-page-records-changed');
 
     expect(Order::query()->find($sale->id))->toBeNull();
 });
@@ -196,7 +196,7 @@ it('deletes the selected sales together with their payments', function () {
     Livewire::test(ListOrders::class)
         ->callAction('deleteSelected', arguments: ['ids' => $sales->pluck('id')->all()])
         ->assertNotified('Удалено продаж: 2')
-        ->assertDispatched('inventory-records-changed');
+        ->assertDispatched('list-page-records-changed');
 
     expect(Order::query()->pluck('id')->all())->toBe([$kept->id])
         ->and($sales->first()->payments()->count())->toBe(0);
