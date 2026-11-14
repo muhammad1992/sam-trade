@@ -10,7 +10,7 @@ import InventoryHeader from '../shared/InventoryHeader.vue'
 import MovementTable from '../shared/MovementTable.vue'
 import StatCard from '../shared/StatCard.vue'
 import TableFooter from '../shared/TableFooter.vue'
-import {mountPageAction, onRecordsChanged, printPage, useProductFilters, usePagination} from '../shared/composables.js'
+import {mountPageAction, onRecordsChanged, useProductFilters, usePagination} from '../shared/composables.js'
 import {formatDate, formatMoneyTotals, formatNumber, monthRange, percentChange, sumBy, toDateKey, totalsByCurrency} from '../shared/format.js'
 
 const props = defineProps({wire: Object, mingleData: {type: Object, default: () => ({})}})
@@ -131,7 +131,6 @@ onRecordsChanged(loadRows)
         <InventoryHeader title="Расход" subtitle="Выдача товаров со склада (продажа, списание)" icon="pi-shopping-bag">
             <template #actions>
                 <Button label="Экспорт" icon="pi pi-file-excel" severity="secondary" :loading="exporting" :disabled="!filteredRows.length" @click="exportRows(filteredRows.map(row => row.key))" />
-                <Button label="Печать" icon="pi pi-print" severity="secondary" @click="printPage" />
                 <Button v-if="can.create" label="Создать расход" icon="pi pi-plus" @click="mountPageAction(wire, 'create')" />
             </template>
         </InventoryHeader>
@@ -154,14 +153,14 @@ onRecordsChanged(loadRows)
             <button type="button" class="font-semibold underline" @click="loadRows">Повторить</button>
         </div>
 
-        <nav class="inv-tabs inv-no-print" aria-label="Тип расхода">
+        <nav class="inv-tabs" aria-label="Тип расхода">
             <button v-for="item in tabs" :key="item.value" type="button" class="inv-tab" :aria-pressed="tab === item.value" @click="tab = item.value">
                 {{ item.label }} ({{ formatNumber(item.count) }})
             </button>
         </nav>
 
         <section class="inv-card inv-table-card" aria-label="Список расходов">
-            <div v-if="selection.length" class="inv-bulk inv-no-print">
+            <div v-if="selection.length" class="inv-bulk">
                 <span class="font-semibold">Выбрано: {{ selection.length }}</span>
                 <Button label="Экспорт" icon="pi pi-file-excel" size="small" severity="secondary" :loading="exporting" @click="exportRows(selection.map(row => row.key))" />
                 <Button v-if="can.delete_any && selectedWriteoffIds.length" :label="`Удалить списания (${selectedWriteoffIds.length})`" icon="pi pi-trash" size="small" severity="danger" outlined @click="mountPageAction(wire, 'deleteSelected', {ids: selectedWriteoffIds})" />

@@ -22,7 +22,7 @@ const shown = computed(() => props.total
         <div class="flex flex-wrap items-center gap-2">
             <slot name="totals" />
         </div>
-        <div class="inv-no-print flex flex-wrap items-center gap-4">
+        <div class="flex flex-wrap items-center gap-4">
             <Paginator v-if="total > rows" :first="first" :rows="rows" :total-records="total" template="PrevPageLink PageLinks NextPageLink" @page="event => first = event.first" />
             <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                 На странице:

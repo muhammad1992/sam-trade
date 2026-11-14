@@ -10,7 +10,7 @@ import InventoryHeader from '../shared/InventoryHeader.vue'
 import MovementTable from '../shared/MovementTable.vue'
 import StatCard from '../shared/StatCard.vue'
 import TableFooter from '../shared/TableFooter.vue'
-import {mountPageAction, onRecordsChanged, printPage, useProductFilters, usePagination} from '../shared/composables.js'
+import {mountPageAction, onRecordsChanged, useProductFilters, usePagination} from '../shared/composables.js'
 import {addDays, formatDate, formatMoneyTotals, formatNumber, monthRange, plural, sumBy, toDateKey, totalsByCurrency} from '../shared/format.js'
 
 const props = defineProps({wire: Object, mingleData: {type: Object, default: () => ({})}})
@@ -145,7 +145,6 @@ onRecordsChanged(loadRows)
         <InventoryHeader title="Приход" subtitle="Поступление товаров на склады" icon="pi-inbox">
             <template #actions>
                 <Button label="Экспорт" icon="pi pi-file-excel" severity="secondary" :loading="exporting" :disabled="!filteredRows.length" @click="exportRows(filteredRows.map(row => row.id))" />
-                <Button label="Печать" icon="pi pi-print" severity="secondary" @click="printPage" />
                 <Button v-if="urls.batch" as="a" :href="urls.batch" label="Партийный приход" icon="pi pi-qrcode" severity="secondary" />
                 <Button v-if="can.create" label="Создать приход" icon="pi pi-plus" @click="mountPageAction(wire, 'create')" />
             </template>
@@ -169,14 +168,14 @@ onRecordsChanged(loadRows)
             <button type="button" class="font-semibold underline" @click="loadRows">Повторить</button>
         </div>
 
-        <nav class="inv-tabs inv-no-print" aria-label="Быстрый период">
+        <nav class="inv-tabs" aria-label="Быстрый период">
             <button v-for="item in tabs" :key="item.value" type="button" class="inv-tab" :aria-pressed="tab === item.value" @click="tab = item.value">
                 {{ item.label }} ({{ formatNumber(item.count) }})
             </button>
         </nav>
 
         <section class="inv-card inv-table-card" aria-label="Список приходов">
-            <div v-if="selection.length" class="inv-bulk inv-no-print">
+            <div v-if="selection.length" class="inv-bulk">
                 <span class="font-semibold">Выбрано: {{ selection.length }}</span>
                 <Button label="Экспорт" icon="pi pi-file-excel" size="small" severity="secondary" :loading="exporting" @click="exportRows(selectedIds)" />
                 <Button v-if="can.merge && selection.length > 1" label="Объединить" icon="pi pi-clone" size="small" severity="warn" @click="mountPageAction(wire, 'merge', {ids: selectedIds})" />

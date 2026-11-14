@@ -100,6 +100,7 @@ assert.equal((html.match(/<article\b/g) || []).length, 4)
 for (const text of ['Остаток на складах', 'Всего позиций', 'Общее количество', 'Нехватка (мин. остаток)', 'Пересчитать остатки', 'Экспорт в Excel', 'В наличии', 'Заканчивается', 'Нет в наличии', '12 коробок + 7 шт', 'Наличие']) {
     assert.ok(html.includes(text), text)
 }
+assert.ok(!html.includes('Печать'))
 assert.deepEqual(state.tabs.value.map(tab => tab.count), [4, 2, 1, 1])
 assert.deepEqual(state.totals.value, {positions: 4, amount: 170, warehouses: 2, shortage: 2})
 state.availability.value = 'low'
@@ -144,6 +145,7 @@ const {html, state} = await mount('/Modules/Inventory/resources/js/ReceiptsApp/R
 for (const text of ['Приход', 'Поступление товаров на склады', 'Всего приходов', 'В коробках', 'На сумму', 'Создать приход', 'Партийный приход', 'Все приходы', 'Сегодня', 'За неделю', 'Период', 'Сбросить']) {
     assert.ok(html.includes(text), text)
 }
+assert.ok(!html.includes('Печать'))
 await state.loadRows()
 assert.deepEqual(calls.shift(), ['2026-11-01', '2026-11-30'])
 assert.deepEqual(state.tabs.value.map(tab => tab.count), [3, 1, 2, 3])
@@ -189,7 +191,7 @@ const {html, state} = await mount('/Modules/Inventory/resources/js/OutflowsApp/O
 for (const text of ['Расход', 'Выдача товаров со склада', 'Всего расходов', 'Средняя позиция', 'Создать расход', 'Все расходы', 'Продажи', 'Списания']) {
     assert.ok(html.includes(text), text)
 }
-assert.ok(!html.includes('Прочие'))
+assert.ok(!html.includes('Прочие') && !html.includes('Печать'))
 assert.equal(state.filters.item_id, 100)
 assert.equal(state.filters.category_id, 1)
 await state.loadRows()

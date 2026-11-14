@@ -61,7 +61,7 @@ const price = (value, currencyId, currency) => value == null
         class="inv-table"
         :table-style="{minWidth: showType ? '1180px' : '1120px'}"
     >
-        <Column selection-mode="multiple" header-class="inv-no-print" body-class="inv-no-print" style="width: 2.75rem" />
+        <Column selection-mode="multiple" style="width: 2.75rem" />
         <Column header="№" style="width: 6.5rem">
             <template #body="{data}">
                 <button type="button" class="inv-link whitespace-nowrap" @click="$emit('view', data)">{{ data.number }}</button>
@@ -108,7 +108,7 @@ const price = (value, currencyId, currency) => value == null
                 <span v-else class="inv-badge inv-badge-info"><i class="pi pi-file text-xs" aria-hidden="true" />Списание</span>
             </template>
         </Column>
-        <Column header="Действия" header-class="inv-actions inv-no-print" body-class="inv-no-print" style="width: 7.5rem">
+        <Column header="Действия" header-class="inv-actions" style="width: 7.5rem">
             <template #body="{data}">
                 <div class="flex items-center justify-end gap-0.5">
                     <slot name="actions" :row="data" />

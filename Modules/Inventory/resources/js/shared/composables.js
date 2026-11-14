@@ -74,7 +74,3 @@ export function mountPageAction(wire, name, args = {}) {
 
     return wire.$parent.mountAction(name, args)
 }
-
-export function printPage() {
-    window.print()
-}

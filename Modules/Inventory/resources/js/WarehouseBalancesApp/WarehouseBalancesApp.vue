@@ -12,7 +12,7 @@ import FilterCard from '../shared/FilterCard.vue'
 import InventoryHeader from '../shared/InventoryHeader.vue'
 import StatCard from '../shared/StatCard.vue'
 import TableFooter from '../shared/TableFooter.vue'
-import {mountPageAction, onRecordsChanged, printPage, useProductFilters, usePagination} from '../shared/composables.js'
+import {mountPageAction, onRecordsChanged, useProductFilters, usePagination} from '../shared/composables.js'
 import {formatNumber, plural} from '../shared/format.js'
 
 const props = defineProps({wire: Object, mingleData: {type: Object, default: () => ({})}})
@@ -157,7 +157,6 @@ onRecordsChanged(loadRows)
         <InventoryHeader title="Остаток на складах" subtitle="Текущие остатки товаров по складам" icon="pi-box">
             <template #actions>
                 <Button label="Экспорт в Excel" icon="pi pi-file-excel" severity="secondary" :loading="exporting" :disabled="!filteredRows.length" @click="exportRows(filteredRows.map(row => row.key))" />
-                <Button label="Печать" icon="pi pi-print" severity="secondary" @click="printPage" />
                 <Button label="Пересчитать остатки" icon="pi pi-refresh" :loading="loading" @click="mountPageAction(wire, 'recalculate')" />
             </template>
         </InventoryHeader>
@@ -175,14 +174,14 @@ onRecordsChanged(loadRows)
             </template>
         </FilterCard>
 
-        <nav class="inv-tabs inv-no-print" aria-label="Наличие">
+        <nav class="inv-tabs" aria-label="Наличие">
             <button v-for="tab in tabs" :key="tab.value" type="button" class="inv-tab" :aria-pressed="availability === tab.value" @click="availability = tab.value">
                 <span v-if="tab.dot" class="inv-dot" :class="tab.dot" aria-hidden="true" />{{ tab.label }} ({{ formatNumber(tab.count) }})
             </button>
         </nav>
 
         <section class="inv-card inv-table-card" aria-label="Остатки товаров">
-            <div v-if="selection.length" class="inv-bulk inv-no-print">
+            <div v-if="selection.length" class="inv-bulk">
                 <span class="font-semibold">Выбрано: {{ selection.length }}</span>
                 <Button label="Экспорт" icon="pi pi-file-excel" size="small" severity="secondary" :loading="exporting" @click="exportRows(selection.map(row => row.key))" />
                 <Button label="Снять выбор" size="small" text @click="selection = []" />
@@ -201,7 +200,7 @@ onRecordsChanged(loadRows)
                 :table-style="{minWidth: '960px'}"
                 @sort="onSort"
             >
-                <Column selection-mode="multiple" header-class="inv-no-print" body-class="inv-no-print" style="width: 2.75rem" />
+                <Column selection-mode="multiple" style="width: 2.75rem" />
                 <Column header="№" style="width: 3.5rem">
                     <template #body="{index}"><span class="text-slate-500">{{ first + index + 1 }}</span></template>
                 </Column>
@@ -231,7 +230,7 @@ onRecordsChanged(loadRows)
                         <span v-if="data.min_stock != null" class="ml-2 text-xs text-slate-400" :title="`Мин. остаток: ${data.min_stock}`">мин. {{ formatNumber(data.min_stock) }}</span>
                     </template>
                 </Column>
-                <Column header-class="inv-no-print" body-class="inv-no-print" style="width: 6rem">
+                <Column style="width: 6rem">
                     <template #body="{data}">
                         <div class="flex items-center justify-end gap-1.5">
                             <button type="button" class="inv-icon-button inv-icon-button-boxed" :aria-label="`Подробнее: ${data.item_name}`" v-tooltip.top="'Подробнее'" @click="viewed = data"><i class="pi pi-eye" aria-hidden="true" /></button>

@@ -255,17 +255,3 @@
     font-variant-numeric: tabular-nums;
 }
 .inv-chip .pi { color: var(--inv-group-text); }
-
-@media print {
-    .fi-sidebar,
-    .fi-topbar,
-    .fi-header,
-    .fi-breadcrumbs,
-    .inv-no-print,
-    .p-datatable-column-selection,
-    .p-datatable-row-toggle-button,
-    .p-toast { display: none !important; }
-    .fi-main-ctn, .fi-main, .fi-page { margin: 0 !important; padding: 0 !important; max-width: none !important; }
-    .inv-table .p-datatable-table { min-width: 0 !important; }
-    .inv-page { gap: .75rem !important; }
-}

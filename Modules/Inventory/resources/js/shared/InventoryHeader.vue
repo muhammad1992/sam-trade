@@ -17,7 +17,7 @@ defineProps({
                 <p v-if="subtitle" class="text-sm text-slate-500 dark:text-slate-400">{{ subtitle }}</p>
             </div>
         </div>
-        <div class="inv-no-print flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <slot name="actions" />
         </div>
     </header>

@@ -14,7 +14,7 @@ defineEmits(['reset'])
 </script>
 
 <template>
-    <section class="inv-card inv-filters inv-no-print" aria-label="Фильтры">
+    <section class="inv-card inv-filters" aria-label="Фильтры">
         <slot name="start" />
         <template v-for="field in fields" :key="field">
             <div v-if="field === 'category'" class="inv-field">
