@@ -2,7 +2,7 @@
 
 namespace Modules\Inventory\Livewire\Concerns;
 
-use Illuminate\Support\Facades\Validator;
+use App\Livewire\Concerns\InteractsWithListPeriod;
 use Modules\Cash\Models\Currency;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Models\Good;
@@ -10,6 +10,8 @@ use Modules\Trade\Models\GoodCategory;
 
 trait ProvidesInventoryFilters
 {
+    use InteractsWithListPeriod;
+
     /**
      * @return array{
      *     categories: list<array{id: int, name: string}>,
@@ -35,23 +37,5 @@ trait ProvidesInventoryFilters
             'currencies' => Currency::query()->orderBy('id')->get(['id', 'name'])->toArray(),
             'base_currency_id' => Currency::UZS_ID,
         ];
-    }
-
-    /**
-     * @return array{0: string, 1: string}
-     */
-    private function validatedPeriod(string $dateFrom, string $dateTo): array
-    {
-        $period = Validator::make(['date_from' => $dateFrom, 'date_to' => $dateTo], [
-            'date_from' => ['required', 'date_format:Y-m-d'],
-            'date_to' => ['required', 'date_format:Y-m-d', 'after_or_equal:date_from'],
-        ])->validate();
-
-        return [$period['date_from'], $period['date_to']];
-    }
-
-    private static function documentNumber(string $prefix, int $id): string
-    {
-        return $prefix.'-'.str_pad((string) $id, 5, '0', STR_PAD_LEFT);
     }
 }

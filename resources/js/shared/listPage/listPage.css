@@ -179,6 +179,7 @@
 .lp-table .lp-center .p-datatable-column-header-content { justify-content: center; }
 .lp-table .lp-actions .p-datatable-column-header-content { justify-content: flex-end; }
 .lp-note { display: block; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-note-wide { max-width: 22rem; }
 .lp-sort-button { display: inline-flex; align-items: center; gap: .35rem; font-weight: inherit; cursor: pointer; }
 .lp-sort-button:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; border-radius: .25rem; }
 
@@ -206,6 +207,10 @@
 .dark .lp-badge-danger { background: rgb(239 68 68 / 15%); color: #fca5a5; }
 .dark .lp-badge-warn { background: rgb(245 158 11 / 15%); color: #fcd34d; }
 .dark .lp-badge-info { background: rgb(59 130 246 / 15%); color: #93c5fd; }
+.lp-badge-purple { background: #f1ebff; color: #6d28d9; }
+.lp-badge-neutral { background: #eef2f6; color: #475569; }
+.dark .lp-badge-purple { background: rgb(139 92 246 / 18%); color: #c4b5fd; }
+.dark .lp-badge-neutral { background: #2a3850; color: #cbd5e1; }
 .lp-stock { justify-content: center; min-width: 2.5rem; font-variant-numeric: tabular-nums; }
 
 .lp-icon-button {
@@ -223,6 +228,21 @@
 .lp-icon-button-danger { color: #dc2626; }
 .lp-icon-button-danger:hover { color: #b91c1c; }
 .lp-icon-button-boxed { border: 1px solid var(--lp-border); background: var(--lp-surface); color: var(--lp-text); }
+.lp-file-button {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .15rem .5rem;
+    border: 1px solid var(--lp-border);
+    border-radius: .45rem;
+    background: var(--lp-surface);
+    color: var(--lp-text);
+    font-size: .75rem;
+    font-weight: 650;
+    cursor: pointer;
+}
+.lp-file-button:hover { border-color: #2563eb; color: #2563eb; }
+.lp-file-button:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
 
 .lp-table-footer {
     display: flex;

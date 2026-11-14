@@ -12,8 +12,8 @@ use Modules\Cash\Actions\CalculateCashboxBalanceFromDate;
 use Modules\Cash\Actions\SyncExpenseAttachments;
 use Modules\Cash\Filament\Resources\ExpenseResource\Pages\CreateExpense;
 use Modules\Cash\Filament\Resources\ExpenseResource\Pages\EditExpense;
-use Modules\Cash\Filament\Resources\ExpenseResource\Pages\ListExpenses;
 use Modules\Cash\Livewire\CashApp;
+use Modules\Cash\Livewire\ExpensesApp;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\Expense;
@@ -204,14 +204,14 @@ it('deletes files removed from the admin edit form', function () {
     Storage::disk('expense_attachments')->assertMissing($dropPath);
 });
 
-it('shows the attachment count in the admin table', function () {
+it('shows the attachment count in the admin expenses page', function () {
     $withFiles = makeAttachableExpense();
     SyncExpenseAttachments::run($withFiles, [UploadedFile::fake()->image('a.jpg'), UploadedFile::fake()->image('b.jpg')]);
     $withoutFiles = makeAttachableExpense();
 
-    Livewire::test(ListExpenses::class)
-        ->assertTableColumnStateSet('media_count', 2, $withFiles)
-        ->assertTableColumnStateSet('media_count', 0, $withoutFiles);
+    $counts = collect(app(ExpensesApp::class)->loadRows('2026-09-01', '2026-09-30'))->pluck('attachments_count', 'id');
+
+    expect($counts->sortKeys()->all())->toBe([$withFiles->id => 2, $withoutFiles->id => 0]);
 });
 
 function cashAppExpensePayload(array $overrides = []): array

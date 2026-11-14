@@ -2,18 +2,26 @@
 
 namespace Modules\Cash\Filament\Resources\ExpenseResource\Pages;
 
+use App\Filament\Concerns\RendersMingleApp;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\RestoreAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
-use Filament\Resources\Pages\ListRecords;
+use Filament\Resources\Pages\Page;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
 use Modules\Cash\Filament\Resources\ExpenseResource;
 use Modules\Cash\Models\Cashbox;
@@ -21,25 +29,91 @@ use Modules\Cash\Models\CashboxBalance;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\Expense;
 use Modules\Cash\Models\ExpenseCategory;
-use pxlrbt\FilamentExcel\Actions\Pages\ExportAction;
-use pxlrbt\FilamentExcel\Exports\ExcelExport;
 
-class ListExpenses extends ListRecords
+class ListExpenses extends Page
 {
+    use RendersMingleApp;
+
     protected static string $resource = ExpenseResource::class;
 
-    protected function getHeaderActions(): array
+    protected static ?string $title = 'Расход';
+
+    protected ?string $heading = '';
+
+    protected string $view = 'cash::filament.pages.expenses';
+
+    public function mount(): void
     {
-        return [
-            ExportAction::make()->exports([
-                ExcelExport::make('table')->fromTable(),
-            ])->color('success'),
-            $this->getDifferenceExpenseAction(),
-            CreateAction::make(),
-        ];
+        $this->bootMingleApp();
     }
 
-    protected function getDifferenceExpenseAction(): Action
+    public function createAction(): CreateAction
+    {
+        return CreateAction::make()
+            ->label('Создать расход')
+            ->schema(fn (Schema $schema): Schema => ExpenseResource::form($schema))
+            ->after(fn () => $this->notifyRecordsChanged());
+    }
+
+    public function editAction(): EditAction
+    {
+        return EditAction::make()
+            ->record(fn (array $arguments): ?Expense => Expense::query()->find($arguments['record'] ?? null))
+            ->hidden(fn (?Expense $record): bool => $record === null)
+            ->schema(fn (Schema $schema): Schema => ExpenseResource::form($schema))
+            ->after(fn () => $this->notifyRecordsChanged());
+    }
+
+    public function deleteAction(): DeleteAction
+    {
+        return DeleteAction::make()
+            ->record(fn (array $arguments): ?Expense => Expense::query()->find($arguments['record'] ?? null))
+            ->hidden(fn (?Expense $record): bool => $record === null)
+            ->after(fn () => $this->notifyRecordsChanged());
+    }
+
+    public function restoreAction(): RestoreAction
+    {
+        return RestoreAction::make()
+            ->record(fn (array $arguments): ?Expense => Expense::onlyTrashed()->find($arguments['record'] ?? null))
+            ->hidden(fn (?Expense $record): bool => $record === null)
+            ->after(fn () => $this->notifyRecordsChanged());
+    }
+
+    public function forceDeleteAction(): ForceDeleteAction
+    {
+        return ForceDeleteAction::make()
+            ->record(fn (array $arguments): ?Expense => Expense::onlyTrashed()->find($arguments['record'] ?? null))
+            ->hidden(fn (?Expense $record): bool => $record === null)
+            ->after(fn () => $this->notifyRecordsChanged());
+    }
+
+    public function deleteSelectedAction(): Action
+    {
+        return Action::make('deleteSelected')
+            ->label('Удалить выбранные')
+            ->icon(Heroicon::OutlinedTrash)
+            ->color('danger')
+            ->authorize(fn (): bool => auth()->user()->can('Delete:Expense'))
+            ->requiresConfirmation()
+            ->modalHeading('Удалить выбранные расходы')
+            ->modalDescription('Выбранные расходы попадут в корзину, остатки касс будут пересчитаны.')
+            ->modalSubmitActionLabel('Удалить')
+            ->action(function (array $arguments): void {
+                $expenses = Expense::query()->whereKey(static::argumentIds($arguments))->orderBy('id')->get();
+
+                foreach ($expenses as $expense) {
+                    Gate::authorize('delete', $expense);
+                }
+
+                (new Expense)->getConnection()->transaction(fn () => $expenses->each->delete());
+
+                Notification::make()->success()->title('Удалено расходов: '.$expenses->count())->send();
+                $this->notifyRecordsChanged();
+            });
+    }
+
+    public function addDifferenceExpenseAction(): Action
     {
         return Action::make('addDifferenceExpense')
             ->label('Расход по разнице')
@@ -187,6 +261,8 @@ class ListExpenses extends ListRecords
                     ->title('Расход на разницу создан')
                     ->success()
                     ->send();
+
+                $this->notifyRecordsChanged();
             });
     }
 
