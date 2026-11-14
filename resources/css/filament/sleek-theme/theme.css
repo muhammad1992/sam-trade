@@ -17,6 +17,16 @@ html .fi-body .fi-main-ctn {
     overflow-y: auto;
 }
 
+/* Repeater ichidagi Select ro'yxati qator chegarasida kesilmasligi kerak. */
+.fi-fo-repeater-item {
+    overflow: visible;
+}
+
+.fi-fo-repeater-item-header {
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
+}
+
 /*
  * Kontrast sidebar rangi: paketdagi qattiq yozilgan #0f172a o'rniga ochroq va ko'kroq navy.
  */
