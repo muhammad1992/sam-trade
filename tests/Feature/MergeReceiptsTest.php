@@ -1,8 +1,7 @@
 <?php
 
 use App\Models\User;
-use Filament\Actions\BulkAction;
-use Filament\Actions\Testing\TestAction;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
@@ -12,6 +11,7 @@ use Modules\Cash\Models\Currency;
 use Modules\Inventory\Actions\CalculateWarehouseBalanceFromDate;
 use Modules\Inventory\Actions\MergeReceipts;
 use Modules\Inventory\Filament\Resources\ReceiptResource\Pages\ListReceipts;
+use Modules\Inventory\Livewire\ReceiptsApp;
 use Modules\Inventory\Models\Receipt;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Inventory\Models\WarehouseBalance;
@@ -48,16 +48,11 @@ beforeEach(function (): void {
     ];
 });
 
-it('exposes merging as a standalone toolbar bulk action that appears on selection', function (): void {
-    $component = Livewire::test(ListReceipts::class);
-    /** @var BulkAction $action */
-    $action = collect($component->instance()->getTable()->getToolbarActions())
-        ->first(fn ($action): bool => $action instanceof BulkAction && $action->getName() === 'merge');
+it('exposes merging as a confirmed page action for the selected receipts', function (): void {
+    Livewire::test(ListReceipts::class)
+        ->assertActionExists('merge', fn (Action $action): bool => $action->getLabel() === 'Объединить' && $action->isConfirmationRequired());
 
-    expect($action)->toBeInstanceOf(BulkAction::class)
-        ->and($action->getLabel())->toBe('Объединить')
-        ->and($action->getExtraAttributes()['x-show'])->toBe('getSelectedRecordsCount()')
-        ->and($action->isConfirmationRequired())->toBeTrue();
+    expect(app(ReceiptsApp::class)->mingleData()['can']['merge'])->toBeTrue();
 });
 
 it('merges selected receipts and notes without changing stock or unselected receipts', function (): void {
@@ -66,13 +61,13 @@ it('merges selected receipts and notes without changing stock or unselected rece
     $unselected = Receipt::factory()->create($this->receiptAttributes);
 
     Livewire::test(ListReceipts::class)
-        ->selectTableRecords([$second, $first])
-        ->callAction(TestAction::make('merge')->table()->bulk())
+        ->callAction('merge', arguments: ['ids' => [$second->id, $first->id]])
         ->assertHasNoActionErrors()
         ->assertNotified('Приходы объединены')
-        ->assertDispatched('deselectAllTableRecords')
-        ->assertCanSeeTableRecords([$first, $unselected])
-        ->assertCanNotSeeTableRecords([$second]);
+        ->assertDispatched('inventory-records-changed');
+
+    expect(collect(app(ReceiptsApp::class)->loadRows('2026-09-01', '2026-09-01'))->pluck('id')->sort()->values()->all())
+        ->toBe([$first->id, $unselected->id]);
 
     expect($first->fresh()->amount)->toBe(8)
         ->and($first->fresh()->note)->toBe("First\nSecond")
@@ -82,20 +77,15 @@ it('merges selected receipts and notes without changing stock or unselected rece
         ->and((float) WarehouseBalance::query()->sole()->amount)->toBe(11.0);
 });
 
-it('keeps receipt notes compact while exposing the full note in a tooltip', function (?string $note, ?string $display): void {
-    $receipt = Receipt::factory()->create([...$this->receiptAttributes, 'note' => $note]);
-    $column = Livewire::test(ListReceipts::class)->instance()->getTable()->getColumn('note');
-    $column->record($receipt);
+it('passes the full receipt note to the app, which truncates it with a tooltip', function (?string $note): void {
+    Receipt::factory()->create([...$this->receiptAttributes, 'note' => $note]);
 
-    expect($column->formatState($column->getState()))->toBe($display)
-        ->and($column->getTooltip($column->getState()))->toBe(filled($note) ? $note : null)
-        ->and($column->canWrap())->toBeFalse();
+    expect(app(ReceiptsApp::class)->loadRows('2026-09-01', '2026-09-01')[0]['note'])->toBe($note);
 })->with([
-    'long Cyrillic note' => [str_repeat('я', 60), str_repeat('я', 50).'...'],
-    'short note' => ['Короткое примечание', 'Короткое примечание'],
-    'exact limit' => [str_repeat('a', 50), str_repeat('a', 50)],
-    'empty note' => ['', null],
-    'missing note' => [null, null],
+    'long Cyrillic note' => [str_repeat('я', 60)],
+    'short note' => ['Короткое примечание'],
+    'empty note' => [''],
+    'missing note' => [null],
 ]);
 
 it('rejects incompatible receipts without partially merging them', function (string $attribute): void {
@@ -114,9 +104,9 @@ it('rejects incompatible receipts without partially merging them', function (str
     ]);
 
     Livewire::test(ListReceipts::class)
-        ->selectTableRecords([$first, $compatible, $different])
-        ->callAction(TestAction::make('merge')->table()->bulk())
-        ->assertNotified('Можно объединить только приходы одного товара с одинаковыми складом, датой и ценой.');
+        ->callAction('merge', arguments: ['ids' => [$first->id, $compatible->id, $different->id]])
+        ->assertNotified('Можно объединить только приходы одного товара с одинаковыми складом, датой и ценой.')
+        ->assertNotDispatched('inventory-records-changed');
 
     expect(Receipt::query()->count())->toBe(3)
         ->and(Receipt::query()->sum('amount'))->toBe(9);
@@ -161,7 +151,9 @@ it('hides the merge action without the required permission', function (string $a
     $this->deniedAbility = $ability;
 
     Livewire::test(ListReceipts::class)
-        ->assertActionHidden(TestAction::make('merge')->table()->bulk());
+        ->assertActionHidden('merge');
+
+    expect(app(ReceiptsApp::class)->mingleData()['can']['merge'])->toBeFalse();
 })->with(['Update:Receipt', 'Delete:Receipt']);
 
 it('retains serial history and package placement through merge deletion and restoration', function (): void {
