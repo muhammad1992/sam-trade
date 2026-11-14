@@ -11,7 +11,6 @@ use Modules\Trade\Filament\Resources\OrderResource\Pages\EditOrder;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\ListOrders;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\ViewOrder;
 use Modules\Trade\Filament\Resources\OrderResource\Schemas\OrderForm;
-use Modules\Trade\Filament\Resources\OrderResource\Schemas\OrderInfolist;
 use Modules\Trade\Models\Order;
 
 class OrderResource extends Resource
@@ -57,11 +56,6 @@ class OrderResource extends Resource
             RelationManagers\ItemsRelationManager::class,
             RelationManagers\PaymentsRelationManager::class,
         ];
-    }
-
-    public static function infolist(Schema $schema): Schema
-    {
-        return OrderInfolist::configure($schema);
     }
 
     public static function getPages(): array

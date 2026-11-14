@@ -8,6 +8,7 @@ use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\ViewOrder;
+use Modules\Trade\Livewire\OrderViewApp;
 use Modules\Trade\Models\Order;
 use Spatie\Permission\Models\Permission;
 
@@ -17,6 +18,7 @@ function orderViewerUser(): User
     $user->givePermissionTo([
         Permission::findOrCreate('ViewAny:Order', 'web'),
         Permission::findOrCreate('View:Order', 'web'),
+        Permission::findOrCreate('Update:Order', 'web'),
     ]);
 
     return $user;
@@ -31,7 +33,7 @@ beforeEach(function () {
     Filament::setCurrentPanel('trade');
 });
 
-it('opens the vue (barcode) editor from the edit action on the view page', function () {
+it('opens the vue (barcode) editor from the edit button on the view page', function () {
     $warehouse = Warehouse::factory()->create();
 
     $order = Order::create([
@@ -43,7 +45,8 @@ it('opens the vue (barcode) editor from the edit action on the view page', funct
 
     $this->actingAs(orderViewerUser());
 
-    Livewire::test(ViewOrder::class, ['record' => $order->getRouteKey()])
-        ->assertActionExists('edit')
-        ->assertActionHasUrl('edit', OrderResource::getUrl('barcode-edit', ['record' => $order]));
+    Livewire::test(ViewOrder::class, ['record' => $order->getRouteKey()])->assertSeeLivewire(OrderViewApp::class);
+
+    expect(Livewire::test(OrderViewApp::class, ['orderId' => $order->id])->instance()->mingleData()['urls']['edit'])
+        ->toBe(OrderResource::getUrl('barcode-edit', ['record' => $order]));
 });

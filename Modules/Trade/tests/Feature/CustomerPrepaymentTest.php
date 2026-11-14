@@ -7,6 +7,7 @@ use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
 use Modules\Trade\Actions\RecalculateCustomerPayments;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\ViewOrder;
+use Modules\Trade\Livewire\OrderViewApp;
 use Modules\Trade\Models\DebtLedger;
 use Modules\Trade\Models\Order;
 use Modules\Trade\Models\OrderPayment;
@@ -335,10 +336,11 @@ it('shows on the sale page how much was paid from the customer account', functio
     expect(app(OrderService::class)->calculatePaidFromCustomerAccount($prepaid))->toBe(4_000_000.0)
         ->and(app(OrderService::class)->calculatePaidFromCustomerAccount($linkedOnly))->toBe(0.0);
 
-    $pageText = fn (Order $order): string => preg_replace('/\s+/u', ' ', strip_tags(
-        Livewire::test(ViewOrder::class, ['record' => $order->getRouteKey()])->html()
-    ));
+    $paidFromAccount = fn (Order $order): float => Livewire::test(OrderViewApp::class, ['orderId' => $order->id])
+        ->instance()->mingleData()['order']['paid_from_account'];
 
-    expect($pageText($prepaid))->toContain('Из оплат клиента 4 000 000 UZS')
-        ->and($pageText($linkedOnly))->not->toContain('Из оплат клиента');
+    Livewire::test(ViewOrder::class, ['record' => $prepaid->getRouteKey()])->assertSeeLivewire(OrderViewApp::class);
+
+    expect($paidFromAccount($prepaid))->toBe(4_000_000.0)
+        ->and($paidFromAccount($linkedOnly))->toBe(0.0);
 });

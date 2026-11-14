@@ -11,7 +11,6 @@ use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Database\Factories\GoodFactory;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\EditOrder;
-use Modules\Trade\Filament\Resources\OrderResource\Pages\ViewOrder;
 use Modules\Trade\Filament\Resources\OrderResource\RelationManagers\ItemsRelationManager;
 use Modules\Trade\Livewire\OrderBarcodeApp;
 use Modules\Trade\Livewire\OrdersApp;
@@ -71,7 +70,7 @@ it('shows and filters categories within the sale product table', function () {
     $order = categorySalesOrder([$this->good, $this->otherGood], $this->warehouse);
     $items = $order->items;
 
-    Livewire::test(ItemsRelationManager::class, ['ownerRecord' => $order, 'pageClass' => ViewOrder::class])
+    Livewire::test(ItemsRelationManager::class, ['ownerRecord' => $order, 'pageClass' => EditOrder::class])
         ->assertTableColumnStateSet('item.category.name', 'Meters', record: $items[0])
         ->filterTable('category_id', $this->category->id)
         ->assertCanSeeTableRecords([$items[0]])
