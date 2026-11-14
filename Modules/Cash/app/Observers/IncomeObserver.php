@@ -14,7 +14,8 @@ class IncomeObserver
 
     public function updated(Income $income): void
     {
-        CalculateCashboxBalanceFromDate::run($income->date->format('Y-m-d'));
+        $date = min($income->date->format('Y-m-d'), substr((string) $income->getRawOriginal('date'), 0, 10));
+        CalculateCashboxBalanceFromDate::run($date);
     }
 
     public function deleted(Income $income): void

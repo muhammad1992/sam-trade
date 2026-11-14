@@ -4,7 +4,6 @@ namespace Modules\Cash\Observers;
 
 use Modules\Cash\Actions\CalculateCashboxBalanceFromDate;
 use Modules\Cash\Models\Expense;
-use Modules\Cash\Models\Income;
 
 class ExpenseObserver
 {
@@ -15,7 +14,8 @@ class ExpenseObserver
 
     public function updated(Expense $expense): void
     {
-        CalculateCashboxBalanceFromDate::run($expense->date->format('Y-m-d'));
+        $date = min($expense->date->format('Y-m-d'), substr((string) $expense->getRawOriginal('date'), 0, 10));
+        CalculateCashboxBalanceFromDate::run($date);
     }
 
     public function deleted(Expense $expense): void

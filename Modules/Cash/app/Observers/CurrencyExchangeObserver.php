@@ -14,7 +14,8 @@ class CurrencyExchangeObserver
 
     public function updated(CurrencyExchange $currencyExchange): void
     {
-        CalculateCashboxBalanceFromDate::run($currencyExchange->date->format('Y-m-d'));
+        $date = min($currencyExchange->date->format('Y-m-d'), substr((string) $currencyExchange->getRawOriginal('date'), 0, 10));
+        CalculateCashboxBalanceFromDate::run($date);
     }
 
     public function deleted(CurrencyExchange $currencyExchange): void

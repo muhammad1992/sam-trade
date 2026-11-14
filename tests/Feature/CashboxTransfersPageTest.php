@@ -185,6 +185,22 @@ it('updates an existing transfer', function () {
     ])->and($transfer->fresh()->date->toDateString())->toBe('2026-11-14');
 });
 
+it('clears the balances left on the old date when a transfer is moved to a later date', function () {
+    $balanceOn = fn (string $date): float => (float) CashboxBalance::getBalancesByCashbox($date, $this->personal->id)
+        ->where('currency_id', Currency::UZS_ID)->value('amount');
+    $component = Livewire::test(CashboxTransfersApp::class)
+        ->call('saveTransfer', [...$this->validTransfer, 'date' => '2026-11-05', 'amount' => 100]);
+    $transfer = CashboxTransfer::query()->sole();
+
+    expect($balanceOn('2026-11-10'))->toBe(100.0);
+
+    $component->call('saveTransfer', [...$this->validTransfer, 'id' => $transfer->id, 'date' => '2026-11-12', 'amount' => 100])
+        ->assertReturned(fn (array $result): bool => $result['success']);
+
+    expect($balanceOn('2026-11-10'))->toBe(0.0)
+        ->and($balanceOn('2026-11-12'))->toBe(100.0);
+});
+
 it('rejects an invalid transfer without saving it', function (Closure $overrides, string $field, string $message) {
     Livewire::test(CashboxTransfersApp::class)
         ->call('saveTransfer', [...$this->validTransfer, ...$overrides->call($this)])
