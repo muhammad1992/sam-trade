@@ -302,24 +302,21 @@ onRecordsChanged(loadRows)
             </TableFooter>
         </section>
 
-        <section v-if="soldProducts.items.length" class="lp-card lp-table-card" aria-labelledby="ord-products-title">
+        <section v-if="soldProducts.items.length" class="lp-card lp-table-card ord-products-card" aria-labelledby="ord-products-title">
             <header class="ord-products-header">
                 <span class="ord-products-icon"><i class="pi pi-box" aria-hidden="true" /></span>
-                <div class="min-w-0">
-                    <h2 id="ord-products-title" class="text-base font-bold text-slate-900 dark:text-white">Продано по товарам</h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">По всем продажам с выбранными фильтрами</p>
-                </div>
+                <h2 id="ord-products-title" class="text-sm font-bold text-slate-900 dark:text-white" title="По всем продажам с выбранными фильтрами">Продано по товарам</h2>
                 <span class="lp-chip ml-auto">{{ formatNumber(soldProducts.items.length) }} {{ plural(soldProducts.items.length, 'товар', 'товара', 'товаров') }}</span>
             </header>
             <div class="overflow-x-auto">
                 <table class="ord-products-table">
                     <thead>
                         <tr>
-                            <th class="w-12">№</th>
+                            <th class="w-10">№</th>
                             <th>Товар</th>
                             <th class="text-right">Продаж</th>
                             <th class="text-right">Количество</th>
-                            <th class="w-[34%]">Доля</th>
+                            <th class="w-[30%]">Доля</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -331,7 +328,7 @@ onRecordsChanged(loadRows)
                             <td>
                                 <div class="flex items-center gap-3">
                                     <div class="ord-share" role="presentation"><span :style="{width: `${product.share}%`}" /></div>
-                                    <span class="w-14 text-right text-xs font-semibold text-slate-600 dark:text-slate-300">{{ formatNumber(product.share) }}%</span>
+                                    <span class="w-11 text-right text-xs font-semibold text-slate-600 dark:text-slate-300">{{ formatNumber(product.share) }}%</span>
                                 </div>
                             </td>
                         </tr>
@@ -398,29 +395,30 @@ onRecordsChanged(loadRows)
 .dark .ord-status { background: color-mix(in srgb, var(--lp-accent) 12%, #172033); border-color: color-mix(in srgb, var(--lp-accent) 30%, #334155); }
 .dark .ord-status-count { color: #0f172a; }
 
+.ord-products-card { width: 100%; max-width: 58rem; }
 .ord-products-header {
     display: flex;
     align-items: center;
-    gap: .75rem;
-    padding: .9rem 1.1rem;
+    gap: .6rem;
+    padding: .55rem .9rem;
     border-bottom: 1px solid var(--lp-border);
 }
 .ord-products-icon {
     display: grid;
     flex-shrink: 0;
     place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: .65rem;
+    width: 1.85rem;
+    height: 1.85rem;
+    border-radius: .5rem;
     background: #f1ebff;
     color: #7c3aed;
-    font-size: 1.15rem;
+    font-size: .9rem;
 }
 .dark .ord-products-icon { background: rgb(139 92 246 / 18%); color: #c4b5fd; }
 
-.ord-products-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.ord-products-table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: .8rem; font-variant-numeric: tabular-nums; }
 .ord-products-table th {
-    padding: .65rem 1.1rem;
+    padding: .4rem .9rem;
     border-bottom: 1px solid var(--lp-border);
     background: var(--lp-heading);
     color: #475569;
@@ -431,11 +429,11 @@ onRecordsChanged(loadRows)
 }
 .ord-products-table th.text-right { text-align: right; }
 .dark .ord-products-table th { color: #cbd5e1; }
-.ord-products-table td { padding: .6rem 1.1rem; border-bottom: 1px solid var(--lp-border); white-space: nowrap; }
+.ord-products-table td { padding: .35rem .9rem; border-bottom: 1px solid var(--lp-border); white-space: nowrap; }
 .ord-products-table tbody tr:hover { background: var(--lp-hover); }
 .ord-products-table tfoot td { border-bottom: 0; background: var(--lp-group); color: var(--lp-group-text); font-weight: 750; }
 
-.ord-share { flex: 1; height: .5rem; overflow: hidden; border-radius: 999px; background: var(--lp-heading); }
+.ord-share { flex: 1; height: .4rem; overflow: hidden; border-radius: 999px; background: var(--lp-heading); }
 .ord-share > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8b5cf6, #6366f1); }
 
 @media (min-width: 1280px) {
