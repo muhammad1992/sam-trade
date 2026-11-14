@@ -207,6 +207,7 @@ class WarehouseTransferResource extends Resource
             ])
             ->columns([
                 TextColumn::make('date')
+                    ->label('Дата')
                     ->date()
                     ->sortable(),
                 TextColumn::make('warehouse_transfer')
