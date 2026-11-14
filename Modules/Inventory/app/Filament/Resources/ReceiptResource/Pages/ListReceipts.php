@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Filament\Resources\ReceiptResource\Pages;
 
+use App\Filament\Concerns\RendersMingleApp;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -12,13 +13,12 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Modules\Inventory\Actions\MergeReceipts;
-use Modules\Inventory\Filament\Concerns\RendersInventoryApp;
 use Modules\Inventory\Filament\Resources\ReceiptResource;
 use Modules\Inventory\Models\Receipt;
 
 class ListReceipts extends Page
 {
-    use RendersInventoryApp;
+    use RendersMingleApp;
 
     protected static string $resource = ReceiptResource::class;
 
@@ -34,7 +34,7 @@ class ListReceipts extends Page
 
     public function mount(): void
     {
-        $this->bootInventoryApp();
+        $this->bootMingleApp();
 
         $this->itemId = static::queryInteger('item');
         $this->warehouseId = static::queryInteger('warehouse');
@@ -45,7 +45,7 @@ class ListReceipts extends Page
         return CreateAction::make()
             ->label('Создать приход')
             ->schema(fn (Schema $schema): Schema => ReceiptResource::form($schema))
-            ->after(fn () => $this->notifyInventoryChanged());
+            ->after(fn () => $this->notifyRecordsChanged());
     }
 
     public function deleteAction(): DeleteAction
@@ -53,7 +53,7 @@ class ListReceipts extends Page
         return DeleteAction::make()
             ->record(fn (array $arguments): ?Receipt => Receipt::query()->find($arguments['record'] ?? null))
             ->hidden(fn (?Receipt $record): bool => $record === null)
-            ->after(fn () => $this->notifyInventoryChanged());
+            ->after(fn () => $this->notifyRecordsChanged());
     }
 
     public function mergeAction(): Action
@@ -76,7 +76,7 @@ class ListReceipts extends Page
                 }
 
                 Notification::make()->success()->title('Приходы объединены')->send();
-                $this->notifyInventoryChanged();
+                $this->notifyRecordsChanged();
             });
     }
 
@@ -106,7 +106,7 @@ class ListReceipts extends Page
                 }
 
                 Notification::make()->success()->title('Удалено приходов: '.$receipts->count())->send();
-                $this->notifyInventoryChanged();
+                $this->notifyRecordsChanged();
             });
     }
 }

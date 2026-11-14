@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Filament\Resources\OutFlowResource\Pages;
 
+use App\Filament\Concerns\RendersMingleApp;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -11,13 +12,12 @@ use Filament\Resources\Pages\Page;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Gate;
-use Modules\Inventory\Filament\Concerns\RendersInventoryApp;
 use Modules\Inventory\Filament\Resources\OutFlowResource;
 use Modules\Inventory\Models\OutFlow;
 
 class ListOutFlows extends Page
 {
-    use RendersInventoryApp;
+    use RendersMingleApp;
 
     protected static string $resource = OutFlowResource::class;
 
@@ -33,7 +33,7 @@ class ListOutFlows extends Page
 
     public function mount(): void
     {
-        $this->bootInventoryApp();
+        $this->bootMingleApp();
 
         $this->itemId = static::queryInteger('item');
         $this->warehouseId = static::queryInteger('warehouse');
@@ -45,7 +45,7 @@ class ListOutFlows extends Page
             ->label('Создать расход')
             ->modelLabel('Списание')
             ->schema(fn (Schema $schema): Schema => OutFlowResource::form($schema))
-            ->after(fn () => $this->notifyInventoryChanged());
+            ->after(fn () => $this->notifyRecordsChanged());
     }
 
     public function editAction(): EditAction
@@ -55,7 +55,7 @@ class ListOutFlows extends Page
             ->record(fn (array $arguments): ?OutFlow => OutFlow::query()->find($arguments['record'] ?? null))
             ->hidden(fn (?OutFlow $record): bool => $record === null)
             ->schema(fn (Schema $schema): Schema => OutFlowResource::form($schema))
-            ->after(fn () => $this->notifyInventoryChanged());
+            ->after(fn () => $this->notifyRecordsChanged());
     }
 
     public function deleteAction(): DeleteAction
@@ -64,7 +64,7 @@ class ListOutFlows extends Page
             ->modelLabel('Списание')
             ->record(fn (array $arguments): ?OutFlow => OutFlow::query()->find($arguments['record'] ?? null))
             ->hidden(fn (?OutFlow $record): bool => $record === null)
-            ->after(fn () => $this->notifyInventoryChanged());
+            ->after(fn () => $this->notifyRecordsChanged());
     }
 
     public function deleteSelectedAction(): Action
@@ -88,7 +88,7 @@ class ListOutFlows extends Page
                 (new OutFlow)->getConnection()->transaction(fn () => $outflows->each->delete());
 
                 Notification::make()->success()->title('Удалено списаний: '.$outflows->count())->send();
-                $this->notifyInventoryChanged();
+                $this->notifyRecordsChanged();
             });
     }
 }

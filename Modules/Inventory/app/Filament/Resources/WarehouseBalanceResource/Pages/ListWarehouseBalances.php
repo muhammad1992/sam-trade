@@ -2,17 +2,17 @@
 
 namespace Modules\Inventory\Filament\Resources\WarehouseBalanceResource\Pages;
 
+use App\Filament\Concerns\RendersMingleApp;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Modules\Inventory\Actions\CalculateWarehouseBalanceFromDate;
-use Modules\Inventory\Filament\Concerns\RendersInventoryApp;
 use Modules\Inventory\Filament\Resources\WarehouseBalanceResource;
 
 class ListWarehouseBalances extends Page
 {
-    use RendersInventoryApp;
+    use RendersMingleApp;
 
     protected static string $resource = WarehouseBalanceResource::class;
 
@@ -24,7 +24,7 @@ class ListWarehouseBalances extends Page
 
     public function mount(): void
     {
-        $this->bootInventoryApp();
+        $this->bootMingleApp();
     }
 
     public function recalculateAction(): Action
@@ -41,7 +41,7 @@ class ListWarehouseBalances extends Page
                 CalculateWarehouseBalanceFromDate::run();
 
                 Notification::make()->success()->title('Остатки пересчитаны')->send();
-                $this->notifyInventoryChanged();
+                $this->notifyRecordsChanged();
             });
     }
 }

@@ -1,4 +1,4 @@
-import createInventoryMingle from '../shared/createInventoryMingle.js'
+import createListPageMingle from '@/js/shared/listPage/createListPageMingle.js'
 import WarehouseBalancesApp from './WarehouseBalancesApp.vue'
 
-createInventoryMingle('Modules/Inventory/resources/js/WarehouseBalancesApp/index.js', WarehouseBalancesApp)
+createListPageMingle('Modules/Inventory/resources/js/WarehouseBalancesApp/index.js', WarehouseBalancesApp)

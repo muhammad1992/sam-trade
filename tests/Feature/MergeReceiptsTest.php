@@ -64,7 +64,7 @@ it('merges selected receipts and notes without changing stock or unselected rece
         ->callAction('merge', arguments: ['ids' => [$second->id, $first->id]])
         ->assertHasNoActionErrors()
         ->assertNotified('Приходы объединены')
-        ->assertDispatched('inventory-records-changed');
+        ->assertDispatched('list-page-records-changed');
 
     expect(collect(app(ReceiptsApp::class)->loadRows('2026-09-01', '2026-09-01'))->pluck('id')->sort()->values()->all())
         ->toBe([$first->id, $unselected->id]);
@@ -106,7 +106,7 @@ it('rejects incompatible receipts without partially merging them', function (str
     Livewire::test(ListReceipts::class)
         ->callAction('merge', arguments: ['ids' => [$first->id, $compatible->id, $different->id]])
         ->assertNotified('Можно объединить только приходы одного товара с одинаковыми складом, датой и ценой.')
-        ->assertNotDispatched('inventory-records-changed');
+        ->assertNotDispatched('list-page-records-changed');
 
     expect(Receipt::query()->count())->toBe(3)
         ->and(Receipt::query()->sum('amount'))->toBe(9);

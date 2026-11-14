@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 /*
@@ -52,4 +53,55 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * Runs `$body` in Node with a Vite SSR server; `mount(path, props)` renders a Vue SFC and returns its HTML and setup state.
+ */
+function runListPageFrontendScript(string $body): Process
+{
+    $script = <<<JS
+import assert from 'node:assert/strict'
+import {resolve} from 'node:path'
+import {createServer} from 'vite'
+import vue from '@vitejs/plugin-vue'
+import {createSSRApp, effectScope, nextTick} from 'vue'
+import {renderToString} from 'vue/server-renderer'
+import PrimeVue from 'primevue/config'
+import ToastService from 'primevue/toastservice'
+import Tooltip from 'primevue/tooltip'
+
+const server = await createServer({
+    configFile: false,
+    plugins: [vue()],
+    resolve: {alias: {'@': resolve('resources'), '@mingle': resolve('vendor/ijpatricio/mingle/resources/js')}},
+    server: {middlewareMode: true},
+    appType: 'custom',
+    logLevel: 'error',
+})
+const mount = async (path, props) => {
+    const {default: Component} = await server.ssrLoadModule(path)
+    let state
+    const setup = Component.setup
+    Component.setup = (componentProps, context) => (state = setup(componentProps, context))
+    const app = createSSRApp(Component, props)
+    app.use(PrimeVue)
+    app.use(ToastService)
+    app.directive('tooltip', Tooltip)
+    const html = await renderToString(app)
+    Component.setup = setup
+    return {html, state}
+}
+try {
+{$body}
+} finally {
+    await server.close()
+}
+JS;
+
+    $process = new Process(['node', '--input-type=module', '-e', $script], dirname(__DIR__));
+    $process->setTimeout(90);
+    $process->run();
+
+    return $process;
 }

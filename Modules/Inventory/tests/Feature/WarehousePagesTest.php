@@ -144,7 +144,7 @@ it('recalculates balances from the page and tells the app to reload', function (
     Livewire::test(ListWarehouseBalances::class)
         ->callAction('recalculate')
         ->assertNotified('Остатки пересчитаны')
-        ->assertDispatched('inventory-records-changed');
+        ->assertDispatched('list-page-records-changed');
 });
 
 it('exports the requested balance rows in the order shown', function (): void {
@@ -227,7 +227,7 @@ it('deletes a receipt through the page action and reloads the app', function ():
 
     Livewire::test(ListReceipts::class)
         ->callAction('delete', arguments: ['record' => $receipt->id])
-        ->assertDispatched('inventory-records-changed');
+        ->assertDispatched('list-page-records-changed');
 
     expect($receipt->fresh()->trashed())->toBeTrue();
 });
@@ -248,7 +248,7 @@ it('deletes only the selected receipts and keeps stock in sync', function (): vo
     Livewire::test(ListReceipts::class)
         ->callAction('deleteSelected', arguments: ['ids' => $selected->modelKeys()])
         ->assertNotified('Удалено приходов: 2')
-        ->assertDispatched('inventory-records-changed');
+        ->assertDispatched('list-page-records-changed');
 
     expect(Receipt::query()->pluck('id')->all())->toBe([$kept->id])
         ->and((float) WarehouseBalance::query()->sole()->amount)->toBe(3.0);
@@ -353,7 +353,7 @@ it('edits a write-off in the Filament modal with its category restored', functio
         ->fillForm(['amount' => 5])
         ->callMountedAction()
         ->assertHasNoActionErrors()
-        ->assertDispatched('inventory-records-changed');
+        ->assertDispatched('list-page-records-changed');
 
     expect($outflow->fresh()->amount)->toBe(5);
 });
@@ -367,7 +367,7 @@ it('creates a write-off from the page action', function (): void {
             'warehouse_id' => $this->warehouse->id,
         ])
         ->assertHasNoActionErrors()
-        ->assertDispatched('inventory-records-changed');
+        ->assertDispatched('list-page-records-changed');
 
     expect(OutFlow::query()->sole())->item_id->toBe($this->good->id)->amount->toBe(3);
 });
