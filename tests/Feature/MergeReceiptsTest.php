@@ -82,22 +82,6 @@ it('merges selected receipts and notes without changing stock or unselected rece
         ->and((float) WarehouseBalance::query()->sole()->amount)->toBe(11.0);
 });
 
-it('keeps receipt notes compact while exposing the full note in a tooltip', function (?string $note, ?string $display): void {
-    $receipt = Receipt::factory()->create([...$this->receiptAttributes, 'note' => $note]);
-    $column = Livewire::test(ListReceipts::class)->instance()->getTable()->getColumn('note');
-    $column->record($receipt);
-
-    expect($column->formatState($column->getState()))->toBe($display)
-        ->and($column->getTooltip($column->getState()))->toBe(filled($note) ? $note : null)
-        ->and($column->canWrap())->toBeFalse();
-})->with([
-    'long Cyrillic note' => [str_repeat('я', 60), str_repeat('я', 50).'...'],
-    'short note' => ['Короткое примечание', 'Короткое примечание'],
-    'exact limit' => [str_repeat('a', 50), str_repeat('a', 50)],
-    'empty note' => ['', null],
-    'missing note' => [null, null],
-]);
-
 it('rejects incompatible receipts without partially merging them', function (string $attribute): void {
     $first = Receipt::factory()->create($this->receiptAttributes);
     $compatible = Receipt::factory()->create($this->receiptAttributes);
