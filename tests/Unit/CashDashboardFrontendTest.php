@@ -5,6 +5,10 @@ use Symfony\Component\Process\Process;
 it('renders the cash dashboard and keeps totals transactions and period refreshes consistent', function () {
     $script = <<<'JS'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import * as Vue from 'vue'
+import {compile} from '@vue/compiler-dom'
+import {parse} from '@vue/compiler-sfc'
 import {createServer} from 'vite'
 import vue from '@vitejs/plugin-vue'
 import {createSSRApp, nextTick} from 'vue'
@@ -19,7 +23,14 @@ try {
         {cashbox_id: 1, cashbox_name: 'Банк', balance_begin: {1: '100.25', 2: 10}, income: {1: 50, 2: 5}, expense: {1: 20, 2: 1}, balance_end: {1: 130.25, 2: 14}},
         {cashbox_id: 2, cashbox_name: 'Карта', balance_begin: {1: 200}, income: {1: 40}, expense: {1: 10}, balance_end: {1: 230}},
     ]
-    const transactions = Array.from({length: 5}, (_, index) => ({id: index + 1, source: 'incomes', date: '2026-11-12', amount: 10, cashbox: {name: 'Банк'}, currency: {name: 'sum'}, note: index === 0 ? 'Последняя операция' : null}))
+    const transactions = Array.from({length: 5}, (_, index) => ({id: index + 1, source: 'incomes', cashbox_id: index % 2 ? '2' : 1, date: '2026-11-12', amount: 10, cashbox: {name: index % 2 ? 'Карта' : 'Банк'}, currency: {name: 'sum'}, note: index === 0 ? 'Последняя операция' : null}))
+    const expenseTransactions = [
+        {id: 1, source: 'expenses', cashbox_id: 1, category_id: 4, currency_id: 1, amount: '20.25'},
+        {id: 2, source: 'expenses', cashbox_id: '2', category_id: 4, currency_id: 1, amount: 10},
+        {id: 3, source: 'expenses', cashbox_id: 1, category_id: 4, currency_id: 2, amount: 2},
+        {id: 4, source: 'expenses', cashbox_id: 1, category_id: null, currency_id: 1, amount: 5},
+        ...['cashbox_transfers', 'currency_exchanges', 'order_changes'].map((source, index) => ({id: 5 + index, source, cashbox_id: 1, category_id: null, currency_id: 1, amount: 100})),
+    ]
     const calls = []
     let fail = false
     let selectedPeriod
@@ -30,7 +41,7 @@ try {
         getSummaries: async sort => { calls.push(['summaries', sort]); if (fail) throw new Error('Test failure'); return rows },
         getTotalExpenses: async () => ({4: {1: '30.25', 2: 2}, '': {1: 5}}),
         loadIncomes: async () => ({incomes: transactions}),
-        loadExpenses: async () => ({expenses: []}),
+        loadExpenses: async () => ({expenses: expenseTransactions}),
     }
     let state
     const setup = Component.setup
@@ -40,7 +51,7 @@ try {
         state.incomes.value = transactions
         return state
     }
-    const app = createSSRApp(Component, {wire, mingleData: {cashbox_id: -1, cashboxes: [{id: 1, name: 'Банк'}], categories: [{id: 4, name: 'Офис'}], currencies: [], attachment_rules: {max_files: 5, max_size_kb: 10240, mime_types: []}}})
+    const app = createSSRApp(Component, {wire, mingleData: {cashbox_id: -1, cashboxes: [{id: 1, name: 'Банк'}, {id: 2, name: 'Карта'}], categories: [{id: 4, name: 'Офис'}], currencies: [], attachment_rules: {max_files: 5, max_size_kb: 10240, mime_types: []}}})
     app.use(PrimeVue)
     app.use(ToastService)
     const html = await renderToString(app)
@@ -77,6 +88,59 @@ try {
     assert.deepEqual(state.expenseGrandTotals.value, {uzs: 35.25, usd: 2})
     assert.equal(state.expenseRows.value.find(row => row.id === '').name, 'Без категории')
     assert.equal(state.loading.value, false)
+
+    const {descriptor} = parse(readFileSync('Modules/Cash/resources/js/CashApp/CashApp.vue', 'utf8'))
+    const {code} = compile(descriptor.template.content, {mode: 'function'})
+    const render = new Function('Vue', code)({...Vue, resolveComponent: name => name})
+    const context = Vue.proxyRefs({...state, wire})
+    const nodes = node => [node, ...(Array.isArray(node?.children) ? node.children.flatMap(nodes) : [])]
+    const renderNodes = () => nodes(render(context, []))
+    const cashRows = () => renderNodes().filter(node => node.type === 'tr' && node.props?.class === 'cash-selectable')
+    assert.equal(cashRows().length, 2)
+    cashRows()[0].props.onClick()
+    assert.equal(state.activeCashbox.value, 1)
+    assert.equal(cashRows()[0].props['aria-selected'], true)
+    assert.equal(state.activeCashboxName.value, 'Банк')
+    assert.equal(state.selectedTotals.value.balance_end[1], 130.25)
+    assert.equal(state.filteredIncomes.value.length, 3)
+    assert.ok(state.recentSections.value[0].rows.every(row => Number(row.cashbox_id) === 1))
+    assert.ok(state.recentSections.value[1].rows.every(row => Number(row.cashbox_id) === 1))
+    assert.deepEqual(state.expenseGrandTotals.value, {uzs: 25.25, usd: 2})
+    assert.equal(state.summaries.value.length, 2, 'Other cashboxes remain available for selection')
+
+    for (const type of ['income', 'expense']) {
+        state.transactionDialog.value = type
+        const dialog = renderNodes().find(node => node.type === 'Dialog')
+        const table = nodes(dialog).find(node => node.type === (type === 'income' ? 'IncomesTable' : 'ExpensesTable'))
+        assert.equal(table.props.cashbox_id, 1)
+        assert.ok(table.props[type === 'income' ? 'incomes' : 'expenses'].every(row => Number(row.cashbox_id) === 1))
+        state.openCreate(type)
+        assert.equal(state.selectedCashbox.value, 1)
+        const createDialog = renderNodes().filter(node => node.type === 'Dialog')[1]
+        const createForm = nodes(createDialog).find(node => node.type === (type === 'income' ? 'IncomeCreateForm' : 'ExpenseCreateForm'))
+        assert.equal(createForm.props.cashbox_id, 1)
+    }
+    await state.transactionSaved()
+    assert.equal(state.activeCashbox.value, 1, 'Saving and refreshing preserve selection')
+    assert.equal(state.filteredIncomes.value.length, 3)
+    cashRows()[1].props.onClick()
+    assert.equal(state.activeCashbox.value, 2)
+    assert.equal(state.filteredIncomes.value.length, 2)
+    assert.equal(state.filteredExpenses.value.length, 1)
+    assert.deepEqual(state.expenseGrandTotals.value, {uzs: 10, usd: 0})
+    state.openCreate('expense')
+    assert.equal(state.selectedCashbox.value, 2)
+    const keyEvent = {key: 'Enter', preventDefault() {}}
+    for (const handler of cashRows()[0].props.onKeydown) handler(keyEvent)
+    assert.equal(state.activeCashbox.value, 1, 'Keyboard selection works too')
+    const reset = renderNodes().find(node => node.type === 'button' && node.children === 'Все кассы')
+    reset.props.onClick()
+    assert.equal(state.activeCashbox.value, null)
+    assert.equal(state.filteredIncomes.value.length, 5)
+    assert.equal(state.filteredExpenses.value.length, expenseTransactions.length)
+    assert.deepEqual(state.selectedTotals.value, state.totals.value)
+    assert.deepEqual(state.expenseGrandTotals.value, {uzs: 35.25, usd: 2})
+
     state.openCreate('income')
     assert.equal(state.createDialog.value, 'income')
     assert.equal(state.selectedCashbox.value, null)
@@ -84,6 +148,7 @@ try {
     await state.transactionSaved()
     assert.equal(state.createDialog.value, null)
 
+    state.selectCashbox(2)
     const callCount = calls.length
     state.form.value.date = [new Date(2026, 10, 2), null]
     await state.fetchBalances()
@@ -99,6 +164,8 @@ try {
     await nextTick()
     await state.fetchBalances()
     assert.ok(calls.some(call => call[0] === 'summaries' && call[1] === 'name'))
+    assert.equal(state.activeCashbox.value, 2, 'Changing dates and sorting preserves selection')
+    assert.equal(state.filteredIncomes.value.length, 2)
     fail = true
     const originalError = console.error
     console.error = () => {}
@@ -106,6 +173,7 @@ try {
     console.error = originalError
     assert.ok(state.loadError.value.includes('Не удалось загрузить'))
     assert.equal(state.loading.value, false)
+    assert.equal(state.activeCashbox.value, 2, 'Failed refreshes preserve selection')
     fail = false
     await state.fetchBalances()
     assert.equal(state.loadError.value, '')
@@ -120,6 +188,15 @@ try {
     assert.ok(csv.includes('Банк') && csv.includes('Итого') && csv.includes('360.25'))
     assert.equal(download, 'cash-2026-11-01-2026-11-30.csv')
     state.summaries.value = []
+    state.incomes.value = []
+    state.expenses.value = []
+    assert.equal(state.selectedTotals.value, undefined)
+    assert.equal(state.filteredIncomes.value.length, 0)
+    assert.equal(state.filteredExpenses.value.length, 0)
+    assert.deepEqual(state.expenseGrandTotals.value, {uzs: 0, usd: 0})
+    state.openCreate('income')
+    assert.equal(state.selectedCashbox.value, 2, 'Empty periods still allow creating a transaction in the selected cashbox')
+    assert.doesNotThrow(renderNodes)
     assert.equal(state.totals.value.balance_end[1], 0)
     assert.equal(state.totals.value.balance_end[2], 0)
 } finally {

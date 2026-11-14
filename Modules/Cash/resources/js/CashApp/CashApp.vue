@@ -61,6 +61,13 @@ const appliedDates = ref([...form.value.date]);
 const transactionDialog = ref(null);
 const createDialog = ref(null);
 const selectedCashbox = ref(cashbox_id > 0 ? cashbox_id : null);
+const activeCashbox = ref(cashbox_id > 0 ? Number(cashbox_id) : null);
+const activeCashboxName = computed(() => cashboxes.find(cashbox => Number(cashbox.id) === activeCashbox.value)?.name);
+const selectCashbox = id => {
+    activeCashbox.value = cashbox_id > 0 ? Number(cashbox_id) : id;
+};
+const filteredIncomes = computed(() => activeCashbox.value === null ? incomes.value : incomes.value.filter(row => Number(row.cashbox_id) === activeCashbox.value));
+const filteredExpenses = computed(() => activeCashbox.value === null ? expenses.value : expenses.value.filter(row => Number(row.cashbox_id) === activeCashbox.value));
 const summaryFields = ['balance_begin', 'income', 'expense', 'balance_end'];
 const totals = computed(() => summaries.value.reduce((result, row) => {
     for (const field of summaryFields) {
@@ -70,6 +77,7 @@ const totals = computed(() => summaries.value.reduce((result, row) => {
     }
     return result;
 }, Object.fromEntries(summaryFields.map(field => [field, {1: 0, 2: 0}]))));
+const selectedTotals = computed(() => activeCashbox.value === null ? totals.value : summaries.value.find(row => Number(row.cashbox_id) === activeCashbox.value));
 const formatDate = value => moment(value).format('DD.MM.YYYY');
 const formatCurrency = value => new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2}).format(value ?? 0);
 const cards = computed(() => [
@@ -78,7 +86,18 @@ const cards = computed(() => [
     {field: 'expense', label: 'Расход (выдачи)', icon: 'pi-arrow-up', tone: 'red'},
     {field: 'balance_end', label: `Остаток на ${formatDate(appliedDates.value[1])}`, icon: 'pi-database', tone: 'purple'},
 ]);
-const expenseRows = computed(() => Object.entries(totalExpenses.value).map(([id, amounts]) => ({
+const filteredExpenseTotals = computed(() => {
+    if (activeCashbox.value === null) {
+        return totalExpenses.value;
+    }
+    return filteredExpenses.value.filter(row => row.source === 'expenses').reduce((result, row) => {
+        const categoryId = row.category_id ?? '';
+        result[categoryId] ??= {};
+        result[categoryId][row.currency_id] = (result[categoryId][row.currency_id] ?? 0) + Number(row.amount);
+        return result;
+    }, {});
+});
+const expenseRows = computed(() => Object.entries(filteredExpenseTotals.value).map(([id, amounts]) => ({
     id,
     name: categories.find(category => String(category.id) === id)?.name ?? 'Без категории',
     uzs: Number(amounts[1] ?? 0),
@@ -86,8 +105,8 @@ const expenseRows = computed(() => Object.entries(totalExpenses.value).map(([id,
 })));
 const expenseGrandTotals = computed(() => expenseRows.value.reduce((result, row) => ({uzs: result.uzs + row.uzs, usd: result.usd + row.usd}), {uzs: 0, usd: 0}));
 const recentSections = computed(() => [
-    {type: 'income', title: 'Последние поступления (Приход)', rows: incomes.value.slice(0, 3), icon: 'pi-arrow-down', tone: 'green'},
-    {type: 'expense', title: 'Последние расходы (Расход)', rows: expenses.value.slice(0, 3), icon: 'pi-arrow-up', tone: 'red'},
+    {type: 'income', title: 'Последние поступления (Приход)', rows: filteredIncomes.value.slice(0, 3), icon: 'pi-arrow-down', tone: 'green'},
+    {type: 'expense', title: 'Последние расходы (Расход)', rows: filteredExpenses.value.slice(0, 3), icon: 'pi-arrow-up', tone: 'red'},
 ]);
 const categoryColors = ['#2463eb', '#f59e0b', '#dc2626', '#159669', '#c4499e', '#fb715c', '#ffac7c'];
 let refreshQueue = Promise.resolve();
@@ -142,7 +161,7 @@ watch([() => form.value.date, sortBy], fetchBalances);
 onMounted(fetchBalances);
 
 const openCreate = type => {
-    selectedCashbox.value = cashbox_id > 0 ? cashbox_id : null;
+    selectedCashbox.value = activeCashbox.value;
     createDialog.value = type;
 };
 const transactionSaved = () => {
@@ -205,14 +224,18 @@ const exportCsv = () => {
             <button type="button" class="font-semibold underline" @click="fetchBalances">Повторить</button>
         </div>
         <p v-if="loading" role="status" class="text-sm text-slate-500">Обновление данных…</p>
+        <div class="flex flex-wrap items-center gap-3 text-sm">
+            <span role="status" class="font-semibold">{{ activeCashboxName ? `Касса: ${activeCashboxName}` : 'Все кассы' }}</span>
+            <button v-if="activeCashbox !== null && !(cashbox_id > 0)" type="button" class="text-blue-600 hover:underline dark:text-blue-400" @click="selectCashbox(null)">Все кассы</button>
+        </div>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <article v-for="card in cards" :key="card.field" class="cash-stat flex items-center gap-4 rounded-xl border p-4" :class="`cash-tone-${card.tone}`">
                 <span class="cash-icon"><i :class="['pi', card.icon]" aria-hidden="true"/></span>
                 <div class="min-w-0">
                     <p class="text-xs font-medium text-slate-600 dark:text-slate-300">{{ card.label }}</p>
-                    <p class="cash-stat-amount font-bold tracking-tight text-slate-950 dark:text-white">{{ formatCurrency(totals[card.field][1]) }} <span class="text-base">sum</span></p>
-                    <p class="text-sm text-slate-600 dark:text-slate-300">{{ formatCurrency(totals[card.field][2]) }} USD</p>
+                    <p class="cash-stat-amount font-bold tracking-tight text-slate-950 dark:text-white">{{ formatCurrency(selectedTotals?.[card.field]?.[1]) }} <span class="text-base">sum</span></p>
+                    <p class="text-sm text-slate-600 dark:text-slate-300">{{ formatCurrency(selectedTotals?.[card.field]?.[2]) }} USD</p>
                 </div>
             </article>
         </div>
@@ -220,6 +243,7 @@ const exportCsv = () => {
         <div class="cash-main-grid grid items-start gap-4">
             <section class="cash-panel min-w-0 p-3" aria-label="Движение денежных средств по кассам">
                 <div class="flex flex-wrap items-center justify-end gap-3 pb-3">
+                    <p class="mr-auto text-xs text-slate-500 dark:text-slate-400">Нажмите на строку, чтобы выбрать кассу</p>
                     <Select v-model="sortBy" :options="sortOptions" option-label="label" option-value="value" aria-label="Сортировка касс" size="small" class="max-w-full"/>
                     <button type="button" class="cash-export flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold" :disabled="loading || !!loadError || !summaries.length" @click="exportCsv">
                         <i class="pi pi-file-excel text-base text-green-700" aria-hidden="true"/> Экспорт в Excel (CSV)
@@ -239,7 +263,11 @@ const exportCsv = () => {
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="row in summaries" :key="row.cashbox_id">
+                            <tr v-for="row in summaries" :key="row.cashbox_id" class="cash-selectable" tabindex="0"
+                                :aria-selected="activeCashbox === Number(row.cashbox_id)"
+                                @click="selectCashbox(Number(row.cashbox_id))"
+                                @keydown.enter.prevent="selectCashbox(Number(row.cashbox_id))"
+                                @keydown.space.prevent="selectCashbox(Number(row.cashbox_id))">
                                 <th scope="row" class="cash-name font-medium"><span class="inline-flex items-center gap-2"><i class="pi pi-wallet text-slate-500" aria-hidden="true"/>{{ row.cashbox_name }}</span></th>
                                 <template v-for="field in summaryFields" :key="field">
                                     <td>{{ formatCurrency(row[field]?.[1]) }}</td><td>{{ formatCurrency(row[field]?.[2]) }}</td>
@@ -307,8 +335,8 @@ const exportCsv = () => {
         </div>
 
         <Dialog :visible="!!transactionDialog" @update:visible="value => { if (!value) transactionDialog = null }" :header="transactionDialog === 'income' ? 'Все поступления' : 'Все расходы'" modal class="w-[96vw] max-w-7xl">
-            <IncomesTable v-if="transactionDialog === 'income'" :incomes="incomes" :currencies="currencies" :cashboxes="cashboxes" :cashbox_id="cashbox_id" :wire="wire" @loadIncomes="fetchBalances"/>
-            <ExpensesTable v-if="transactionDialog === 'expense'" :expenses="expenses" :currencies="currencies" :cashboxes="cashboxes" :categories="categories" :cashbox_id="cashbox_id" :attachmentRules="attachmentRules" :wire="wire" @loadExpenses="fetchBalances"/>
+            <IncomesTable v-if="transactionDialog === 'income'" :incomes="filteredIncomes" :currencies="currencies" :cashboxes="cashboxes" :cashbox_id="activeCashbox ?? -1" :wire="wire" @loadIncomes="fetchBalances"/>
+            <ExpensesTable v-if="transactionDialog === 'expense'" :expenses="filteredExpenses" :currencies="currencies" :cashboxes="cashboxes" :categories="categories" :cashbox_id="activeCashbox ?? -1" :attachmentRules="attachmentRules" :wire="wire" @loadExpenses="fetchBalances"/>
         </Dialog>
         <Dialog :visible="!!createDialog" @update:visible="value => { if (!value) createDialog = null }" :header="createDialog === 'income' ? 'Приход в кассу' : 'Расход из кассы'" modal class="w-[95vw] max-w-2xl">
             <div class="flex flex-col gap-5">
@@ -349,6 +377,9 @@ const exportCsv = () => {
 .cash-table tfoot, .cash-total { background: var(--cash-total); font-weight: 700; }
 .cash-table tbody tr:last-child > * { border-bottom: 0; }
 .cash-table tbody tr:hover { background: var(--cash-heading); }
+.cash-selectable { cursor: pointer; }
+.cash-table tbody .cash-selectable[aria-selected="true"] { background: var(--cash-total); box-shadow: inset 3px 0 #2563eb; }
+.cash-selectable:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
 .cash-recent th { text-align: left; white-space: nowrap; }
 .cash-recent .text-right { text-align: right; }
 .cash-note { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
