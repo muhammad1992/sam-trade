@@ -37,7 +37,7 @@ assert.deepEqual(rows.filter(item => matchesOrderFilters(item, {...none, custome
 assert.deepEqual(statusCounts(rows), {1: 1, 2: 1, 3: 2})
 assert.deepEqual(totalsByCurrency(rows), {1: 3000, 2: 50})
 assert.deepEqual(totalsByCurrency(rows, 'debt'), {1: 1600, 2: 0})
-assert.deepEqual(productTotals(rows), {items: [{id: 10, name: 'MA110P', amount: 7}, {id: 11, name: 'Пломба', amount: 6}], total: 13})
+assert.deepEqual(productTotals(rows), {items: [{id: 10, name: 'MA110P', amount: 7, orders: 4, share: 53.8}, {id: 11, name: 'Пломба', amount: 6, orders: 1, share: 46.2}], total: 13})
 assert.deepEqual(productTotals([]), {items: [], total: 0})
 assert.equal(productsSummary(row(5, {products: [{name: 'A', amount: 1}, {name: 'B', amount: 3}]})), 'A — 1 шт\nB — 3 шт')
 
@@ -69,7 +69,7 @@ try {
     assert.deepEqual(calls[0], ['load', '2026-11-01', '2026-11-30'])
     assert.equal(state.status.value, 3)
     assert.deepEqual(state.filteredRows.value.map(item => item.id), [3, 4])
-    assert.deepEqual(state.soldProducts.value, {items: [{id: 11, name: 'Пломба', amount: 6}, {id: 10, name: 'MA110P', amount: 3}], total: 9})
+    assert.deepEqual(state.soldProducts.value, {items: [{id: 11, name: 'Пломба', amount: 6, orders: 1, share: 66.7}, {id: 10, name: 'MA110P', amount: 3, orders: 2, share: 33.3}], total: 9})
     assert.deepEqual(state.statusCards.value.map(card => [card.label, card.count]), [['Новые', 1], ['В обработке', 1], ['Завершённые', 2]])
     assert.deepEqual(state.cards.value.map(card => [card.label, card.value, card.trend ?? null]), [
         ['Всего продаж', '4', 100],

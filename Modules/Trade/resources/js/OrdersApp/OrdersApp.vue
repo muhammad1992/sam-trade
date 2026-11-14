@@ -15,7 +15,7 @@ import StatCard from '@/js/shared/listPage/StatCard.vue'
 import TableFooter from '@/js/shared/listPage/TableFooter.vue'
 import {mountPageAction, onRecordsChanged, usePagination} from '@/js/shared/listPage/composables.js'
 import {useProductFilters} from '../../../../Inventory/resources/js/shared/useProductFilters.js'
-import {formatDate, formatMoneyTotals, formatNumber, monthRange, percentChange, toDateKey} from '@/js/shared/listPage/format.js'
+import {formatDate, formatMoneyTotals, formatNumber, monthRange, percentChange, plural, toDateKey} from '@/js/shared/listPage/format.js'
 import {printableTableHtml, printHtml} from '../shared/printTable.js'
 import {matchesOrderFilters, PAYMENT_STATUS_OPTIONS, productTotals, STATUS_CARDS, statusCounts, totalsByCurrency} from './orders.js'
 
@@ -294,19 +294,59 @@ onRecordsChanged(loadRows)
                     </div>
                 </template>
             </DataTable>
-            <section v-if="soldProducts.items.length" class="ord-products" aria-label="Продано по товарам">
-                <span class="ord-products-title"><i class="pi pi-box" aria-hidden="true" />Продано по товарам:</span>
-                <span v-for="product in soldProducts.items" :key="product.id" class="ord-product">
-                    {{ product.name }} <b>— {{ formatNumber(product.amount) }} шт</b>
-                </span>
-                <span class="ord-product ord-product-total">Всего: {{ formatNumber(soldProducts.total) }} шт</span>
-            </section>
             <TableFooter v-model:first="first" v-model:rows="pageSize" :total="filteredRows.length" noun="заказов">
                 <template #totals>
                     <span class="text-sm text-slate-600 dark:text-slate-300">Итого на странице:</span>
                     <span class="lp-chip font-semibold">{{ pageTotal }}</span>
                 </template>
             </TableFooter>
+        </section>
+
+        <section v-if="soldProducts.items.length" class="lp-card lp-table-card" aria-labelledby="ord-products-title">
+            <header class="ord-products-header">
+                <span class="ord-products-icon"><i class="pi pi-box" aria-hidden="true" /></span>
+                <div class="min-w-0">
+                    <h2 id="ord-products-title" class="text-base font-bold text-slate-900 dark:text-white">Продано по товарам</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">По всем продажам с выбранными фильтрами</p>
+                </div>
+                <span class="lp-chip ml-auto">{{ formatNumber(soldProducts.items.length) }} {{ plural(soldProducts.items.length, 'товар', 'товара', 'товаров') }}</span>
+            </header>
+            <div class="overflow-x-auto">
+                <table class="ord-products-table">
+                    <thead>
+                        <tr>
+                            <th class="w-12">№</th>
+                            <th>Товар</th>
+                            <th class="text-right">Продаж</th>
+                            <th class="text-right">Количество</th>
+                            <th class="w-[34%]">Доля</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="(product, index) in soldProducts.items" :key="product.id">
+                            <td class="text-slate-500">{{ index + 1 }}</td>
+                            <td class="font-semibold">{{ product.name }}</td>
+                            <td class="text-right">{{ formatNumber(product.orders) }}</td>
+                            <td class="text-right"><b>{{ formatNumber(product.amount) }}</b> шт</td>
+                            <td>
+                                <div class="flex items-center gap-3">
+                                    <div class="ord-share" role="presentation"><span :style="{width: `${product.share}%`}" /></div>
+                                    <span class="w-14 text-right text-xs font-semibold text-slate-600 dark:text-slate-300">{{ formatNumber(product.share) }}%</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td />
+                            <td>Всего</td>
+                            <td />
+                            <td class="text-right">{{ formatNumber(soldProducts.total) }} шт</td>
+                            <td />
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
         </section>
 
         <Popover ref="productsPopover">
@@ -358,26 +398,45 @@ onRecordsChanged(loadRows)
 .dark .ord-status { background: color-mix(in srgb, var(--lp-accent) 12%, #172033); border-color: color-mix(in srgb, var(--lp-accent) 30%, #334155); }
 .dark .ord-status-count { color: #0f172a; }
 
-.ord-products {
+.ord-products-header {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: .5rem;
-    padding: .75rem 1rem;
-    border-top: 1px solid var(--lp-border);
-    background: var(--lp-heading);
-    font-size: .8rem;
+    gap: .75rem;
+    padding: .9rem 1.1rem;
+    border-bottom: 1px solid var(--lp-border);
 }
-.ord-products-title { display: inline-flex; align-items: center; gap: .4rem; margin-right: .25rem; font-weight: 650; color: var(--lp-muted); }
-.ord-product {
-    padding: .3rem .6rem;
-    border: 1px solid var(--lp-border);
-    border-radius: .5rem;
-    background: var(--lp-surface);
-    font-variant-numeric: tabular-nums;
+.ord-products-icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: .65rem;
+    background: #f1ebff;
+    color: #7c3aed;
+    font-size: 1.15rem;
+}
+.dark .ord-products-icon { background: rgb(139 92 246 / 18%); color: #c4b5fd; }
+
+.ord-products-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.ord-products-table th {
+    padding: .65rem 1.1rem;
+    border-bottom: 1px solid var(--lp-border);
+    background: var(--lp-heading);
+    color: #475569;
+    font-size: .75rem;
+    font-weight: 650;
+    text-align: left;
     white-space: nowrap;
 }
-.ord-product-total { border-color: transparent; background: var(--lp-group); color: var(--lp-group-text); font-weight: 700; }
+.ord-products-table th.text-right { text-align: right; }
+.dark .ord-products-table th { color: #cbd5e1; }
+.ord-products-table td { padding: .6rem 1.1rem; border-bottom: 1px solid var(--lp-border); white-space: nowrap; }
+.ord-products-table tbody tr:hover { background: var(--lp-hover); }
+.ord-products-table tfoot td { border-bottom: 0; background: var(--lp-group); color: var(--lp-group-text); font-weight: 750; }
+
+.ord-share { flex: 1; height: .5rem; overflow: hidden; border-radius: 999px; background: var(--lp-heading); }
+.ord-share > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8b5cf6, #6366f1); }
 
 @media (min-width: 1280px) {
     .ord-filters { grid-template-columns: minmax(0, 1.2fr) repeat(5, minmax(0, 1fr)) auto; }

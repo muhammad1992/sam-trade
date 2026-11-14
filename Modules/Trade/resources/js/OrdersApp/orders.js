@@ -36,20 +36,26 @@ export function totalsByCurrency(rows, field = 'total') {
 }
 
 /**
- * How many units of each good the sales contain, the best-selling first, and their sum.
+ * How many units of each good the sales contain and in how many sales, the best-selling first,
+ * with each good's share of all units.
  */
 export function productTotals(rows) {
     const byGood = new Map()
 
     for (const product of rows.flatMap(row => row.products)) {
-        const total = byGood.get(product.id) ?? {id: product.id, name: product.name, amount: 0}
+        const total = byGood.get(product.id) ?? {id: product.id, name: product.name, amount: 0, orders: 0}
         total.amount += Number(product.amount)
+        total.orders += 1
         byGood.set(product.id, total)
     }
 
     const items = [...byGood.values()].sort((a, b) => b.amount - a.amount || a.name.localeCompare(b.name, 'ru'))
+    const total = items.reduce((sum, item) => sum + item.amount, 0)
 
-    return {items, total: items.reduce((sum, item) => sum + item.amount, 0)}
+    return {
+        items: items.map(item => ({...item, share: total ? Math.round(item.amount / total * 1000) / 10 : 0})),
+        total,
+    }
 }
 
 export function productsSummary(row) {
