@@ -11,10 +11,10 @@ use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Database\Factories\GoodFactory;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\EditOrder;
-use Modules\Trade\Filament\Resources\OrderResource\Pages\ListOrders;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\ViewOrder;
 use Modules\Trade\Filament\Resources\OrderResource\RelationManagers\ItemsRelationManager;
 use Modules\Trade\Livewire\OrderBarcodeApp;
+use Modules\Trade\Livewire\OrdersApp;
 use Modules\Trade\Models\Good;
 use Modules\Trade\Models\GoodCategory;
 use Modules\Trade\Models\Order;
@@ -50,19 +50,21 @@ function categorySalesOrder(array $goods, Warehouse $warehouse): Order
     return $order->fresh();
 }
 
-it('shows distinct categories and filters a sale by any of its products', function () {
+it('supplies the distinct categories and products of each sale to the sales page filters', function () {
     $mixed = categorySalesOrder([$this->good, $this->otherGood, $this->good], $this->warehouse);
     $other = categorySalesOrder([$this->otherGood], $this->warehouse);
-    $uncategorized = categorySalesOrder([GoodFactory::new()->create(['category_id' => null])], $this->warehouse);
+    $uncategorizedGood = GoodFactory::new()->create(['category_id' => null]);
+    $uncategorized = categorySalesOrder([$uncategorizedGood], $this->warehouse);
 
-    Livewire::test(ListOrders::class)
-        ->assertTableColumnStateSet('categories', ['Meters', 'Parts'], record: $mixed)
-        ->assertTableColumnStateSet('categories', null, record: $uncategorized)
-        ->filterTable('category_id', $this->category->id)
-        ->assertCanSeeTableRecords([$mixed])
-        ->assertCanNotSeeTableRecords([$other, $uncategorized])
-        ->resetTableFilters()
-        ->assertCanSeeTableRecords([$mixed, $other, $uncategorized]);
+    $rows = collect(Livewire::test(OrdersApp::class)
+        ->call('loadRows', today()->startOfMonth()->toDateString(), today()->endOfMonth()->toDateString())
+        ->effects['returns'][0]['rows'])->keyBy('id');
+
+    expect($rows[$mixed->id]['category_ids'])->toBe([$this->category->id, $this->otherCategory->id])
+        ->and($rows[$mixed->id]['item_ids'])->toBe([$this->good->id, $this->otherGood->id])
+        ->and($rows[$other->id]['category_ids'])->toBe([$this->otherCategory->id])
+        ->and($rows[$uncategorized->id]['category_ids'])->toBe([])
+        ->and($rows[$uncategorized->id]['item_ids'])->toBe([$uncategorizedGood->id]);
 });
 
 it('shows and filters categories within the sale product table', function () {
@@ -152,33 +154,13 @@ it('restores and filters categories independently in existing sale rows', functi
         ->assertSet("data.items.{$second}.item_id", $this->otherGood->id);
 });
 
-it('limits sale product filter choices and keeps only selections from the new category', function () {
+it('supplies every product with its category to the sales page product filter', function () {
     $uncategorized = GoodFactory::new()->create(['category_id' => null]);
-    $component = Livewire::test(ListOrders::class);
-    $statePath = $component->instance()->getTableFiltersForm()->getStatePath();
-    $options = fn (): array => array_keys($component->instance()->getTableFiltersForm()
-        ->getComponentByStatePath('item_ids.item_ids')->getOptions());
-    $allIds = [$this->good->id, $this->otherGood->id, $uncategorized->id];
 
-    expect($options())->toEqualCanonicalizing($allIds);
+    $goods = collect(app(OrdersApp::class)->mingleData()['goods'])->keyBy('id');
 
-    $component
-        ->set("{$statePath}.item_ids.item_ids", [$this->good->id, $this->otherGood->id, $uncategorized->id])
-        ->set("{$statePath}.category_id.value", $this->category->id)
-        ->assertSet("{$statePath}.item_ids.item_ids", [$this->good->id]);
-    expect($options())->toBe([$this->good->id]);
-
-    $component
-        ->set("{$statePath}.category_id.value", null)
-        ->assertSet("{$statePath}.item_ids.item_ids", [$this->good->id]);
-    expect($options())->toEqualCanonicalizing($allIds);
-
-    $component
-        ->set("{$statePath}.category_id.value", $this->otherCategory->id)
-        ->assertSet("{$statePath}.item_ids.item_ids", []);
-    expect($options())->toBe([$this->otherGood->id]);
-
-    $emptyCategory = GoodCategory::factory()->create();
-    $component->set("{$statePath}.category_id.value", $emptyCategory->id);
-    expect($options())->toBe([]);
+    expect($goods->keys()->all())->toEqualCanonicalizing([$this->good->id, $this->otherGood->id, $uncategorized->id])
+        ->and($goods[$this->good->id]['category_id'])->toBe($this->category->id)
+        ->and($goods[$this->otherGood->id]['category_id'])->toBe($this->otherCategory->id)
+        ->and($goods[$uncategorized->id]['category_id'])->toBeNull();
 });

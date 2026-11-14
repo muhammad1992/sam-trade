@@ -38,6 +38,11 @@ class OrderBarcodeApp extends Component implements HasMingles
 
     public ?int $orderId = null;
 
+    /**
+     * Order whose customer, goods and prices prefill a new sale ("Копировать" in the sales list).
+     */
+    public ?int $copyFromOrderId = null;
+
     public function component(): string
     {
         return 'Modules/Trade/resources/js/OrderBarcodeApp/index.js';
@@ -48,6 +53,8 @@ class OrderBarcodeApp extends Component implements HasMingles
         $orderData = null;
         if ($this->orderId) {
             $orderData = $this->loadOrder($this->orderId);
+        } elseif ($this->copyFromOrderId) {
+            $orderData = $this->copyOrder($this->copyFromOrderId);
         }
 
         return [
@@ -76,6 +83,11 @@ class OrderBarcodeApp extends Component implements HasMingles
             'defaultDate' => now()->format('Y-m-d'),
             'orderId' => $this->orderId,
             'orderData' => $orderData,
+            'copiedFromOrderId' => $this->orderId ? null : ($orderData['copied_from'] ?? null),
+            'urls' => [
+                'index' => OrderResource::getUrl('index'),
+                'receipt' => $this->orderId ? route('orders.receipt', $this->orderId) : null,
+            ],
         ];
     }
 
@@ -526,6 +538,34 @@ class OrderBarcodeApp extends Component implements HasMingles
         $rate = (float) ($row['exchange_rate'] ?? 0);
 
         return $rate > 0 ? $rate : null;
+    }
+
+    /**
+     * A new sale prefilled from an existing one. Payments, change and device barcodes are not copied:
+     * the money belongs to the original sale and a device can be sold only once.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function copyOrder(int $orderId): ?array
+    {
+        $order = Order::query()->find($orderId);
+
+        if ($order === null || ! auth()->user()?->can('view', $order)) {
+            return null;
+        }
+
+        $orderData = $this->loadOrder($orderId);
+
+        return [
+            ...$orderData,
+            'id' => null,
+            'copied_from' => $order->id,
+            'date' => now()->format('Y-m-d'),
+            'status' => OrderStatusesEnum::NEW->value,
+            'items' => array_map(fn (array $item): array => [...$item, 'barcodes' => ''], $orderData['items']),
+            'payments' => [],
+            'changes' => [],
+        ];
     }
 
     private function loadOrder(int $orderId): ?array

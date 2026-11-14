@@ -5,13 +5,11 @@ namespace Modules\Trade\Filament\Resources\Payments;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
-use Filament\Tables\Table;
 use Modules\Trade\Filament\Resources\Payments\Pages\CreatePayment;
 use Modules\Trade\Filament\Resources\Payments\Pages\EditPayment;
 use Modules\Trade\Filament\Resources\Payments\Pages\ListPayments;
 use Modules\Trade\Filament\Resources\Payments\Pages\ViewPayment;
 use Modules\Trade\Filament\Resources\Payments\Schemas\PaymentForm;
-use Modules\Trade\Filament\Resources\Payments\Tables\PaymentsTable;
 use Modules\Trade\Models\OrderPayment;
 
 class PaymentResource extends Resource
@@ -35,11 +33,6 @@ class PaymentResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return PaymentForm::configure($schema);
-    }
-
-    public static function table(Table $table): Table
-    {
-        return PaymentsTable::configure($table);
     }
 
     public static function getRelations(): array

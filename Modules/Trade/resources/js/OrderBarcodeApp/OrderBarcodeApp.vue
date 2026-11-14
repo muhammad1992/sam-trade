@@ -1,7 +1,7 @@
 <script setup>
-import {categoryOptions, goodsForCategory, changeItemCategory} from '../../../../../resources/js/shared/goodCategories.js'
+import {categoryOptions} from '../../../../../resources/js/shared/goodCategories.js'
 import {categoryForCashbox, cashboxesForCategory, selectCashboxCategory} from '@/js/shared/cashboxCategories.js'
-import {ref, computed, onMounted, onUnmounted, watch} from 'vue'
+import {ref, computed, onMounted, onUnmounted, watch, nextTick} from 'vue'
 import {useToast} from 'primevue/usetoast'
 import Toast from 'primevue/toast'
 import DatePicker from 'primevue/datepicker'
@@ -9,13 +9,9 @@ import Select from 'primevue/select'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import InputGroup from 'primevue/inputgroup'
-import ButtonGroup from 'primevue/buttongroup'
 import InputGroupAddon from 'primevue/inputgroupaddon'
 import Button from 'primevue/button'
 import Textarea from 'primevue/textarea'
-import SelectButton from 'primevue/selectbutton'
-import Fieldset from 'primevue/fieldset'
-import Divider from 'primevue/divider'
 import Checkbox from 'primevue/checkbox'
 import ToggleSwitch from 'primevue/toggleswitch'
 import Dialog from 'primevue/dialog'
@@ -40,7 +36,11 @@ const currencies = props.mingleData.currencies || []
 const customers = ref(props.mingleData.customers || [])
 const cashboxes = props.mingleData.cashboxes || []
 const statuses = props.mingleData.statuses || {}
+const urls = props.mingleData.urls || {}
 const isEdit = !!props.mingleData.orderId
+const copiedFromOrderId = props.mingleData.copiedFromOrderId || null
+const pageTitle = isEdit ? `Продажа №${props.mingleData.orderId}` : copiedFromOrderId ? `Копия продажи №${copiedFromOrderId}` : 'Создать продажу'
+const pageSubtitle = isEdit ? 'Изменение заказа на продажу товаров' : 'Оформление нового заказа на продажу товаров'
 
 // Form state
 const form = ref({
@@ -62,6 +62,11 @@ function onDeliveryToggle(val) {
     if (val && !String(form.value.delivery_information || '').trim()) {
         form.value.delivery_information = DELIVERY_TEMPLATE
     }
+}
+
+function toggleDelivery() {
+    hasDelivery.value = !hasDelivery.value
+    onDeliveryToggle(hasDelivery.value)
 }
 
 // ===== Inline yaratish: mijoz va tovar (Filament createOptionForm bilan parity) =====
@@ -148,21 +153,29 @@ const items = ref([])
 const payments = ref([])
 const changes = ref([])
 const barcodeInput = ref('')
+const barcodeField = ref(null)
 const saving = ref(false)
 const exporting = ref(false)
 
 // Options
 const warehouseOptions = computed(() => warehouses.map(w => ({label: w.name, value: w.id})))
 const currencyOptions = computed(() => currencies.map(c => ({label: c.name, value: c.id})))
-const customerOptions = computed(() => [{label: '—', value: null}, ...customers.value.map(c => ({label: c.name, value: c.id}))])
-const cashboxCategories = [{label: 'Все', value: null}, ...categoryOptions(props.mingleData.cashboxCategories || [])]
+const customerOptions = computed(() => customers.value.map(c => ({label: c.name, value: c.id})))
+const cashboxCategories = categoryOptions(props.mingleData.cashboxCategories || [])
 const cashboxOptions = (categoryId) => cashboxesForCategory(cashboxes, categoryId)
 const categories = categoryOptions(props.mingleData.categories || [])
-const goodOptions = (item) => goodsForCategory(goods.value, item.category_id, item.item_id)
-const statusColors = {1: 'contrast', 2: 'warn', 3: 'success'}
-const statusOptions = computed(() => Object.entries(statuses).map(([value, label]) => ({
-    label, value: parseInt(value), color: statusColors[parseInt(value)] || 'secondary'
-})))
+// Tovar tanlash ro'yxati kategoriyalar bo'yicha guruhlangan; qidiruv barcha guruhlar bo'ylab ishlaydi
+const groupedGoodOptions = computed(() => {
+    const groups = [...categories, {value: null, label: 'Без категории'}].map(category => ({
+        label: category.label,
+        items: goods.value
+            .filter(good => (good.category_id ?? null) === category.value)
+            .map(good => ({label: good.name, value: good.id})),
+    }))
+
+    return groups.filter(group => group.items.length)
+})
+const statusOptions = computed(() => Object.entries(statuses).map(([value, label]) => ({label, value: parseInt(value)})))
 
 function findGood(itemId) {
     return goods.value.find(g => g.id === itemId)
@@ -171,6 +184,15 @@ function findGood(itemId) {
 // Eksport/modal uchun tovar nomi (edit rejimda item_name bo'lmasligi mumkin)
 function itemLabel(item) {
     return item.item_name || findGood(item.item_id)?.name || ''
+}
+
+function itemCategory(item) {
+    return findGood(item.item_id)?.category_name || ''
+}
+
+// Qator uchun штрих-код'lar ro'yxati
+function barcodeList(item) {
+    return String(item.barcodes || '').split(',').map(b => b.trim()).filter(Boolean)
 }
 
 // Tovar qatori uchun "коробка + штук" matni (units_per_package bo'lsa)
@@ -244,6 +266,8 @@ const totalAmount = computed(() => {
     }, 0)
 })
 
+const totalQuantity = computed(() => items.value.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0))
+
 const paidAmount = ref(0)
 const changesAmount = ref(0)
 
@@ -302,7 +326,7 @@ function onGlobalKeydown(e) {
 onMounted(() => {
     document.addEventListener('keydown', onGlobalKeydown)
 
-    // Edit mode — load existing data
+    // Edit (yoki nusxa) rejimi — mavjud ma'lumotlarni yuklash
     if (props.mingleData.orderData) {
         const od = props.mingleData.orderData
         form.value = {
@@ -324,6 +348,11 @@ onMounted(() => {
 })
 
 onUnmounted(() => document.removeEventListener('keydown', onGlobalKeydown))
+
+async function focusBarcodeInput() {
+    await nextTick()
+    barcodeField.value?.$el?.focus()
+}
 
 // Barcode scan from input
 function onBarcodeScan() {
@@ -462,6 +491,10 @@ async function onItemChange(item, event) {
     }
 }
 
+function addItem() {
+    items.value.push({item_id: null, category_id: null, item_name: '', amount: 1, price: 0, warehouse_id: form.value.warehouse_id, barcodes: ''})
+}
+
 function removeItem(index) { items.value.splice(index, 1) }
 
 // To'lov / sdacha qatoriga sanasidagi jadval kursini qo'yadi; kassir uni qo'lda o'zgartirishi mumkin
@@ -511,7 +544,15 @@ function formatDate(d) {
 }
 
 function formatNumber(n) {
-    return new Intl.NumberFormat('ru-RU').format(n || 0)
+    return new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2}).format(n || 0)
+}
+
+function positionsLabel(count) {
+    const mod10 = count % 10
+    const mod100 = count % 100
+    if (mod10 === 1 && mod100 !== 11) return `${count} позиция`
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} позиции`
+    return `${count} позиций`
 }
 
 async function save() {
@@ -583,255 +624,271 @@ async function save() {
 </script>
 
 <template>
-    <div v-bind="$attrs">
-        <!-- Row 1: Client, Date, Status -->
-        <div class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div class="flex flex-col gap-1">
-                <label class="text-sm font-medium">Клиент</label>
-                <div class="flex items-center gap-2">
-                    <div class="flex-1">
-                        <Select v-model="form.customer_id" :options="customerOptions" optionLabel="label" optionValue="value"
-                                placeholder="Выбрать вариант" filter fluid />
+    <div v-bind="$attrs" class="ob-page flex min-w-0 flex-col gap-4 text-slate-900 dark:text-slate-100">
+        <header class="flex items-center gap-3">
+            <span class="ob-tile size-12 text-2xl"><i class="pi pi-shopping-cart" aria-hidden="true" /></span>
+            <div class="min-w-0">
+                <h1 class="text-2xl font-bold tracking-tight">{{ pageTitle }}</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400">{{ pageSubtitle }}</p>
+            </div>
+        </header>
+
+        <div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+            <div class="flex min-w-0 flex-col gap-4">
+                <!-- Mijoz, sana, status, izoh, sklad, shtrix-kod, valyuta, ustupka -->
+                <section class="ob-card grid gap-x-5 gap-y-4 p-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                    <div class="ob-field">
+                        <label for="ob-customer"><i class="pi pi-user" aria-hidden="true" />Клиент</label>
+                        <div class="flex items-center gap-2">
+                            <Select v-model="form.customer_id" :options="customerOptions" optionLabel="label" optionValue="value" inputId="ob-customer"
+                                    placeholder="Выберите клиента" filter showClear class="min-w-0 flex-1" />
+                            <Button icon="pi pi-plus" severity="secondary" outlined @click="openCustomerDialog" aria-label="Создать клиента" v-tooltip.top="'Новый клиент'" />
+                        </div>
                     </div>
-                    <Button icon="pi pi-plus" severity="secondary" outlined @click="openCustomerDialog" aria-label="Создать клиента" />
-                </div>
-            </div>
-            <div class="flex flex-col gap-1">
-                <label class="text-sm font-medium">Дата <span class="text-red-500">*</span></label>
-                <DatePicker v-model="form.date" dateFormat="dd/mm/yy" showIcon fluid />
-            </div>
-            <div class="flex flex-col gap-1">
-                <label class="text-sm font-medium">Статус</label>
-                <div class="flex gap-1">
-                    <ButtonGroup>
-                        <Button v-for="s in statusOptions" :key="s.value" :label="s.label" size="small"
-                                :severity="form.status === s.value ? s.color : 'secondary'"
-                                :outlined="form.status !== s.value"
-                                @click="form.status = s.value" />
-                    </ButtonGroup>
-                </div>
-            </div>
-        </div>
-
-        <!-- Row 2: Note + Информация о доставке + Summary -->
-        <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div class="flex flex-col gap-1">
-                <label class="text-sm font-medium">Примечание</label>
-                <Textarea v-model="form.note" rows="4" fluid />
-            </div>
-            <div class="flex flex-col gap-2">
-                <div class="flex items-center gap-2">
-                    <Checkbox v-model="hasDelivery" :binary="true" inputId="hasDelivery" @update:modelValue="onDeliveryToggle" />
-                    <label for="hasDelivery" class="cursor-pointer text-sm font-medium">Информация о доставке</label>
-                </div>
-                <Textarea v-if="hasDelivery" v-model="form.delivery_information" rows="4" fluid
-                          style="font-size: 0.9rem; line-height: 1.3;" />
-            </div>
-            <div class="flex flex-col gap-1 rounded-lg bg-gray-50 p-3 text-sm dark:bg-gray-800">
-                <div class="flex justify-between"><span>Сумма:</span><strong>{{ formatNumber(totalAmount) }} {{ getCurrencyName(form.currency_id) }}</strong></div>
-                <div class="flex justify-between"><span>Оплачено:</span><strong>{{ formatNumber(paidAmount) }} {{ getCurrencyName(form.currency_id) }}</strong></div>
-                <div class="flex justify-between"><span>Сдача:</span><strong>{{ formatNumber(changesAmount) }} {{ getCurrencyName(form.currency_id) }}</strong></div>
-                <div class="flex justify-between"><span>Уступка:</span><strong>{{ formatNumber(form.discount) }} {{ getCurrencyName(form.currency_id) }}</strong></div>
-                <Divider />
-                <div class="flex justify-between text-base"><span>Долг:</span><strong :class="debtAmount > 0 ? 'text-red-500' : 'text-green-500'">{{ formatNumber(debtAmount) }} {{ getCurrencyName(form.currency_id) }}</strong></div>
-            </div>
-        </div>
-
-        <!-- Row 3: Warehouse, Barcode, Currency, Discount -->
-        <div class="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div class="flex flex-col gap-1">
-                    <label class="text-sm font-medium">С какого склада <span class="text-red-500">*</span></label>
-                    <Select v-model="form.warehouse_id" :options="warehouseOptions" optionLabel="label" optionValue="value" fluid />
-                </div>
-                <div class="flex flex-col gap-1">
-                    <label class="text-sm font-medium">Сканируйте штрих-код</label>
-                    <InputText v-model="barcodeInput" @keydown.enter.prevent="onBarcodeScan"
-                               placeholder="Штрих-код..." class="barcode-global-input" fluid />
-                </div>
-            </div>
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div class="flex flex-col gap-1">
-                    <label class="text-sm font-medium">Валюта продажи <span class="text-red-500">*</span></label>
-                    <Select v-model="form.currency_id" :options="currencyOptions" optionLabel="label" optionValue="value" fluid />
-                </div>
-                <div class="flex flex-col gap-1">
-                    <label class="text-sm font-medium">Сделана уступка</label>
-                    <InputGroup>
-                        <InputNumber v-model="form.discount" :minFractionDigits="0" :maxFractionDigits="2" fluid mode="decimal" locale="ru-RU" />
-                        <InputGroupAddon>{{ getCurrencyName(form.currency_id) }}</InputGroupAddon>
-                    </InputGroup>
-                </div>
-            </div>
-        </div>
-
-        <!-- Main content: Items + Payments/Changes -->
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <!-- Left: Items -->
-            <Fieldset legend="Товары">
-                <div v-for="(item, index) in items" :key="index" class="relative mb-4 rounded-lg border border-gray-200 p-4 pt-2 dark:border-gray-700">
-                    <div class="flex items-center justify-between gap-2 pb-2">
-                        <Select :inputId="`order-good-category-${index}`" :modelValue="item.category_id" :options="categories"
-                                optionLabel="label" optionValue="value" placeholder="Все категории" filter showClear
-                                size="small" class="w-48 min-w-0" aria-label="Категория товара"
-                                @update:modelValue="changeItemCategory(item, $event, goods)" />
-                        <Button icon="pi pi-trash" severity="danger" text rounded size="small" class="shrink-0"
-                                aria-label="Удалить товар" @click="removeItem(index)" />
+                    <div class="ob-field">
+                        <label for="ob-date"><i class="pi pi-calendar" aria-hidden="true" />Дата<span class="text-red-500">*</span></label>
+                        <DatePicker v-model="form.date" inputId="ob-date" dateFormat="dd.mm.yy" showIcon iconDisplay="input" fluid />
+                    </div>
+                    <div class="ob-field">
+                        <span class="ob-label"><i class="pi pi-tags" aria-hidden="true" />Статус</span>
+                        <div class="ob-segmented" role="group" aria-label="Статус заказа">
+                            <button v-for="s in statusOptions" :key="s.value" type="button" :aria-pressed="form.status === s.value" @click="form.status = s.value">
+                                {{ s.label }}
+                            </button>
+                        </div>
                     </div>
 
-                    <!-- Row 1: Товар + Количество + Цена -->
-                    <div style="margin-bottom: 16px !important" class="flex flex-col gap-3 sm:flex-row sm:flex-nowrap sm:items-start">
-                        <div class="flex min-w-0 flex-1 flex-col gap-1" style="flex: 3">
-                            <label class="text-sm font-medium">Товар <span class="text-red-500">*</span></label>
-                            <Select v-model="item.item_id" :options="goodOptions(item)" optionLabel="label" optionValue="value"
-                                    placeholder="Выбрать вариант" filter fluid @change="onItemChange(item, $event)" />
+                    <div class="ob-field md:col-span-2 xl:col-span-2">
+                        <label for="ob-note"><i class="pi pi-pencil" aria-hidden="true" />Примечание</label>
+                        <Textarea v-model="form.note" id="ob-note" rows="2" autoResize placeholder="Добавьте примечание к заказу..." fluid />
+                    </div>
+                    <div class="ob-field">
+                        <button type="button" class="ob-delivery-toggle" :aria-pressed="hasDelivery" @click="toggleDelivery">
+                            <i class="pi pi-truck" aria-hidden="true" />Информация о доставке
+                            <i :class="['pi text-xs', hasDelivery ? 'pi-chevron-up' : 'pi-chevron-down']" aria-hidden="true" />
+                        </button>
+                        <Textarea v-if="hasDelivery" v-model="form.delivery_information" rows="4" fluid aria-label="Информация о доставке"
+                                  style="font-size: 0.9rem; line-height: 1.3;" />
+                    </div>
+
+                    <div class="grid gap-4 sm:grid-cols-2 md:col-span-2 xl:col-span-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,0.8fr)_minmax(0,0.8fr)]">
+                        <div class="ob-field">
+                            <label for="ob-warehouse"><i class="pi pi-warehouse" aria-hidden="true" />С какого склада<span class="text-red-500">*</span></label>
+                            <Select v-model="form.warehouse_id" :options="warehouseOptions" optionLabel="label" optionValue="value" inputId="ob-warehouse" fluid />
                         </div>
-                        <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
-                            <label class="text-sm font-medium">Кол-во <span class="text-red-500">*</span></label>
-                            <InputNumber v-model="item.amount" :min="0.01" fluid locale="ru-RU" />
-                            <span v-if="boxBreakdown(item)"
-                                  class="inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300">
-                                <i class="pi pi-box" style="font-size: 10px"></i>{{ boxBreakdown(item) }}
-                            </span>
-                        </div>
-                        <div class="flex min-w-0 flex-col gap-1" style="flex: 2">
-                            <label class="text-sm font-medium">Цена <span class="text-red-500">*</span></label>
+                        <div class="ob-field">
+                            <label for="ob-barcode"><i class="pi pi-barcode" aria-hidden="true" />Сканируйте штрих-код</label>
                             <InputGroup>
-                                <InputNumber v-model="item.price" :minFractionDigits="0" :maxFractionDigits="2" fluid mode="decimal" locale="ru-RU" />
+                                <InputText ref="barcodeField" v-model="barcodeInput" id="ob-barcode" @keydown.enter.prevent="onBarcodeScan"
+                                           placeholder="Отсканируйте или введите штрих-код..." class="barcode-global-input" />
+                                <InputGroupAddon><i class="pi pi-qrcode" aria-hidden="true" /></InputGroupAddon>
+                            </InputGroup>
+                        </div>
+                        <div class="ob-field">
+                            <label for="ob-currency"><i class="pi pi-money-bill" aria-hidden="true" />Валюта продажи<span class="text-red-500">*</span></label>
+                            <Select v-model="form.currency_id" :options="currencyOptions" optionLabel="label" optionValue="value" inputId="ob-currency" fluid />
+                        </div>
+                        <div class="ob-field">
+                            <label for="ob-discount"><i class="pi pi-tag" aria-hidden="true" />Сделана уступка</label>
+                            <InputGroup>
+                                <InputNumber v-model="form.discount" inputId="ob-discount" :minFractionDigits="0" :maxFractionDigits="2" mode="decimal" locale="ru-RU" />
                                 <InputGroupAddon>{{ getCurrencyName(form.currency_id) }}</InputGroupAddon>
                             </InputGroup>
                         </div>
                     </div>
+                </section>
 
-                    <!-- Row 2: Склад + Штрих-коды -->
-                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div class="flex flex-col gap-1">
-                            <label class="text-sm font-medium">С какого склада <span class="text-red-500">*</span></label>
-                            <Select v-model="item.warehouse_id" :options="warehouseOptions" optionLabel="label" optionValue="value" fluid />
-                        </div>
-                        <div class="flex flex-col gap-1">
-                            <label class="text-sm font-medium">Штрих-коды</label>
-                            <div class="flex items-center gap-2" style="min-height: 38px">
-                                <span class="text-sm text-gray-700 dark:text-gray-300" :title="item.barcodes"
-                                      style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
-                                    {{ item.barcodes || '—' }}
-                                </span>
-                                <Button v-if="item.barcodes" icon="pi pi-pencil" severity="secondary" text rounded size="small"
-                                        @click="$refs['barcodeModal_' + index][0].open()" />
-                            </div>
-                            <BarcodeListModal :ref="'barcodeModal_' + index"
-                                              :barcodes="item.barcodes"
-                                              :item-name="itemLabel(item)"
-                                              :wire="wire"
-                                              @update:barcodes="val => { item.barcodes = val; item.amount = val ? val.split(',').filter(b => b.trim()).length : 0 }" />
+                <!-- Tovarlar -->
+                <section class="ob-card">
+                    <div class="flex flex-wrap items-center justify-between gap-3 px-4 pt-3">
+                        <h2 class="ob-section-title"><i class="pi pi-box" aria-hidden="true" />Товары</h2>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <Button v-if="barcodeRows.length" label="Экспорт штрих-кодов" icon="pi pi-file-excel" severity="success" text size="small"
+                                    :loading="exporting" @click="exportBarcodes" />
+                            <Button label="Сканировать" icon="pi pi-qrcode" severity="secondary" outlined size="small" @click="focusBarcodeInput" />
+                            <Button label="Добавить товар" icon="pi pi-plus" severity="secondary" outlined size="small" @click="addItem" />
                         </div>
                     </div>
+
+                    <div class="overflow-x-auto p-4">
+                        <table class="ob-table w-full min-w-[46rem]">
+                            <thead>
+                                <tr>
+                                    <th class="w-7">#</th>
+                                    <th>Товар</th>
+                                    <th class="w-36">Склад</th>
+                                    <th class="w-36">Штрих-код</th>
+                                    <th class="w-32 text-center">Кол-во</th>
+                                    <th class="w-28">Цена</th>
+                                    <th class="w-28 text-right">Сумма</th>
+                                    <th class="w-9"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="(item, index) in items" :key="index">
+                                    <td class="text-slate-500">{{ index + 1 }}</td>
+                                    <td>
+                                        <div class="flex min-w-0 items-center gap-3">
+                                            <span class="ob-item-tile"><i class="pi pi-box" aria-hidden="true" /></span>
+                                            <Select v-model="item.item_id" :options="groupedGoodOptions" optionLabel="label" optionValue="value"
+                                                    optionGroupLabel="label" optionGroupChildren="items" :inputId="`ob-item-${index}`"
+                                                    placeholder="Выберите товар" filter :invalid="!item.item_id" class="ob-item-select min-w-0 flex-1"
+                                                    :aria-label="`Товар, строка ${index + 1}`" @change="onItemChange(item, $event)">
+                                                <template #value="{value, placeholder}">
+                                                    <span v-if="value" class="flex min-w-0 flex-col leading-tight">
+                                                        <span class="truncate font-semibold">{{ itemLabel(item) }}</span>
+                                                        <span v-if="itemCategory(item)" class="truncate text-xs text-slate-500 dark:text-slate-400">{{ itemCategory(item) }}</span>
+                                                    </span>
+                                                    <span v-else class="text-slate-400">{{ placeholder }}</span>
+                                                </template>
+                                            </Select>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <Select v-model="item.warehouse_id" :options="warehouseOptions" optionLabel="label" optionValue="value" size="small" fluid
+                                                :aria-label="`Склад, строка ${index + 1}`" />
+                                    </td>
+                                    <td>
+                                        <div class="flex items-center gap-1">
+                                            <span class="min-w-0 truncate text-sm" :title="item.barcodes || undefined">
+                                                {{ barcodeList(item)[0] || '—' }}
+                                            </span>
+                                            <span v-if="barcodeList(item).length > 1" class="ob-count">+{{ barcodeList(item).length - 1 }}</span>
+                                            <Button v-if="item.barcodes" icon="pi pi-pencil" severity="secondary" text rounded size="small"
+                                                    :aria-label="`Штрих-коды, строка ${index + 1}`" @click="$refs['barcodeModal_' + index][0].open()" />
+                                        </div>
+                                        <BarcodeListModal :ref="'barcodeModal_' + index"
+                                                          :barcodes="item.barcodes"
+                                                          :item-name="itemLabel(item)"
+                                                          :wire="wire"
+                                                          @update:barcodes="val => { item.barcodes = val; item.amount = val ? val.split(',').filter(b => b.trim()).length : 0 }" />
+                                    </td>
+                                    <td>
+                                        <InputNumber v-model="item.amount" :min="0.01" :maxFractionDigits="2" locale="ru-RU" showButtons buttonLayout="horizontal"
+                                                     incrementIcon="pi pi-plus" decrementIcon="pi pi-minus" inputClass="text-center" size="small" fluid
+                                                     :aria-label="`Количество, строка ${index + 1}`" />
+                                        <span v-if="boxBreakdown(item)" class="ob-count mt-1 inline-flex items-center gap-1">
+                                            <i class="pi pi-box" style="font-size: 10px" aria-hidden="true" />{{ boxBreakdown(item) }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <InputNumber v-model="item.price" :minFractionDigits="0" :maxFractionDigits="2" mode="decimal" locale="ru-RU" size="small" fluid
+                                                     :aria-label="`Цена, строка ${index + 1}`" />
+                                    </td>
+                                    <td class="whitespace-nowrap text-right font-bold tabular-nums">
+                                        {{ formatNumber((parseFloat(item.amount) || 0) * (parseFloat(item.price) || 0)) }}
+                                    </td>
+                                    <td>
+                                        <Button icon="pi pi-trash" severity="danger" text rounded size="small" :aria-label="`Удалить товар, строка ${index + 1}`" @click="removeItem(index)" />
+                                    </td>
+                                </tr>
+                                <tr v-if="items.length === 0">
+                                    <td colspan="8" class="py-8 text-center text-slate-400">Отсканируйте штрих-код или добавьте товар вручную</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="flex flex-wrap justify-center gap-2 px-4 pb-4">
+                        <Button label="Добавить товар" icon="pi pi-plus" outlined @click="addItem" />
+                        <Button v-if="props.mingleData.canCreateGood" label="Создать товар" icon="pi pi-box" severity="secondary" outlined @click="openGoodDialog" />
+                    </div>
+                </section>
+
+                <!-- To'lovlar va sdacha -->
+                <div class="grid gap-4 2xl:grid-cols-2">
+                    <section v-for="section in [{key: 'payments', title: 'Платежи', icon: 'pi-database', rows: payments, add: addPayment, remove: removePayment, addLabel: 'Добавить платеж', empty: 'Платежи не добавлены'}, {key: 'changes', title: 'Сдача', icon: 'pi-sync', rows: changes, add: addChange, remove: removeChange, addLabel: 'Добавить сдачу', empty: 'Сдача не добавлена'}]"
+                             :key="section.key" class="ob-card">
+                        <div class="flex flex-wrap items-center justify-between gap-3 px-4 pt-3">
+                            <h2 class="ob-section-title"><i :class="['pi', section.icon]" aria-hidden="true" />{{ section.title }}</h2>
+                            <Button :label="section.addLabel" icon="pi pi-plus" severity="secondary" outlined size="small" @click="section.add" />
+                        </div>
+                        <div class="overflow-x-auto p-4">
+                            <table v-if="section.rows.length" class="ob-table w-full min-w-[34rem]">
+                                <thead>
+                                    <tr>
+                                        <th class="w-8">#</th>
+                                        <th>Касса</th>
+                                        <th class="w-32">Сумма</th>
+                                        <th class="w-24">Валюта</th>
+                                        <th class="w-36">Способ</th>
+                                        <th class="w-10"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template v-for="(row, rowIndex) in section.rows" :key="rowIndex">
+                                        <tr class="ob-money-row">
+                                            <td class="text-slate-500">{{ rowIndex + 1 }}</td>
+                                            <td>
+                                                <Select v-model="row.cashbox_id" :options="cashboxOptions(row.cashbox_category_id)" optionLabel="label" optionValue="value"
+                                                        placeholder="Выберите кассу" size="small" fluid :aria-label="`${section.title}: касса, строка ${rowIndex + 1}`" />
+                                            </td>
+                                            <td>
+                                                <InputNumber v-model="row.amount" :minFractionDigits="0" :maxFractionDigits="2" mode="decimal" locale="ru-RU" size="small" fluid
+                                                             :aria-label="`${section.title}: сумма, строка ${rowIndex + 1}`" />
+                                            </td>
+                                            <td>
+                                                <Select v-model="row.currency_id" :options="currencyOptions" optionLabel="label" optionValue="value" size="small" fluid
+                                                        :aria-label="`${section.title}: валюта, строка ${rowIndex + 1}`" />
+                                            </td>
+                                            <td>
+                                                <Select :modelValue="row.cashbox_category_id" :options="cashboxCategories" optionLabel="label" optionValue="value"
+                                                        placeholder="Все" showClear size="small" fluid :aria-label="`${section.title}: способ, строка ${rowIndex + 1}`"
+                                                        @update:modelValue="value => selectCashboxCategory(row, value ?? null, cashboxes)" />
+                                            </td>
+                                            <td>
+                                                <Button icon="pi pi-trash" severity="danger" text rounded size="small" :aria-label="`${section.title}: удалить строку ${rowIndex + 1}`" @click="section.remove(rowIndex)" />
+                                            </td>
+                                        </tr>
+                                        <tr class="ob-money-details">
+                                            <td></td>
+                                            <td colspan="5">
+                                                <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
+                                                    <label class="inline-flex items-center gap-2">Дата
+                                                        <DatePicker v-model="row.date" dateFormat="dd.mm.yy" size="small" class="w-32" @update:modelValue="fillDefaultRate(row)" />
+                                                    </label>
+                                                    <label v-if="isCrossCurrency(row)" class="inline-flex items-center gap-2">Курс
+                                                        <InputNumber v-model="row.exchange_rate" :minFractionDigits="0" :maxFractionDigits="4" :min="0" mode="decimal" locale="ru-RU" size="small" class="w-32" />
+                                                    </label>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                            <p v-else class="flex items-center justify-center gap-2 py-6 text-sm text-slate-500 dark:text-slate-400">
+                                <i class="pi pi-info-circle" aria-hidden="true" />{{ section.empty }}
+                            </p>
+                        </div>
+                    </section>
                 </div>
-
-                <div v-if="items.length === 0" class="rounded-lg border border-dashed border-gray-300 p-6 text-center text-gray-400 dark:border-gray-600">
-                    Отсканируйте штрих-код или добавьте товар вручную
-                </div>
-
-                <div class="mt-2 flex justify-center gap-2">
-                    <Button label="Добавить товар" icon="pi pi-plus" severity="secondary" outlined
-                            @click="items.push({item_id: null, category_id: null, item_name: '', amount: 1, price: 0, warehouse_id: form.warehouse_id, barcodes: ''})" />
-                    <Button v-if="props.mingleData.canCreateGood" label="Создать товар" icon="pi pi-box" severity="secondary" outlined @click="openGoodDialog" />
-                </div>
-            </Fieldset>
-
-            <!-- Right: Payments + Changes -->
-            <div class="flex flex-col gap-4">
-                <Fieldset legend="Платежи">
-                    <div v-for="(payment, pi) in payments" :key="pi" class="mb-3 flex flex-col gap-3 rounded-lg border border-gray-200 p-3 pt-2 dark:border-gray-700">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="flex min-w-0 flex-wrap gap-1" role="group" aria-label="Категория кассы платежа">
-                                <Button v-for="category in cashboxCategories" :key="category.value ?? 'all'"
-                                        :label="category.label" size="small" rounded class="px-2! py-1! text-xs!"
-                                        :severity="payment.cashbox_category_id === category.value ? 'primary' : 'secondary'"
-                                        :outlined="payment.cashbox_category_id !== category.value"
-                                        :aria-pressed="payment.cashbox_category_id === category.value"
-                                        @click="selectCashboxCategory(payment, category.value, cashboxes)" />
-                            </div>
-                            <Button icon="pi pi-trash" severity="danger" text rounded size="small" class="shrink-0"
-                                    aria-label="Удалить платеж" @click="removePayment(pi)" />
-                        </div>
-                        <div class="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
-                            <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
-                                <label class="text-sm font-medium">Дата <span class="text-red-500">*</span></label>
-                                <DatePicker v-model="payment.date" dateFormat="dd/mm/yy" showIcon fluid @update:modelValue="fillDefaultRate(payment)" />
-                            </div>
-                            <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
-                                <label class="text-sm font-medium">Сумма <span class="text-red-500">*</span></label>
-                                <InputNumber v-model="payment.amount" :minFractionDigits="0" :maxFractionDigits="2" fluid mode="decimal" locale="ru-RU" />
-                            </div>
-                            <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
-                                <label class="text-sm font-medium">Валюта <span class="text-red-500">*</span></label>
-                                <Select v-model="payment.currency_id" :options="currencyOptions" optionLabel="label" optionValue="value" fluid />
-                            </div>
-                            <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
-                                <label class="text-sm font-medium">Касса <span class="text-red-500">*</span></label>
-                                <Select v-model="payment.cashbox_id" :options="cashboxOptions(payment.cashbox_category_id)" optionLabel="label" optionValue="value" placeholder="Выберите кассу" fluid />
-                            </div>
-                            <div v-if="isCrossCurrency(payment)" class="flex min-w-0 flex-col gap-1" style="flex: 1">
-                                <label class="text-sm font-medium">Курс</label>
-                                <InputNumber v-model="payment.exchange_rate" :minFractionDigits="0" :maxFractionDigits="4" :min="0" fluid mode="decimal" locale="ru-RU" />
-                            </div>
-                        </div>
-                    </div>
-                    <div class="text-center">
-                        <Button label="Добавить платеж" icon="pi pi-plus" severity="secondary" outlined @click="addPayment" />
-                    </div>
-                </Fieldset>
-
-                <Fieldset legend="Сдача">
-                    <div v-for="(change, ci) in changes" :key="ci" class="mb-3 flex flex-col gap-3 rounded-lg border border-gray-200 p-3 pt-2 dark:border-gray-700">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="flex min-w-0 flex-wrap gap-1" role="group" aria-label="Категория кассы сдачи">
-                                <Button v-for="category in cashboxCategories" :key="category.value ?? 'all'"
-                                        :label="category.label" size="small" rounded class="px-2! py-1! text-xs!"
-                                        :severity="change.cashbox_category_id === category.value ? 'primary' : 'secondary'"
-                                        :outlined="change.cashbox_category_id !== category.value"
-                                        :aria-pressed="change.cashbox_category_id === category.value"
-                                        @click="selectCashboxCategory(change, category.value, cashboxes)" />
-                            </div>
-                            <Button icon="pi pi-trash" severity="danger" text rounded size="small" class="shrink-0"
-                                    aria-label="Удалить сдачу" @click="removeChange(ci)" />
-                        </div>
-                        <div class="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
-                            <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
-                                <label class="text-sm font-medium">Дата <span class="text-red-500">*</span></label>
-                                <DatePicker v-model="change.date" dateFormat="dd/mm/yy" showIcon fluid @update:modelValue="fillDefaultRate(change)" />
-                            </div>
-                            <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
-                                <label class="text-sm font-medium">Сумма <span class="text-red-500">*</span></label>
-                                <InputNumber v-model="change.amount" :minFractionDigits="0" :maxFractionDigits="2" fluid mode="decimal" locale="ru-RU" />
-                            </div>
-                            <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
-                                <label class="text-sm font-medium">Валюта <span class="text-red-500">*</span></label>
-                                <Select v-model="change.currency_id" :options="currencyOptions" optionLabel="label" optionValue="value" fluid />
-                            </div>
-                            <div class="flex min-w-0 flex-col gap-1" style="flex: 1">
-                                <label class="text-sm font-medium">Касса <span class="text-red-500">*</span></label>
-                                <Select v-model="change.cashbox_id" :options="cashboxOptions(change.cashbox_category_id)" optionLabel="label" optionValue="value" placeholder="Выберите кассу" fluid />
-                            </div>
-                            <div v-if="isCrossCurrency(change)" class="flex min-w-0 flex-col gap-1" style="flex: 1">
-                                <label class="text-sm font-medium">Курс</label>
-                                <InputNumber v-model="change.exchange_rate" :minFractionDigits="0" :maxFractionDigits="4" :min="0" fluid mode="decimal" locale="ru-RU" />
-                            </div>
-                        </div>
-                    </div>
-                    <div class="text-center">
-                        <Button label="Добавить сдачу" icon="pi pi-plus" severity="secondary" outlined @click="addChange" />
-                    </div>
-                </Fieldset>
             </div>
-        </div>
 
-        <!-- Footer -->
-        <div class="mt-6 flex flex-wrap items-center gap-2">
-            <Button :label="isEdit ? 'Сохранить' : 'Создать'" icon="pi pi-check" :loading="saving" @click="save" />
-            <Button label="Экспорт штрих-кодов" icon="pi pi-file-excel" severity="success" outlined
-                    :loading="exporting" :disabled="barcodeRows.length === 0" @click="exportBarcodes" />
+            <!-- Itoglar -->
+            <aside class="flex flex-col gap-4 xl:sticky xl:top-20">
+                <section class="ob-card p-4">
+                    <h2 class="mb-3 flex items-center gap-2 text-base font-bold"><i class="pi pi-file text-blue-600 dark:text-blue-400" aria-hidden="true" />Итоги заказа</h2>
+                    <dl class="ob-summary">
+                        <div><dt><i class="pi pi-shopping-cart" aria-hidden="true" />Товаров</dt><dd>{{ positionsLabel(items.length) }}</dd></div>
+                        <div><dt><i class="pi pi-box" aria-hidden="true" />Количество</dt><dd>{{ formatNumber(totalQuantity) }} шт</dd></div>
+                        <div><dt><span class="ob-sigma" aria-hidden="true">Σ</span>Сумма</dt><dd>{{ formatNumber(totalAmount) }} {{ getCurrencyName(form.currency_id) }}</dd></div>
+                        <div><dt><i class="pi pi-wallet" aria-hidden="true" />Оплачено</dt><dd>{{ formatNumber(paidAmount) }} {{ getCurrencyName(form.currency_id) }}</dd></div>
+                        <div v-if="changesAmount"><dt><i class="pi pi-sync" aria-hidden="true" />Сдача</dt><dd>{{ formatNumber(changesAmount) }} {{ getCurrencyName(form.currency_id) }}</dd></div>
+                        <div><dt><i class="pi pi-percentage" aria-hidden="true" />Скидка (уступка)</dt><dd>{{ formatNumber(form.discount) }} {{ getCurrencyName(form.currency_id) }}</dd></div>
+                    </dl>
+                    <div class="ob-debt" :class="debtAmount > 0 ? 'ob-debt-open' : 'ob-debt-closed'">
+                        <span class="inline-flex items-center gap-2"><i class="pi pi-calculator" aria-hidden="true" />Долг</span>
+                        <b>{{ formatNumber(debtAmount) }} {{ getCurrencyName(form.currency_id) }}</b>
+                    </div>
+                </section>
+
+                <section class="ob-card flex flex-col gap-2 p-4">
+                    <Button :label="isEdit ? 'Сохранить изменения' : 'Сохранить продажу'" icon="pi pi-check" :loading="saving" fluid @click="save" />
+                    <Button v-if="urls.receipt" as="a" :href="urls.receipt" target="_blank" label="Печать" icon="pi pi-print" severity="secondary" outlined fluid />
+                    <Button v-else label="Печать" icon="pi pi-print" severity="secondary" outlined fluid disabled v-tooltip.top="'Доступно после сохранения'" />
+                    <Button v-if="urls.index" as="a" :href="urls.index" label="Отмена" icon="pi pi-times" severity="secondary" outlined fluid />
+                </section>
+            </aside>
         </div>
 
         <!-- Inline: Новый клиент -->
@@ -929,3 +986,69 @@ async function save() {
         <Toast />
     </div>
 </template>
+
+<style scoped>
+.ob-page { --ob-border: #e5ecf6; --ob-heading: #f3f6fc; --ob-surface: #ffffff; --ob-muted: #64748b; }
+
+.ob-card {
+    border: 1px solid var(--ob-border);
+    border-radius: .85rem;
+    background: var(--ob-surface);
+    box-shadow: 0 2px 5px #16356c08;
+}
+
+.ob-tile {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: .75rem;
+    color: #2563eb;
+    background: #eaf2ff;
+}
+
+.ob-field { display: flex; min-width: 0; flex-direction: column; gap: .45rem; }
+.ob-field > label, .ob-label { display: inline-flex; align-items: center; gap: .45rem; font-size: .85rem; font-weight: 600; }
+.ob-field > label .pi, .ob-label .pi { color: #2563eb; }
+
+.ob-segmented { display: inline-flex; width: fit-content; overflow: hidden; border: 1px solid var(--ob-border); border-radius: .55rem; }
+.ob-segmented button { padding: .5rem .85rem; font-size: .85rem; font-weight: 600; color: var(--ob-muted); background: var(--ob-surface); cursor: pointer; }
+.ob-segmented button + button { border-left: 1px solid var(--ob-border); }
+.ob-segmented button[aria-pressed="true"] { color: #ffffff; background: #2563eb; }
+.ob-segmented button:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
+
+.ob-delivery-toggle { display: inline-flex; align-items: center; gap: .55rem; width: fit-content; padding-top: 1.7rem; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.ob-delivery-toggle .pi-truck { color: #2563eb; font-size: 1.1rem; }
+.ob-delivery-toggle[aria-pressed="true"] { padding-top: 0; }
+
+.ob-section-title { display: inline-flex; align-items: center; gap: .55rem; padding-bottom: .5rem; border-bottom: 2px solid #2563eb; font-size: 1.05rem; font-weight: 700; }
+.ob-section-title .pi { color: #2563eb; }
+
+.ob-table { border-collapse: collapse; font-size: .85rem; }
+.ob-table th { padding: .6rem .5rem; background: var(--ob-heading); font-weight: 600; text-align: left; white-space: nowrap; }
+.ob-table th.text-right { text-align: right; }
+.ob-table th.text-center { text-align: center; }
+.ob-table td { padding: .5rem; border-top: 1px solid var(--ob-border); vertical-align: middle; }
+.ob-table .ob-money-details td { padding-top: 0; border-top: 0; }
+
+.ob-item-tile { display: inline-grid; flex-shrink: 0; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: .55rem; color: var(--ob-muted); background: var(--ob-heading); }
+.ob-item-select :deep(.p-select-label) { padding-top: .35rem; padding-bottom: .35rem; }
+.ob-count { width: fit-content; padding: .05rem .4rem; border-radius: .4rem; font-size: .72rem; font-weight: 600; color: var(--ob-muted); background: var(--ob-heading); white-space: nowrap; }
+
+.ob-summary { display: flex; flex-direction: column; }
+.ob-summary > div { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid var(--ob-border); font-size: .9rem; }
+.ob-summary dt { display: inline-flex; align-items: center; gap: .6rem; color: var(--ob-muted); }
+.ob-summary dt .pi, .ob-sigma { width: 1rem; color: #64748b; text-align: center; font-weight: 700; }
+.ob-summary dd { font-weight: 700; text-align: right; white-space: nowrap; }
+
+.ob-debt { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .9rem; padding: .8rem 1rem; border-radius: .6rem; font-size: .95rem; }
+.ob-debt b { font-size: 1.05rem; white-space: nowrap; }
+.ob-debt-open { color: #b91c1c; background: #fdecee; }
+.ob-debt-closed { color: #15803d; background: #e3f8eb; }
+
+/* `.dark` sits on <html>, so a plain ancestor selector keeps the scoped attribute on the element itself. */
+.dark .ob-page { --ob-border: #334155; --ob-heading: #202d42; --ob-surface: #182235; --ob-muted: #94a3b8; }
+.dark .ob-tile { color: #93c5fd; background: rgb(59 130 246 / 18%); }
+.dark .ob-debt-open { color: #fca5a5; background: rgb(239 68 68 / 15%); }
+.dark .ob-debt-closed { color: #86efac; background: rgb(34 197 94 / 15%); }
+</style>
