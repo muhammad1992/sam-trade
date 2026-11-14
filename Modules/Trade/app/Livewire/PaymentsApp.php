@@ -10,16 +10,19 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\CashboxCategory;
+use Modules\Cash\Services\CurrencyRateService;
 use Modules\Inventory\Export\InventoryTableExport;
 use Modules\Inventory\Livewire\Concerns\ProvidesInventoryFilters;
 use Modules\Trade\Filament\Resources\CustomerResource\CustomerResource;
 use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 use Modules\Trade\Filament\Resources\Payments\PaymentResource;
 use Modules\Trade\Models\Customer;
+use Modules\Trade\Models\Order;
 use Modules\Trade\Models\OrderPayment;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -49,10 +52,8 @@ class PaymentsApp extends Component implements HasMingles
             'cashboxes' => Cashbox::query()->orderBy('sort_order')->orderBy('name')->get(['id', 'name', 'category_id'])->toArray(),
             'cashbox_categories' => CashboxCategory::query()->orderBy('id')->get(['id', 'name'])->toArray(),
             'today' => today()->toDateString(),
-            'urls' => [
-                'create' => PaymentResource::canCreate() ? PaymentResource::getUrl('create') : null,
-            ],
             'can' => [
+                'create' => PaymentResource::canCreate(),
                 'delete_any' => auth()->user()->can('Delete:OrderPayment'),
             ],
         ];
@@ -75,6 +76,91 @@ class PaymentsApp extends Component implements HasMingles
                 ->whereBetween('date', [Carbon::parse($from)->subDays($days)->toDateString(), Carbon::parse($from)->subDay()->toDateString()])
                 ->count(),
         ];
+    }
+
+    /**
+     * Orders of the customer that a new payment can be linked to, newest first, with their open debt.
+     *
+     * @return list<array{id: int, label: string, debt: float, currency_id: int, currency: ?string}>
+     */
+    public function customerOrders(int $customerId): array
+    {
+        Gate::authorize('create', OrderPayment::class);
+
+        return Order::query()
+            ->where('customer_id', $customerId)
+            ->with('currency:id,name')
+            ->orderByDesc('date')
+            ->orderByDesc('id')
+            ->get(['id', 'date', 'remaining_amount', 'currency_id'])
+            ->map(fn (Order $order): array => [
+                'id' => $order->id,
+                'label' => 'Заказ #'.$order->id.' ('.$order->date->format('d.m.Y').')',
+                'debt' => (float) $order->remaining_amount,
+                'currency_id' => $order->currency_id,
+                'currency' => $order->currency?->name,
+            ])
+            ->all();
+    }
+
+    public function usdRate(string $date): ?float
+    {
+        Gate::authorize('create', OrderPayment::class);
+
+        return app(CurrencyRateService::class)->usdRate($date);
+    }
+
+    /**
+     * Creates a payment from the dialog; the payment observers allocate it and update the ledger and cashbox.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{success: bool, message: string, errors?: array<string, list<string>>}
+     */
+    public function createPayment(array $data): array
+    {
+        $this->authorize('create', OrderPayment::class);
+
+        $validator = Validator::make($data, [
+            'customer_id' => ['required', 'integer', 'exists:customers,id'],
+            'order_id' => ['nullable', 'integer', Rule::exists('orders', 'id')->where('customer_id', $data['customer_id'] ?? null)->whereNull('deleted_at')],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'amount' => ['required', 'numeric', 'gt:0', 'max:999999999999'],
+            'currency_id' => ['required', 'integer', 'exists:currencies,id'],
+            'cashbox_id' => ['required', 'integer', 'exists:cashboxes,id'],
+            'exchange_rate' => ['nullable', 'numeric', 'gt:0'],
+            'note' => ['nullable', 'string', 'max:2000'],
+        ], [
+            'customer_id.required' => 'Выберите клиента.',
+            'customer_id.exists' => 'Клиент не найден.',
+            'order_id.exists' => 'Заказ не найден у выбранного клиента.',
+            'date.required' => 'Укажите дату платежа.',
+            'date.date_format' => 'Укажите корректную дату платежа.',
+            'amount.required' => 'Укажите сумму платежа.',
+            'amount.numeric' => 'Сумма должна быть числом.',
+            'amount.gt' => 'Сумма должна быть больше нуля.',
+            'amount.max' => 'Сумма слишком большая.',
+            'currency_id.required' => 'Выберите валюту.',
+            'currency_id.exists' => 'Валюта не найдена.',
+            'cashbox_id.required' => 'Выберите кассу.',
+            'cashbox_id.exists' => 'Касса не найдена.',
+            'exchange_rate.gt' => 'Курс должен быть больше нуля.',
+            'note.max' => 'Описание не должно быть длиннее 2000 символов.',
+        ]);
+
+        if ($validator->fails()) {
+            return [
+                'success' => false,
+                'message' => $validator->errors()->first(),
+                'errors' => $validator->errors()->toArray(),
+            ];
+        }
+
+        $attributes = $validator->validated();
+        $attributes['note'] = filled($attributes['note'] ?? null) ? trim($attributes['note']) : null;
+
+        $payment = OrderPayment::query()->create($attributes);
+
+        return ['success' => true, 'message' => 'Платеж №'.$payment->id.' создан'];
     }
 
     /**

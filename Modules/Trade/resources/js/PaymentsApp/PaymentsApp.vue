@@ -14,13 +14,14 @@ import TableFooter from '../../../../Inventory/resources/js/shared/TableFooter.v
 import {mountPageAction, onRecordsChanged, usePagination} from '../../../../Inventory/resources/js/shared/composables.js'
 import {formatDate, formatMoneyTotals, formatNumber, monthRange, percentChange, toDateKey} from '../../../../Inventory/resources/js/shared/format.js'
 import {printableTableHtml, printHtml} from '../shared/printTable.js'
+import PaymentFormDialog from './PaymentFormDialog.vue'
 import {amountsByCurrency, averageBaseAmount, CASHBOX_CATEGORY_ICONS, filterPayments, orderOptions, PAYMENT_TABS, paymentTabCounts} from './payments.js'
 
 const props = defineProps({wire: Object, mingleData: {type: Object, default: () => ({})}})
 const toast = useToast()
 const {
     customers = [], cashboxes = [], cashbox_categories: cashboxCategories = [], currencies = [],
-    base_currency_id: baseCurrencyId = 1, urls = {}, can = {},
+    base_currency_id: baseCurrencyId = 1, can = {},
 } = props.mingleData
 const today = props.mingleData.today ?? toDateKey(new Date())
 const usdCurrencyId = currencies.find(currency => currency.id !== baseCurrencyId)?.id ?? null
@@ -36,6 +37,7 @@ const tab = ref('all')
 const dateOrder = ref(-1)
 const selection = ref([])
 const exporting = ref(false)
+const formVisible = ref(false)
 const filters = reactive({customer_id: null, order_id: null, cashbox_id: null, currency_id: null})
 
 const tabCounts = computed(() => paymentTabCounts(rows.value, filters))
@@ -92,6 +94,12 @@ async function loadRows() {
     }
 }
 
+function onPaymentSaved(message) {
+    toast.add({severity: 'success', summary: message, life: 3000})
+
+    return loadRows()
+}
+
 function resetFilters() {
     Object.assign(filters, {customer_id: null, order_id: null, cashbox_id: null, currency_id: null})
     tab.value = 'all'
@@ -139,7 +147,7 @@ onRecordsChanged(loadRows)
             <template #actions>
                 <Button label="Экспорт" icon="pi pi-download" severity="secondary" :loading="exporting" :disabled="!filteredRows.length" @click="exportRows(filteredRows.map(row => row.id))" />
                 <Button label="Печать" icon="pi pi-print" severity="secondary" :disabled="!filteredRows.length" @click="printRows" />
-                <Button v-if="urls.create" as="a" :href="urls.create" label="Создать платеж" icon="pi pi-plus" />
+                <Button v-if="can.create" label="Создать платеж" icon="pi pi-plus" @click="formVisible = true" />
             </template>
         </InventoryHeader>
 
@@ -263,6 +271,9 @@ onRecordsChanged(loadRows)
                 </template>
             </TableFooter>
         </section>
+
+        <PaymentFormDialog v-if="can.create" v-model:visible="formVisible" :customers="customers" :cashboxes="cashboxes" :cashbox-categories="cashboxCategories"
+                           :currencies="currencies" :base-currency-id="baseCurrencyId" :today="today" :wire="wire" @saved="onPaymentSaved" />
     </div>
 </template>
 
