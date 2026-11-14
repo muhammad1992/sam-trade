@@ -156,7 +156,11 @@ class OrdersApp extends Component implements HasMingles
                     'quantity' => (float) $order->items->sum('amount'),
                     'products' => $order->items
                         ->groupBy('item_id')
-                        ->map(fn (Collection $items): array => ['name' => $items->first()->item?->name ?? '—', 'amount' => (float) $items->sum('amount')])
+                        ->map(fn (Collection $items, int $itemId): array => [
+                            'id' => $itemId,
+                            'name' => $items->first()->item?->name ?? '—',
+                            'amount' => (float) $items->sum('amount'),
+                        ])
                         ->values()
                         ->all(),
                     'item_ids' => $order->items->pluck('item_id')->unique()->values()->all(),

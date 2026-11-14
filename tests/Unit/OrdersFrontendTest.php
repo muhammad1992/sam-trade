@@ -13,19 +13,19 @@ import {renderToString} from 'vue/server-renderer'
 import PrimeVue from 'primevue/config'
 import ToastService from 'primevue/toastservice'
 import Tooltip from 'primevue/tooltip'
-import {matchesOrderFilters, productsSummary, statusCounts, totalsByCurrency} from './Modules/Trade/resources/js/OrdersApp/orders.js'
+import {matchesOrderFilters, productsSummary, productTotals, statusCounts, totalsByCurrency} from './Modules/Trade/resources/js/OrdersApp/orders.js'
 
 const row = (id, extra = {}) => ({
     key: String(id), id, number: `Заказ #${id}`, date: '2026-11-10', time: '10:00', customer_id: 1, customer_name: 'Jalil',
     total: 1000, paid: 1000, debt: 0, currency_id: 1, currency: 'сум', payment_status: 'paid', positions: 1, quantity: 2,
-    products: [{name: 'MA110P', amount: 2}], item_ids: [10], category_ids: [7], warehouses: ['Офис'], cashbox_ids: [3],
+    products: [{id: 10, name: 'MA110P', amount: 2}], item_ids: [10], category_ids: [7], warehouses: ['Офис'], cashbox_ids: [3],
     status: 1, status_label: 'Новый', ...extra,
 })
 const rows = [
     row(1),
     row(2, {status: 2, payment_status: 'partial', paid: 400, debt: 600, item_ids: [11], category_ids: [8], cashbox_ids: [4]}),
     row(3, {status: 3, customer_id: 2, currency_id: 2, currency: '$', total: 50, quantity: 5}),
-    row(4, {status: 3, payment_status: 'unpaid', paid: 0, debt: 1000, item_ids: [10, 11], category_ids: [7, 8], cashbox_ids: []}),
+    row(4, {status: 3, payment_status: 'unpaid', paid: 0, debt: 1000, item_ids: [10, 11], category_ids: [7, 8], cashbox_ids: [], products: [{id: 10, name: 'MA110P', amount: 1}, {id: 11, name: 'Пломба', amount: 6}]}),
 ]
 const none = {customer_id: null, category_id: null, item_id: null, payment_status: null, cashbox_id: null}
 
@@ -37,6 +37,8 @@ assert.deepEqual(rows.filter(item => matchesOrderFilters(item, {...none, custome
 assert.deepEqual(statusCounts(rows), {1: 1, 2: 1, 3: 2})
 assert.deepEqual(totalsByCurrency(rows), {1: 3000, 2: 50})
 assert.deepEqual(totalsByCurrency(rows, 'debt'), {1: 1600, 2: 0})
+assert.deepEqual(productTotals(rows), {items: [{id: 10, name: 'MA110P', amount: 7}, {id: 11, name: 'Пломба', amount: 6}], total: 13})
+assert.deepEqual(productTotals([]), {items: [], total: 0})
 assert.equal(productsSummary(row(5, {products: [{name: 'A', amount: 1}, {name: 'B', amount: 3}]})), 'A — 1 шт\nB — 3 шт')
 
 const server = await createServer({configFile: false, plugins: [vue()], resolve: {alias: {'@': resolve('resources')}}, server: {middlewareMode: true}, appType: 'custom'})
@@ -67,6 +69,7 @@ try {
     assert.deepEqual(calls[0], ['load', '2026-11-01', '2026-11-30'])
     assert.equal(state.status.value, 3)
     assert.deepEqual(state.filteredRows.value.map(item => item.id), [3, 4])
+    assert.deepEqual(state.soldProducts.value, {items: [{id: 11, name: 'Пломба', amount: 6}, {id: 10, name: 'MA110P', amount: 3}], total: 9})
     assert.deepEqual(state.statusCards.value.map(card => [card.label, card.count]), [['Новые', 1], ['В обработке', 1], ['Завершённые', 2]])
     assert.deepEqual(state.cards.value.map(card => [card.label, card.value, card.trend ?? null]), [
         ['Всего продаж', '4', 100],

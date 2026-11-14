@@ -17,7 +17,7 @@ import {mountPageAction, onRecordsChanged, usePagination} from '@/js/shared/list
 import {useProductFilters} from '../../../../Inventory/resources/js/shared/useProductFilters.js'
 import {formatDate, formatMoneyTotals, formatNumber, monthRange, percentChange, toDateKey} from '@/js/shared/listPage/format.js'
 import {printableTableHtml, printHtml} from '../shared/printTable.js'
-import {matchesOrderFilters, PAYMENT_STATUS_OPTIONS, STATUS_CARDS, statusCounts, totalsByCurrency} from './orders.js'
+import {matchesOrderFilters, PAYMENT_STATUS_OPTIONS, productTotals, STATUS_CARDS, statusCounts, totalsByCurrency} from './orders.js'
 
 const props = defineProps({wire: Object, mingleData: {type: Object, default: () => ({})}})
 const toast = useToast()
@@ -71,6 +71,7 @@ const cards = computed(() => {
     ]
 })
 const pageTotal = computed(() => formatMoneyTotals(totalsByCurrency(pagedRows.value), currencies, baseCurrencyId))
+const soldProducts = computed(() => productTotals(filteredRows.value))
 const selectedIds = computed(() => selection.value.map(row => row.id))
 const printItems = computed(() => [
     {label: 'Квитанция', icon: 'pi pi-print', url: printRow.value?.receipt_url, target: '_blank'},
@@ -293,6 +294,13 @@ onRecordsChanged(loadRows)
                     </div>
                 </template>
             </DataTable>
+            <section v-if="soldProducts.items.length" class="ord-products" aria-label="Продано по товарам">
+                <span class="ord-products-title"><i class="pi pi-box" aria-hidden="true" />Продано по товарам:</span>
+                <span v-for="product in soldProducts.items" :key="product.id" class="ord-product">
+                    {{ product.name }} <b>— {{ formatNumber(product.amount) }} шт</b>
+                </span>
+                <span class="ord-product ord-product-total">Всего: {{ formatNumber(soldProducts.total) }} шт</span>
+            </section>
             <TableFooter v-model:first="first" v-model:rows="pageSize" :total="filteredRows.length" noun="заказов">
                 <template #totals>
                     <span class="text-sm text-slate-600 dark:text-slate-300">Итого на странице:</span>
@@ -349,6 +357,27 @@ onRecordsChanged(loadRows)
 
 .dark .ord-status { background: color-mix(in srgb, var(--lp-accent) 12%, #172033); border-color: color-mix(in srgb, var(--lp-accent) 30%, #334155); }
 .dark .ord-status-count { color: #0f172a; }
+
+.ord-products {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    padding: .75rem 1rem;
+    border-top: 1px solid var(--lp-border);
+    background: var(--lp-heading);
+    font-size: .8rem;
+}
+.ord-products-title { display: inline-flex; align-items: center; gap: .4rem; margin-right: .25rem; font-weight: 650; color: var(--lp-muted); }
+.ord-product {
+    padding: .3rem .6rem;
+    border: 1px solid var(--lp-border);
+    border-radius: .5rem;
+    background: var(--lp-surface);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.ord-product-total { border-color: transparent; background: var(--lp-group); color: var(--lp-group-text); font-weight: 700; }
 
 @media (min-width: 1280px) {
     .ord-filters { grid-template-columns: minmax(0, 1.2fr) repeat(5, minmax(0, 1fr)) auto; }
