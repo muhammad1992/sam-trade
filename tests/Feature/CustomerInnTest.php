@@ -1,13 +1,19 @@
 <?php
 
 use App\Models\User;
-use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
-use Modules\Trade\Filament\Resources\CustomerResource\Pages\ListCustomers;
 use Modules\Trade\Filament\Resources\CustomerResource\Pages\ViewCustomer;
+use Modules\Trade\Livewire\CustomersApp;
 use Modules\Trade\Models\Customer;
 use Spatie\Permission\Models\Permission;
+
+function saveCustomerWithInn(array $data): void
+{
+    Livewire::test(CustomersApp::class)
+        ->call('saveCustomer', ['status' => true, 'phone' => null, 'email' => null, 'address' => null, 'note' => null, ...$data])
+        ->assertReturned(fn (array $result): bool => $result['success']);
+}
 
 beforeEach(function () {
     Filament::setCurrentPanel('trade');
@@ -23,9 +29,7 @@ beforeEach(function () {
 it('creates a customer with multiple INNs stored as a JSON array of strings', function () {
     $inn = ['001234567', '987654321'];
 
-    Livewire::test(ListCustomers::class)
-        ->callAction('create', data: ['name' => 'Multiple INNs', 'status' => true, 'inn' => $inn])
-        ->assertHasNoActionErrors();
+    saveCustomerWithInn(['name' => 'Multiple INNs', 'inn' => $inn]);
 
     $customer = Customer::query()->sole();
 
@@ -34,29 +38,19 @@ it('creates a customer with multiple INNs stored as a JSON array of strings', fu
 });
 
 it('allows creating a customer without an INN', function () {
-    Livewire::test(ListCustomers::class)
-        ->callAction('create', data: ['name' => 'Without INN', 'status' => true])
-        ->assertHasNoActionErrors();
+    saveCustomerWithInn(['name' => 'Without INN', 'inn' => []]);
 
     expect(Customer::query()->sole()->inn)->toBe([]);
 });
 
-it('loads edits and clears customer INNs', function () {
+it('edits and clears customer INNs', function () {
     $customer = Customer::query()->create(['name' => 'Existing customer', 'inn' => ['001234567', '987654321']]);
-    $action = TestAction::make('edit')->table($customer);
 
-    Livewire::test(ListCustomers::class)
-        ->mountAction($action)
-        ->assertSchemaStateSet(['inn' => ['001234567', '987654321']])
-        ->fillForm(['inn' => ['001234567', '123456789']])
-        ->callMountedAction()
-        ->assertHasNoActionErrors();
+    saveCustomerWithInn(['id' => $customer->id, 'name' => $customer->name, 'inn' => ['001234567', '123456789']]);
 
     expect($customer->fresh()->inn)->toBe(['001234567', '123456789']);
 
-    Livewire::test(ListCustomers::class)
-        ->callAction($action, data: ['inn' => []])
-        ->assertHasNoActionErrors();
+    saveCustomerWithInn(['id' => $customer->id, 'name' => $customer->name, 'inn' => []]);
 
     expect($customer->fresh()->inn)->toBe([]);
 });
@@ -66,20 +60,19 @@ it('supports an existing customer without INNs', function () {
 
     expect($customer->fresh()->inn)->toBeNull();
 
-    Livewire::test(ListCustomers::class)
-        ->callAction(TestAction::make('edit')->table($customer), data: ['inn' => ['001234567']])
-        ->assertHasNoActionErrors();
+    saveCustomerWithInn(['id' => $customer->id, 'name' => $customer->name, 'inn' => ['001234567']]);
 
     expect($customer->fresh()->inn)->toBe(['001234567']);
 });
 
-it('shows all customer INNs in the table and detail view', function () {
+it('shows all customer INNs in the list and detail view', function () {
     $customer = Customer::query()->create(['name' => 'Visible INNs', 'inn' => ['001234567', '987654321']]);
+    Customer::query()->create(['name' => 'Legacy customer']);
 
-    Livewire::test(ListCustomers::class)
-        ->assertTableColumnStateSet('inn', $customer->inn, record: $customer)
-        ->assertSee('001234567')
-        ->assertSee('987654321');
+    $rows = collect(Livewire::test(CustomersApp::class)->call('loadRows')->effects['returns'][0])->keyBy('name');
+
+    expect($rows['Visible INNs']['inn'])->toBe($customer->inn)
+        ->and($rows['Legacy customer']['inn'])->toBe([]);
 
     Livewire::test(ViewCustomer::class, ['record' => $customer->getRouteKey()])
         ->assertSchemaComponentStateSet('inn', $customer->inn, 'infolist')

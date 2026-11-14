@@ -9,10 +9,13 @@ import Textarea from 'primevue/textarea'
 import Button from 'primevue/button'
 import {formatNumber, parseDateKey, toDateKey} from '@/js/shared/listPage/format.js'
 import {CASHBOX_CATEGORY_ICONS} from './payments.js'
+import '../shared/formDialog.css'
 
 const props = defineProps({
     visible: Boolean,
     payment: {type: Object, default: null},
+    /** A new payment from this customer, who then cannot be changed (the customers page). */
+    customerId: {type: Number, default: null},
     customers: {type: Array, default: () => []},
     cashboxes: {type: Array, default: () => []},
     cashboxCategories: {type: Array, default: () => []},
@@ -41,13 +44,14 @@ const cashboxGroups = computed(() => [...props.cashboxCategories, {id: null, nam
     }))
     .filter(group => group.items.length))
 const isEdit = computed(() => !!props.payment)
+const lockedCustomer = computed(() => !isEdit.value && props.customerId !== null)
 const selectedOrder = computed(() => orders.value.find(order => order.id === form.value.order_id) ?? null)
 const currencyName = id => props.currencies.find(currency => currency.id === id)?.name ?? ''
 
 function reset() {
     const payment = props.payment
     form.value = {
-        customer_id: payment?.customer_id ?? null,
+        customer_id: payment?.customer_id ?? props.customerId,
         order_id: payment?.order_id ?? null,
         date: parseDateKey(payment?.date ?? props.today),
         amount: payment?.amount ?? null,
@@ -127,7 +131,10 @@ function changeDate(date) {
 function open() {
     reset()
 
-    return isEdit.value ? loadOrders(form.value.customer_id) : loadRate()
+    return Promise.all([
+        isEdit.value ? null : loadRate(),
+        form.value.customer_id ? loadOrders(form.value.customer_id) : null,
+    ])
 }
 
 reset()
@@ -225,7 +232,7 @@ defineExpose({form, errors, orders, isEdit, cashboxGroups, selectedOrder, change
                     <div class="flex min-w-0 flex-1 flex-col gap-2">
                         <label for="pf-customer" class="pf-label">Клиент<span class="text-red-500">*</span></label>
                         <Select :modelValue="form.customer_id" :options="customers" optionLabel="name" optionValue="id" inputId="pf-customer"
-                                placeholder="Выберите клиента" :invalid="!!errors.customer_id" filter fluid @update:modelValue="changeCustomer" />
+                                placeholder="Выберите клиента" :disabled="lockedCustomer" :invalid="!!errors.customer_id" filter fluid @update:modelValue="changeCustomer" />
                         <small v-if="errors.customer_id" class="pf-error">{{ errors.customer_id }}</small>
                     </div>
                 </section>
@@ -326,48 +333,3 @@ defineExpose({form, errors, orders, isEdit, cashboxGroups, selectedOrder, change
     </Dialog>
 </template>
 
-<style scoped>
-.pf-card {
-    display: flex;
-    gap: .875rem;
-    min-width: 0;
-    padding: 1rem;
-    border: 1px solid #e5ecf6;
-    border-radius: .75rem;
-    background: #ffffff;
-}
-
-.pf-tile {
-    display: inline-flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    border-radius: .75rem;
-    color: var(--pf-accent);
-    background: var(--pf-tint);
-}
-
-.pf-blue { --pf-accent: #2563eb; --pf-tint: #eaf2ff; }
-.pf-green { --pf-accent: #16a34a; --pf-tint: #e8f8ee; }
-.pf-amber { --pf-accent: #d97706; --pf-tint: #fff4dd; }
-.pf-purple { --pf-accent: #7c3aed; --pf-tint: #f1ebff; }
-.pf-label { font-size: .875rem; font-weight: 600; color: #0f172a; }
-.pf-error { font-size: .75rem; color: #dc2626; }
-.pf-debt { padding: .05rem .45rem; border-radius: .4rem; font-size: .72rem; font-weight: 600; color: #b91c1c; background: #fdecee; white-space: nowrap; }
-
-:global(.pf-footer) {
-    border-top: 1px solid #e5ecf6;
-    padding-top: 1rem !important;
-}
-
-/* `.dark` sits on <html>, so a plain ancestor selector keeps the scoped attribute on the element itself. */
-.dark .pf-card { border-color: #334155; background: #182235; }
-.dark .pf-blue { --pf-accent: #70aaff; --pf-tint: #1e3a5f; }
-.dark .pf-green { --pf-accent: #65df93; --pf-tint: #173c2a; }
-.dark .pf-amber { --pf-accent: #fbbf4b; --pf-tint: #3d2c10; }
-.dark .pf-purple { --pf-accent: #bb94ff; --pf-tint: #33255a; }
-.dark .pf-label { color: #f1f5f9; }
-.dark .pf-error { color: #f87171; }
-.dark .pf-debt { color: #fca5a5; background: rgb(239 68 68 / 15%); }
-:global(.dark .pf-footer) { border-color: #334155; }
-</style>

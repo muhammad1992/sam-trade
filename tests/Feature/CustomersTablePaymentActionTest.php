@@ -1,15 +1,29 @@
 <?php
 
 use App\Models\User;
-use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
-use Modules\Trade\Filament\Resources\CustomerResource\Pages\ListCustomers;
+use Modules\Trade\Livewire\CustomersApp;
 use Modules\Trade\Models\Customer;
 use Modules\Trade\Models\OrderPayment;
 use Spatie\Permission\Models\Permission;
+
+function customerRowPaymentData(Customer $customer, array $overrides = []): array
+{
+    return [
+        'customer_id' => $customer->id,
+        'order_id' => null,
+        'date' => today()->toDateString(),
+        'amount' => 125000,
+        'currency_id' => Currency::UZS_ID,
+        'cashbox_id' => test()->cashbox->id,
+        'exchange_rate' => null,
+        'note' => 'Row payment',
+        ...$overrides,
+    ];
+}
 
 beforeEach(function () {
     Filament::setCurrentPanel('trade');
@@ -30,18 +44,9 @@ beforeEach(function () {
 });
 
 it('adds a payment for the customer of the clicked row', function () {
-    $date = today()->toDateString();
-
-    Livewire::test(ListCustomers::class)
-        ->callAction(TestAction::make('add_payment')->table($this->otherCustomer), data: [
-            'cashbox_id' => $this->cashbox->id,
-            'amount' => 125000,
-            'currency_id' => Currency::UZS_ID,
-            'payment_date' => $date,
-            'note' => 'Row payment',
-        ])
-        ->assertHasNoActionErrors()
-        ->assertNotified('Сохранено!');
+    Livewire::test(CustomersApp::class)
+        ->call('savePayment', customerRowPaymentData($this->otherCustomer))
+        ->assertReturned(fn (array $result): bool => $result['success'] && str_ends_with($result['message'], 'создан'));
 
     $payment = OrderPayment::query()->sole();
 
@@ -50,27 +55,16 @@ it('adds a payment for the customer of the clicked row', function () {
         ->and($payment->cashbox_id)->toBe($this->cashbox->id)
         ->and((float) $payment->amount)->toBe(125000.0)
         ->and($payment->currency_id)->toBe(Currency::UZS_ID)
-        ->and($payment->date->toDateString())->toBe($date)
+        ->and($payment->date->toDateString())->toBe(today()->toDateString())
         ->and($payment->note)->toBe('Row payment');
 });
 
-it('names the customer in the payment modal', function () {
-    $component = Livewire::test(ListCustomers::class)
-        ->mountAction(TestAction::make('add_payment')->table($this->otherCustomer));
-
-    expect((string) $component->instance()->getMountedAction()->getModalDescription())
-        ->toBe('Введите сумму оплаты от клиента «Beta»');
-});
-
 it('requires a cashbox when adding a payment from the row', function () {
-    Livewire::test(ListCustomers::class)
-        ->callAction(TestAction::make('add_payment')->table($this->customer), data: [
-            'cashbox_id' => null,
-            'amount' => 125000,
-            'currency_id' => Currency::UZS_ID,
-            'payment_date' => today()->toDateString(),
-        ])
-        ->assertHasActionErrors(['cashbox_id' => 'required']);
+    Livewire::test(CustomersApp::class)
+        ->call('savePayment', customerRowPaymentData($this->customer, ['cashbox_id' => null]))
+        ->assertReturned(fn (array $result): bool => ! $result['success']
+            && $result['message'] === 'Выберите кассу.'
+            && array_key_exists('cashbox_id', $result['errors']));
 
     expect(OrderPayment::query()->count())->toBe(0);
 });
@@ -80,11 +74,37 @@ it('hides the row payment action from users who cannot view the customer', funct
     $listOnlyUser->givePermissionTo(Permission::findOrCreate('ViewAny:Customer', 'web'));
     $this->actingAs($listOnlyUser);
 
-    Livewire::test(ListCustomers::class)
-        ->assertActionHidden(TestAction::make('add_payment')->table($this->customer));
+    $rows = collect(Livewire::test(CustomersApp::class)->call('loadRows')->effects['returns'][0]);
+
+    expect($rows->pluck('can_pay')->unique()->all())->toBe([false]);
+
+    Livewire::test(CustomersApp::class)
+        ->call('customerOrders', $this->customer->id)
+        ->assertForbidden();
+
+    Livewire::test(CustomersApp::class)
+        ->call('savePayment', customerRowPaymentData($this->customer))
+        ->assertForbidden();
+
+    expect(OrderPayment::query()->count())->toBe(0);
 });
 
 it('shows the row payment action to users who can view the customer', function () {
-    Livewire::test(ListCustomers::class)
-        ->assertActionVisible(TestAction::make('add_payment')->table($this->customer));
+    $rows = collect(Livewire::test(CustomersApp::class)->call('loadRows')->effects['returns'][0]);
+
+    expect($rows->pluck('can_pay')->unique()->all())->toBe([true]);
+
+    Livewire::test(CustomersApp::class)
+        ->call('customerOrders', $this->customer->id)
+        ->assertReturned([]);
+});
+
+it('does not change existing payments from the customers page', function () {
+    $payment = OrderPayment::query()->create(customerRowPaymentData($this->customer, ['amount' => 300]));
+
+    Livewire::test(CustomersApp::class)
+        ->call('savePayment', customerRowPaymentData($this->customer, ['id' => $payment->id, 'amount' => 1]))
+        ->assertForbidden();
+
+    expect((float) $payment->fresh()->amount)->toBe(300.0);
 });

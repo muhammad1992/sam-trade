@@ -1,0 +1,46 @@
+/* Shared look of the PrimeVue form dialogs on the trade list pages (payment, customer). Classes use the `pf-` prefix. */
+
+.pf-card {
+    display: flex;
+    gap: .875rem;
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid #e5ecf6;
+    border-radius: .75rem;
+    background: #ffffff;
+}
+
+.pf-tile {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: .75rem;
+    color: var(--pf-accent);
+    background: var(--pf-tint);
+}
+
+.pf-blue { --pf-accent: #2563eb; --pf-tint: #eaf2ff; }
+.pf-green { --pf-accent: #16a34a; --pf-tint: #e8f8ee; }
+.pf-amber { --pf-accent: #d97706; --pf-tint: #fff4dd; }
+.pf-purple { --pf-accent: #7c3aed; --pf-tint: #f1ebff; }
+.pf-label { font-size: .875rem; font-weight: 600; color: #0f172a; }
+.pf-hint { font-size: .75rem; color: #64748b; }
+.pf-error { font-size: .75rem; color: #dc2626; }
+.pf-debt { padding: .05rem .45rem; border-radius: .4rem; font-size: .72rem; font-weight: 600; color: #b91c1c; background: #fdecee; white-space: nowrap; }
+
+.pf-footer {
+    border-top: 1px solid #e5ecf6;
+    padding-top: 1rem !important;
+}
+
+.dark .pf-card { border-color: #334155; background: #182235; }
+.dark .pf-blue { --pf-accent: #70aaff; --pf-tint: #1e3a5f; }
+.dark .pf-green { --pf-accent: #65df93; --pf-tint: #173c2a; }
+.dark .pf-amber { --pf-accent: #fbbf4b; --pf-tint: #3d2c10; }
+.dark .pf-purple { --pf-accent: #bb94ff; --pf-tint: #33255a; }
+.dark .pf-label { color: #f1f5f9; }
+.dark .pf-hint { color: #94a3b8; }
+.dark .pf-error { color: #f87171; }
+.dark .pf-debt { color: #fca5a5; background: rgb(239 68 68 / 15%); }
+.dark .pf-footer { border-color: #334155; }

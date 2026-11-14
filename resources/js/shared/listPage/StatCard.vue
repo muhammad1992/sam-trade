@@ -6,6 +6,9 @@ defineProps({
     icon: {type: String, required: true},
     tone: {type: String, default: 'blue'},
     trend: {type: Number, default: null},
+    /** Shown after the trend number: a percentage by default, or e.g. '' for "+12 new". */
+    trendUnit: {type: String, default: '%'},
+    trendTitle: {type: String, default: 'По сравнению с предыдущим периодом'},
     emphasize: {type: Boolean, default: false},
 })
 </script>
@@ -19,8 +22,8 @@ defineProps({
                 {{ value }}<span v-if="unit" class="lp-stat-unit">{{ unit }}</span>
             </p>
         </div>
-        <span v-if="trend !== null" class="lp-trend" :class="trend >= 0 ? 'lp-trend-up' : 'lp-trend-down'" title="По сравнению с предыдущим периодом">
-            <i :class="['pi', trend >= 0 ? 'pi-arrow-up' : 'pi-arrow-down']" aria-hidden="true" />{{ trend > 0 ? '+' : '' }}{{ trend }}%
+        <span v-if="trend !== null" class="lp-trend" :class="trend >= 0 ? 'lp-trend-up' : 'lp-trend-down'" :title="trendTitle">
+            <i :class="['pi', trend >= 0 ? 'pi-arrow-up' : 'pi-arrow-down']" aria-hidden="true" />{{ trend > 0 ? '+' : '' }}{{ trend }}{{ trendUnit }}
         </span>
     </article>
 </template>
