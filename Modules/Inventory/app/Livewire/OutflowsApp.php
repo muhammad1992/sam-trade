@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Livewire;
 
+use App\Export\TableExport;
 use Ijpatricio\Mingle\Concerns\InteractsWithMingles;
 use Ijpatricio\Mingle\Contracts\HasMingles;
 use Illuminate\Database\Eloquent\Builder;
@@ -12,7 +13,6 @@ use Illuminate\Support\Facades\Validator;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
 use Modules\Cash\Models\Currency;
-use Modules\Inventory\Export\InventoryTableExport;
 use Modules\Inventory\Filament\Resources\OutFlowResource;
 use Modules\Inventory\Livewire\Concerns\ProvidesInventoryFilters;
 use Modules\Inventory\Models\OutFlow;
@@ -127,7 +127,7 @@ class OutflowsApp extends Component implements HasMingles
             ->all();
 
         return Excel::download(
-            new InventoryTableExport(['№', 'Документ', 'Дата', 'Склад', 'Категория', 'Товар', 'Количество', 'Цена', 'Валюта', 'Сумма', 'Примечание', 'Тип'], $exportRows),
+            new TableExport(['№', 'Документ', 'Дата', 'Склад', 'Категория', 'Товар', 'Количество', 'Цена', 'Валюта', 'Сумма', 'Примечание', 'Тип'], $exportRows),
             'rasxod-'.today()->format('Y-m-d').'.xlsx',
         );
     }

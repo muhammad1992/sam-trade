@@ -1,5 +1,6 @@
 <?php
 
+use App\Export\TableExport;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Gate;
@@ -7,7 +8,6 @@ use Livewire\Livewire;
 use Maatwebsite\Excel\Facades\Excel;
 use Modules\Cash\Models\Currency;
 use Modules\Inventory\Actions\CalculateWarehouseBalanceFromDate;
-use Modules\Inventory\Export\InventoryTableExport;
 use Modules\Inventory\Filament\Resources\OutFlowResource\Pages\ListOutFlows;
 use Modules\Inventory\Filament\Resources\ReceiptResource\Pages\ListReceipts;
 use Modules\Inventory\Filament\Resources\WarehouseBalanceResource\Pages\ListWarehouseBalances;
@@ -158,7 +158,7 @@ it('exports the requested balance rows in the order shown', function (): void {
         '999-999',
     ]);
 
-    Excel::assertDownloaded('ostatok-'.today()->format('Y-m-d').'.xlsx', fn (InventoryTableExport $export): bool => $export->array() === [
+    Excel::assertDownloaded('ostatok-'.today()->format('Y-m-d').'.xlsx', fn (TableExport $export): bool => $export->array() === [
         [1, null, 'AJ-102 Концентратор', 0.0, null, 'Склад Офис Боло', 'Нет в наличии'],
         [2, 'KAIFA', '1-Фазный MA110P', 23.0, '2 коробки + 3 шт', 'Склад Офис Паст', 'В наличии'],
     ]);
@@ -291,7 +291,7 @@ it('exports the requested receipts in the order shown', function (): void {
 
     Livewire::test(ReceiptsApp::class)->call('exportReceipts', [$second->id, $first->id]);
 
-    Excel::assertDownloaded('prixod-'.today()->format('Y-m-d').'.xlsx', function (InventoryTableExport $export) use ($first, $second): bool {
+    Excel::assertDownloaded('prixod-'.today()->format('Y-m-d').'.xlsx', function (TableExport $export) use ($first, $second): bool {
         expect($export->array())->toBe([
             [1, 'ПР-'.str_pad((string) $second->id, 5, '0', STR_PAD_LEFT), '06.11.2026', 'Склад Офис Боло', null, 'AJ-102 Концентратор', 2.0, null, 10.0, '$', 20.0, null],
             [2, 'ПР-'.str_pad((string) $first->id, 5, '0', STR_PAD_LEFT), '12.11.2026', 'Склад Офис Паст', 'KAIFA', '1-Фазный MA110P', 25.0, '2 коробки + 5 шт', 1260000.0, 'сум', 31500000.0, '=SUM(A1)'],
@@ -391,7 +391,7 @@ it('exports the requested outflow rows of both kinds', function (): void {
 
     Livewire::test(OutflowsApp::class)->call('exportOutflows', ["writeoff-{$writeoff->id}", "sale-{$sale->id}"]);
 
-    Excel::assertDownloaded('rasxod-'.today()->format('Y-m-d').'.xlsx', fn (InventoryTableExport $export): bool => array_map(fn (array $row): array => [$row[0], $row[9], $row[11]], $export->array()) === [
+    Excel::assertDownloaded('rasxod-'.today()->format('Y-m-d').'.xlsx', fn (TableExport $export): bool => array_map(fn (array $row): array => [$row[0], $row[9], $row[11]], $export->array()) === [
         [1, 2000.0, 'Списание'],
         [2, 2850000.0, 'Продажа'],
     ]);
