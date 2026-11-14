@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\CreateCashboxTransfer;
 use Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\EditCashboxTransfer;
-use Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\ManageCashboxTransfer;
+use Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\ListCashboxTransfers;
 use Modules\Cash\Models\CashboxBalance;
 use Modules\Cash\Models\CashboxTransfer;
 use Modules\Cash\Models\Currency;
@@ -56,14 +56,14 @@ class CashboxTransferResource extends Resource
                     ->relationship('fromCashbox', 'name')
                     ->label('От касса')
                     ->live()
-                    ->helperText(fn (Get $get): ?string => static::getCashboxBalanceLabel($get('from_cashbox_id'), $get('date')))
+                    ->helperText(fn (Get $get): ?string => static::cashboxBalanceLabel($get('from_cashbox_id'), $get('date')))
                     ->required(),
 
                 Select::make('to_cashbox_id')
                     ->relationship('toCashbox', 'name')
                     ->label('До касса')
                     ->live()
-                    ->helperText(fn (Get $get): ?string => static::getCashboxBalanceLabel($get('to_cashbox_id'), $get('date')))
+                    ->helperText(fn (Get $get): ?string => static::cashboxBalanceLabel($get('to_cashbox_id'), $get('date')))
                     ->required(),
 
                 TextInput::make('amount')
@@ -95,7 +95,10 @@ class CashboxTransferResource extends Resource
             ]);
     }
 
-    private static function getCashboxBalanceLabel(int|string|null $cashboxId, ?string $date): ?string
+    /**
+     * "Баланс: …" line for a cashbox on the given date (today when empty), shared by the Filament form and the Vue dialog.
+     */
+    public static function cashboxBalanceLabel(int|string|null $cashboxId, ?string $date): ?string
     {
         if (! $cashboxId) {
             return null;
@@ -165,8 +168,7 @@ class CashboxTransferResource extends Resource
     public static function getPages(): array
     {
         return [
-            //            'index' => \Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\ListCashboxTransfers::route('/'),
-            'index' => ManageCashboxTransfer::route('/'),
+            'index' => ListCashboxTransfers::route('/'),
             'create' => CreateCashboxTransfer::route('/create'),
             'edit' => EditCashboxTransfer::route('/{record}/edit'),
         ];

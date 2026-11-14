@@ -14,7 +14,8 @@ class WarehouseTransferObserver
 
     public function updated(WarehouseTransfer $warehouseTransfer): void
     {
-        CalculateWarehouseBalanceFromDate::run($warehouseTransfer->date->format('Y-m-d'));
+        $date = min($warehouseTransfer->date->format('Y-m-d'), substr((string) $warehouseTransfer->getRawOriginal('date'), 0, 10));
+        CalculateWarehouseBalanceFromDate::run($date);
     }
 
     public function deleted(WarehouseTransfer $warehouseTransfer): void

@@ -14,7 +14,8 @@ class CashboxTransferObserver
 
     public function updated(CashboxTransfer $cashboxTransfer): void
     {
-        CalculateCashboxBalanceFromDate::run($cashboxTransfer->date->format('Y-m-d'));
+        $date = min($cashboxTransfer->date->format('Y-m-d'), substr((string) $cashboxTransfer->getRawOriginal('date'), 0, 10));
+        CalculateCashboxBalanceFromDate::run($date);
     }
 
     public function deleted(CashboxTransfer $cashboxTransfer): void

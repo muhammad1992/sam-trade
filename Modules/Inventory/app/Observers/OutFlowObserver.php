@@ -2,8 +2,8 @@
 
 namespace Modules\Inventory\Observers;
 
-use Modules\Inventory\Models\OutFlow;
 use Modules\Inventory\Actions\CalculateWarehouseBalanceFromDate;
+use Modules\Inventory\Models\OutFlow;
 
 class OutFlowObserver
 {
@@ -14,7 +14,8 @@ class OutFlowObserver
 
     public function updated(OutFlow $outFlow): void
     {
-        CalculateWarehouseBalanceFromDate::run($outFlow->date->format('Y-m-d'));
+        $date = min($outFlow->date->format('Y-m-d'), substr((string) $outFlow->getRawOriginal('date'), 0, 10));
+        CalculateWarehouseBalanceFromDate::run($date);
     }
 
     public function deleted(OutFlow $outFlow): void

@@ -3,8 +3,6 @@
 namespace Modules\Repair\Observers;
 
 use Modules\Cash\Actions\CalculateCashboxBalanceFromDate;
-use Modules\Cash\Models\Currency;
-use Modules\Cash\Models\CurrencyRate;
 use Modules\Repair\Models\RepairPayment;
 
 class RepairPaymentObserver
@@ -29,7 +27,8 @@ class RepairPaymentObserver
 
     public function updated(RepairPayment $repairPayment): void
     {
-        CalculateCashboxBalanceFromDate::run($repairPayment->date->format('Y-m-d'));
+        $date = min($repairPayment->date->format('Y-m-d'), substr((string) $repairPayment->getRawOriginal('date'), 0, 10));
+        CalculateCashboxBalanceFromDate::run($date);
     }
 
     public function deleted(RepairPayment $repairPayment): void

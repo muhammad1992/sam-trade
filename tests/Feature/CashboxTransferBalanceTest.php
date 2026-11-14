@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 use Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\CreateCashboxTransfer;
 use Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\EditCashboxTransfer;
-use Modules\Cash\Filament\Resources\CashboxTransferResource\Pages\ManageCashboxTransfer;
+use Modules\Cash\Livewire\CashboxTransfersApp;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\CashboxBalance;
 use Modules\Cash\Models\CashboxTransfer;
@@ -30,12 +30,12 @@ it('keeps cashbox choices as names and shows the selected cashbox balance below 
     $euro = Currency::query()->forceCreate(['id' => 3, 'name' => 'евро', 'code' => 'EUR']);
 
     foreach ([
-                 [Currency::UZS_ID, '2026-10-01', 100],
-                 [Currency::UZS_ID, '2026-10-06', 1250000.75],
-                 [Currency::UZS_ID, '2026-10-08', 9999999],
-                 [Currency::USD_ID, '2026-10-07', -150.25],
-                 [$euro->id, '2026-10-05', 35.5],
-             ] as [$currencyId, $date, $amount]) {
+        [Currency::UZS_ID, '2026-10-01', 100],
+        [Currency::UZS_ID, '2026-10-06', 1250000.75],
+        [Currency::UZS_ID, '2026-10-08', 9999999],
+        [Currency::USD_ID, '2026-10-07', -150.25],
+        [$euro->id, '2026-10-05', 35.5],
+    ] as [$currencyId, $date, $amount]) {
         CashboxBalance::query()->create([
             'cashbox_id' => $this->fromCashbox->id,
             'currency_id' => $currencyId,
@@ -140,7 +140,7 @@ it('refreshes both balances when the date changes and preserves selected cashbox
         ]);
 });
 
-it('creates transfers with balances below the selected cashboxes', function (string $page) {
+it('creates transfers with balances below the selected cashboxes', function () {
     $data = [
         'date' => '2026-10-07',
         'from_cashbox_id' => $this->fromCashbox->id,
@@ -149,29 +149,41 @@ it('creates transfers with balances below the selected cashboxes', function (str
         'amount' => 100,
     ];
 
-    $component = Livewire::test($page);
-
-    if ($page === ManageCashboxTransfer::class) {
-        $component->mountAction('create');
-    }
-
-    $component->assertFormFieldExists('from_cashbox_id', fn (Select $field): bool => $field->getOptions()[$this->fromCashbox->id] === 'Main')
+    Livewire::test(CreateCashboxTransfer::class)
+        ->assertFormFieldExists('from_cashbox_id', fn (Select $field): bool => $field->getOptions()[$this->fromCashbox->id] === 'Main')
         ->fillForm($data)
         ->assertFormFieldExists('from_cashbox_id', fn (Select $field): bool => $field->getHelperTextId() !== null)
-        ->assertFormFieldExists('to_cashbox_id', fn (Select $field): bool => $field->getHelperTextId() !== null);
-
-    if ($page === ManageCashboxTransfer::class) {
-        $component->callMountedAction()->assertHasNoActionErrors();
-    } else {
-        $component->assertSee('Баланс: 0,00 UZS · 0,00 USD')
-            ->call('create')->assertHasNoFormErrors();
-    }
+        ->assertFormFieldExists('to_cashbox_id', fn (Select $field): bool => $field->getHelperTextId() !== null)
+        ->assertSee('Баланс: 0,00 UZS · 0,00 USD')
+        ->call('create')
+        ->assertHasNoFormErrors();
 
     $this->assertDatabaseHas('cashbox_transfers', $data);
-})->with([
-    'create page' => [CreateCashboxTransfer::class],
-    'manage create action' => [ManageCashboxTransfer::class],
-]);
+});
+
+it('creates transfers from the transfers page dialog and shows the cashbox balance', function () {
+    CashboxBalance::query()->create([
+        'cashbox_id' => $this->fromCashbox->id,
+        'currency_id' => Currency::UZS_ID,
+        'date' => '2026-10-07',
+        'amount' => 100,
+    ]);
+    $data = [
+        'date' => '2026-10-07',
+        'from_cashbox_id' => $this->fromCashbox->id,
+        'to_cashbox_id' => $this->toCashbox->id,
+        'currency_id' => Currency::UZS_ID,
+        'amount' => 100,
+    ];
+
+    Livewire::test(CashboxTransfersApp::class)
+        ->call('cashboxBalance', $this->fromCashbox->id, '2026-10-07')
+        ->assertReturned('Баланс: 100,00 UZS · 0,00 USD')
+        ->call('saveTransfer', $data)
+        ->assertReturned(fn (array $result): bool => $result['success']);
+
+    $this->assertDatabaseHas('cashbox_transfers', $data);
+});
 
 it('shows balances for selected cashboxes when editing and saves their ids', function () {
     $transfer = CashboxTransfer::factory()->create(['date' => '2026-10-07', 'amount' => 100, 'currency_id' => Currency::UZS_ID]);
