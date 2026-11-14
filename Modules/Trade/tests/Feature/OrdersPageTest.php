@@ -11,6 +11,7 @@ use Modules\Inventory\Models\Warehouse;
 use Modules\Trade\Database\Factories\GoodFactory;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
+use Modules\Trade\Filament\Resources\OrderResource\Pages\BarcodeOrderPage;
 use Modules\Trade\Filament\Resources\OrderResource\Pages\ListOrders;
 use Modules\Trade\Livewire\OrdersApp;
 use Modules\Trade\Models\Good;
@@ -75,6 +76,16 @@ it('renders the Mingle sales page under the trade breadcrumbs', function () {
 
     expect(OrderResource::getPages()['index']->getPage())->toBe(ListOrders::class)
         ->and((new ListOrders)->getBreadcrumbs())->toBe(['Торговля', 'Продажи']);
+});
+
+it('leaves the page heading to the Vue sales list and sale form', function () {
+    $sale = ordersPageSale([[$this->meter, 1]]);
+
+    Livewire::test(ListOrders::class)->assertDontSeeHtml('fi-header-heading');
+    Livewire::test(BarcodeOrderPage::class)->assertSuccessful()->assertDontSeeHtml('fi-header-heading');
+    Livewire::test(BarcodeOrderPage::class, ['record' => $sale->id])->assertSuccessful()->assertDontSeeHtml('fi-header-heading');
+
+    expect((new BarcodeOrderPage)->getTitle())->toBe('Создать продажу');
 });
 
 it('forbids the sales page without the view permission', function () {

@@ -84,6 +84,10 @@ class OrderBarcodeApp extends Component implements HasMingles
             'orderId' => $this->orderId,
             'orderData' => $orderData,
             'copiedFromOrderId' => $this->orderId ? null : ($orderData['copied_from'] ?? null),
+            'urls' => [
+                'index' => OrderResource::getUrl('index'),
+                'receipt' => $this->orderId ? route('orders.receipt', $this->orderId) : null,
+            ],
         ];
     }
 

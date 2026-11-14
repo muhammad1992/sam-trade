@@ -1,0 +1,124 @@
+<?php
+
+use Symfony\Component\Process\Process;
+
+it('builds the sale form summary and keeps the saved payload shape', function () {
+    $script = <<<'JS'
+import assert from 'node:assert/strict'
+import path from 'node:path'
+import {createServer} from 'vite'
+import vue from '@vitejs/plugin-vue'
+import {createSSRApp} from 'vue'
+import {renderToString} from 'vue/server-renderer'
+import PrimeVue from 'primevue/config'
+import ToastService from 'primevue/toastservice'
+import Tooltip from 'primevue/tooltip'
+
+const server = await createServer({
+    configFile: false,
+    plugins: [vue()],
+    resolve: {alias: {'@': path.resolve('resources')}},
+    server: {middlewareMode: true},
+    appType: 'custom',
+})
+try {
+    const {default: Component} = await server.ssrLoadModule('/Modules/Trade/resources/js/OrderBarcodeApp/OrderBarcodeApp.vue')
+    const saved = []
+    const wire = {
+        convertPrice: async price => price,
+        usdRate: async () => 12800,
+        save: async data => { saved.push(data); return {success: true, redirect: true} },
+    }
+    const states = []
+    const setup = Component.setup
+    Component.setup = (props, context) => {
+        const state = setup(props, context)
+        states.push(state)
+        return state
+    }
+    const mingleData = extra => ({
+        canCreateGood: true,
+        categories: [{id: 7, name: 'KAIFA'}],
+        goods: [
+            {id: 1, name: 'MA110U', category_id: 7, category_name: 'KAIFA', price: 1110000, currency_id: 1},
+            {id: 2, name: 'MA310U', category_id: 7, category_name: 'KAIFA', price: 2900000, currency_id: 1},
+            {id: 3, name: 'Пломба', category_id: null, price: 5000, currency_id: 1},
+        ],
+        warehouses: [{id: 1, name: 'Склад Офис Паст'}],
+        currencies: [{id: 1, name: 'сум'}, {id: 2, name: '$'}],
+        customers: [{id: 5, name: 'Jalil'}],
+        cashboxes: [{id: 1, name: 'Накт Жаха', category_id: 3}],
+        cashboxCategories: [{id: 3, name: 'Наличными'}],
+        statuses: {1: 'Новый', 2: 'В обработке', 3: 'Завершен'},
+        defaultWarehouseId: 1, defaultCurrencyId: 1, defaultCashboxId: 1, defaultDate: '2026-11-14',
+        orderId: null, copiedFromOrderId: null, orderData: null, urls: {index: '/orders', receipt: null},
+        ...extra,
+    })
+    const render = async data => {
+        const app = createSSRApp(Component, {wire, mingleData: data})
+        app.use(PrimeVue).use(ToastService).directive('tooltip', Tooltip)
+        const html = await renderToString(app)
+        return {html, state: states.at(-1)}
+    }
+
+    const {html, state} = await render(mingleData())
+    assert.ok(html.includes('Создать продажу') && html.includes('Итоги заказа') && html.includes('Сохранить продажу'))
+    assert.equal(state.pageTitle, 'Создать продажу')
+    assert.deepEqual(state.groupedGoodOptions.value, [
+        {label: 'KAIFA', items: [{label: 'MA110U', value: 1}, {label: 'MA310U', value: 2}]},
+        {label: 'Без категории', items: [{label: 'Пломба', value: 3}]},
+    ])
+    assert.deepEqual([1, 2, 5, 11, 22].map(state.positionsLabel), ['1 позиция', '2 позиции', '5 позиций', '11 позиций', '22 позиции'])
+
+    state.addItem()
+    await state.onItemChange(state.items.value[0], {value: 2})
+    state.items.value[0].amount = 3
+    state.addItem()
+    await state.onItemChange(state.items.value[1], {value: 3})
+    assert.deepEqual(state.items.value.map(item => [item.item_id, item.category_id, item.price, item.warehouse_id]), [[2, 7, 2900000, 1], [3, null, 5000, 1]])
+    assert.equal(state.totalQuantity.value, 4)
+    assert.equal(state.totalAmount.value, 8705000)
+    assert.equal(state.itemCategory(state.items.value[0]), 'KAIFA')
+    state.items.value[0].barcodes = '111, 222 ,333'
+    assert.deepEqual(state.barcodeList(state.items.value[0]), ['111', '222', '333'])
+
+    state.addPayment()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    assert.equal(state.payments.value[0].exchange_rate, 12800)
+    state.payments.value[0].amount = 8000000
+    state.form.value.customer_id = 5
+    state.form.value.discount = 5000
+    state.form.value.status = 3
+    await state.save()
+    assert.deepEqual(saved[0], {
+        order_id: null, date: '2026-11-14', customer_id: 5, warehouse_id: 1, currency_id: 1, status: 3, discount: 5000, note: '',
+        delivery_information: null,
+        items: [
+            {item_id: 2, amount: 3, price: 2900000, warehouse_id: 1, barcodes: '111, 222 ,333'},
+            {item_id: 3, amount: 1, price: 5000, warehouse_id: 1, barcodes: ''},
+        ],
+        payments: [{date: '2026-11-14', amount: 8000000, currency_id: 1, cashbox_id: 1, exchange_rate: 12800}],
+        changes: [],
+    })
+
+    state.toggleDelivery()
+    assert.equal(state.hasDelivery.value, true)
+    assert.ok(state.form.value.delivery_information.startsWith('Имя:'))
+
+    const edit = await render(mingleData({orderId: 41, urls: {index: '/orders', receipt: '/orders/41/receipt'}}))
+    assert.equal(edit.state.pageTitle, 'Продажа №41')
+    assert.ok(edit.html.includes('Сохранить изменения') && edit.html.includes('/orders/41/receipt'))
+
+    const copy = await render(mingleData({copiedFromOrderId: 40}))
+    assert.equal(copy.state.pageTitle, 'Копия продажи №40')
+} finally {
+    await server.close()
+}
+JS;
+
+    $process = new Process(['node', '--input-type=module', '-e', $script], dirname(__DIR__, 2));
+    $process->setTimeout(60);
+    $process->run();
+
+    expect($process->isSuccessful())->toBeTrue($process->getErrorOutput().$process->getOutput());
+});

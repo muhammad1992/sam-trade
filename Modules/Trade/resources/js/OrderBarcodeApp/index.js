@@ -3,6 +3,7 @@ import OrderBarcodeApp from './OrderBarcodeApp.vue'
 
 import PrimeVue from 'primevue/config';
 import ToastService from 'primevue/toastservice';
+import Tooltip from 'primevue/tooltip';
 import Aura from '@primeuix/themes/aura';
 import 'primeicons/primeicons.css';
 import {definePreset} from "@primeuix/themes";
@@ -29,6 +30,7 @@ createMingle('Modules/Trade/resources/js/OrderBarcodeApp/index.js', ({createApp,
     const app = createApp(OrderBarcodeApp, props)
 
     app.use(ToastService);
+    app.directive('tooltip', Tooltip);
     app.use(PrimeVue, {
         theme: {
             preset: FilamentPreset,

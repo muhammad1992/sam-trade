@@ -14,11 +14,18 @@ class BarcodeOrderPage extends Page
 
     protected string $view = 'trade::filament.pages.barcode-order';
 
-    protected static ?string $title = 'Заказ со штрих-кодами';
+    protected static ?string $title = 'Создать продажу';
+
+    protected ?string $heading = '';
 
     public ?int $orderId = null;
 
     public ?int $copyFromOrderId = null;
+
+    public function getTitle(): string
+    {
+        return $this->orderId ? 'Продажа №'.$this->orderId : 'Создать продажу';
+    }
 
     public function mount(?int $record = null): void
     {
