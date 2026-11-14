@@ -2,21 +2,52 @@
 
 namespace Modules\Inventory\Filament\Resources\WarehouseTransferResource\Pages;
 
-use Filament\Actions\CreateAction;
-use Filament\Notifications\Notification;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
-use Modules\Inventory\Filament\Resources\WarehouseTransferResource;
-use Filament\Actions;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Components\Livewire;
+use Filament\Schemas\Components\RenderHook;
+use Filament\Schemas\Schema;
+use Filament\Support\Components\Attributes\Unexposed;
+use Filament\Support\Facades\FilamentView;
+use Filament\View\PanelsRenderHook;
+use Illuminate\Support\Facades\Blade;
+use Modules\Inventory\Filament\Resources\WarehouseTransferResource;
+use Modules\Inventory\Livewire\WarehouseTransferApp;
 use pxlrbt\FilamentExcel\Actions\ExportAction;
 use pxlrbt\FilamentExcel\Exports\ExcelExport;
 
 class ListWarehouseTransfers extends ListRecords
 {
+    public const OPEN_CREATE_DIALOG_EVENT = 'open-warehouse-transfer-dialog';
+
     protected static string $resource = WarehouseTransferResource::class;
 
     protected static ?string $title = 'Складские перевозки';
+
+    public function mount(): void
+    {
+        parent::mount();
+
+        FilamentView::registerRenderHook(
+            name: PanelsRenderHook::HEAD_START,
+            hook: fn (): string => Blade::render('@mingles'),
+        );
+    }
+
+    #[Unexposed]
+    public function content(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                $this->getTabsContentComponent(),
+                RenderHook::make(PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_BEFORE),
+                EmbeddedTable::make(),
+                RenderHook::make(PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_AFTER),
+                Livewire::make(WarehouseTransferApp::class)
+                    ->visible(fn (): bool => static::getResource()::canCreate()),
+            ]);
+    }
 
     protected function getHeaderActions(): array
     {
@@ -24,55 +55,11 @@ class ListWarehouseTransfers extends ListRecords
             ExportAction::make()->exports([
                 ExcelExport::make('table')->fromTable(),
             ])->color('success'),
-            CreateAction::make()
-                ->using(function (array $data, string $model): ?Model {
-                    $from = $data['from_warehouse_id'] ?? null;
-                    $to = $data['to_warehouse_id'] ?? null;
-                    $note = $data['note'] ?? '';
-                    $date = $data['date'] ?? '';
-
-                    foreach ($data['items'] as $item) {
-                        $data['from_warehouse_id'] = $from;
-                        $data['to_warehouse_id'] = $to;
-                        $data['note'] = $note;
-                        $data['date'] = $date;
-                        $data['item_id'] = $item['item_id'];
-                        $data['amount'] = $item['amount'];
-
-//                        $ostatka = $this->calculateOstatka($item['item_id'], $from);
-//                        if ($item['amount'] > $ostatka) {
-//                            Notification::make()
-//                                ->title('Xatolik!')
-//                                ->body($item['item_id']." Qoldiq: $ostatka. Bu qiymatdan ortiqcha kiritib bo'lmaydi.")
-//                                ->warning()
-//                                ->send();
-//                            return null;
-//                        }
-                        $res = $model::create($data);
-                    }
-                    return $res ?? new $model();
-
-                })
+            Action::make('create')
+                ->label('Создать перемещение')
+                ->icon('heroicon-m-plus')
+                ->visible(fn (): bool => static::getResource()::canCreate())
+                ->alpineClickHandler("\$dispatch('".self::OPEN_CREATE_DIALOG_EVENT."')"),
         ];
     }
-
-//    public function calculateOstatka($itemId, $fromWarehouseId)
-//    {
-//        $receipts = DB::table('receipts')
-//            ->where('warehouse_id', $fromWarehouseId)
-//            ->where('item_id', $itemId)
-//            ->sum('amount');
-//
-//        $outflows = DB::table('outflow')
-//            ->where('warehouse_id', $fromWarehouseId)
-//            ->where('item_id', $itemId)
-//            ->sum('amount');
-//
-//        $transfers = DB::table('warehouse_transfers')
-//            ->where('from_warehouse_id', $fromWarehouseId)
-//            ->where('item_id', $itemId)
-//            ->sum('amount');
-//
-//        return $receipts - $outflows - $transfers; // Umumiy ostatka miqdori
-//    }
 }

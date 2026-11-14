@@ -12,6 +12,7 @@ use Modules\Inventory\Filament\Resources\RepairUsedPartResource;
 use Modules\Inventory\Filament\Resources\WarehouseBalanceResource\Pages\ListWarehouseBalances;
 use Modules\Inventory\Filament\Resources\WarehouseTransferResource\Pages\ListWarehouseTransfers;
 use Modules\Inventory\Livewire\BatchReceiptApp;
+use Modules\Inventory\Livewire\WarehouseTransferApp;
 use Modules\Inventory\Models\OutFlow;
 use Modules\Inventory\Models\Receipt;
 use Modules\Inventory\Models\Warehouse;
@@ -146,18 +147,14 @@ it('restores the category in the warehouse transfer edit form', function () {
         ->assertFormFieldExists('item_id', fn ($field): bool => count($field->getOptions()) === 3);
 });
 
-it('filters category choices separately for each warehouse transfer row', function () {
-    $component = Livewire::test(ListWarehouseTransfers::class)->mountAction('create');
-    $component->fillForm([
-        'items' => [
-            ['category_id' => $this->category->id, 'item_id' => $this->good->id, 'amount' => 1],
-            ['category_id' => $this->otherCategory->id, 'item_id' => $this->otherGood->id, 'amount' => 2],
-        ],
-    ]);
-    $component
-        ->set('mountedActions.0.data.items.0.category_id', $this->otherCategory->id)
-        ->assertSet('mountedActions.0.data.items.0.item_id', null)
-        ->assertSet('mountedActions.0.data.items.1.item_id', $this->otherGood->id);
+it('supplies categories and uncategorized goods to the warehouse transfer dialog rows', function () {
+    $data = app(WarehouseTransferApp::class)->mingleData();
+    $goods = collect($data['goods'])->keyBy('id');
+
+    expect($data['categories'])->toBe([['id' => $this->category->id, 'name' => 'Meters'], ['id' => $this->otherCategory->id, 'name' => 'Parts']])
+        ->and($goods[$this->good->id]['category_id'])->toBe($this->category->id)
+        ->and($goods[$this->otherGood->id]['category_id'])->toBe($this->otherCategory->id)
+        ->and($goods[$this->uncategorizedGood->id]['category_id'])->toBeNull();
 });
 
 it('uses product terminology for the legacy warehouse repair screens', function () {

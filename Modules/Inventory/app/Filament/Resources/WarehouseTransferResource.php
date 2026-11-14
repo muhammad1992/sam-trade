@@ -9,7 +9,6 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Radio;
-use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -92,59 +91,6 @@ class WarehouseTransferResource extends Resource
 
                             ])->columns(3),
 
-                        Repeater::make('items')
-                            ->label('Добавить элементы')
-                            ->schema([
-                                Grid::make(4)
-                                    ->schema([
-
-                                        GoodCategoryFields::select(),
-
-                                        Select::make('item_id')
-                                            ->label('Товар')
-                                            ->reactive()
-                                            ->searchable()
-                                            ->preload()
-                                            ->columnSpan(2)
-                                            ->relationship('item', 'name', modifyQueryUsing: fn (Builder $query, Get $get): Builder => GoodCategoryFields::constrainGoods($query, $get))
-                                            ->default(fn ($record) => $record?->item_id),
-
-                                        TextInput::make('amount')
-                                            ->label('Количество')
-                                            ->required()
-                                            ->reactive()
-//                                            ->afterStateUpdated(function ($state, callable $set, callable $get) {
-//                                                $itemId = $get('item_id');
-//                                                $warehouseTransfer = $get('selected_warehouse_transfer');
-//
-//                                                if ($warehouseTransfer && $itemId) {
-//                                                    [$fromWarehouseId, $toWarehouseId] = explode('-', $warehouseTransfer);
-//                                                    $ostatka = $this->calculateOstatka($itemId, $fromWarehouseId);
-//
-//                                                    if ($state > $ostatka) {
-//                                                        $set('amount', $ostatka); // Maksimal qiymatni o'rnatish
-//                                                        Notification::make()
-//                                                            ->title('Xatolik!')
-//                                                            ->body("Qoldiq: $ostatka. Bu qiymatdan ortiqcha kiritib bo'lmaydi.")
-//                                                            ->warning()
-//                                                            ->send();
-//                                                    }
-//                                                }
-//                                            })
-                                            ->numeric(),
-                                    ]),
-                            ])
-                            ->visible(function ($operation) {
-                                if ($operation == 'create') {
-                                    return true;
-                                } else {
-                                    return false;
-                                }
-                            })
-                            ->columnSpanFull() // Ekranni to'liq qoplaydi
-                            ->addActionLabel('Добавить новый элемент') // Tugma nomi
-                            ->required(),
-
                         Grid::make(4)
                             ->columnSpanFull()
                             ->schema([
@@ -181,13 +127,7 @@ class WarehouseTransferResource extends Resource
 //                                        }
 //                                    })
                                     ->numeric(),
-                            ])->visible(function ($operation) {
-                                if ($operation == 'edit') {
-                                    return true;
-                                } else {
-                                    return false;
-                                }
-                            }),
+                            ]),
                     ]),
             ]);
     }
