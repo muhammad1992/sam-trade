@@ -283,6 +283,9 @@ deploy:
 	@/usr/bin/php8.4 artisan horizon:terminate
 	@npm ci --include=dev
 	@npm run build
+# Build'dan keyin yana reload shart: yuqoridagi reload bilan build orasida sahifa bergan worker eski
+# Vite manifestini xotirada saqlab qoladi va build o'chirgan CSS/JS fayllariga havola beradi.
+	@/usr/bin/php8.4 artisan octane:reload
 	@#/usr/bin/php8.4 artisan lighthouse:cache
 #	@/usr/bin/php8.4 artisan horizon:terminate
 #	@chmod -R o+rw bootstrap/cache storage
