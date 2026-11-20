@@ -766,6 +766,7 @@ async function save() {
                                     <td>
                                         <InputNumber v-model="item.amount" :min="0.01" :maxFractionDigits="2" locale="ru-RU" showButtons buttonLayout="horizontal"
                                                      incrementIcon="pi pi-plus" decrementIcon="pi pi-minus" inputClass="text-center" size="small" fluid
+                                                     style="--p-inputnumber-button-width: 1.75rem"
                                                      :aria-label="`Количество, строка ${index + 1}`" />
                                         <span v-if="boxBreakdown(item)" class="ob-count mt-1 inline-flex items-center gap-1">
                                             <i class="pi pi-box" style="font-size: 10px" aria-hidden="true" />{{ boxBreakdown(item) }}

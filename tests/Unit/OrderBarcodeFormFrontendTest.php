@@ -33,6 +33,7 @@ try {
     const setup = Component.setup
     Component.setup = (props, context) => {
         const state = setup(props, context)
+        state.addItem()
         states.push(state)
         return state
     }
@@ -62,6 +63,7 @@ try {
     }
 
     const {html, state} = await render(mingleData())
+    assert.match(html, /--p-inputnumber-button-width:\s*1\.75rem[^>]*>\s*<input\b[^>]*aria-label="Количество, строка 1"/)
     assert.ok(html.includes('Создать продажу') && html.includes('Итоги заказа') && html.includes('Сохранить продажу'))
     assert.equal(state.pageTitle, 'Создать продажу')
     assert.deepEqual(state.groupedGoodOptions.value, [
@@ -70,7 +72,6 @@ try {
     ])
     assert.deepEqual([1, 2, 5, 11, 22].map(state.positionsLabel), ['1 позиция', '2 позиции', '5 позиций', '11 позиций', '22 позиции'])
 
-    state.addItem()
     await state.onItemChange(state.items.value[0], {value: 2})
     state.items.value[0].amount = 3
     state.addItem()
