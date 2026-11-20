@@ -716,8 +716,7 @@ async function save() {
                                 <tr>
                                     <th class="w-7">#</th>
                                     <th>Товар</th>
-                                    <th class="w-36">Склад</th>
-                                    <th class="w-36">Штрих-код</th>
+                                    <th class="w-44">Штрих-код</th>
                                     <th class="w-32 text-center">Кол-во</th>
                                     <th class="w-28">Цена</th>
                                     <th class="w-28 text-right">Сумма</th>
@@ -736,17 +735,13 @@ async function save() {
                                                     :aria-label="`Товар, строка ${index + 1}`" @change="onItemChange(item, $event)">
                                                 <template #value="{value, placeholder}">
                                                     <span v-if="value" class="flex min-w-0 flex-col leading-tight">
-                                                        <span class="truncate font-semibold">{{ itemLabel(item) }}</span>
                                                         <span v-if="itemCategory(item)" class="truncate text-xs text-slate-500 dark:text-slate-400">{{ itemCategory(item) }}</span>
+                                                        <span class="truncate font-semibold">{{ itemLabel(item) }}</span>
                                                     </span>
                                                     <span v-else class="text-slate-400">{{ placeholder }}</span>
                                                 </template>
                                             </Select>
                                         </div>
-                                    </td>
-                                    <td>
-                                        <Select v-model="item.warehouse_id" :options="warehouseOptions" optionLabel="label" optionValue="value" size="small" fluid
-                                                :aria-label="`Склад, строка ${index + 1}`" />
                                     </td>
                                     <td>
                                         <div class="flex items-center gap-1">
@@ -757,6 +752,9 @@ async function save() {
                                             <Button v-if="item.barcodes" icon="pi pi-pencil" severity="secondary" text rounded size="small"
                                                     :aria-label="`Штрих-коды, строка ${index + 1}`" @click="$refs['barcodeModal_' + index][0].open()" />
                                         </div>
+                                        <Select v-model="item.warehouse_id" :options="warehouseOptions" optionLabel="label" optionValue="value"
+                                                placeholder="Выберите склад" size="small" fluid class="ob-warehouse-select"
+                                                :aria-label="`Склад, строка ${index + 1}`" />
                                         <BarcodeListModal :ref="'barcodeModal_' + index"
                                                           :barcodes="item.barcodes"
                                                           :item-name="itemLabel(item)"
@@ -784,7 +782,7 @@ async function save() {
                                     </td>
                                 </tr>
                                 <tr v-if="items.length === 0">
-                                    <td colspan="8" class="py-8 text-center text-slate-400">Отсканируйте штрих-код или добавьте товар вручную</td>
+                                    <td colspan="7" class="py-8 text-center text-slate-400">Отсканируйте штрих-код или добавьте товар вручную</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -1034,6 +1032,10 @@ async function save() {
 
 .ob-item-tile { display: inline-grid; flex-shrink: 0; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: .55rem; color: var(--ob-muted); background: var(--ob-heading); }
 .ob-item-select :deep(.p-select-label) { padding-top: .35rem; padding-bottom: .35rem; }
+.ob-warehouse-select:not(.p-select-open) { background: transparent; border-color: transparent; box-shadow: none; }
+.ob-warehouse-select:not(.p-select-open) :deep(.p-select-label) { padding: .2rem 0; color: var(--ob-muted); }
+.ob-warehouse-select:not(.p-select-open) :deep(.p-select-dropdown) { display: none; }
+.ob-warehouse-select:hover :deep(.p-select-label), .ob-warehouse-select:focus-within :deep(.p-select-label) { text-decoration: underline; }
 .ob-count { width: fit-content; padding: .05rem .4rem; border-radius: .4rem; font-size: .72rem; font-weight: 600; color: var(--ob-muted); background: var(--ob-heading); white-space: nowrap; }
 
 .ob-summary { display: flex; flex-direction: column; }

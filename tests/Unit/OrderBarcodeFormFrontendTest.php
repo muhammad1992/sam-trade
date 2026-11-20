@@ -34,6 +34,7 @@ try {
     Component.setup = (props, context) => {
         const state = setup(props, context)
         state.addItem()
+        Object.assign(state.items.value[0], {item_id: 1, barcodes: '4601234567890'})
         states.push(state)
         return state
     }
@@ -63,6 +64,11 @@ try {
     }
 
     const {html, state} = await render(mingleData())
+    const goodsTable = html.match(/<table\b[^>]*class="ob-table[^"]*"[^>]*>[\s\S]*?<\/table>/)[0]
+    const cells = [...goodsTable.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map(match => match[1])
+    assert.equal(cells.length, 7)
+    assert.match(cells[1], />KAIFA<[^]*>MA110U</)
+    assert.match(cells[2], /4601234567890[^]*role="combobox"[^]*Склад Офис Паст/)
     assert.match(html, /--p-inputnumber-button-width:\s*1\.75rem[^>]*>\s*<input\b[^>]*aria-label="Количество, строка 1"/)
     assert.ok(html.includes('Создать продажу') && html.includes('Итоги заказа') && html.includes('Сохранить продажу'))
     assert.equal(state.pageTitle, 'Создать продажу')
