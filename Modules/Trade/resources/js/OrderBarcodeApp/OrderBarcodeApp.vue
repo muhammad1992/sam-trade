@@ -710,7 +710,7 @@ async function save() {
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr v-for="(item, index) in items" :key="index">
+                                <tr v-for="(item, index) in items" :key="index" class="align-top">
                                     <td class="text-slate-500">{{ index + 1 }}</td>
                                     <td>
                                         <div class="flex min-w-0 flex-col gap-1">
@@ -1011,7 +1011,7 @@ async function save() {
 .ob-table th { padding: .6rem .5rem; background: var(--ob-heading); font-weight: 600; text-align: left; white-space: nowrap; }
 .ob-table th.text-right { text-align: right; }
 .ob-table th.text-center { text-align: center; }
-.ob-table td { padding: .5rem; border-top: 1px solid var(--ob-border); vertical-align: middle; }
+.ob-table td { padding: .5rem; border-top: 1px solid var(--ob-border); vertical-align: inherit; }
 .ob-table .ob-money-details td { padding-top: 0; border-top: 0; }
 
 .ob-item-select :deep(.p-select-label) { padding-top: .35rem; padding-bottom: .35rem; }

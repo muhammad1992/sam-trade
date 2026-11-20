@@ -67,6 +67,7 @@ try {
     const {html, state} = await render(mingleData())
     const goodsTable = html.match(/<table\b[^>]*class="ob-table[^"]*"[^>]*>[\s\S]*?<\/table>/)[0]
     const cells = [...goodsTable.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map(match => match[1])
+    assert.match(goodsTable, /<tr\b[^>]*class="align-top"[^>]*>\s*<td\b/)
     assert.equal(cells.length, 7)
     assert.doesNotMatch(cells[1], /\bpi-box\b/)
     assert.equal([...cells[1].matchAll(/role="combobox"/g)].length, 2)
