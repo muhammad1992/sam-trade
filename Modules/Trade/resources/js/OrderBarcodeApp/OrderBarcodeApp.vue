@@ -796,7 +796,7 @@ async function save() {
                                     <tr>
                                         <th class="w-8">#</th>
                                         <th>Касса</th>
-                                        <th class="w-40">Сумма</th>
+                                        <th class="w-36">Сумма</th>
                                         <th>Валюта</th>
                                         <th>Способ</th>
                                         <th class="w-10"></th>
@@ -814,7 +814,7 @@ async function save() {
                                             </div>
                                         </td>
                                         <td>
-                                            <InputNumber v-model="row.amount" :minFractionDigits="0" :maxFractionDigits="2" mode="decimal" locale="ru-RU" size="small" fluid inputClass="min-w-36"
+                                            <InputNumber v-model="row.amount" :minFractionDigits="0" :maxFractionDigits="2" mode="decimal" locale="ru-RU" size="small" fluid inputClass="min-w-32"
                                                          :aria-label="`${section.title}: сумма, строка ${rowIndex + 1}`" />
                                         </td>
                                         <td>
