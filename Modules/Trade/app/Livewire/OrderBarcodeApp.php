@@ -79,7 +79,7 @@ class OrderBarcodeApp extends Component implements HasMingles
             'cashboxes' => Cashbox::query()->get(['id', 'name', 'category_id'])->toArray(),
             'cashboxCategories' => CashboxCategory::query()->orderBy('name')->get(['id', 'name'])->toArray(),
             'statuses' => OrderStatusesEnum::getAllAsOptions(),
-            'defaultWarehouseId' => $warehouses->firstWhere('name', 'Склад Офис Паст')?->id ?? $warehouses->first()?->id,
+            'defaultWarehouseId' => Warehouse::MainId,
             'defaultCurrencyId' => Currency::UZS_ID,
             'defaultCashboxId' => Cashbox::DEFAULT_ID,
             'defaultDate' => now()->format('Y-m-d'),
