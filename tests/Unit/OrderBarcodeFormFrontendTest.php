@@ -34,7 +34,7 @@ try {
     Component.setup = (props, context) => {
         const state = setup(props, context)
         state.addItem()
-        Object.assign(state.items.value[0], {item_id: 1, category_id: 7, barcodes: '4601234567890'})
+        Object.assign(state.items.value[0], {item_id: 1, category_id: 7, amount: 1000, barcodes: '4601234567890'})
         states.push(state)
         return state
     }
@@ -76,6 +76,7 @@ try {
     assert.match(cells[1], /aria-label="Категория, строка 1"[^]*>KAIFA<[^]*aria-label="Товар, строка 1"[^]*>MA110U</)
     assert.match(cells[2], /4601234567890[^]*role="combobox"[^]*Склад Офис Паст/)
     assert.match(html, /--p-inputnumber-button-width:\s*1\.75rem[^>]*>\s*<input\b[^>]*aria-label="Количество, строка 1"/)
+    assert.match(cells[3], /<input\b(?=[^>]*\bmin-w-20\b)(?=[^>]*value="1\s000")/)
     assert.ok(html.includes('Создать продажу') && html.includes('Итоги заказа') && html.includes('Сохранить продажу'))
     assert.equal(state.pageTitle, 'Создать продажу')
     assert.deepEqual(state.goodOptions(state.items.value[0]).map(option => option.value), [1, 2])

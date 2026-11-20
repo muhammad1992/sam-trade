@@ -703,7 +703,7 @@ async function save() {
                                     <th class="w-7">#</th>
                                     <th>Товар</th>
                                     <th class="w-44">Штрих-код</th>
-                                    <th class="w-32 text-center">Кол-во</th>
+                                    <th class="w-40 text-center">Кол-во</th>
                                     <th class="w-28">Цена</th>
                                     <th class="w-28 text-right">Сумма</th>
                                     <th class="w-9"></th>
@@ -747,7 +747,7 @@ async function save() {
                                     </td>
                                     <td>
                                         <InputNumber v-model="item.amount" :min="0.01" :maxFractionDigits="2" locale="ru-RU" showButtons buttonLayout="horizontal"
-                                                     incrementIcon="pi pi-plus" decrementIcon="pi pi-minus" inputClass="text-center" size="small" fluid
+                                                     incrementIcon="pi pi-plus" decrementIcon="pi pi-minus" inputClass="min-w-20 text-center" size="small" fluid
                                                      style="--p-inputnumber-button-width: 1.75rem"
                                                      :aria-label="`Количество, строка ${index + 1}`" />
                                         <span v-if="boxBreakdown(item)" class="ob-count mt-1 inline-flex items-center gap-1">
