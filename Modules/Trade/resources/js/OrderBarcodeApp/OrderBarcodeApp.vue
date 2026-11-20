@@ -150,6 +150,7 @@ async function submitGood() {
 }
 
 const items = ref([])
+const defaultItemCategoryId = ref(null)
 const payments = ref([])
 const changes = ref([])
 const barcodeInput = ref('')
@@ -441,15 +442,7 @@ async function processScan(barcode) {
                 }
                 toast.add({severity: 'success', summary: 'Товар определён', detail: result.item_name, life: 3000})
             } else {
-                items.value.push({
-                    item_id: null,
-                    category_id: null,
-                    item_name: '',
-                    amount: 1,
-                    price: 0,
-                    warehouse_id: form.value.warehouse_id,
-                    barcodes: barcode,
-                })
+                addItem(barcode)
                 toast.add({severity: 'info', summary: 'Новое устройство', detail: `${barcode} не найден. Выберите товар.`, life: 4000})
             }
         }
@@ -477,8 +470,16 @@ async function onItemChange(item, event) {
     }
 }
 
-function addItem() {
-    items.value.push({item_id: null, category_id: null, item_name: '', amount: 1, price: 0, warehouse_id: form.value.warehouse_id, barcodes: ''})
+function addItem(barcode = '') {
+    items.value.push({
+        item_id: null,
+        category_id: defaultItemCategoryId.value,
+        item_name: '',
+        amount: 1,
+        price: 0,
+        warehouse_id: form.value.warehouse_id,
+        barcodes: barcode,
+    })
 }
 
 function removeItem(index) { items.value.splice(index, 1) }
@@ -691,8 +692,10 @@ async function save() {
                         <div class="flex flex-wrap items-center gap-2">
                             <Button v-if="barcodeRows.length" label="Экспорт штрих-кодов" icon="pi pi-file-excel" severity="success" text size="small"
                                     :loading="exporting" @click="exportBarcodes" />
+                            <Select v-model="defaultItemCategoryId" :options="categories" optionLabel="label" optionValue="value"
+                                    placeholder="Категория по умолчанию" aria-label="Категория для новых строк" showClear size="small" />
                             <Button label="Сканировать" icon="pi pi-qrcode" severity="secondary" outlined size="small" @click="focusBarcodeInput" />
-                            <Button label="Добавить товар" icon="pi pi-plus" severity="secondary" outlined size="small" @click="addItem" />
+                            <Button label="Добавить товар" icon="pi pi-plus" severity="secondary" outlined size="small" @click="addItem()" />
                         </div>
                     </div>
 
@@ -773,7 +776,7 @@ async function save() {
                     </div>
 
                     <div class="flex flex-wrap justify-center gap-2 px-4 pb-4">
-                        <Button label="Добавить товар" icon="pi pi-plus" outlined @click="addItem" />
+                        <Button label="Добавить товар" icon="pi pi-plus" outlined @click="addItem()" />
                         <Button v-if="props.mingleData.canCreateGood" label="Создать товар" icon="pi pi-box" severity="secondary" outlined @click="openGoodDialog" />
                     </div>
                 </section>

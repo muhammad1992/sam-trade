@@ -26,6 +26,7 @@ try {
     const saved = []
     const wire = {
         convertPrice: async price => price,
+        scanBarcode: async () => ({found: false}),
         usdRate: async () => 12800,
         save: async data => { saved.push(data); return {success: true, redirect: true} },
     }
@@ -40,7 +41,7 @@ try {
     }
     const mingleData = extra => ({
         canCreateGood: true,
-        categories: [{id: 7, name: 'KAIFA'}],
+        categories: [{id: 7, name: 'KAIFA'}, {id: 8, name: 'EX'}],
         goods: [
             {id: 1, name: 'MA110U', category_id: 7, category_name: 'KAIFA', price: 1110000, currency_id: 1},
             {id: 2, name: 'MA310U', category_id: 7, category_name: 'KAIFA', price: 2900000, currency_id: 1},
@@ -65,6 +66,7 @@ try {
     }
 
     const {html, state} = await render(mingleData())
+    assert.match(html, /aria-label="Категория для новых строк"[^>]*data-searchable="false"[^]*Сканировать/)
     const goodsTable = html.match(/<table\b[^>]*class="ob-table[^"]*"[^>]*>[\s\S]*?<\/table>/)[0]
     const cells = [...goodsTable.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map(match => match[1])
     assert.match(goodsTable, /<tr\b[^>]*class="align-top"[^>]*>\s*<td\b/)
@@ -122,6 +124,15 @@ try {
 
     const copy = await render(mingleData({copiedFromOrderId: 40}))
     assert.equal(copy.state.pageTitle, 'Копия продажи №40')
+
+    const order = copy.state
+    order.defaultItemCategoryId.value = 8
+    order.addItem()
+    await order.processScan('new-barcode')
+    order.defaultItemCategoryId.value = null
+    order.addItem()
+    assert.deepEqual(order.items.value.map(row => row.category_id), [7, 8, 8, null])
+    assert.equal(order.items.value[2].barcodes, 'new-barcode')
 } finally {
     await server.close()
 }
