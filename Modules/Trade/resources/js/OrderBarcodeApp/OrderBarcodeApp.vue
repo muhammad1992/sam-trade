@@ -791,53 +791,53 @@ async function save() {
                             <Button :label="section.addLabel" icon="pi pi-plus" severity="secondary" outlined size="small" @click="section.add" />
                         </div>
                         <div class="overflow-x-auto p-4">
-                            <table v-if="section.rows.length" class="ob-table w-full min-w-[34rem]">
+                            <table v-if="section.rows.length" class="ob-table w-full min-w-[27rem]">
                                 <thead>
                                     <tr>
                                         <th class="w-8">#</th>
                                         <th>Касса</th>
                                         <th class="w-32">Сумма</th>
-                                        <th class="w-24">Валюта</th>
-                                        <th class="w-36">Способ</th>
+                                        <th>Валюта</th>
+                                        <th>Способ</th>
                                         <th class="w-10"></th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <template v-for="(row, rowIndex) in section.rows" :key="rowIndex">
-                                        <tr class="ob-money-row">
+                                        <tr class="align-top">
                                             <td class="text-slate-500">{{ rowIndex + 1 }}</td>
                                             <td>
-                                                <Select v-model="row.cashbox_id" :options="cashboxOptions(row.cashbox_category_id)" optionLabel="label" optionValue="value"
-                                                        placeholder="Выберите кассу" size="small" fluid :aria-label="`${section.title}: касса, строка ${rowIndex + 1}`" />
+                                                <div class="flex flex-col items-start gap-0.5">
+                                                    <Select v-model="row.cashbox_id" :options="cashboxOptions(row.cashbox_category_id)" optionLabel="label" optionValue="value"
+                                                            placeholder="Выберите кассу" class="ob-text-select" size="small" fluid :aria-label="`${section.title}: касса, строка ${rowIndex + 1}`" />
+                                                    <DatePicker v-model="row.date" dateFormat="dd.mm.yy" size="small" class="ob-cell-input w-24" fluid
+                                                                :aria-label="`${section.title}: дата, строка ${rowIndex + 1}`" @update:modelValue="fillDefaultRate(row)" />
+                                                </div>
                                             </td>
                                             <td>
                                                 <InputNumber v-model="row.amount" :minFractionDigits="0" :maxFractionDigits="2" mode="decimal" locale="ru-RU" size="small" fluid
                                                              :aria-label="`${section.title}: сумма, строка ${rowIndex + 1}`" />
                                             </td>
                                             <td>
-                                                <Select v-model="row.currency_id" :options="currencyOptions" optionLabel="label" optionValue="value" size="small" fluid
+                                                <Select v-model="row.currency_id" :options="currencyOptions" optionLabel="label" optionValue="value" size="small" fluid class="ob-text-select"
                                                         :aria-label="`${section.title}: валюта, строка ${rowIndex + 1}`" />
                                             </td>
                                             <td>
                                                 <Select :modelValue="row.cashbox_category_id" :options="cashboxCategories" optionLabel="label" optionValue="value"
-                                                        placeholder="Все" showClear size="small" fluid :aria-label="`${section.title}: способ, строка ${rowIndex + 1}`"
+                                                        placeholder="Все" showClear size="small" fluid class="ob-text-select" :aria-label="`${section.title}: способ, строка ${rowIndex + 1}`"
                                                         @update:modelValue="value => selectCashboxCategory(row, value ?? null, cashboxes)" />
                                             </td>
                                             <td>
                                                 <Button icon="pi pi-trash" severity="danger" text rounded size="small" :aria-label="`${section.title}: удалить строку ${rowIndex + 1}`" @click="section.remove(rowIndex)" />
                                             </td>
                                         </tr>
-                                        <tr class="ob-money-details">
+                                        <tr v-if="isCrossCurrency(row)" class="ob-money-details">
                                             <td></td>
                                             <td colspan="5">
-                                                <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
-                                                    <label class="inline-flex items-center gap-2">Дата
-                                                        <DatePicker v-model="row.date" dateFormat="dd.mm.yy" size="small" class="w-32" @update:modelValue="fillDefaultRate(row)" />
-                                                    </label>
-                                                    <label v-if="isCrossCurrency(row)" class="inline-flex items-center gap-2">Курс
-                                                        <InputNumber v-model="row.exchange_rate" :minFractionDigits="0" :maxFractionDigits="4" :min="0" mode="decimal" locale="ru-RU" size="small" class="w-32" />
-                                                    </label>
-                                                </div>
+                                                <label class="inline-flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">Курс
+                                                    <InputNumber v-model="row.exchange_rate" :minFractionDigits="0" :maxFractionDigits="4" :min="0" mode="decimal" locale="ru-RU"
+                                                                 size="small" class="ob-cell-input w-32" fluid />
+                                                </label>
                                             </td>
                                         </tr>
                                     </template>
@@ -1023,6 +1023,9 @@ async function save() {
 .ob-text-select:not(.p-select-open) :deep(.p-select-dropdown),
 .ob-text-select:not(.p-select-open) :deep(.p-select-clear-icon) { display: none; }
 .ob-text-select:hover :deep(.p-select-label), .ob-text-select:focus-within :deep(.p-select-label) { text-decoration: underline; }
+.ob-cell-input :deep(input) { padding: .1rem 0; font-size: .8rem; }
+.ob-cell-input :deep(input:not(:focus)) { background: transparent; border-color: transparent; box-shadow: none; color: var(--ob-muted); }
+.ob-cell-input :deep(input:hover) { text-decoration: underline; }
 .ob-count { width: fit-content; padding: .05rem .4rem; border-radius: .4rem; font-size: .72rem; font-weight: 600; color: var(--ob-muted); background: var(--ob-heading); white-space: nowrap; }
 
 .ob-summary { display: flex; flex-direction: column; }

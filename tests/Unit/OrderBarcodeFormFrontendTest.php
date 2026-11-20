@@ -36,6 +36,11 @@ try {
         const state = setup(props, context)
         state.addItem()
         Object.assign(state.items.value[0], {item_id: 1, category_id: 7, amount: 1000, barcodes: '4601234567890'})
+        if (props.mingleData.copiedFromOrderId) {
+            state.addPayment()
+            state.addChange()
+            state.changes.value[0].currency_id = 2
+        }
         states.push(state)
         return state
     }
@@ -125,6 +130,19 @@ try {
 
     const copy = await render(mingleData({copiedFromOrderId: 40}))
     assert.equal(copy.state.pageTitle, 'Копия продажи №40')
+    const moneyTables = [...copy.html.matchAll(/<table\b[^>]*class="ob-table[^"]*"[^>]*>([\s\S]*?)<\/table>/g)].slice(1)
+    assert.equal(moneyTables.length, 2)
+    for (const [index, [, table]] of moneyTables.entries()) {
+        const title = ['Платежи', 'Сдача'][index]
+        const cells = [...table.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map(match => match[1])
+        assert.match(cells[1], new RegExp(`ob-text-select[^]*${title}: касса, строка 1[^]*ob-cell-input[^]*${title}: дата, строка 1`))
+        assert.match(cells[2], /<input\b[^>]*role="spinbutton"/)
+        assert.doesNotMatch(cells[2], /ob-cell-input/)
+        assert.match(cells[3], /ob-text-select/)
+        assert.match(cells[4], /ob-text-select/)
+    }
+    assert.doesNotMatch(moneyTables[0][1], /ob-money-details/)
+    assert.match(moneyTables[1][1], /ob-money-details[^]*Курс[^]*ob-cell-input/)
 
     const order = copy.state
     order.defaultItemCategoryId.value = 8
