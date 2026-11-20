@@ -717,7 +717,7 @@ async function save() {
                                             <span class="ob-item-tile"><i class="pi pi-box" aria-hidden="true" /></span>
                                             <div class="flex min-w-0 flex-1 flex-col gap-1">
                                                 <Select :modelValue="item.category_id" :options="categories" optionLabel="label" optionValue="value"
-                                                        placeholder="Все категории" filter showClear size="small" fluid
+                                                        placeholder="Все категории" showClear size="small" fluid
                                                         :aria-label="`Категория, строка ${index + 1}`" @update:modelValue="changeItemCategory(item, $event, goods)" />
                                                 <Select v-model="item.item_id" :options="goodOptions(item)" optionLabel="label" optionValue="value"
                                                         :inputId="`ob-item-${index}`" placeholder="Выберите товар" filter fluid :invalid="!item.item_id"

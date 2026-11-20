@@ -58,7 +58,8 @@ try {
     })
     const render = async data => {
         const app = createSSRApp(Component, {wire, mingleData: data})
-        app.use(PrimeVue).use(ToastService).directive('tooltip', Tooltip)
+        app.use(PrimeVue, {pt: {select: {label: ({props}) => ({'data-searchable': String(props.filter)})}}})
+        app.use(ToastService).directive('tooltip', Tooltip)
         const html = await renderToString(app)
         return {html, state: states.at(-1)}
     }
@@ -68,6 +69,8 @@ try {
     const cells = [...goodsTable.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map(match => match[1])
     assert.equal(cells.length, 7)
     assert.equal([...cells[1].matchAll(/role="combobox"/g)].length, 2)
+    assert.match(cells[1], /aria-label="Категория, строка 1"[^>]*data-searchable="false"/)
+    assert.match(cells[1], /aria-label="Товар, строка 1"[^>]*data-searchable="true"/)
     assert.match(cells[1], /aria-label="Категория, строка 1"[^]*>KAIFA<[^]*aria-label="Товар, строка 1"[^]*>MA110U</)
     assert.match(cells[2], /4601234567890[^]*role="combobox"[^]*Склад Офис Паст/)
     assert.match(html, /--p-inputnumber-button-width:\s*1\.75rem[^>]*>\s*<input\b[^>]*aria-label="Количество, строка 1"/)
