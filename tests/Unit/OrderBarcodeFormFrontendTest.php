@@ -141,10 +141,13 @@ try {
         assert.match(cells[2], /<input\b(?=[^>]*role="spinbutton")(?=[^>]*\bmin-w-36\b)(?=[^>]*value="100\s000\s000,25")/)
         assert.doesNotMatch(cells[2], /ob-cell-input/)
         assert.match(cells[3], /ob-text-select/)
+        if (index === 0) {
+            assert.doesNotMatch(table, /Курс/)
+        } else {
+            assert.match(cells[3], /Сдача: валюта, строка 1[^]*Курс[^]*ob-cell-input[^]*role="spinbutton"/)
+        }
         assert.match(cells[4], /ob-text-select/)
     }
-    assert.doesNotMatch(moneyTables[0][1], /ob-money-details/)
-    assert.match(moneyTables[1][1], /ob-money-details[^]*Курс[^]*ob-cell-input/)
 
     const order = copy.state
     order.defaultItemCategoryId.value = 8
