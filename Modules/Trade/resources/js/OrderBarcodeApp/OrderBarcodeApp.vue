@@ -704,6 +704,7 @@ async function save() {
                             <thead>
                                 <tr>
                                     <th class="w-7">#</th>
+                                    <th class="w-32">Категория</th>
                                     <th>Товар</th>
                                     <th class="w-44">Штрих-код</th>
                                     <th class="w-40 text-center">Кол-во</th>
@@ -716,19 +717,19 @@ async function save() {
                                 <tr v-for="(item, index) in items" :key="index" class="align-top">
                                     <td class="text-slate-500">{{ index + 1 }}</td>
                                     <td>
-                                        <div class="flex min-w-56 flex-row items-start gap-3">
-                                            <Select :modelValue="item.category_id" :options="categories" optionLabel="label" optionValue="value"
-                                                    placeholder="Все категории" showClear size="small" class="ob-text-select min-w-0 max-w-2/5"
-                                                    :aria-label="`Категория, строка ${index + 1}`" @update:modelValue="changeItemCategory(item, $event, goods)" />
-                                            <Select v-model="item.item_id" :options="goodOptions(item)" optionLabel="label" optionValue="value"
-                                                    :inputId="`ob-item-${index}`" placeholder="Выберите товар" filter size="small" :invalid="!item.item_id"
-                                                    class="ob-text-select min-w-0 flex-1" :aria-label="`Товар, строка ${index + 1}`" @change="onItemChange(item, $event)">
-                                                <template #value="{value, placeholder}">
-                                                    <span v-if="value" class="font-semibold">{{ itemLabel(item) }}</span>
-                                                    <span v-else class="text-slate-400">{{ placeholder }}</span>
-                                                </template>
-                                            </Select>
-                                        </div>
+                                        <Select :modelValue="item.category_id" :options="categories" optionLabel="label" optionValue="value"
+                                                placeholder="Все категории" showClear size="small" fluid class="ob-text-select"
+                                                :aria-label="`Категория, строка ${index + 1}`" @update:modelValue="changeItemCategory(item, $event, goods)" />
+                                    </td>
+                                    <td class="min-w-36">
+                                        <Select v-model="item.item_id" :options="goodOptions(item)" optionLabel="label" optionValue="value"
+                                                :inputId="`ob-item-${index}`" placeholder="Выберите товар" filter size="small" fluid :invalid="!item.item_id"
+                                                class="ob-text-select" :aria-label="`Товар, строка ${index + 1}`" @change="onItemChange(item, $event)">
+                                            <template #value="{value, placeholder}">
+                                                <span v-if="value" class="font-semibold">{{ itemLabel(item) }}</span>
+                                                <span v-else class="text-slate-400">{{ placeholder }}</span>
+                                            </template>
+                                        </Select>
                                     </td>
                                     <td>
                                         <div class="flex items-center gap-1">
@@ -769,7 +770,7 @@ async function save() {
                                     </td>
                                 </tr>
                                 <tr v-if="items.length === 0">
-                                    <td colspan="7" class="py-8 text-center text-slate-400">Отсканируйте штрих-код или добавьте товар вручную</td>
+                                    <td colspan="8" class="py-8 text-center text-slate-400">Отсканируйте штрих-код или добавьте товар вручную</td>
                                 </tr>
                             </tbody>
                         </table>
