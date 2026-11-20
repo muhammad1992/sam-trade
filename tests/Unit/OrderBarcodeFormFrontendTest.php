@@ -39,6 +39,8 @@ try {
         if (props.mingleData.copiedFromOrderId) {
             state.addPayment()
             state.addChange()
+            state.payments.value[0].amount = 100000000.25
+            state.changes.value[0].amount = 100000000.25
             state.changes.value[0].currency_id = 2
         }
         states.push(state)
@@ -136,7 +138,7 @@ try {
         const title = ['Платежи', 'Сдача'][index]
         const cells = [...table.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map(match => match[1])
         assert.match(cells[1], new RegExp(`ob-text-select[^]*${title}: касса, строка 1[^]*ob-cell-input[^]*${title}: дата, строка 1`))
-        assert.match(cells[2], /<input\b[^>]*role="spinbutton"/)
+        assert.match(cells[2], /<input\b(?=[^>]*role="spinbutton")(?=[^>]*\bmin-w-36\b)(?=[^>]*value="100\s000\s000,25")/)
         assert.doesNotMatch(cells[2], /ob-cell-input/)
         assert.match(cells[3], /ob-text-select/)
         assert.match(cells[4], /ob-text-select/)

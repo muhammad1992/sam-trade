@@ -153,7 +153,7 @@ it('saves the delivery information when provided', function () {
         ->toBe("Имя: Иван\nТелефон: 998901112233");
 });
 
-it('stores amount_uzs for order changes (sdacha)', function () {
+it('stores large payments and change including the change amount in UZS', function (): void {
     $warehouse = Warehouse::factory()->create();
     $cashbox = Cashbox::create(['name' => 'Главная касса']);
     $good = Good::create([
@@ -167,17 +167,20 @@ it('stores amount_uzs for order changes (sdacha)', function () {
     $data = barcodeSaveData(OrderStatusesEnum::NEW->value, $warehouse->id, $good->id, $cashbox->id);
     $data['changes'] = [[
         'date' => now()->format('Y-m-d'),
-        'amount' => 5000,
+        'amount' => 100_000_000.25,
         'currency_id' => Currency::UZS_ID,
         'cashbox_id' => $cashbox->id,
     ]];
+    $data['payments'] = [array_merge($data['changes'][0], ['amount' => 100_002_000.25])];
 
     Livewire::test(OrderBarcodeApp::class)->call('save', $data);
 
-    $change = Order::query()->latest('id')->first()->changes()->first();
+    $order = Order::query()->latest('id')->firstOrFail();
+    $change = $order->changes()->firstOrFail();
 
-    expect($change)->not->toBeNull()
-        ->and((float) $change->amount_uzs)->toBe(5000.0);
+    expect((float) $order->payments()->firstOrFail()->amount)->toBe(100_002_000.25)
+        ->and((float) $change->amount)->toBe(100_000_000.25)
+        ->and((float) $change->amount_uzs)->toBe(100_000_000.25);
 });
 
 it('stores null delivery information when blank or absent', function () {
