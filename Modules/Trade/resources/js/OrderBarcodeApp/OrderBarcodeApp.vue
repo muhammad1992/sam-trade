@@ -713,21 +713,18 @@ async function save() {
                                 <tr v-for="(item, index) in items" :key="index">
                                     <td class="text-slate-500">{{ index + 1 }}</td>
                                     <td>
-                                        <div class="flex min-w-0 items-center gap-3">
-                                            <span class="ob-item-tile"><i class="pi pi-box" aria-hidden="true" /></span>
-                                            <div class="flex min-w-0 flex-1 flex-col gap-1">
-                                                <Select :modelValue="item.category_id" :options="categories" optionLabel="label" optionValue="value"
-                                                        placeholder="Все категории" showClear size="small" fluid
-                                                        :aria-label="`Категория, строка ${index + 1}`" @update:modelValue="changeItemCategory(item, $event, goods)" />
-                                                <Select v-model="item.item_id" :options="goodOptions(item)" optionLabel="label" optionValue="value"
-                                                        :inputId="`ob-item-${index}`" placeholder="Выберите товар" filter fluid :invalid="!item.item_id"
-                                                        class="ob-item-select" :aria-label="`Товар, строка ${index + 1}`" @change="onItemChange(item, $event)">
-                                                    <template #value="{value, placeholder}">
-                                                        <span v-if="value" class="font-semibold">{{ itemLabel(item) }}</span>
-                                                        <span v-else class="text-slate-400">{{ placeholder }}</span>
-                                                    </template>
-                                                </Select>
-                                            </div>
+                                        <div class="flex min-w-0 flex-col gap-1">
+                                            <Select :modelValue="item.category_id" :options="categories" optionLabel="label" optionValue="value"
+                                                    placeholder="Все категории" showClear size="small" fluid
+                                                    :aria-label="`Категория, строка ${index + 1}`" @update:modelValue="changeItemCategory(item, $event, goods)" />
+                                            <Select v-model="item.item_id" :options="goodOptions(item)" optionLabel="label" optionValue="value"
+                                                    :inputId="`ob-item-${index}`" placeholder="Выберите товар" filter fluid :invalid="!item.item_id"
+                                                    class="ob-item-select" :aria-label="`Товар, строка ${index + 1}`" @change="onItemChange(item, $event)">
+                                                <template #value="{value, placeholder}">
+                                                    <span v-if="value" class="font-semibold">{{ itemLabel(item) }}</span>
+                                                    <span v-else class="text-slate-400">{{ placeholder }}</span>
+                                                </template>
+                                            </Select>
                                         </div>
                                     </td>
                                     <td>
@@ -1017,7 +1014,6 @@ async function save() {
 .ob-table td { padding: .5rem; border-top: 1px solid var(--ob-border); vertical-align: middle; }
 .ob-table .ob-money-details td { padding-top: 0; border-top: 0; }
 
-.ob-item-tile { display: inline-grid; flex-shrink: 0; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: .55rem; color: var(--ob-muted); background: var(--ob-heading); }
 .ob-item-select :deep(.p-select-label) { padding-top: .35rem; padding-bottom: .35rem; }
 .ob-warehouse-select:not(.p-select-open) { background: transparent; border-color: transparent; box-shadow: none; }
 .ob-warehouse-select:not(.p-select-open) :deep(.p-select-label) { padding: .2rem 0; color: var(--ob-muted); }

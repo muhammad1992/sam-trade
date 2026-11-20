@@ -68,6 +68,7 @@ try {
     const goodsTable = html.match(/<table\b[^>]*class="ob-table[^"]*"[^>]*>[\s\S]*?<\/table>/)[0]
     const cells = [...goodsTable.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map(match => match[1])
     assert.equal(cells.length, 7)
+    assert.doesNotMatch(cells[1], /\bpi-box\b/)
     assert.equal([...cells[1].matchAll(/role="combobox"/g)].length, 2)
     assert.match(cells[1], /aria-label="Категория, строка 1"[^>]*data-searchable="false"/)
     assert.match(cells[1], /aria-label="Товар, строка 1"[^>]*data-searchable="true"/)
