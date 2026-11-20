@@ -34,7 +34,7 @@ try {
     Component.setup = (props, context) => {
         const state = setup(props, context)
         state.addItem()
-        Object.assign(state.items.value[0], {item_id: 1, barcodes: '4601234567890'})
+        Object.assign(state.items.value[0], {item_id: 1, category_id: 7, barcodes: '4601234567890'})
         states.push(state)
         return state
     }
@@ -67,25 +67,23 @@ try {
     const goodsTable = html.match(/<table\b[^>]*class="ob-table[^"]*"[^>]*>[\s\S]*?<\/table>/)[0]
     const cells = [...goodsTable.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map(match => match[1])
     assert.equal(cells.length, 7)
-    assert.match(cells[1], />KAIFA<[^]*>MA110U</)
+    assert.equal([...cells[1].matchAll(/role="combobox"/g)].length, 2)
+    assert.match(cells[1], /aria-label="Категория, строка 1"[^]*>KAIFA<[^]*aria-label="Товар, строка 1"[^]*>MA110U</)
     assert.match(cells[2], /4601234567890[^]*role="combobox"[^]*Склад Офис Паст/)
     assert.match(html, /--p-inputnumber-button-width:\s*1\.75rem[^>]*>\s*<input\b[^>]*aria-label="Количество, строка 1"/)
     assert.ok(html.includes('Создать продажу') && html.includes('Итоги заказа') && html.includes('Сохранить продажу'))
     assert.equal(state.pageTitle, 'Создать продажу')
-    assert.deepEqual(state.groupedGoodOptions.value, [
-        {label: 'KAIFA', items: [{label: 'MA110U', value: 1}, {label: 'MA310U', value: 2}]},
-        {label: 'Без категории', items: [{label: 'Пломба', value: 3}]},
-    ])
+    assert.deepEqual(state.goodOptions(state.items.value[0]).map(option => option.value), [1, 2])
     assert.deepEqual([1, 2, 5, 11, 22].map(state.positionsLabel), ['1 позиция', '2 позиции', '5 позиций', '11 позиций', '22 позиции'])
 
     await state.onItemChange(state.items.value[0], {value: 2})
     state.items.value[0].amount = 3
     state.addItem()
+    assert.deepEqual(state.goodOptions(state.items.value[1]).map(option => option.value), [1, 2, 3])
     await state.onItemChange(state.items.value[1], {value: 3})
     assert.deepEqual(state.items.value.map(item => [item.item_id, item.category_id, item.price, item.warehouse_id]), [[2, 7, 2900000, 1], [3, null, 5000, 1]])
     assert.equal(state.totalQuantity.value, 4)
     assert.equal(state.totalAmount.value, 8705000)
-    assert.equal(state.itemCategory(state.items.value[0]), 'KAIFA')
     state.items.value[0].barcodes = '111, 222 ,333'
     assert.deepEqual(state.barcodeList(state.items.value[0]), ['111', '222', '333'])
 

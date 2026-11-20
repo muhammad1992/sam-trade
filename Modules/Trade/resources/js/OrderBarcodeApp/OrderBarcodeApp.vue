@@ -1,5 +1,5 @@
 <script setup>
-import {categoryOptions} from '../../../../../resources/js/shared/goodCategories.js'
+import {categoryOptions, changeItemCategory, goodsForCategory} from '../../../../../resources/js/shared/goodCategories.js'
 import {categoryForCashbox, cashboxesForCategory, selectCashboxCategory} from '@/js/shared/cashboxCategories.js'
 import {ref, computed, onMounted, onUnmounted, watch, nextTick} from 'vue'
 import {useToast} from 'primevue/usetoast'
@@ -164,17 +164,7 @@ const customerOptions = computed(() => customers.value.map(c => ({label: c.name,
 const cashboxCategories = categoryOptions(props.mingleData.cashboxCategories || [])
 const cashboxOptions = (categoryId) => cashboxesForCategory(cashboxes, categoryId)
 const categories = categoryOptions(props.mingleData.categories || [])
-// Tovar tanlash ro'yxati kategoriyalar bo'yicha guruhlangan; qidiruv barcha guruhlar bo'ylab ishlaydi
-const groupedGoodOptions = computed(() => {
-    const groups = [...categories, {value: null, label: 'Без категории'}].map(category => ({
-        label: category.label,
-        items: goods.value
-            .filter(good => (good.category_id ?? null) === category.value)
-            .map(good => ({label: good.name, value: good.id})),
-    }))
-
-    return groups.filter(group => group.items.length)
-})
+const goodOptions = (item) => goodsForCategory(goods.value, item.category_id, item.item_id)
 const statusOptions = computed(() => Object.entries(statuses).map(([value, label]) => ({label, value: parseInt(value)})))
 
 function findGood(itemId) {
@@ -184,10 +174,6 @@ function findGood(itemId) {
 // Eksport/modal uchun tovar nomi (edit rejimda item_name bo'lmasligi mumkin)
 function itemLabel(item) {
     return item.item_name || findGood(item.item_id)?.name || ''
-}
-
-function itemCategory(item) {
-    return findGood(item.item_id)?.category_name || ''
 }
 
 // Qator uchun штрих-код'lar ro'yxati
@@ -729,18 +715,19 @@ async function save() {
                                     <td>
                                         <div class="flex min-w-0 items-center gap-3">
                                             <span class="ob-item-tile"><i class="pi pi-box" aria-hidden="true" /></span>
-                                            <Select v-model="item.item_id" :options="groupedGoodOptions" optionLabel="label" optionValue="value"
-                                                    optionGroupLabel="label" optionGroupChildren="items" :inputId="`ob-item-${index}`"
-                                                    placeholder="Выберите товар" filter :invalid="!item.item_id" class="ob-item-select min-w-0 flex-1"
-                                                    :aria-label="`Товар, строка ${index + 1}`" @change="onItemChange(item, $event)">
-                                                <template #value="{value, placeholder}">
-                                                    <span v-if="value" class="flex min-w-0 flex-col leading-tight">
-                                                        <span v-if="itemCategory(item)" class="truncate text-xs text-slate-500 dark:text-slate-400">{{ itemCategory(item) }}</span>
-                                                        <span class="truncate font-semibold">{{ itemLabel(item) }}</span>
-                                                    </span>
-                                                    <span v-else class="text-slate-400">{{ placeholder }}</span>
-                                                </template>
-                                            </Select>
+                                            <div class="flex min-w-0 flex-1 flex-col gap-1">
+                                                <Select :modelValue="item.category_id" :options="categories" optionLabel="label" optionValue="value"
+                                                        placeholder="Все категории" filter showClear size="small" fluid
+                                                        :aria-label="`Категория, строка ${index + 1}`" @update:modelValue="changeItemCategory(item, $event, goods)" />
+                                                <Select v-model="item.item_id" :options="goodOptions(item)" optionLabel="label" optionValue="value"
+                                                        :inputId="`ob-item-${index}`" placeholder="Выберите товар" filter fluid :invalid="!item.item_id"
+                                                        class="ob-item-select" :aria-label="`Товар, строка ${index + 1}`" @change="onItemChange(item, $event)">
+                                                    <template #value="{value, placeholder}">
+                                                        <span v-if="value" class="font-semibold">{{ itemLabel(item) }}</span>
+                                                        <span v-else class="text-slate-400">{{ placeholder }}</span>
+                                                    </template>
+                                                </Select>
+                                            </div>
                                         </div>
                                     </td>
                                     <td>
