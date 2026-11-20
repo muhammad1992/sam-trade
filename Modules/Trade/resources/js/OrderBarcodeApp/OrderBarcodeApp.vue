@@ -716,13 +716,13 @@ async function save() {
                                 <tr v-for="(item, index) in items" :key="index" class="align-top">
                                     <td class="text-slate-500">{{ index + 1 }}</td>
                                     <td>
-                                        <div class="flex min-w-0 flex-col gap-1">
+                                        <div class="flex min-w-56 flex-row items-start gap-3">
                                             <Select :modelValue="item.category_id" :options="categories" optionLabel="label" optionValue="value"
-                                                    placeholder="Все категории" showClear size="small" fluid class="ob-text-select"
+                                                    placeholder="Все категории" showClear size="small" class="ob-text-select min-w-0 max-w-2/5"
                                                     :aria-label="`Категория, строка ${index + 1}`" @update:modelValue="changeItemCategory(item, $event, goods)" />
                                             <Select v-model="item.item_id" :options="goodOptions(item)" optionLabel="label" optionValue="value"
-                                                    :inputId="`ob-item-${index}`" placeholder="Выберите товар" filter fluid :invalid="!item.item_id"
-                                                    class="ob-item-select" :aria-label="`Товар, строка ${index + 1}`" @change="onItemChange(item, $event)">
+                                                    :inputId="`ob-item-${index}`" placeholder="Выберите товар" filter size="small" :invalid="!item.item_id"
+                                                    class="ob-text-select min-w-0 flex-1" :aria-label="`Товар, строка ${index + 1}`" @change="onItemChange(item, $event)">
                                                 <template #value="{value, placeholder}">
                                                     <span v-if="value" class="font-semibold">{{ itemLabel(item) }}</span>
                                                     <span v-else class="text-slate-400">{{ placeholder }}</span>
@@ -1017,7 +1017,6 @@ async function save() {
 .ob-table td { padding: .5rem; border-top: 1px solid var(--ob-border); vertical-align: inherit; }
 .ob-table .ob-money-details td { padding-top: 0; border-top: 0; }
 
-.ob-item-select :deep(.p-select-label) { padding-top: .35rem; padding-bottom: .35rem; }
 .ob-text-select:not(.p-select-open) { background: transparent; border-color: transparent; box-shadow: none; }
 .ob-text-select:not(.p-select-open) :deep(.p-select-label) { padding: .2rem 0; color: var(--ob-muted); }
 .ob-text-select:not(.p-select-open) :deep(.p-select-dropdown),
