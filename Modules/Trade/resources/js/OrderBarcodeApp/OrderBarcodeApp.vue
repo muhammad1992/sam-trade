@@ -718,7 +718,7 @@ async function save() {
                                     <td>
                                         <div class="flex min-w-0 flex-col gap-1">
                                             <Select :modelValue="item.category_id" :options="categories" optionLabel="label" optionValue="value"
-                                                    placeholder="Все категории" showClear size="small" fluid
+                                                    placeholder="Все категории" showClear size="small" fluid class="ob-text-select"
                                                     :aria-label="`Категория, строка ${index + 1}`" @update:modelValue="changeItemCategory(item, $event, goods)" />
                                             <Select v-model="item.item_id" :options="goodOptions(item)" optionLabel="label" optionValue="value"
                                                     :inputId="`ob-item-${index}`" placeholder="Выберите товар" filter fluid :invalid="!item.item_id"
@@ -740,7 +740,7 @@ async function save() {
                                                     :aria-label="`Штрих-коды, строка ${index + 1}`" @click="$refs['barcodeModal_' + index][0].open()" />
                                         </div>
                                         <Select v-model="item.warehouse_id" :options="warehouseOptions" optionLabel="label" optionValue="value"
-                                                placeholder="Выберите склад" size="small" fluid class="ob-warehouse-select"
+                                                placeholder="Выберите склад" size="small" fluid class="ob-text-select"
                                                 :aria-label="`Склад, строка ${index + 1}`" />
                                         <BarcodeListModal :ref="'barcodeModal_' + index"
                                                           :barcodes="item.barcodes"
@@ -1018,10 +1018,11 @@ async function save() {
 .ob-table .ob-money-details td { padding-top: 0; border-top: 0; }
 
 .ob-item-select :deep(.p-select-label) { padding-top: .35rem; padding-bottom: .35rem; }
-.ob-warehouse-select:not(.p-select-open) { background: transparent; border-color: transparent; box-shadow: none; }
-.ob-warehouse-select:not(.p-select-open) :deep(.p-select-label) { padding: .2rem 0; color: var(--ob-muted); }
-.ob-warehouse-select:not(.p-select-open) :deep(.p-select-dropdown) { display: none; }
-.ob-warehouse-select:hover :deep(.p-select-label), .ob-warehouse-select:focus-within :deep(.p-select-label) { text-decoration: underline; }
+.ob-text-select:not(.p-select-open) { background: transparent; border-color: transparent; box-shadow: none; }
+.ob-text-select:not(.p-select-open) :deep(.p-select-label) { padding: .2rem 0; color: var(--ob-muted); }
+.ob-text-select:not(.p-select-open) :deep(.p-select-dropdown),
+.ob-text-select:not(.p-select-open) :deep(.p-select-clear-icon) { display: none; }
+.ob-text-select:hover :deep(.p-select-label), .ob-text-select:focus-within :deep(.p-select-label) { text-decoration: underline; }
 .ob-count { width: fit-content; padding: .05rem .4rem; border-radius: .4rem; font-size: .72rem; font-weight: 600; color: var(--ob-muted); background: var(--ob-heading); white-space: nowrap; }
 
 .ob-summary { display: flex; flex-direction: column; }
