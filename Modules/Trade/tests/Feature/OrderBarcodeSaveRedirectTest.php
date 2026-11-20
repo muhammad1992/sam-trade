@@ -55,6 +55,15 @@ beforeEach(function () {
     Filament::setCurrentPanel('trade');
 });
 
+it('defaults a new barcode order to the lower office warehouse', function (): void {
+    Warehouse::factory()->create(['name' => 'Склад Мельничный']);
+    $office = Warehouse::factory()->create(['name' => 'Склад Офис Паст']);
+
+    $data = Livewire::test(OrderBarcodeApp::class)->instance()->mingleData();
+
+    expect($data['defaultWarehouseId'])->toBe($office->id);
+});
+
 it('saves the order and redirects to the tab matching its status', function (int $status, string $expectedTab) {
     $warehouse = Warehouse::factory()->create();
     $cashbox = Cashbox::create(['name' => 'Главная касса']);

@@ -57,6 +57,8 @@ class OrderBarcodeApp extends Component implements HasMingles
             $orderData = $this->copyOrder($this->copyFromOrderId);
         }
 
+        $warehouses = Warehouse::query()->orderBy('id')->get(['id', 'name']);
+
         return [
             'canCreateGood' => auth()->user()?->can('create', Good::class) ?? false,
             'categories' => GoodCategory::query()->orderBy('sort_order')->orderBy('name')->get(['id', 'name'])->toArray(),
@@ -71,13 +73,13 @@ class OrderBarcodeApp extends Component implements HasMingles
                 'currency' => $g->currency?->name ?? '',
                 'units_per_package' => $g->units_per_package,
             ])->toArray(),
-            'warehouses' => Warehouse::query()->get(['id', 'name'])->toArray(),
+            'warehouses' => $warehouses->toArray(),
             'currencies' => Currency::query()->get(['id', 'name'])->toArray(),
             'customers' => Customer::query()->orderBy('name')->get(['id', 'name'])->toArray(),
             'cashboxes' => Cashbox::query()->get(['id', 'name', 'category_id'])->toArray(),
             'cashboxCategories' => CashboxCategory::query()->orderBy('name')->get(['id', 'name'])->toArray(),
             'statuses' => OrderStatusesEnum::getAllAsOptions(),
-            'defaultWarehouseId' => Warehouse::MainId,
+            'defaultWarehouseId' => $warehouses->firstWhere('name', 'Склад Офис Паст')?->id ?? $warehouses->first()?->id,
             'defaultCurrencyId' => Currency::UZS_ID,
             'defaultCashboxId' => Cashbox::DEFAULT_ID,
             'defaultDate' => now()->format('Y-m-d'),
