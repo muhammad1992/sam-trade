@@ -364,6 +364,15 @@ const saveEditedExpense = async () => {
                             variant="text"
                             size="small"/>
 
+                    <Button label="Возврат"
+                            icon="pi pi-arrow-up-right"
+                            v-if="data.source==='device_return_payments'"
+                            as="a" :href="`/trade/device-returns/${data.item_id}`"
+                            target="_blank"
+                            severity="info"
+                            variant="text"
+                            size="small"/>
+
                     <Button v-if="data.source==='expenses'" icon="pi pi-pencil" variant="text" rounded class="mr-2"
                             @click="editExpense(data)"/>
                     <Button v-if="data.source==='expenses'" icon="pi pi-trash" variant="text" rounded

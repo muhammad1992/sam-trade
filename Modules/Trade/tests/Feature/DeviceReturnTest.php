@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\CashboxBalance;
@@ -325,4 +326,32 @@ it('does not replay a historical return when only its note changes', function ()
     expect($device->fresh()->status)->toBe(DeviceStatusEnum::Sold)
         ->and($device->fresh()->active_order_id)->toBe($laterOrder->id)
         ->and($device->statusOperations()->count())->toBe($historyCount);
+});
+
+it('lists refund payments in the cashbox expenses with their cashbox', function () {
+    $office = Cashbox::create(['name' => 'Офис Накт']);
+    $card = Cashbox::create(['name' => 'Пластик (Офис)']);
+
+    $return = makeReturn(resellable: true);
+    addPayment($return, $card->id, 950000);
+    addPayment($return, $office->id, 1550000);
+
+    $today = now()->format('Y-m-d');
+    $rows = DB::table(DB::raw('('.Cashbox::expensesQuery($today, $today)->toRawSql().') as sub'))
+        ->where('source', 'device_return_payments')
+        ->orderBy('amount')
+        ->get();
+
+    expect($rows)->toHaveCount(2)
+        ->and((int) $rows[0]->cashbox_id)->toBe($card->id)
+        ->and((float) $rows[0]->amount)->toBe(950000.0)
+        ->and((int) $rows[1]->cashbox_id)->toBe($office->id)
+        ->and($rows[1]->item_id)->toBe((string) $return->id)
+        ->and($rows[1]->note)->toBe('Возврат: Аноним');
+
+    $officeOnly = DB::table(DB::raw('('.Cashbox::expensesQuery($today, $today, $office->id)->toRawSql().') as sub'))
+        ->where('source', 'device_return_payments')
+        ->pluck('amount');
+
+    expect($officeOnly->map(fn ($amount): float => (float) $amount)->all())->toBe([1550000.0]);
 });
