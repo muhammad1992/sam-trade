@@ -269,7 +269,7 @@ deploy:
 	@git reset --hard
 	@git clean -fd
 	@git pull
-	@composer install --prefer-dist --no-dev --no-interaction
+	@/usr/bin/php8.4 composer.phar install --prefer-dist --no-dev --no-interaction
 	@/usr/bin/php8.4 artisan migrate --step --force
 #	@/usr/bin/php8.4 artisan db:seed --force
 	@/usr/bin/php8.4 artisan optimize
