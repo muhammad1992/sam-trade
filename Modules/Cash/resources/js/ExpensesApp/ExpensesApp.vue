@@ -17,6 +17,9 @@ import CashMovementTable from '../shared/CashMovementTable.vue'
 const VISIBLE_CATEGORY_TABS = 5
 const OTHER_TAB = 'other'
 const NO_CATEGORY = 0
+/** Refunds of device returns have no expense category: they get a tab and a filter option of their own. */
+const DEVICE_RETURNS = 'device_returns'
+const DEVICE_RETURN_SOURCE = 'device_return_payments'
 const CATEGORY_TONES = ['lp-badge-info', 'lp-badge-success', 'lp-badge-warn', 'lp-badge-purple', 'lp-badge-danger', 'lp-badge-neutral']
 
 const props = defineProps({wire: Object, mingleData: {type: Object, default: () => ({})}})
@@ -42,7 +45,8 @@ const files = ref([])
 const filesLoading = ref(false)
 const filters = reactive({category_id: null, cashbox_id: null, currency_id: null})
 
-const categoryKey = row => row.category_id ?? NO_CATEGORY
+const isDeviceReturn = row => row.source === DEVICE_RETURN_SOURCE
+const categoryKey = row => isDeviceReturn(row) ? DEVICE_RETURNS : (row.category_id ?? NO_CATEGORY)
 const matches = row => (filters.category_id == null || categoryKey(row) === filters.category_id)
     && (filters.cashbox_id == null || row.cashbox_id === filters.cashbox_id)
     && (filters.currency_id == null || row.currency_id === filters.currency_id)
@@ -96,17 +100,24 @@ const cards = computed(() => [
     {label: `Сумма расходов (${currencyName(usdCurrencyId)})`, value: formatNumber(totals.value.usd), unit: currencyName(usdCurrencyId), icon: 'pi-dollar', tone: 'purple'},
     {label: 'Категорий', value: formatNumber(totals.value.categories), icon: 'pi-tags', tone: 'amber'},
 ])
-const categoryOptions = computed(() => rows.value.some(row => row.category_id == null)
-    ? [...categories, {id: NO_CATEGORY, name: 'Без категории'}]
-    : categories)
+const categoryOptions = computed(() => [
+    ...categories,
+    ...(rows.value.some(row => categoryKey(row) === NO_CATEGORY) ? [{id: NO_CATEGORY, name: 'Без категории'}] : []),
+    ...(rows.value.some(isDeviceReturn) ? [{id: DEVICE_RETURNS, name: rows.value.find(isDeviceReturn).category_name}] : []),
+])
 const defaultPeriod = monthRange(today).map(toDateKey).join()
 const canReset = computed(() => Object.values(filters).some(value => value != null) || activeTab.value !== 'all'
     || (period.value ?? []).map(toDateKey).join() !== defaultPeriod)
 const deletableIds = computed(() => selection.value.filter(row => row.can_delete).map(row => row.id))
 
-const categoryBadge = row => row.category_id == null
-    ? null
-    : {label: row.category_name, icon: 'pi-tag', tone: CATEGORY_TONES[row.category_id % CATEGORY_TONES.length]}
+const categoryBadge = row => {
+    if (isDeviceReturn(row)) {
+        return {label: row.category_name, icon: 'pi-replay', tone: 'lp-badge-danger'}
+    }
+    return row.category_id == null
+        ? null
+        : {label: row.category_name, icon: 'pi-tag', tone: CATEGORY_TONES[row.category_id % CATEGORY_TONES.length]}
+}
 
 let loadVersion = 0
 async function loadRows() {
@@ -181,7 +192,7 @@ onRecordsChanged(loadRows)
         <Toast />
         <PageHeader title="Расход" subtitle="Расход денежных средств из кассы на нужды компании и другие цели" icon="pi-shopping-cart">
             <template #actions>
-                <Button label="Экспорт" icon="pi pi-file-excel" severity="secondary" :loading="exporting" :disabled="!filteredRows.length" @click="exportRows(filteredRows.map(row => row.id))" />
+                <Button label="Экспорт" icon="pi pi-file-excel" severity="secondary" :loading="exporting" :disabled="!filteredRows.length" @click="exportRows(filteredRows.map(row => row.key))" />
                 <Button v-if="can.create" label="Расход по разнице" icon="pi pi-calculator" severity="warn" @click="mountPageAction(wire, 'addDifferenceExpense')" />
                 <Button v-if="can.create" label="Создать расход" icon="pi pi-plus" @click="mountPageAction(wire, 'create')" />
             </template>
@@ -229,7 +240,7 @@ onRecordsChanged(loadRows)
             <div v-if="trashed" class="lp-bulk"><i class="pi pi-trash" aria-hidden="true" />Корзина: удалённые расходы за выбранный период. Их можно восстановить или удалить навсегда.</div>
             <div v-if="selection.length" class="lp-bulk">
                 <span class="font-semibold">Выбрано: {{ selection.length }}</span>
-                <Button label="Экспорт" icon="pi pi-file-excel" size="small" severity="secondary" :loading="exporting" @click="exportRows(selection.map(row => row.id))" />
+                <Button label="Экспорт" icon="pi pi-file-excel" size="small" severity="secondary" :loading="exporting" @click="exportRows(selection.map(row => row.key))" />
                 <Button v-if="can.delete_any && deletableIds.length" :label="`Удалить (${deletableIds.length})`" icon="pi pi-trash" size="small" severity="danger" outlined @click="mountPageAction(wire, 'deleteSelected', {ids: deletableIds})" />
                 <Button label="Снять выбор" size="small" text @click="selection = []" />
             </div>
@@ -250,6 +261,7 @@ onRecordsChanged(loadRows)
             >
                 <template #actions="{row}">
                     <button type="button" class="lp-icon-button" :aria-label="`Просмотр ${row.number}`" v-tooltip.top="'Просмотр'" @click="viewed = row"><i class="pi pi-eye" aria-hidden="true" /></button>
+                    <a v-if="row.url" :href="row.url" class="lp-icon-button" :aria-label="`Открыть ${row.number} в разделе`" v-tooltip.top="'Открыть возврат'"><i class="pi pi-external-link" aria-hidden="true" /></a>
                     <button v-if="row.can_update" type="button" class="lp-icon-button" :aria-label="`Изменить ${row.number}`" v-tooltip.top="'Изменить'" @click="mountPageAction(wire, 'edit', {record: row.id})"><i class="pi pi-pencil" aria-hidden="true" /></button>
                     <button v-if="row.can_delete" type="button" class="lp-icon-button lp-icon-button-danger" :aria-label="`Удалить ${row.number}`" v-tooltip.top="'Удалить'" @click="mountPageAction(wire, 'delete', {record: row.id})"><i class="pi pi-trash" aria-hidden="true" /></button>
                     <button v-if="row.can_restore" type="button" class="lp-icon-button" :aria-label="`Восстановить ${row.number}`" v-tooltip.top="'Восстановить'" @click="mountPageAction(wire, 'restore', {record: row.id})"><i class="pi pi-replay" aria-hidden="true" /></button>
@@ -280,6 +292,7 @@ onRecordsChanged(loadRows)
                 </dd>
             </dl>
             <template #footer>
+                <Button v-if="viewed?.url" label="Открыть возврат" icon="pi pi-external-link" severity="secondary" as="a" :href="viewed.url" />
                 <Button v-if="viewed?.can_update" label="Изменить" icon="pi pi-pencil" severity="secondary" @click="mountPageAction(wire, 'edit', {record: viewed.id}); viewed = null" />
                 <Button label="Закрыть" @click="viewed = null" />
             </template>

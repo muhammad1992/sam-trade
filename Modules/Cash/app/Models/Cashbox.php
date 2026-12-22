@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
 use Modules\Cash\Database\Factories\CashboxFactory;
 use Modules\Repair\Models\RepairPayment;
+use Modules\Trade\Models\DeviceReturnPayment;
 use Modules\Trade\Models\OrderChange;
 use Modules\Trade\Models\OrderPayment;
 
@@ -234,10 +235,35 @@ class Cashbox extends Model
             DB::raw("'order_change' as type"),
         ])->whereBetween('date', [$date_from, $date_to]);
 
+        // Возврат: mijozga qaytarilgan pul kassadan расход bo'lib chiqadi.
+        $deviceReturnPaymentQuery = DeviceReturnPayment::query();
+        if ($cashboxId) {
+            $deviceReturnPaymentQuery->where('cashbox_id', $cashboxId);
+        }
+        $deviceReturnPaymentQuery->select([
+            DB::raw("'device_return_payments' as source"),
+            DB::raw('"device_return_payments"."id"::TEXT as id'),
+            'date',
+            'currency_id',
+            DB::raw('CAST(NULL AS BIGINT) as category_id'),
+            DB::raw('"device_return_payments"."device_return_id"::TEXT as item_id'),
+            'amount',
+            DB::raw('
+                (
+                    Select concat_ws(\' \', \'Возврат:\', device_returns.returner_name, device_return_payments.note) from device_returns
+                    where device_returns.id=device_return_payments.device_return_id
+                ) as note
+             '),
+            'cashbox_id',
+            'created_at',
+            DB::raw("'device_return_payment' as type"),
+        ])->whereBetween('date', [$date_from, $date_to]);
+
         $unionQuery = $expenseQuery
             ->unionAll($cashboxTransferQuery)
             ->unionAll($currencyExchangeQuery)
-            ->unionAll($orderChangeQuery);
+            ->unionAll($orderChangeQuery)
+            ->unionAll($deviceReturnPaymentQuery);
 
         return $unionQuery;
     }

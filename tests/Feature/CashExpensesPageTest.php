@@ -16,6 +16,8 @@ use Modules\Cash\Models\Cashbox;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\Expense;
 use Modules\Cash\Models\ExpenseCategory;
+use Modules\Trade\Models\DeviceReturn;
+use Modules\Trade\Models\DeviceReturnPayment;
 use Spatie\Permission\Models\Permission;
 
 beforeEach(function (): void {
@@ -233,4 +235,81 @@ it('returns temporary attachment links only with the view permission', function 
     cashExpensePermissions($this->user, ['ViewAny:Expense']);
 
     Livewire::test(ExpensesApp::class)->call('expenseAttachments', $expense->id)->assertForbidden();
+});
+
+function cashDeviceRefund(string $date, float $amount, int $cashboxId, ?string $note = null): DeviceReturnPayment
+{
+    $deviceReturn = DeviceReturn::query()->create(['date' => $date, 'returner_name' => 'Salim', 'is_resellable' => true]);
+
+    return $deviceReturn->payments()->create([
+        'date' => $date,
+        'amount' => $amount,
+        'currency_id' => Currency::UZS_ID,
+        'cashbox_id' => $cashboxId,
+        'note' => $note,
+    ]);
+}
+
+it('lists device return refunds among the expenses with the cashbox they were paid from', function (): void {
+    $card = Cashbox::factory()->create(['name' => 'Пластик (Офис) 4786', 'status' => Cashbox::STATUS_ACTIVE]);
+    $expense = cashExpense(['date' => '2026-12-20', 'amount' => 120000]);
+    $cardRefund = cashDeviceRefund('2026-12-21', 950000, $card->id);
+    $officeRefund = cashDeviceRefund('2026-12-21', 1550000, $this->office->id, 'Счётчик не подошёл');
+    cashDeviceRefund('2026-11-30', 1, $this->office->id);
+
+    $rows = collect(app(ExpensesApp::class)->loadRows('2026-12-01', '2026-12-31'));
+
+    expect($rows->pluck('key')->all())->toBe([
+        'device_return_payments-'.$officeRefund->id,
+        'device_return_payments-'.$cardRefund->id,
+        (string) $expense->id,
+    ])
+        ->and($rows->firstWhere('key', 'device_return_payments-'.$cardRefund->id))->toMatchArray([
+            'source' => 'device_return_payments',
+            'number' => 'ВЗ-'.str_pad((string) $cardRefund->device_return_id, 5, '0', STR_PAD_LEFT),
+            'date' => '2026-12-21',
+            'category_id' => null,
+            'category_name' => 'Возврат покупателю',
+            'cashbox_id' => $card->id,
+            'cashbox_name' => 'Пластик (Офис) 4786',
+            'currency' => 'сум',
+            'amount' => 950000.0,
+            'note' => 'Возврат от Salim',
+            'can_update' => false,
+            'can_delete' => false,
+        ])
+        ->and($rows->firstWhere('key', 'device_return_payments-'.$officeRefund->id))->toMatchArray([
+            'cashbox_name' => 'Офис Накт',
+            'note' => 'Возврат от Salim · Счётчик не подошёл',
+        ])
+        ->and($rows->firstWhere('key', 'device_return_payments-'.$cardRefund->id)['url'])->toEndWith('/device-returns/'.$cardRefund->device_return_id);
+});
+
+it('drops the refund once its device return is deleted and keeps refunds out of the recycle bin', function (): void {
+    $refund = cashDeviceRefund('2026-12-21', 950000, $this->office->id);
+
+    expect(app(ExpensesApp::class)->loadRows('2026-12-01', '2026-12-31', true))->toBe([]);
+
+    $refund->deviceReturn->delete();
+
+    expect(app(ExpensesApp::class)->loadRows('2026-12-01', '2026-12-31'))->toBe([]);
+});
+
+it('exports refunds and expenses together by their row keys', function (): void {
+    Excel::fake();
+    $expense = cashExpense(['date' => '2026-12-20', 'amount' => 120000, 'note' => 'Канцтовары']);
+    $refund = cashDeviceRefund('2026-12-21', 950000, $this->office->id);
+
+    Livewire::test(ExpensesApp::class)->call('exportExpenses', ['device_return_payments-'.$refund->id, (string) $expense->id]);
+
+    Excel::assertDownloaded('rasxod-kassa-'.today()->format('Y-m-d').'.xlsx', fn (TableExport $export): bool => $export->array() === [
+        [1, 'ВЗ-'.str_pad((string) $refund->device_return_id, 5, '0', STR_PAD_LEFT), '21.12.2026', 'Возврат покупателю', 'Возврат от Salim', 'Офис Накт', 950000.0, 'сум', 0],
+        [2, 'РК-'.str_pad((string) $expense->id, 5, '0', STR_PAD_LEFT), '20.12.2026', 'Личные расходы', 'Канцтовары', 'Офис Накт', 120000.0, 'сум', 0],
+    ]);
+});
+
+it('rejects export keys of unknown sources', function (): void {
+    Livewire::test(ExpensesApp::class)
+        ->call('exportExpenses', ['order_changes-1'])
+        ->assertHasErrors(['keys.0']);
 });
