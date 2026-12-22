@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Modules\Inventory\Models\OutFlow;
 use Modules\Inventory\Models\Receipt;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Enums\OrderStatusesEnum;
@@ -132,6 +133,7 @@ class DeviceHistoryService
                 'actor', 'cancelledBy',
                 'source' => fn (MorphTo $source): MorphTo => $source->withTrashed()->morphWith([
                     Receipt::class => ['warehouse'],
+                    OutFlow::class => ['warehouse'],
                     Order::class => ['customer'],
                     OrderItem::class => ['order.customer'],
                     StockConfirmation::class => ['package'],
@@ -190,6 +192,7 @@ class DeviceHistoryService
             'sale' => 'Продажа',
             'release' => 'Снятие с продажи',
             'return' => 'Возврат',
+            'writeoff' => 'Списание',
             'adjustment' => 'Ручное изменение статуса',
             'inventory_shortage' => 'Не найдено при инвентаризации',
             'placement' => $source instanceof ModuleReplacement ? 'Замена модуля' : 'Изменение коробки / товара',
@@ -201,7 +204,7 @@ class DeviceHistoryService
     private function documentDetails(?Model $source): ?string
     {
         return match (true) {
-            $source instanceof Receipt => $source->warehouse?->name,
+            $source instanceof Receipt, $source instanceof OutFlow => $source->warehouse?->name,
             $source instanceof Order => $source->customer?->name,
             $source instanceof DeviceReturn => $source->returner_name.' · '.($source->is_resellable ? 'Годен' : 'Брак'),
             $source instanceof StockConfirmation => $source->package?->barcode,

@@ -5,6 +5,7 @@ import DatePicker from 'primevue/datepicker'
 import Dialog from 'primevue/dialog'
 import Toast from 'primevue/toast'
 import {useToast} from 'primevue/usetoast'
+import WriteoffDialog from './WriteoffDialog.vue'
 import FilterCard from '../shared/FilterCard.vue'
 import PageHeader from '@/js/shared/listPage/PageHeader.vue'
 import MovementTable from '../shared/MovementTable.vue'
@@ -32,6 +33,10 @@ const dateOrder = ref(-1)
 const selection = ref([])
 const exporting = ref(false)
 const viewed = ref(null)
+const viewedDevices = ref([])
+const viewedDevicesError = ref(false)
+const writeoffVisible = ref(false)
+const editedWriteoff = ref(null)
 const {filters, itemOptions, matches, hasFilters, reset: resetProductFilters} = useProductFilters(goods, initialFilters)
 
 const typeLabels = {sale: 'Продажа', writeoff: 'Списание'}
@@ -116,6 +121,32 @@ function openView(row) {
         return
     }
     viewed.value = row
+    loadViewedDevices(row)
+}
+
+async function loadViewedDevices(row) {
+    viewedDevices.value = []
+    viewedDevicesError.value = false
+    if (!row.devices_count) {
+        return
+    }
+    try {
+        const devices = await props.wire.writeoffDevices(row.id)
+        if (viewed.value?.key === row.key) {
+            viewedDevices.value = devices
+        }
+    } catch (error) {
+        console.error('Unable to load write-off devices:', error)
+        if (viewed.value?.key === row.key) {
+            viewedDevicesError.value = true
+        }
+    }
+}
+
+function openWriteoff(row = null) {
+    editedWriteoff.value = row
+    viewed.value = null
+    writeoffVisible.value = true
 }
 
 watch(period, loadRows)
@@ -132,7 +163,7 @@ onRecordsChanged(loadRows)
         <PageHeader title="Расход" subtitle="Выдача товаров со склада (продажа, списание)" icon="pi-shopping-bag">
             <template #actions>
                 <Button label="Экспорт" icon="pi pi-file-excel" severity="secondary" :loading="exporting" :disabled="!filteredRows.length" @click="exportRows(filteredRows.map(row => row.key))" />
-                <Button v-if="can.create" label="Создать расход" icon="pi pi-plus" @click="mountPageAction(wire, 'create')" />
+                <Button v-if="can.create" label="Создать расход" icon="pi pi-plus" @click="openWriteoff()" />
             </template>
         </PageHeader>
 
@@ -182,7 +213,7 @@ onRecordsChanged(loadRows)
                 <template #actions="{row}">
                     <a v-if="row.type === 'sale' && row.view_url" :href="row.view_url" class="lp-icon-button" :aria-label="`Открыть заказ ${row.number}`" v-tooltip.top="'Открыть заказ'"><i class="pi pi-eye" aria-hidden="true" /></a>
                     <button v-else type="button" class="lp-icon-button" :aria-label="`Просмотр ${row.number}`" v-tooltip.top="'Просмотр'" @click="openView(row)"><i class="pi pi-eye" aria-hidden="true" /></button>
-                    <button v-if="row.can_update" type="button" class="lp-icon-button" :aria-label="`Изменить ${row.number}`" v-tooltip.top="'Изменить'" @click="mountPageAction(wire, 'edit', {record: row.id})"><i class="pi pi-pencil" aria-hidden="true" /></button>
+                    <button v-if="row.can_update" type="button" class="lp-icon-button" :aria-label="`Изменить ${row.number}`" v-tooltip.top="'Изменить'" @click="openWriteoff(row)"><i class="pi pi-pencil" aria-hidden="true" /></button>
                     <button v-if="row.can_delete" type="button" class="lp-icon-button lp-icon-button-danger" :aria-label="`Удалить ${row.number}`" v-tooltip.top="'Удалить'" @click="mountPageAction(wire, 'delete', {record: row.id})"><i class="pi pi-trash" aria-hidden="true" /></button>
                 </template>
                 <template #empty-hint>
@@ -206,12 +237,25 @@ onRecordsChanged(loadRows)
                 <dt class="text-slate-500">Количество</dt><dd>{{ formatNumber(viewed.amount) }} шт</dd>
                 <dt class="text-slate-500">{{ viewed.type === 'sale' ? 'Цена' : 'Себестоимость' }}</dt><dd>{{ viewed.price == null ? '—' : `${formatNumber(viewed.price)} ${viewed.currency ?? ''}` }}</dd>
                 <dt class="text-slate-500">Сумма</dt><dd class="font-semibold">{{ viewed.total == null ? '—' : `${formatNumber(viewed.total)} ${viewed.currency ?? ''}` }}</dd>
+                <template v-if="viewed.devices_count">
+                    <dt class="text-slate-500">Заводские номера</dt>
+                    <dd>
+                        <button v-if="viewedDevicesError" type="button" class="text-red-600 underline" @click="loadViewedDevices(viewed)">Не удалось загрузить. Повторить</button>
+                        <ul v-else class="max-h-48 overflow-y-auto tabular-nums">
+                            <li v-for="device in viewedDevices" :key="device.id">
+                                {{ device.barcode }}<span v-if="!device.affects_stock" class="text-amber-700 dark:text-amber-300"> — брак из возврата, остаток не изменён</span>
+                            </li>
+                        </ul>
+                    </dd>
+                </template>
                 <dt class="text-slate-500">Примечание</dt><dd class="whitespace-pre-line">{{ viewed.note || '—' }}</dd>
             </dl>
             <template #footer>
-                <Button v-if="viewed?.can_update" label="Изменить" icon="pi pi-pencil" severity="secondary" @click="mountPageAction(wire, 'edit', {record: viewed.id}); viewed = null" />
+                <Button v-if="viewed?.can_update" label="Изменить" icon="pi pi-pencil" severity="secondary" @click="openWriteoff(viewed)" />
                 <Button label="Закрыть" @click="viewed = null" />
             </template>
         </Dialog>
+
+        <WriteoffDialog v-model:visible="writeoffVisible" :wire="wire" :row="editedWriteoff" :categories="categories" :goods="goods" :warehouses="warehouses" :today="today" @saved="loadRows" />
     </div>
 </template>
