@@ -72,6 +72,47 @@ JS);
     expect($process->isSuccessful())->toBeTrue($process->getErrorOutput().$process->getOutput());
 });
 
+it('shows device return refunds under their own tab and exports them by key', function () {
+    $process = runListPageFrontendScript(<<<'JS'
+const currencies = [{id: 1, name: 'сум'}]
+const base = {date: '2026-12-21', cashbox_id: 1, cashbox_name: 'Офис Накт', currency_id: 1, currency: 'сум', note: null, attachments_count: 0, trashed: false, can_update: false, can_delete: false, can_restore: false, can_force_delete: false, url: null}
+const rows = [
+    {...base, key: 'device_return_payments-7', source: 'device_return_payments', id: 7, number: 'ВЗ-00003', category_id: null, category_name: 'Возврат покупателю', amount: 950000, note: 'Возврат от Salim', url: '/trade/device-returns/3'},
+    {...base, key: '7', source: 'expenses', id: 7, number: 'РК-00007', category_id: 1, category_name: 'Категория 1', amount: 120000, can_update: true, can_delete: true},
+    {...base, key: '8', source: 'expenses', id: 8, number: 'РК-00008', category_id: null, category_name: null, amount: 1000, can_delete: true},
+]
+const calls = []
+const wire = {
+    loadRows: async () => rows,
+    exportExpenses: async (...args) => { calls.push(['export', ...args]) },
+    expenseAttachments: async () => [],
+}
+const {state} = await mount('/Modules/Cash/resources/js/ExpensesApp/ExpensesApp.vue', {
+    mingleData: {categories: [{id: 1, name: 'Категория 1'}], cashboxes: [{id: 1, name: 'Офис Накт'}], currencies, base_currency_id: 1, usd_currency_id: 2, today: '2026-12-21', can: {create: true, delete_any: true}},
+    wire,
+})
+await state.loadRows()
+assert.deepEqual(state.tabs.value.map(tab => [tab.label, tab.count]), [
+    ['Все расходы', 3], ['Без категории', 1], ['Возврат покупателю', 1], ['Категория 1', 1],
+])
+assert.deepEqual(state.categoryOptions.value.map(option => option.name), ['Категория 1', 'Без категории', 'Возврат покупателю'])
+assert.deepEqual(state.categoryBadge(rows[0]), {label: 'Возврат покупателю', icon: 'pi-replay', tone: 'lp-badge-danger'})
+state.tab.value = 0
+assert.deepEqual(state.filteredRows.value.map(row => row.key), ['8'], 'refunds are not «Без категории»')
+state.tab.value = 'all'
+state.filters.category_id = 'device_returns'
+assert.deepEqual(state.filteredRows.value.map(row => row.cashbox_name), ['Офис Накт'])
+assert.equal(state.totals.value.base, 950000)
+state.filters.category_id = null
+state.selection.value = rows
+assert.deepEqual(state.deletableIds.value, [7, 8], 'refunds are never deleted from here')
+await state.exportRows(state.filteredRows.value.map(row => row.key))
+assert.deepEqual(calls.at(-1), ['export', ['device_return_payments-7', '7', '8'], false])
+JS);
+
+    expect($process->isSuccessful())->toBeTrue($process->getErrorOutput().$process->getOutput());
+});
+
 it('groups cash movements by date with totals in every currency', function () {
     $process = runListPageFrontendScript(<<<'JS'
 const currencies = [{id: 1, name: 'сум'}, {id: 2, name: '$'}]
