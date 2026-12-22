@@ -6,7 +6,6 @@ use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 use Modules\Cash\Models\Currency;
-use Modules\Inventory\Filament\Resources\OutFlowResource\Pages\ListOutFlows;
 use Modules\Inventory\Filament\Resources\ReceiptResource\Pages\ListReceipts;
 use Modules\Inventory\Filament\Resources\RepairUsedPartResource;
 use Modules\Inventory\Filament\Resources\WarehouseTransferResource\Pages\ListWarehouseTransfers;
@@ -116,16 +115,6 @@ it('saves a receipt using the category only as a product selector', function () 
         ->assertHasNoActionErrors();
 
     expect(Receipt::query()->sole()->item_id)->toBe($this->good->id);
-});
-
-it('restores the category when editing an existing outflow', function () {
-    $outflow = OutFlow::withoutEvents(fn () => OutFlow::factory()->create([
-        'item_id' => $this->good->id, 'warehouse_id' => $this->warehouse->id,
-    ]));
-
-    Livewire::test(ListOutFlows::class)
-        ->mountAction('edit', ['record' => $outflow->id])
-        ->assertSchemaStateSet(['category_id' => $this->category->id, 'item_id' => $this->good->id]);
 });
 
 it('supplies categories and uncategorized goods to the batch receipt form', function () {

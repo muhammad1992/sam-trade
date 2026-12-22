@@ -72,6 +72,7 @@ class DeviceResource extends Resource
                         DeviceStatusEnum::Reserved->value => $record?->status !== DeviceStatusEnum::Reserved,
                         DeviceStatusEnum::Sold->value => $record?->status !== DeviceStatusEnum::Sold
                             && ($record?->status !== DeviceStatusEnum::InStock || $record->active_order_id !== null),
+                        DeviceStatusEnum::WrittenOff->value => $record?->status !== DeviceStatusEnum::WrittenOff,
                         default => false,
                     })
                     ->helperText('Ручная отметка «Продано» сохраняется в истории без создания заказа и изменения расчётов с клиентом.')

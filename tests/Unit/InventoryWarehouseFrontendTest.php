@@ -185,3 +185,67 @@ JS);
 
     expect($process->isSuccessful())->toBeTrue($process->getErrorOutput().$process->getOutput());
 });
+
+it('collects scanned devices and confirms goods without a factory number before saving', function () {
+    $process = runListPageFrontendScript(INVENTORY_OPTIONS.PHP_EOL.<<<'JS'
+const device = (id, item_id, values = {}) => ({id, barcode: `02${id}`, item_id, defective: false, affects_stock: true, ...values})
+const scans = {
+    A: {devices: [device(1, 100)], rejected: []},
+    B: {devices: [device(2, 200), device(3, 100, {defective: true, affects_stock: false})], rejected: [{barcode: '029', reason: 'статус «Продано»'}]},
+}
+const saved = []
+const wire = {
+    scanWriteoff: async code => scans[code],
+    saveWriteoff: async data => { saved.push(data); return {success: true, message: 'ok'} },
+    writeoffDevices: async () => [device(1, 100), device(4, 100)],
+}
+const path = '/Modules/Inventory/resources/js/OutflowsApp/WriteoffDialog.vue'
+const options = {wire, categories, goods, warehouses, today: '2026-11-14', visible: true}
+const {state} = await mount(path, options)
+
+state.code.value = 'A'
+const first = state.scan()
+state.code.value = 'B'
+await Promise.all([first, state.scan()])
+assert.deepEqual(state.groups.value.map(group => [group.name, group.category, group.devices.length, group.statusOnly]), [['MA110P', 'KAIFA', 2, 1], ['MA309P', 'KAIFA', 1, 0]])
+assert.equal(state.stockTotal.value, 2)
+assert.deepEqual(state.rejected.value, [{barcode: '029', reason: 'статус «Продано»'}])
+state.code.value = 'A'
+await state.scan()
+assert.deepEqual(state.rejected.value, [{barcode: '021', reason: 'уже в списке'}])
+assert.equal(state.devices.value.length, 3)
+
+state.submit()
+assert.equal(state.errors.value.warehouse, 'Выберите склад.')
+state.warehouseId.value = 10
+await state.submit(true)
+assert.deepEqual(saved.pop(), {id: null, date: '2026-11-14', warehouse_id: 10, note: null, device_ids: [1, 2, 3], items: [], confirmed_without_serial: false})
+assert.equal(state.devices.value.length, 0)
+assert.equal(state.warehouseId.value, 10)
+
+state.manualRows.value.push(state.newRow({item_id: 300, amount: 4}))
+state.submit(true)
+assert.equal(state.confirming.value, true)
+assert.equal(saved.length, 0)
+await state.save()
+assert.deepEqual(saved.pop().items, [{item_id: 300, amount: 4}])
+assert.equal(state.confirming.value, false)
+
+const row = {id: 7, number: 'РС-00007', date: '2026-11-12', warehouse_id: 20, item_id: 100, category_id: 1, amount: 2, note: 'x', devices_count: 2}
+const {state: edit} = await mount(path, {...options, row})
+await edit.loadDevices()
+edit.removeDevice(4)
+edit.code.value = '024'
+await edit.scan()
+assert.deepEqual(edit.devices.value.map(item => item.id), [1, 4])
+edit.code.value = 'B'
+await edit.scan()
+assert.deepEqual(edit.rejected.value.map(item => item.barcode), ['029', '022'])
+
+const {state: quantity} = await mount(path, {...options, row: {...row, devices_count: 0}})
+assert.equal(quantity.canScan.value, false)
+assert.deepEqual([quantity.manualRows.value[0].item_id, quantity.manualRows.value[0].amount], [100, 2])
+JS);
+
+    expect($process->isSuccessful())->toBeTrue($process->getErrorOutput().$process->getOutput());
+});

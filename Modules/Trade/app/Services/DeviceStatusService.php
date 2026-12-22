@@ -10,6 +10,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Modules\Inventory\Models\OutFlow;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Models\Device;
@@ -334,6 +335,20 @@ class DeviceStatusService
         });
     }
 
+    public function writeOff(Device $device, OutFlow $outflow, string $operationKey): DeviceStatusOperation
+    {
+        return $this->apply($device, $outflow, $operationKey, 'writeoff', function (Device $locked, array $state): array {
+            if (! $locked->status->canBeWrittenOff()) {
+                $this->fail("Устройство {$locked->barcode} нельзя списать: статус «{$locked->status->label()}».");
+            }
+
+            $state['status'] = DeviceStatusEnum::WrittenOff->value;
+            $state['active_order_id'] = null;
+
+            return $state;
+        });
+    }
+
     public function recordInventorySale(Device $device, string $operationKey): DeviceStatusOperation
     {
         return $this->apply($device, $device, $operationKey, 'adjustment', function (Device $locked, array $state): array {
@@ -351,6 +366,10 @@ class DeviceStatusService
     public function adjust(Device $device, DeviceStatusEnum $status, Model $source, string $operationKey): DeviceStatusOperation
     {
         return $this->apply($device, $source, $operationKey, 'adjustment', function (Device $locked, array $state) use ($status): array {
+            if ($status !== $locked->status && in_array(DeviceStatusEnum::WrittenOff, [$status, $locked->status], true)) {
+                $this->fail('Списание устройства оформляется и отменяется в разделе «Расход».');
+            }
+
             if (in_array($status, [DeviceStatusEnum::Reserved, DeviceStatusEnum::Sold], true)) {
                 if ($locked->status !== $status || ! $locked->active_order_id) {
                     $this->fail('Резерв и продажа устройства оформляются через заказ.');

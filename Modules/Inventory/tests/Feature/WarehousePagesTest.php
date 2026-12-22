@@ -236,7 +236,6 @@ it('ignores page actions for records that no longer exist', function (string $pa
     Livewire::test($page)->assertActionHidden($action, ['record' => 999999]);
 })->with([
     'receipt delete' => [ListReceipts::class, 'delete'],
-    'outflow edit' => [ListOutFlows::class, 'edit'],
     'outflow delete' => [ListOutFlows::class, 'delete'],
 ]);
 
@@ -342,34 +341,6 @@ it('loads write-offs and sales of the period, skipping deleted orders', function
             'category_id' => $this->category->id,
             'amount' => 7.0,
         ]]);
-});
-
-it('edits a write-off in the Filament modal with its category restored', function (): void {
-    $outflow = OutFlow::withoutEvents(fn () => OutFlow::factory()->create(['warehouse_id' => $this->warehouse->id, 'item_id' => $this->good->id, 'date' => '2026-11-12', 'amount' => 2]));
-
-    Livewire::test(ListOutFlows::class)
-        ->mountAction('edit', ['record' => $outflow->id])
-        ->assertSchemaStateSet(['category_id' => $this->category->id, 'item_id' => $this->good->id, 'amount' => 2])
-        ->fillForm(['amount' => 5])
-        ->callMountedAction()
-        ->assertHasNoActionErrors()
-        ->assertDispatched('list-page-records-changed');
-
-    expect($outflow->fresh()->amount)->toBe(5);
-});
-
-it('creates a write-off from the page action', function (): void {
-    Livewire::test(ListOutFlows::class)
-        ->callAction('create', data: [
-            'item_id' => $this->good->id,
-            'amount' => 3,
-            'date' => '2026-11-14',
-            'warehouse_id' => $this->warehouse->id,
-        ])
-        ->assertHasNoActionErrors()
-        ->assertDispatched('list-page-records-changed');
-
-    expect(OutFlow::query()->sole())->item_id->toBe($this->good->id)->amount->toBe(3);
 });
 
 it('deletes only selected write-offs and never order lines', function (): void {

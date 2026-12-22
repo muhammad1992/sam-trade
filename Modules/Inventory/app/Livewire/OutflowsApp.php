@@ -10,12 +10,14 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Maatwebsite\Excel\Facades\Excel;
 use Modules\Cash\Models\Currency;
 use Modules\Inventory\Filament\Resources\OutFlowResource;
 use Modules\Inventory\Livewire\Concerns\ProvidesInventoryFilters;
 use Modules\Inventory\Models\OutFlow;
+use Modules\Inventory\Services\WriteOffService;
 use Modules\Trade\Filament\Resources\OrderResource\OrderResource;
 use Modules\Trade\Models\Good;
 use Modules\Trade\Models\OrderItem;
@@ -83,6 +85,96 @@ class OutflowsApp extends Component implements HasMingles
     }
 
     /**
+     * Devices behind a scanned factory number or box barcode, with the reason for each one that cannot be written off.
+     *
+     * @return array{devices: list<array<string, mixed>>, rejected: list<array{barcode: string, reason: string}>}
+     */
+    public function scanWriteoff(WriteOffService $writeOffs, string $code): array
+    {
+        abort_unless(auth()->user()->can('create', OutFlow::class) || auth()->user()->can('Update:OutFlow'), 403);
+
+        return $writeOffs->scan($code);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function writeoffDevices(WriteOffService $writeOffs, int $id): array
+    {
+        Gate::authorize('viewAny', OutFlow::class);
+
+        return $writeOffs->documentDevices(OutFlow::query()->findOrFail($id));
+    }
+
+    /**
+     * @param  array{id?: ?int, date?: ?string, warehouse_id?: ?int, note?: ?string, device_ids?: list<int>, items?: list<array{item_id: int, amount: int}>, confirmed_without_serial?: bool}  $data
+     * @return array{success: bool, message: string, errors?: array<string, list<string>>}
+     */
+    public function saveWriteoff(WriteOffService $writeOffs, array $data): array
+    {
+        $outflow = isset($data['id']) ? OutFlow::query()->findOrFail((int) $data['id']) : null;
+        $outflow === null ? Gate::authorize('create', OutFlow::class) : Gate::authorize('update', $outflow);
+
+        try {
+            $data = $this->validatedWriteoff($data, $outflow !== null);
+            $attributes = [
+                'date' => $data['date'],
+                'warehouse_id' => (int) $data['warehouse_id'],
+                'note' => filled($data['note'] ?? null) ? trim($data['note']) : null,
+            ];
+            $deviceIds = array_map(intval(...), $data['device_ids'] ?? []);
+            $items = array_map(
+                fn (array $item): array => ['item_id' => (int) $item['item_id'], 'amount' => (int) $item['amount']],
+                array_values($data['items'] ?? []),
+            );
+
+            if ($outflow !== null) {
+                $writeOffs->update($outflow, $attributes, $deviceIds, $items[0] ?? null);
+
+                return ['success' => true, 'message' => 'Списание изменено'];
+            }
+
+            $created = $writeOffs->create($attributes, $deviceIds, $items);
+
+            return ['success' => true, 'message' => $created->count() === 1 ? 'Списание создано' : 'Создано списаний: '.$created->count()];
+        } catch (ValidationException $exception) {
+            return ['success' => false, 'message' => $exception->validator->errors()->first(), 'errors' => $exception->errors()];
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function validatedWriteoff(array $data, bool $editing): array
+    {
+        return Validator::make($data, [
+            'date' => ['required', 'date_format:Y-m-d'],
+            'warehouse_id' => ['required', 'integer', 'exists:warehouses,id'],
+            'note' => ['nullable', 'string', 'max:1000'],
+            'device_ids' => ['array', 'required_without:items'],
+            'device_ids.*' => ['integer', 'distinct'],
+            'items' => ['array', ...($editing ? ['max:1'] : [])],
+            'items.*.item_id' => ['required', 'integer', 'exists:goods,id'],
+            'items.*.amount' => ['required', 'integer', 'min:1'],
+            'confirmed_without_serial' => filled($data['items'] ?? null) ? ['accepted'] : ['nullable'],
+        ], [
+            'date.required' => 'Укажите дату списания.',
+            'date.date_format' => 'Укажите корректную дату списания.',
+            'warehouse_id.required' => 'Выберите склад.',
+            'warehouse_id.exists' => 'Склад не найден.',
+            'note.max' => 'Примечание не должно быть длиннее 1000 символов.',
+            'device_ids.required_without' => 'Отсканируйте устройство или добавьте товар.',
+            'items.*.item_id.required' => 'Выберите товар во всех строках.',
+            'items.*.item_id.exists' => 'Выбранный товар не найден.',
+            'items.*.amount.required' => 'Укажите количество во всех строках.',
+            'items.*.amount.integer' => 'Количество должно быть целым числом.',
+            'items.*.amount.min' => 'Количество должно быть больше нуля.',
+            'confirmed_without_serial.accepted' => 'Подтвердите списание без заводского номера.',
+        ])->validate();
+    }
+
+    /**
      * @param  list<string>  $keys
      */
     public function exportOutflows(array $keys): BinaryFileResponse
@@ -145,7 +237,7 @@ class OutflowsApp extends Component implements HasMingles
      */
     private function writeoffQuery(): Builder
     {
-        return OutFlow::query()->with([
+        return OutFlow::query()->withCount('devices')->with([
             'warehouse:id,name',
             'item:id,name,category_id,cost,currency_id',
             'item.category:id,name',
@@ -194,6 +286,7 @@ class OutflowsApp extends Component implements HasMingles
                 currency: $outflow->item?->currency?->name,
                 note: $outflow->note,
                 extra: [
+                    'devices_count' => $outflow->devices_count,
                     'view_url' => null,
                     'can_update' => $user->can('update', $outflow),
                     'can_delete' => $user->can('delete', $outflow),

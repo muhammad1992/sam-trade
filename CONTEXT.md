@@ -72,6 +72,10 @@ _Avoid_: заказ (hujjat sifatida), order (matnda)
 Skladdagi qurilmaning Модуль'i (yoki boshqa elementi) almashtirilib, u boshqa Товар'ga (Модифицированный) o'tkaziladigan hujjat. Eski Товар qoldig'i kamayadi, yangisi oshadi.
 _Avoid_: модификация, переоборудование, конверсия, almashtirish
 
+**Списание**:
+Sotuvsiz skladdan chiqarish hujjati. Zavod raqami bo'yicha chiqarilganda qurilma «Списан» holatiga o'tadi; raqamsiz tovar faqat miqdor bo'yicha, alohida tasdiq bilan chiqariladi. Mijozdan qaytgan nosoz qurilma sklad miqdoriga qayta qo'shilmagani uchun uning faqat holati o'zgaradi.
+_Avoid_: расход (sotuvni ham bildiradi), outflow (matnda)
+
 **Возврат**:
 Ro'yxatda mavjud qurilmani mijozdan qaytarib olish hujjati; oldingi holati va sotuv hujjati mavjudligi qabul qilishni cheklamaydi. Yaroqli qurilma skladda mavjud, nosozi brak holatiga o'tadi.
 _Avoid_: возврат товара, refund

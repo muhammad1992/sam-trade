@@ -10,6 +10,7 @@ enum DeviceStatusEnum: int
     case Sold = 3;
     case Defective = 4;
     case Returned = 5;
+    case WrittenOff = 6;
 
     public function label(): string
     {
@@ -20,6 +21,7 @@ enum DeviceStatusEnum: int
             self::Sold => 'Продано',
             self::Defective => 'Брак',
             self::Returned => 'Возвращён на завод',
+            self::WrittenOff => 'Списан',
         };
     }
 
@@ -32,7 +34,13 @@ enum DeviceStatusEnum: int
             self::Sold => 'gray',
             self::Defective => 'danger',
             self::Returned => 'warning',
+            self::WrittenOff => 'gray',
         };
+    }
+
+    public function canBeWrittenOff(): bool
+    {
+        return in_array($this, [self::InStock, self::Defective], true);
     }
 
     public static function getAllAsOptions(): array
