@@ -2,13 +2,7 @@
 
 namespace Modules\Repair\Filament\Resources\ContractResource\Pages;
 
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Flex;
-use Filament\Schemas\Components\Fieldset;
-use Filament\Schemas\Components\Utilities\Set;
-use Filament\Schemas\Components\Utilities\Get;
 use App\Models\Region;
-use Cheesegrits\FilamentPhoneNumbers\Forms\Components\PhoneNumber;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -16,10 +10,14 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Pages\CreateRecord;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Flex;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 use Illuminate\Database\Eloquent\Model;
 use Modules\Cash\Models\Currency;
-use Modules\Cash\Models\CurrencyRate;
 use Modules\Repair\Filament\Resources\ContractResource;
 use Modules\Repair\Models\AccountNumber;
 use Modules\Repair\Models\Cashbox;
@@ -119,9 +117,10 @@ class CreateContract2 extends CreateRecord
                                 ->label('Имя')
                                 ->required(),
 
-                            PhoneNumber::make('contragent.phone')
+                            TextInput::make('contragent.phone')
 //                                ->placeholder('+998 (XX) XXX-XXXX')
                                 ->label('Телефон')
+                                ->tel()
                                 ->required(),
 
                             Select::make('repair.province_id')

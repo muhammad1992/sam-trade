@@ -2,27 +2,18 @@
 
 namespace Modules\Repair\Filament\Resources;
 
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Flex;
-use Filament\Schemas\Components\Fieldset;
-use Filament\Schemas\Components\Utilities\Set;
 use App\Models\Region;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Actions\ActionGroup;
-use Filament\Actions\Action;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\RestoreAction;
-use Filament\Actions\ForceDeleteAction;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\RestoreBulkAction;
-use Filament\Actions\ForceDeleteBulkAction;
-use Modules\Repair\Filament\Resources\ContractResource\Pages\ListContracts;
-use Modules\Repair\Filament\Resources\ContractResource\Pages\CreateContract;
-use Modules\Repair\Filament\Resources\ContractResource\Pages\EditContract;
 use Carbon\Carbon;
-use Cheesegrits\FilamentPhoneNumbers\Forms\Components\PhoneNumber;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Actions\ForceDeleteAction;
+use Filament\Actions\ForceDeleteBulkAction;
+use Filament\Actions\RestoreAction;
+use Filament\Actions\RestoreBulkAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Placeholder;
@@ -33,6 +24,11 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Fieldset;
+use Filament\Schemas\Components\Flex;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
 use Filament\Support\Enums\Alignment;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
@@ -46,7 +42,9 @@ use Illuminate\Support\Str;
 use Modules\Cash\Models\Currency;
 use Modules\Cash\Models\CurrencyRate;
 use Modules\Repair\Enums\RepairStatusesEnum;
-use Modules\Repair\Filament\Resources\ContractResource\Pages;
+use Modules\Repair\Filament\Resources\ContractResource\Pages\CreateContract;
+use Modules\Repair\Filament\Resources\ContractResource\Pages\EditContract;
+use Modules\Repair\Filament\Resources\ContractResource\Pages\ListContracts;
 use Modules\Repair\Models\AccountNumber;
 use Modules\Repair\Models\Cashbox;
 use Modules\Repair\Models\Company;
@@ -68,9 +66,9 @@ class ContractResource extends Resource
     protected static ?string $pluralLabel = 'Договоры';
 
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
-    protected static string | \UnitEnum | null $navigationGroup = 'Ремонт';
+    protected static string|\UnitEnum|null $navigationGroup = 'Ремонт';
 
     protected static ?string $recordTitleAttribute = 'number';
 
@@ -86,9 +84,10 @@ class ContractResource extends Resource
                                 ->label('Ф.И.О')
                                 ->required(),
 
-                            PhoneNumber::make('contragent.phone')
+                            TextInput::make('contragent.phone')
 //                                ->placeholder('+998 (XX) XXX-XXXX')
                                 ->label('Телефон')
+                                ->tel()
                                 ->required(),
 
                             Select::make('repair.province_id')
