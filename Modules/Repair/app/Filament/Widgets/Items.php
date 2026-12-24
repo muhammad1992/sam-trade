@@ -6,7 +6,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
-use Modules\Inventory\Filament\Resources\RepairUsedPartResource;
+use Modules\Repair\Models\RepairUsedPart;
 
 class Items extends BaseWidget
 {
@@ -22,7 +22,7 @@ class Items extends BaseWidget
     public function table(Table $table): Table
     {
         return $table
-            ->query(RepairUsedPartResource::getEloquentQuery())
+            ->query(RepairUsedPart::query())
             ->defaultPaginationPageOption(5)
             ->defaultSort('created_at', 'desc')
             ->columns([

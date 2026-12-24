@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 use Modules\Cash\Models\Currency;
 use Modules\Inventory\Filament\Resources\ReceiptResource\Pages\ListReceipts;
-use Modules\Inventory\Filament\Resources\RepairUsedPartResource;
 use Modules\Inventory\Filament\Resources\WarehouseTransferResource\Pages\ListWarehouseTransfers;
 use Modules\Inventory\Livewire\BatchReceiptApp;
 use Modules\Inventory\Livewire\OutflowsApp;
@@ -150,11 +149,6 @@ it('supplies categories and uncategorized goods to the warehouse transfer dialog
         ->and($goods[$this->good->id]['category_id'])->toBe($this->category->id)
         ->and($goods[$this->otherGood->id]['category_id'])->toBe($this->otherCategory->id)
         ->and($goods[$this->uncategorizedGood->id]['category_id'])->toBeNull();
-});
-
-it('uses product terminology for the legacy warehouse repair screens', function () {
-    expect(RepairUsedPartResource::getNavigationLabel())->toBe('Ремонт б/у товаров')
-        ->and(RepairUsedPartResource::getModelLabel())->toBe('Ремонт б/у товара');
 });
 
 it('limits the product table filter to its category and restores all choices when cleared', function (string $page, string $productPath) {
