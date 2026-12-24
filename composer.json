@@ -135,6 +135,13 @@
             "pestphp/pest-plugin": true,
             "php-http/discovery": true,
             "wikimedia/composer-merge-plugin": true
+        },
+        "policy": {
+            "advisories": {
+                "ignore-id": [
+                    "PKSA-fzw3-cjhk-3239"
+                ]
+            }
         }
     },
     "minimum-stability": "stable",

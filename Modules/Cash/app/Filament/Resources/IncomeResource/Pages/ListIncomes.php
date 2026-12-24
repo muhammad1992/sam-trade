@@ -37,6 +37,7 @@ class ListIncomes extends Page
     public function createAction(): CreateAction
     {
         return CreateAction::make()
+            ->modal()
             ->label('Создать приход')
             ->schema(fn (Schema $schema): Schema => IncomeResource::form($schema))
             ->after(fn () => $this->notifyRecordsChanged());
@@ -45,6 +46,7 @@ class ListIncomes extends Page
     public function editAction(): EditAction
     {
         return EditAction::make()
+            ->modal()
             ->record(fn (array $arguments): ?Income => Income::query()->find($arguments['record'] ?? null))
             ->hidden(fn (?Income $record): bool => $record === null)
             ->schema(fn (Schema $schema): Schema => IncomeResource::form($schema))

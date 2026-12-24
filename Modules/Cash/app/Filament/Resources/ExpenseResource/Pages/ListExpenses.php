@@ -50,6 +50,7 @@ class ListExpenses extends Page
     public function createAction(): CreateAction
     {
         return CreateAction::make()
+            ->modal()
             ->label('Создать расход')
             ->schema(fn (Schema $schema): Schema => ExpenseResource::form($schema))
             ->after(fn () => $this->notifyRecordsChanged());
@@ -58,6 +59,7 @@ class ListExpenses extends Page
     public function editAction(): EditAction
     {
         return EditAction::make()
+            ->modal()
             ->record(fn (array $arguments): ?Expense => Expense::query()->find($arguments['record'] ?? null))
             ->hidden(fn (?Expense $record): bool => $record === null)
             ->schema(fn (Schema $schema): Schema => ExpenseResource::form($schema))
