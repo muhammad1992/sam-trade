@@ -10,7 +10,7 @@ export {}
 
 /* prettier-ignore */
 declare module 'vue' {
-  export interface GlobalComponents {
-    Fieldset: typeof import('primevue/fieldset')['default']
+  export interface GlobalDirectives {
+    Tooltip: typeof import('primevue/tooltip')['default']
   }
 }
