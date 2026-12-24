@@ -45,7 +45,7 @@
         "opcodesio/log-viewer": "^3.14",
         "owenvoke/blade-fontawesome": "^2.8",
         "psr/simple-cache": "^3.0",
-        "pxlrbt/filament-excel": "^v3.0.0",
+        "pxlrbt/filament-excel": "^4.1",
         "sentry/sentry-laravel": "^4.15",
         "spatie/laravel-backup": "^10.4",
         "spatie/laravel-medialibrary": "^11.12",
