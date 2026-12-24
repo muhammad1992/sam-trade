@@ -7,6 +7,8 @@ use Modules\Cash\Models\CashboxBalance;
 use Modules\Cash\Models\Currency;
 use Modules\Inventory\Models\Receipt;
 use Modules\Inventory\Models\Warehouse;
+use Modules\Inventory\Models\WarehouseBalance;
+use Modules\Inventory\Services\WriteOffService;
 use Modules\Trade\Enums\DeviceStatusEnum;
 use Modules\Trade\Enums\OrderStatusesEnum;
 use Modules\Trade\Models\Device;
@@ -354,4 +356,87 @@ it('lists refund payments in the cashbox expenses with their cashbox', function 
         ->pluck('amount');
 
     expect($officeOnly->map(fn ($amount): float => (float) $amount)->all())->toBe([1550000.0]);
+});
+
+function returnStockBalance(int $warehouseId, int $goodId): float
+{
+    return (float) WarehouseBalance::query()
+        ->where('warehouse_id', $warehouseId)
+        ->where('item_id', $goodId)
+        ->orderByDesc('date')
+        ->value('amount');
+}
+
+it('puts a sold device back into the warehouse balance only while its return is resellable', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = returnGood();
+    $device = returnStockDevice($warehouse->id, $good->id, '023250119110');
+    sellDevice($device, $warehouse->id);
+    expect(returnStockBalance($warehouse->id, $good->id))->toBe(0.0);
+
+    $return = makeReturn(resellable: true);
+    $return->devices()->attach($device->id);
+    app(DeviceReturnService::class)->applyDeviceStatuses($return);
+    expect(returnStockBalance($warehouse->id, $good->id))->toBe(1.0);
+
+    $return->update(['is_resellable' => false]);
+    expect(returnStockBalance($warehouse->id, $good->id))->toBe(0.0);
+
+    $return->update(['is_resellable' => true]);
+    expect(returnStockBalance($warehouse->id, $good->id))->toBe(1.0);
+
+    $return->delete();
+    expect(returnStockBalance($warehouse->id, $good->id))->toBe(0.0);
+
+    $return->restore();
+    expect(returnStockBalance($warehouse->id, $good->id))->toBe(1.0);
+
+    sellDevice($device->refresh(), $warehouse->id);
+    expect(returnStockBalance($warehouse->id, $good->id))->toBe(0.0);
+});
+
+it('does not add a returned device that was never deducted from stock', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = returnGood();
+    $device = returnStockDevice($warehouse->id, $good->id, '023250119111');
+
+    $return = makeReturn(resellable: true);
+    $return->devices()->attach($device->id);
+    app(DeviceReturnService::class)->applyDeviceStatuses($return);
+
+    expect(returnStockBalance($warehouse->id, $good->id))->toBe(1.0);
+});
+
+it('moves the returned quantity when the return date changes', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = returnGood();
+    $device = returnStockDevice($warehouse->id, $good->id, '023250119112');
+    sellDevice($device, $warehouse->id);
+    $return = makeReturn(resellable: true);
+    $return->devices()->attach($device->id);
+    app(DeviceReturnService::class)->applyDeviceStatuses($return);
+
+    $return->update(['date' => now()->addDay()->format('Y-m-d')]);
+
+    $balances = WarehouseBalance::query()->where('item_id', $good->id)->orderBy('date')->pluck('amount');
+    expect($balances->map(fn ($amount): float => (float) $amount)->all())->toBe([0.0, 1.0]);
+});
+
+it('deducts stock when a resellable returned device is later damaged and written off', function () {
+    $warehouse = Warehouse::factory()->create();
+    $good = returnGood();
+    $device = returnStockDevice($warehouse->id, $good->id, '023250119113');
+    sellDevice($device, $warehouse->id);
+    $return = makeReturn(resellable: true);
+    $return->devices()->attach($device->id);
+    app(DeviceReturnService::class)->applyDeviceStatuses($return);
+    app(DeviceStatusService::class)->adjust($device->refresh(), DeviceStatusEnum::Defective, $device, 'damaged');
+
+    app(WriteOffService::class)->create(
+        ['date' => now()->format('Y-m-d'), 'warehouse_id' => $warehouse->id, 'note' => null],
+        [$device->id],
+        [],
+    );
+
+    expect(returnStockBalance($warehouse->id, $good->id))->toBe(0.0);
 });

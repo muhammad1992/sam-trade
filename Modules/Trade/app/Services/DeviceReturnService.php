@@ -4,6 +4,7 @@ namespace Modules\Trade\Services;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\Inventory\Actions\CalculateWarehouseBalanceFromDate;
 use Modules\Trade\Models\DeviceReturn;
 use Modules\Trade\Models\DeviceStatusOperation;
 
@@ -32,11 +33,14 @@ class DeviceReturnService
             foreach ($return->devices()->orderBy('devices.id')->lockForUpdate()->get() as $device) {
                 $this->deviceStatusService->returnDevice($device, $return, $operationKey);
             }
+
+            CalculateWarehouseBalanceFromDate::run($return->date->format('Y-m-d'));
         });
     }
 
     public function revertDeviceStatuses(DeviceReturn $return, string $reason = 'return-deleted'): void
     {
         $this->deviceStatusService->cancelSource($return, $return->devices()->pluck('devices.id')->all(), $reason);
+        CalculateWarehouseBalanceFromDate::run($return->date->format('Y-m-d'));
     }
 }

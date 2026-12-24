@@ -198,8 +198,8 @@ class WriteOffService
     }
 
     /**
-     * Customer returns never put quantity back in stock, so a device that is defective
-     * because of a return must not reduce the balance a second time.
+     * Only resellable customer returns put quantity back in stock, so a device returned
+     * as defective must not reduce the balance a second time.
      *
      * @param  EloquentCollection<int, Device>  $devices
      * @return array<int, bool>
@@ -213,6 +213,14 @@ class WriteOffService
             $device->id => $device->currentStatusOperation?->after_state['availability_source_type'] ?? null,
         ]);
 
+        $returnIds = $defective->mapWithKeys(fn (Device $device): array => [
+            $device->id => $sourceTypes->get($device->id) === $returnType
+                ? $device->currentStatusOperation->after_state['availability_source_id']
+                : null,
+        ])->filter();
+        $defectiveReturnIds = $returnIds->isEmpty() ? collect() : DeviceReturn::withTrashed()
+            ->whereKey($returnIds->unique()->values())->where('is_resellable', false)->pluck('id');
+
         // Returns made before the status history was introduced have no recorded source.
         $legacyIds = $sourceTypes->filter(fn (?string $type): bool => $type === null)->keys();
         $legacyReturnedIds = $legacyIds->isEmpty() ? collect() : DeviceReturn::query()
@@ -222,7 +230,7 @@ class WriteOffService
             ->get()->flatMap->devices->pluck('id')->unique();
 
         return $devices->mapWithKeys(fn (Device $device): array => [
-            $device->id => $sourceTypes->get($device->id) !== $returnType && ! $legacyReturnedIds->contains($device->id),
+            $device->id => ! $defectiveReturnIds->contains($returnIds->get($device->id)) && ! $legacyReturnedIds->contains($device->id),
         ])->all();
     }
 

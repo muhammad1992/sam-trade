@@ -4,6 +4,7 @@ namespace Modules\Trade\Observers;
 
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Modules\Inventory\Actions\CalculateWarehouseBalanceFromDate;
 use Modules\Trade\Models\DeviceReturn;
 use Modules\Trade\Services\DeviceReturnService;
 
@@ -15,6 +16,11 @@ class DeviceReturnObserver
     {
         if ($return->wasChanged('is_resellable')) {
             $this->service->applyDeviceStatuses($return, replace: true);
+        }
+
+        if ($return->wasChanged('date')) {
+            $date = min($return->date->format('Y-m-d'), substr((string) $return->getRawOriginal('date'), 0, 10));
+            CalculateWarehouseBalanceFromDate::run($date);
         }
     }
 
